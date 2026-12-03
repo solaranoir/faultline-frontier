@@ -29,6 +29,7 @@ from .models import (
 )
 from .rate_limit import RateLimiter
 from .sandbox import FakeSandbox, Sandbox
+from .sandbox_docker import DockerSandbox, DockerSandboxConfig
 from .settings import Settings
 from .store import SubmissionRecord, SubmissionStore
 
@@ -118,6 +119,19 @@ def _too_large() -> ProblemError:
     )
 
 
+def build_sandbox(settings: Settings) -> Sandbox:
+    if settings.sandbox == "fake":
+        return FakeSandbox()
+    return DockerSandbox(
+        DockerSandboxConfig(
+            image=settings.sandbox_image,
+            docker=settings.docker_binary,
+            runtime=settings.docker_runtime,
+            cpus=settings.sandbox_cpus,
+        )
+    )
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -127,7 +141,7 @@ def create_app(
     new_id: Callable[[], str] = lambda: str(uuid.uuid4()),
 ) -> FastAPI:
     settings = settings or Settings()
-    sandbox = sandbox or FakeSandbox()
+    sandbox = sandbox or build_sandbox(settings)
 
     store = SubmissionStore(settings.max_stored_submissions)
     limiter = RateLimiter(
@@ -145,6 +159,8 @@ def create_app(
             now=now,
         )
         app.state.jobs = jobs
+        if isinstance(sandbox, DockerSandbox):
+            await sandbox.remove_stale_containers()
         jobs.start()
         try:
             yield
@@ -245,6 +261,15 @@ def create_app(
     @app.get("/healthz")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/readyz")
+    async def ready() -> JSONResponse:
+        """Ready when the sandbox can run submissions (for example, the image exists)."""
+        is_ready = await sandbox.is_ready() if isinstance(sandbox, DockerSandbox) else True
+        return JSONResponse(
+            {"status": "ready" if is_ready else "sandbox-unavailable", "sandbox": settings.sandbox},
+            status_code=200 if is_ready else 503,
+        )
 
     return app
 

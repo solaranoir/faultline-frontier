@@ -78,10 +78,28 @@ def parse_events(raw: bytes | None) -> list[dict[str, Any]]:
     return events
 
 
-def _output(result: SandboxResult) -> Output:
-    stdout, out_truncated = clean_text(result.stdout.decode("utf-8", errors="replace"))
-    stderr, err_truncated = clean_text(result.stderr.decode("utf-8", errors="replace"))
-    return Output(stdout=stdout, stderr=stderr, truncated=out_truncated or err_truncated)
+def _output(result: SandboxResult, events: list[dict[str, Any]]) -> Output:
+    """Learner output: the harness's "output" event if present, else raw streams.
+
+    The Docker sandbox captures learner prints inside the sandbox and reports
+    them as an event; the event is untrusted text like everything else.
+    """
+    reported = next((e for e in events if e["event"] == "output"), None)
+    if reported is not None:
+        raw_out, raw_err = reported.get("stdout"), reported.get("stderr")
+        already_truncated = reported.get("truncated") is True
+    else:
+        raw_out = result.stdout.decode("utf-8", errors="replace")
+        raw_err = result.stderr.decode("utf-8", errors="replace")
+        already_truncated = False
+
+    stdout, out_truncated = clean_text(raw_out if isinstance(raw_out, str) else "")
+    stderr, err_truncated = clean_text(raw_err if isinstance(raw_err, str) else "")
+    return Output(
+        stdout=stdout,
+        stderr=stderr,
+        truncated=already_truncated or out_truncated or err_truncated,
+    )
 
 
 def _internal_error(challenge: ChallengeDefinition, output: Output) -> GradedResult:
@@ -97,12 +115,12 @@ def _internal_error(challenge: ChallengeDefinition, output: Output) -> GradedRes
 
 
 def grade(challenge: ChallengeDefinition, result: SandboxResult) -> GradedResult:
-    output = _output(result)
+    events = parse_events(result.results)
+    output = _output(result, events)
 
     if result.exit_reason == "failed_to_start":
         return _internal_error(challenge, output)
 
-    events = parse_events(result.results)
     kinds = {event["event"] for event in events}
 
     # If the harness never started, the platform failed, not the learner.

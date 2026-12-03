@@ -39,6 +39,46 @@ def test_api_never_calls_exec_eval_or_compile():
     assert offenders == []
 
 
+PROCESS_CALLS = {
+    "create_subprocess_exec",
+    "create_subprocess_shell",
+    "system",
+    "popen",
+    "execv",
+    "execve",
+    "execvp",
+    "spawnv",
+    "posix_spawn",
+    "fork",
+}
+
+
+def _called_names(path: Path) -> list[tuple[int, str]]:
+    found = []
+    for node in ast.walk(ast.parse(path.read_text())):
+        if isinstance(node, ast.Call):
+            func = node.func
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+            if name in PROCESS_CALLS:
+                found.append((node.lineno, name))
+    return found
+
+
+def test_only_the_docker_supervisor_starts_processes():
+    offenders = [
+        f"{path.name}:{line} {name}"
+        for path in api_modules()
+        if path.name != "sandbox_docker.py"
+        for line, name in _called_names(path)
+    ]
+    assert offenders == []
+
+
+def test_docker_supervisor_never_uses_a_shell():
+    names = {name for _, name in _called_names(PACKAGE / "sandbox_docker.py")}
+    assert names == {"create_subprocess_exec"}
+
+
 def test_api_never_imports_execution_modules():
     offenders = []
     for path in api_modules():
