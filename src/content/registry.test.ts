@@ -40,6 +40,19 @@ describe("content registry", () => {
     }
   );
 
+  it("finds the circuit-breaker module", () => {
+    const slug = "circuit-breaker-recovery";
+    const module = getLearningModule(slug);
+
+    expect(module?.lesson.slug).toBe(slug);
+    expect(module?.simulation).toBeDefined();
+    expect(module?.quiz).toBeDefined();
+  });
+
+  it("returns undefined for an unknown lesson", () => {
+    expect(getLearningModule("unknown")).toBeUndefined();
+  });
+
   it("does not resolve inherited object keys as lessons", () => {
     expect(getLearningModule("constructor")).toBeUndefined();
     expect(getLearningModule("__proto__")).toBeUndefined();
