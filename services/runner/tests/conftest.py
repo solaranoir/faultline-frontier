@@ -31,7 +31,12 @@ def make_client(clock: Clock):
 
     def factory(sandbox=None, **overrides) -> TestClient:
         settings = Settings(
-            **{"rate_limit_per_minute": 100, "max_in_flight_per_client": 10, **overrides}
+            **{
+                "sandbox": "fake",
+                "rate_limit_per_minute": 100,
+                "max_in_flight_per_client": 10,
+                **overrides,
+            }
         )
         counter = itertools.count(1)
         app = create_app(

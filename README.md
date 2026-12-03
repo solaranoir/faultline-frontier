@@ -146,7 +146,7 @@ See `docs/Faultline_Frontier_Feature_Roadmap.pdf` for the development roadmap.
 
 Future Python coding challenges will execute in isolated environments with resource limits and restricted access.
 
-Submitted code must never execute directly within the application server. The runner API, sandbox requirements, and threat model are specified in [`docs/code-runner-contract.md`](docs/code-runner-contract.md).
+Submitted code must never execute directly within the application server. The runner API, sandbox requirements, and threat model are specified in [`docs/code-runner-contract.md`](docs/code-runner-contract.md). Each submission runs in a fresh, network-less, unprivileged Docker container (gVisor in production); see [ADR 0001](docs/adr/0001-sandbox-isolation.md).
 
 ## Project Status
 

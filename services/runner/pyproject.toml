@@ -26,6 +26,7 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+markers = ["docker: runs real sandbox containers (needs Docker and the sandbox image)"]
 
 [tool.ruff]
 line-length = 100
@@ -38,7 +39,7 @@ extend-exclude = ["src/faultline_runner/challenges/starter_*.py"]
 select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S603", "S607"]
+"tests/**" = ["S101", "S105", "S108", "S603", "S607"]
 # Challenge test modules and reference solutions run inside the sandbox, not the API.
 "src/faultline_runner/challenges/**/tests_*.py" = ["S101"]
 "src/faultline_runner/harness/**" = ["S101"]

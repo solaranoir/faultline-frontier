@@ -8,9 +8,14 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="RUNNER_")
 
-    # Only the fake sandbox exists until the isolated sandbox lands (Phase 2.3).
-    # The fake sandbox never executes code.
-    sandbox: Literal["fake"] = "fake"
+    # "docker" runs submissions in isolated containers (docs/adr/0001-sandbox-isolation.md).
+    # "fake" never executes code; it is for development and tests only.
+    sandbox: Literal["docker", "fake"] = "docker"
+    sandbox_image: str = "faultline-runner-sandbox:py3.12"
+    # Set to "runsc" in production to run containers under gVisor.
+    docker_runtime: str | None = None
+    docker_binary: str = "docker"
+    sandbox_cpus: float = 1.0
 
     workers: int = 2
     queue_depth: int = 100

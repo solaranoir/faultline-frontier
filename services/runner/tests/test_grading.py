@@ -154,3 +154,22 @@ def test_sanitize_hides_sandbox_paths_and_harness_frames():
     assert "/work/" not in cleaned
     assert 'File "solution.py", line 12, in write' in cleaned
     assert "KeyError: 'record'" in cleaned
+
+
+def test_output_event_replaces_raw_streams():
+    graded = grade(
+        CHALLENGE,
+        exited(
+            START,
+            {"event": "output", "stdout": "learner\x1b[0m", "stderr": "", "truncated": True},
+            END,
+            stdout=b"ignored",
+        ),
+    )
+    assert graded.output.stdout == "learner"
+    assert graded.output.truncated is True
+
+
+def test_malformed_output_event_is_treated_as_empty():
+    graded = grade(CHALLENGE, exited(START, {"event": "output", "stdout": 42}, END))
+    assert graded.output.stdout == ""
