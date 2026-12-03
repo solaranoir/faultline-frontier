@@ -20,9 +20,11 @@ export function QuizQuestion({
   return (
     <fieldset
       disabled={disabled}
-      className="space-y-4 rounded-xl border border-slate-700 bg-slate-800 p-5"
+      // min-w-0: fieldsets default to min-width: min-content, which lets long
+      // unbreakable text (code in prompts and options) overflow narrow screens.
+      className="min-w-0 space-y-4 rounded-xl border border-slate-700 bg-slate-800 p-5"
     >
-      <legend className="px-2 font-semibold">
+      <legend className="px-2 font-semibold [overflow-wrap:anywhere]">
         {index + 1}. {question.prompt}
       </legend>
 
@@ -86,7 +88,9 @@ export function QuizQuestion({
                     );
                   }}
                 />
-                {option.text}
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {option.text}
+                </span>
               </label>
             );
           })}
