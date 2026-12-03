@@ -18,6 +18,13 @@ playwright-report/
 !.env.example
 !.env.sample
 
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
 # Logs
 logs/
 *.log

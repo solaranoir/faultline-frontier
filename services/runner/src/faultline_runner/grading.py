@@ -1,0 +1,204 @@
+"""Turns untrusted sandbox artifacts into a trusted verdict.
+
+Everything read from SandboxResult was produced inside the sandbox, so it is
+parsed defensively: unknown tests are ignored, missing tests fail, points come
+only from the server-side challenge definition, and text is sanitized.
+"""
+
+import json
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from .challenges import ChallengeDefinition
+from .limits import MAX_OUTPUT_CHARS, MAX_RESULTS_BYTES
+from .models import (
+    HiddenTestResult,
+    Output,
+    PublicTestResult,
+    TestOutcome,
+    TestResult,
+    Verdict,
+)
+from .sandbox import SandboxResult
+
+_ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b[@-Z\\-_]")
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+_SOLUTION_PATH = re.compile(r"(?:[\w./-]*/)?solution\.py")
+_FRAME = re.compile(r'^\s*File "([^"]+)"')
+_OUTCOMES: set[str] = {"passed", "failed", "error", "skipped"}
+
+
+@dataclass(frozen=True)
+class GradedResult:
+    verdict: Verdict
+    score: int
+    points_earned: int
+    points_possible: int
+    tests: list[TestResult]
+    output: Output
+    message: str | None
+
+
+def clean_text(text: str, limit: int = MAX_OUTPUT_CHARS) -> tuple[str, bool]:
+    """Strip terminal escapes and control characters, then truncate."""
+    cleaned = _CONTROL.sub("", _ANSI.sub("", text))
+    if len(cleaned) > limit:
+        return cleaned[:limit], True
+    return cleaned, False
+
+
+def sanitize_message(text: str) -> str:
+    """Hide sandbox paths and harness/pytest internals from tracebacks."""
+    kept: list[str] = []
+    skip_frame = False
+    for line in text.splitlines():
+        frame = _FRAME.match(line)
+        if frame:
+            path = frame.group(1)
+            skip_frame = any(part in path for part in ("/harness/", "_pytest", "pluggy"))
+        elif not line.startswith((" ", "\t")):
+            skip_frame = False
+        if not skip_frame:
+            kept.append(_SOLUTION_PATH.sub("solution.py", line))
+    return clean_text("\n".join(kept))[0]
+
+
+def parse_events(raw: bytes | None) -> list[dict[str, Any]]:
+    if not raw:
+        return []
+    events: list[dict[str, Any]] = []
+    for line in raw[:MAX_RESULTS_BYTES].decode("utf-8", errors="replace").splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(event, dict) and isinstance(event.get("event"), str):
+            events.append(event)
+    return events
+
+
+def _output(result: SandboxResult) -> Output:
+    stdout, out_truncated = clean_text(result.stdout.decode("utf-8", errors="replace"))
+    stderr, err_truncated = clean_text(result.stderr.decode("utf-8", errors="replace"))
+    return Output(stdout=stdout, stderr=stderr, truncated=out_truncated or err_truncated)
+
+
+def _internal_error(challenge: ChallengeDefinition, output: Output) -> GradedResult:
+    return GradedResult(
+        verdict="internal_error",
+        score=0,
+        points_earned=0,
+        points_possible=challenge.points_possible,
+        tests=[],
+        output=output,
+        message=None,
+    )
+
+
+def grade(challenge: ChallengeDefinition, result: SandboxResult) -> GradedResult:
+    output = _output(result)
+
+    if result.exit_reason == "failed_to_start":
+        return _internal_error(challenge, output)
+
+    events = parse_events(result.results)
+    kinds = {event["event"] for event in events}
+
+    # If the harness never started, the platform failed, not the learner.
+    if "start" not in kinds:
+        return _internal_error(challenge, output)
+
+    syntax = next((e for e in events if e["event"] == "syntax_error"), None)
+    if syntax is not None:
+        return GradedResult(
+            verdict="syntax_error",
+            score=0,
+            points_earned=0,
+            points_possible=challenge.points_possible,
+            tests=[],
+            output=output,
+            message=sanitize_message(str(syntax.get("message", "SyntaxError"))),
+        )
+
+    reported: dict[str, dict[str, Any]] = {}
+    for event in events:
+        test_id = event.get("testId")
+        if event["event"] == "test" and isinstance(test_id, str):
+            reported.setdefault(test_id, event)
+
+    collection_error = next((e for e in events if e["event"] == "collection_error"), None)
+    ended = "end" in kinds
+
+    message: str | None = None
+    if result.exit_reason == "timeout":
+        verdict: Verdict = "timeout"
+        message = f"Time limit of {challenge.time_limit_seconds}s exceeded."
+    elif result.exit_reason == "oom":
+        verdict = "memory_limit"
+        message = f"Memory limit of {challenge.memory_limit_mb} MB exceeded."
+    elif collection_error is not None:
+        verdict = "runtime_error"
+        message = sanitize_message(str(collection_error.get("message", "")))
+    elif not ended:
+        verdict = "runtime_error"
+        message = "Your code exited before all tests finished."
+    else:
+        verdict = "accepted"  # refined below
+
+    complete_run = verdict == "accepted"
+    tests: list[TestResult] = []
+    for test in challenge.tests:
+        event = reported.get(test.test_id)
+        if event is None and not complete_run:
+            continue  # killed or crashed: report only tests that finished
+
+        raw_outcome = event.get("outcome") if event else "failed"
+        outcome: TestOutcome = raw_outcome if raw_outcome in _OUTCOMES else "error"  # type: ignore[assignment]
+        earned = test.points if outcome == "passed" else 0
+
+        if test.visibility == "hidden":
+            tests.append(
+                HiddenTestResult(
+                    test_id=test.test_id,
+                    outcome=outcome,
+                    points_earned=earned,
+                    points_possible=test.points,
+                )
+            )
+            continue
+
+        detail: str | None = None
+        if outcome != "passed":
+            raw_message = event.get("message") if event else None
+            detail = (
+                sanitize_message(raw_message)
+                if isinstance(raw_message, str) and raw_message
+                else "This test did not report a result."
+            )
+        duration = event.get("durationMs") if event else None
+        tests.append(
+            PublicTestResult(
+                test_id=test.test_id,
+                outcome=outcome,
+                points_earned=earned,
+                points_possible=test.points,
+                duration_ms=float(duration) if isinstance(duration, int | float) else 0.0,
+                message=detail,
+            )
+        )
+
+    if complete_run:
+        verdict = "accepted" if all(t.outcome == "passed" for t in tests) else "rejected"
+
+    points_earned = sum(t.points_earned for t in tests)
+    points_possible = challenge.points_possible
+    return GradedResult(
+        verdict=verdict,
+        score=round(points_earned / points_possible * 100),
+        points_earned=points_earned,
+        points_possible=points_possible,
+        tests=tests,
+        output=output,
+        message=message,
+    )

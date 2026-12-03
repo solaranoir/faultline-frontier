@@ -1,0 +1,68 @@
+{
+  "challenge-circuit-breaker": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "class CircuitBreaker:\n    def __init__(self, threshold: int = 3):\n        self.threshold = threshold\n        self.failures = 0\n        self.state = \"closed\"\n\n    def record_failure(self) -> None:\n        \"\"\"Count a consecutive failure. Open the breaker at the threshold.\"\"\"\n        pass\n\n    def record_success(self) -> None:\n        \"\"\"Reset the consecutive failure count and close the breaker.\"\"\"\n        pass",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "circuit_breaker_threshold",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "circuit_breaker_stays_closed",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "circuit_breaker_success_resets",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "circuit_breaker_custom_threshold",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
+  "challenge-stale-marshal": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from threading import Lock\n\nclass FencedStateStore:\n    def __init__(self):\n        self._lock = Lock()\n        self._records = {}\n\n    def write(self, key: str, value: str, token: int) -> bool:\n        \"\"\"Accept a write if token >= the stored token.\n        Return False for stale writes; True for accepted writes.\n        A new key starts at token -1. Keep check and update atomic.\n        \"\"\"\n        pass\n\n    def read(self, key: str) -> tuple[str, int] | None:\n        \"\"\"Return (value, token), or None if missing.\"\"\"\n        pass",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "fenced_store_initial_write",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "fenced_store_reject_stale",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "fenced_store_equal_token",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "fenced_store_independent_keys",
+        "visibility": "public"
+      },
+      {
+        "points": 30,
+        "testId": "fenced_store_concurrent_writes",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "fenced_store_missing_key",
+        "visibility": "public"
+      }
+    ],
+    "timeLimitSeconds": 5
+  }
+}

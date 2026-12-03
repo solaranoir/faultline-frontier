@@ -143,7 +143,9 @@ Schema-enforced invariants: `accepted` requires at least one test and every test
 | 503 | `service-unavailable` | Queue full or runners unavailable; `retryAfterSeconds` set |
 
 Starting rate limit: **6 submissions per minute and 1 in flight per client**. Before
-accounts exist, "client" means IP address plus an anonymous session cookie.
+accounts exist, "client" means the connecting IP address. A cookie would be trivial
+for an abuser to discard, so it adds nothing as a limiter. Behind a reverse proxy, the
+runner must be configured to trust the proxy's forwarded-for header (Phase 2.3).
 
 ---
 
@@ -256,6 +258,6 @@ The runner is not done until an automated suite proves the boundaries:
 | Queue | In-process worker pool vs Redis + worker processes | In-process pool for MVP, Redis when concurrency demands it (roadmap) |
 | Result delivery | Polling vs SSE | Polling (this contract); SSE as an optional addition |
 | Identity | Anonymous session vs accounts | Anonymous session until Marshal's Log moves server-side (Phase 5) |
-| Submission retention | How long to keep source and output | 30 days for MVP; document in a privacy note before launch |
+| Submission retention | How long to keep source and output | The 2.2 API keeps graded results in memory and discards source after grading. Revisit with PostgreSQL. |
 
 Record each decision as a short ADR in `docs/adr/` when it is made.
