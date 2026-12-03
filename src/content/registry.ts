@@ -38,6 +38,10 @@ import { deadlinesAndConcurrencyLesson } from "./lessons/deadlines-and-concurren
 import { deadlinesAndConcurrencySimulation } from "./simulations/deadlines-and-concurrency";
 import { deadlinesAndConcurrencyQuiz } from "./quizzes/deadlines-and-concurrency";
 
+import { backpressureAndFailuresLesson } from "./lessons/backpressure-and-failures";
+import { backpressureAndFailuresSimulation } from "./simulations/backpressure-and-failures";
+import { backpressureAndFailuresQuiz } from "./quizzes/backpressure-and-failures";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -96,6 +100,11 @@ export const learningPath: readonly LearningModule[] = [
     lesson: deadlinesAndConcurrencyLesson,
     simulation: deadlinesAndConcurrencySimulation,
     quiz: deadlinesAndConcurrencyQuiz,
+  },
+  {
+    lesson: backpressureAndFailuresLesson,
+    simulation: backpressureAndFailuresSimulation,
+    quiz: backpressureAndFailuresQuiz,
   },
   {
     lesson: staleMarshalLesson,

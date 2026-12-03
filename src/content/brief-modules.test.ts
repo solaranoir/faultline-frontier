@@ -5,6 +5,7 @@ import { LessonSchema, QuizSchema, SimulationSchema } from "../schemas";
 /** Daily Engineering Brief modules: one per edition. */
 const briefModules = [
   { edition: 2, slug: "deadlines-and-concurrency", steps: 5, questions: 7 },
+  { edition: 3, slug: "backpressure-and-failures", steps: 5, questions: 7 },
 ];
 
 describe.each(briefModules)("Edition $edition module ($slug)", ({ slug, steps, questions }) => {
