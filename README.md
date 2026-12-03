@@ -17,7 +17,10 @@ Developed under **Noir Forge**, the project combines short lessons, failure simu
 - Python coding challenge definitions
 - Runtime content validation with Zod
 - React + TypeScript frontend
+- Lesson catalog with six core lessons and two capstone labs
+- Persistent local learner progress (Marshal's Log)
 - Automated testing with Vitest
+- Playwright smoke tests and axe accessibility checks (desktop and mobile)
 
 ### Planned Features
 
@@ -33,6 +36,7 @@ Developed under **Noir Forge**, the project combines short lessons, failure simu
 - Vite
 - Tailwind CSS
 - Vitest + React Testing Library
+- Playwright + axe-core
 - Zod
 - ESLint
 - Node.js managed with mise
@@ -66,7 +70,18 @@ npm run dev
 ### Run Tests
 
 ```bash
-npm run test:run
+npm run test:run   # unit and component tests (Vitest)
+```
+
+### Run Smoke and Accessibility Tests
+
+The end-to-end suite builds the production bundle, serves it with `vite preview`,
+and runs every learner journey plus WCAG 2.2 AA axe scans on desktop and mobile viewports.
+
+```bash
+npx playwright install chromium   # first time only
+npm run test:e2e
+npm run test:e2e:ui               # interactive debugging
 ```
 
 ### Lint and Build
@@ -80,8 +95,11 @@ npm run build
 
 ```text
 src/
+e2e/               # Playwright smoke and accessibility tests
+src/
 ├── components/    # Reusable UI components
-├── content/       # Lessons and learning materials
+├── content/       # Lessons and learning materials; registry.ts defines the trail
+├── progress/      # Learner progress state and local persistence
 ├── schemas/       # Zod validation and TypeScript types
 ├── test/          # Test configuration
 └── App.tsx
@@ -104,7 +122,7 @@ See `docs/Faultline_Frontier_Feature_Roadmap.pdf` for the development roadmap.
 
 Future Python coding challenges will execute in isolated environments with resource limits and restricted access.
 
-Submitted code must never execute directly within the application server.
+Submitted code must never execute directly within the application server. The runner API, sandbox requirements, and threat model are specified in [`docs/code-runner-contract.md`](docs/code-runner-contract.md).
 
 ## Project Status
 

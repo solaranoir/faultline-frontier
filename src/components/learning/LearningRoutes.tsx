@@ -1,27 +1,18 @@
 
-import {
-  Navigate,
-  Route,
-  Routes,
-} from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 
 import { LessonPage } from "./LessonPage";
 import { SimulationPage } from "./SimulationPage";
 import { QuizPage } from "./QuizPage";
 import { NotFoundPage } from "./NotFoundPage";
-import { getLessonPath } from "../../content/registry";
+import { LessonCatalogPage } from "./LessonCatalogPage";
 
 export function LearningRoutes() {
   return (
     <Routes>
       <Route
         path="/"
-        element={
-          <Navigate
-            to={getLessonPath("circuit-breaker-recovery")}
-            replace
-          />
-        }
+        element={<LessonCatalogPage />}
       />
 
       <Route

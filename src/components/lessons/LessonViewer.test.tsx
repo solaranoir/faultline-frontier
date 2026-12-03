@@ -1,9 +1,15 @@
 
-import { render, screen } from "@testing-library/react";
+import { render as rtlRender, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import { LessonViewer } from "./LessonViewer";
 import { circuitBreakerLesson } from "../../content/lessons/circuit-breaker";
+
+function render(ui: ReactElement) {
+  return rtlRender(ui, { wrapper: MemoryRouter });
+}
 
 describe("LessonViewer", () => {
   it("renders lesson title and summary", () => {

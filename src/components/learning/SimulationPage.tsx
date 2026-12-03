@@ -6,10 +6,12 @@ import {
   getLessonPath,
 } from "../../content/registry";
 import { NotFoundPage } from "./NotFoundPage";
+import { useProgress } from "../../progress/ProgressProvider";
 
 export function SimulationPage() {
   const { slug } = useParams<{ slug: string }>();
   const module = slug ? getLearningModule(slug) : undefined;
+  const { completeSimulation } = useProgress();
 
   if (!module?.simulation) {
     return <NotFoundPage />;
@@ -27,6 +29,7 @@ export function SimulationPage() {
       <SimulationPlayer
         key={module.simulation.id}
         simulation={module.simulation}
+        onComplete={() => completeSimulation(module.lesson.slug)}
       />
 
       {module.quiz && (
