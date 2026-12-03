@@ -1,0 +1,73 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+import { learningPath } from "../src/content/registry";
+import { answerQuizCorrectly, completeSimulation, lessonUrl } from "./helpers";
+
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+async function expectNoAxeViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+
+  const summary = results.violations.map((violation) => ({
+    id: violation.id,
+    impact: violation.impact,
+    help: violation.help,
+    targets: violation.nodes.map((node) => node.target.join(" ")),
+  }));
+
+  expect(summary).toEqual([]);
+}
+
+async function expectNoHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+const module = learningPath[0];
+const base = lessonUrl(module.lesson.slug);
+
+test.describe("accessibility and layout", () => {
+  test("catalog", async ({ page }) => {
+    await page.goto("/");
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+  });
+
+  for (const { lesson } of learningPath) {
+    test(`lesson: ${lesson.slug}`, async ({ page }) => {
+      await page.goto(lessonUrl(lesson.slug));
+      await expectNoAxeViolations(page);
+      await expectNoHorizontalScroll(page);
+    });
+  }
+
+  test("simulation in progress and complete", async ({ page }) => {
+    await page.goto(`${base}/simulation`);
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expectNoAxeViolations(page);
+
+    // Player position is not persisted, so reloading starts from step 0.
+    await page.reload();
+    await completeSimulation(page, module);
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+  });
+
+  test("quiz and results", async ({ page }) => {
+    await page.goto(`${base}/quiz`);
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+
+    await answerQuizCorrectly(page, module);
+    await page.getByRole("button", { name: "Submit answers" }).click();
+    await expectNoAxeViolations(page);
+  });
+
+  test("not found page", async ({ page }) => {
+    await page.goto("/nowhere");
+    await expectNoAxeViolations(page);
+  });
+});
