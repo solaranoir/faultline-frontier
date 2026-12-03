@@ -6,10 +6,12 @@ import {
   getLessonPath,
 } from "../../content/registry";
 import { NotFoundPage } from "./NotFoundPage";
+import { useProgress } from "../../progress/ProgressProvider";
 
 export function QuizPage() {
   const { slug } = useParams<{ slug: string }>();
   const module = slug ? getLearningModule(slug) : undefined;
+  const { recordQuizAttempt } = useProgress();
 
   if (!module?.quiz) {
     return <NotFoundPage />;
@@ -27,6 +29,13 @@ export function QuizPage() {
       <QuizPlayer
         key={module.quiz.id}
         quiz={module.quiz}
+        onSubmit={(result) =>
+          recordQuizAttempt(module.lesson.slug, {
+            score: result.score,
+            passed: result.passed,
+            completedAt: new Date().toISOString(),
+          })
+        }
       />
     </main>
   );

@@ -1,12 +1,14 @@
-
 import { BrowserRouter } from "react-router-dom";
 import { LearningRoutes } from "./components/learning/LearningRoutes";
+import { ProgressProvider } from "./progress/ProgressProvider";
 
 function App() {
   return (
-    <BrowserRouter>
-      <LearningRoutes />
-    </BrowserRouter>
+    <ProgressProvider>
+      <BrowserRouter>
+        <LearningRoutes />
+      </BrowserRouter>
+    </ProgressProvider>
   );
 }
 

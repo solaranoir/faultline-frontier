@@ -12,9 +12,10 @@ import {
 
 type Props = {
   quiz: Quiz;
+  onSubmit?: (result: QuizResult) => void;
 };
 
-export function QuizPlayer({ quiz }: Props) {
+export function QuizPlayer({ quiz, onSubmit }: Props) {
   const [answers, setAnswers] = useState<Answers>({});
   const [result, setResult] = useState<QuizResult | null>(
     null
@@ -49,7 +50,9 @@ export function QuizPlayer({ quiz }: Props) {
 
     if (!allAnswered || result !== null) return;
 
-    setResult(gradeQuiz(quiz, answers));
+    const graded = gradeQuiz(quiz, answers);
+    setResult(graded);
+    onSubmit?.(graded);
   };
 
   const retry = () => {

@@ -8,9 +8,10 @@ import { SimulationControls } from "./SimulationControls";
 
 type Props = {
   simulation: Simulation;
+  onComplete?: () => void;
 };
 
-export function SimulationPlayer({ simulation }: Props) {
+export function SimulationPlayer({ simulation, onComplete }: Props) {
   const [position, setPosition] = useState(0);
 
   const totalSteps = simulation.steps.length;
@@ -23,7 +24,12 @@ export function SimulationPlayer({ simulation }: Props) {
   const metrics = currentStep?.metrics ?? {};
 
   const goNext = () => {
-    setPosition((current) => Math.min(current + 1, totalSteps));
+    const next = Math.min(position + 1, totalSteps);
+    setPosition(next);
+
+    if (next === totalSteps && position < totalSteps) {
+      onComplete?.();
+    }
   };
 
   const goBack = () => {

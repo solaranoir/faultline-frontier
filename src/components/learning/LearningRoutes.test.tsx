@@ -5,12 +5,15 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import { LearningRoutes } from "./LearningRoutes";
+import { ProgressProvider } from "../../progress/ProgressProvider";
 
 function renderAt(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <LearningRoutes />
-    </MemoryRouter>
+    <ProgressProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <LearningRoutes />
+      </MemoryRouter>
+    </ProgressProvider>
   );
 }
 
