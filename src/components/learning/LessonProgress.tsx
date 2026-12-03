@@ -1,5 +1,8 @@
 
-import { getBestScore } from "../../progress/progress-schema";
+import {
+  getBestScore,
+  getLessonCompletion,
+} from "../../progress/progress-schema";
 import { useProgress } from "../../progress/ProgressProvider";
 
 type Props = {
@@ -16,26 +19,16 @@ export function LessonProgress({
   const { getLessonProgress, completeLesson } = useProgress();
   const progress = getLessonProgress(slug);
 
-  const lessonComplete = Boolean(progress?.lessonCompletedAt);
-  const simulationComplete = Boolean(
-    progress?.simulationCompletedAt
-  );
-  const quizPassed = Boolean(
-    progress?.quizAttempts.some((attempt) => attempt.passed)
-  );
+  const {
+    lessonComplete,
+    simulationComplete,
+    quizPassed,
+    completed,
+    total,
+    percentage,
+  } = getLessonCompletion(progress, { hasSimulation, hasQuiz });
 
   const bestScore = getBestScore(progress);
-
-  const milestones = [
-    lessonComplete,
-    ...(hasSimulation ? [simulationComplete] : []),
-    ...(hasQuiz ? [quizPassed] : []),
-  ];
-
-  const completed = milestones.filter(Boolean).length;
-  const percentage = Math.round(
-    (completed / milestones.length) * 100
-  );
 
   return (
     <section
@@ -52,7 +45,7 @@ export function LessonProgress({
       <progress
         aria-label="Lesson completion"
         value={completed}
-        max={milestones.length}
+        max={total}
         className="w-full"
       />
 

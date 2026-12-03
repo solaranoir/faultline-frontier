@@ -40,3 +40,40 @@ export function getBestScore(
   return Math.max(...attempts.map((attempt) => attempt.score));
 }
 
+
+export type LessonCompletion = {
+  lessonComplete: boolean;
+  simulationComplete: boolean;
+  quizPassed: boolean;
+  completed: number;
+  total: number;
+  percentage: number;
+};
+
+export function getLessonCompletion(
+  progress: LessonProgress | undefined,
+  activities: { hasSimulation: boolean; hasQuiz: boolean }
+): LessonCompletion {
+  const lessonComplete = Boolean(progress?.lessonCompletedAt);
+  const simulationComplete = Boolean(progress?.simulationCompletedAt);
+  const quizPassed = Boolean(
+    progress?.quizAttempts.some((attempt) => attempt.passed)
+  );
+
+  const milestones = [
+    lessonComplete,
+    ...(activities.hasSimulation ? [simulationComplete] : []),
+    ...(activities.hasQuiz ? [quizPassed] : []),
+  ];
+
+  const completed = milestones.filter(Boolean).length;
+
+  return {
+    lessonComplete,
+    simulationComplete,
+    quizPassed,
+    completed,
+    total: milestones.length,
+    percentage: Math.round((completed / milestones.length) * 100),
+  };
+}

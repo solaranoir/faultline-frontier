@@ -20,13 +20,57 @@ function renderAt(path: string) {
 const lessonPath = "/lessons/circuit-breaker-recovery";
 
 describe("LearningRoutes", () => {
-  it("redirects the homepage to the default lesson", async () => {
+  it("shows the lesson catalog on the homepage", () => {
     renderAt("/");
 
     expect(
-      await screen.findByRole("heading", {
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Faultline Frontier",
+      })
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("link", { name: "Circuit Breaker Recovery" })
+    ).toHaveAttribute("href", lessonPath);
+  });
+
+  it("navigates from the catalog to a lesson and back", async () => {
+    const user = userEvent.setup();
+    renderAt("/");
+
+    await user.click(
+      screen.getByRole("link", { name: "Circuit Breaker Recovery" })
+    );
+    expect(
+      screen.getByRole("heading", {
         level: 1,
         name: "Circuit Breaker Recovery",
+      })
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("link", { name: /all lessons/i })
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Faultline Frontier" })
+    ).toBeInTheDocument();
+  });
+
+  it("links each lesson to the next one on the trail", async () => {
+    const user = userEvent.setup();
+    renderAt(lessonPath);
+
+    await user.click(
+      screen.getByRole("link", {
+        name: /Next lesson: Fail Closed or Degrade Gracefully\?/,
+      })
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Fail Closed or Degrade Gracefully?",
       })
     ).toBeInTheDocument();
   });

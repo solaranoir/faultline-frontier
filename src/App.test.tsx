@@ -1,28 +1,36 @@
-
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import App from "./App";
 
 describe("Faultline Frontier", () => {
-  it("renders the application lesson", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    window.history.pushState({}, "", "/");
+  });
+
+  it("renders the lesson catalog as the home page", () => {
     render(<App />);
 
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Circuit Breaker Recovery",
+        name: "Faultline Frontier",
       })
     ).toBeInTheDocument();
   });
 
-  it("displays the Faultline Frontier branding", () => {
+  it("lists the six core lessons", () => {
     render(<App />);
 
-    expect(
-      screen.getByRole("navigation", {
-        name: "Breadcrumb",
-      })
-    ).toHaveTextContent("FAULTLINE FRONTIER");
+    for (const title of [
+      "Circuit Breaker Recovery",
+      "Fail Closed or Degrade Gracefully?",
+      "Duplicate Writes: The Phantom POST",
+      "TaskGroup: The Posse Stays Together",
+      "to_thread: Don't Block the Trail",
+      "ContextVars: Trace the Outlaws",
+    ]) {
+      expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
+    }
   });
 });
-
