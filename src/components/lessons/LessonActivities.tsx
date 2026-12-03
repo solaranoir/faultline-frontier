@@ -79,12 +79,10 @@ export function LessonActivities({
             {activity.available ? (
               <Link
                 to={activity.path}
+                aria-label={`Start activity: ${activity.title}`}
                 className="mt-4 inline-block rounded-lg bg-amber-500 px-4 py-2 font-semibold text-slate-950"
               >
                 Start activity
-                <span className="sr-only">
-                  : {activity.title}
-                </span>
               </Link>
             ) : (
               <p className="mt-4 text-xs uppercase tracking-wider text-amber-400">

@@ -31,7 +31,11 @@ function ContentBlockView({
             {block.language}
           </figcaption>
 
-          <pre className="overflow-x-auto bg-black/40 p-4 text-sm leading-6">
+          {/* Focusable so keyboard users can scroll long lines (WCAG 2.1.1). */}
+          <pre
+            tabIndex={0}
+            className="overflow-x-auto bg-black/40 p-4 text-sm leading-6 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-frontier-amber"
+          >
             <code>{block.code}</code>
           </pre>
 
