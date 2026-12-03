@@ -46,7 +46,8 @@ Developed under **Noir Forge**, the project combines short lessons, failure simu
 - ESLint
 - Node.js managed with mise
 
-Planned backend: FastAPI, PostgreSQL, and isolated Python execution environments.
+Backend: the code-runner API in [`services/runner`](services/runner) (FastAPI, Python 3.12).
+Planned: PostgreSQL and isolated Python execution sandboxes.
 
 ## Getting Started
 
@@ -121,6 +122,8 @@ src/
 ├── content/       # Lessons and learning materials; registry.ts defines the trail
 ├── progress/      # Learner progress state and local persistence
 ├── runner/        # Code-runner client: HTTP, simulated grader, polling
+services/
+└── runner/        # Code-runner API (FastAPI): grading, harness, challenge tests
 ├── schemas/       # Zod validation and TypeScript types
 ├── test/          # Test configuration
 └── App.tsx

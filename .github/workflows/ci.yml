@@ -29,6 +29,24 @@ jobs:
       - run: npx tsc -b
       - run: npm run test:run
 
+  runner:
+    name: Runner API (ruff, pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/runner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7" # keep in sync with mise.toml
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pytest
+
   e2e:
     name: Playwright smoke and accessibility
     runs-on: ubuntu-latest

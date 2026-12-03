@@ -1,0 +1,127 @@
+"""Generates cross-language contract fixtures.
+
+    uv run python -m faultline_runner.contract
+
+writes services/runner/contract/*.json. The frontend validates the submission
+fixtures with its zod schemas and checks challenges.json against its own
+challenge content, so a drift on either side fails a test.
+"""
+
+import asyncio
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from .challenges import CHALLENGES, get_challenge
+from .grading import grade
+from .models import CompletedSubmission, Limits, PendingSubmission, Problem
+from .sandbox import FakeSandbox, SandboxRequest
+
+CONTRACT_DIR = Path(__file__).resolve().parents[2] / "contract"
+
+_CREATED = datetime(2026, 12, 3, 18, 0, 0, tzinfo=UTC)
+_COMPLETED = datetime(2026, 12, 3, 18, 0, 2, tzinfo=UTC)
+_VERDICTS = (
+    "accepted",
+    "rejected",
+    "syntax_error",
+    "timeout",
+    "memory_limit",
+    "runtime_error",
+    "internal_error",
+)
+
+
+def _dump(model: Any) -> dict[str, Any]:
+    return json.loads(model.model_dump_json(by_alias=True, exclude_none=True))
+
+
+def build_fixtures() -> dict[str, Any]:
+    challenge = get_challenge("challenge-stale-marshal")
+    if challenge is None:
+        raise RuntimeError("fixture challenge missing")
+    sandbox = FakeSandbox()
+
+    submissions: dict[str, Any] = {
+        "queued": _dump(
+            PendingSubmission(
+                submission_id="00000000-0000-4000-8000-000000000000",
+                challenge_id=challenge.id,
+                created_at=_CREATED,
+                status="queued",
+            )
+        )
+    }
+
+    for index, verdict in enumerate(_VERDICTS, start=1):
+        result = asyncio.run(sandbox.run(SandboxRequest(challenge, f"# fake-verdict: {verdict}\n")))
+        graded = grade(challenge, result)
+        submissions[verdict] = _dump(
+            CompletedSubmission(
+                submission_id=f"00000000-0000-4000-8000-{index:012d}",
+                challenge_id=challenge.id,
+                created_at=_CREATED,
+                completed_at=_COMPLETED,
+                verdict=graded.verdict,
+                score=graded.score,
+                points_earned=graded.points_earned,
+                points_possible=graded.points_possible,
+                tests=graded.tests,
+                output=graded.output,
+                message=graded.message,
+                limits=Limits(
+                    time_limit_seconds=challenge.time_limit_seconds,
+                    memory_limit_mb=challenge.memory_limit_mb,
+                ),
+            )
+        )
+
+    problems = {
+        "rate-limited": _dump(
+            Problem(
+                type="rate-limited",
+                title="Too many submissions",
+                status=429,
+                retry_after_seconds=30,
+            )
+        ),
+        "source-too-large": _dump(
+            Problem(type="source-too-large", title="Source too large", status=413)
+        ),
+    }
+
+    manifest = {
+        challenge.id: {
+            "pythonVersion": challenge.python_version,
+            "timeLimitSeconds": challenge.time_limit_seconds,
+            "memoryLimitMb": challenge.memory_limit_mb,
+            "starterCode": challenge.starter_code,
+            "tests": [
+                {"testId": t.test_id, "visibility": t.visibility, "points": t.points}
+                for t in challenge.tests
+            ],
+        }
+        for challenge in CHALLENGES.values()
+    }
+
+    return {
+        "submissions.json": submissions,
+        "problems.json": problems,
+        "challenges.json": manifest,
+    }
+
+
+def render(data: Any) -> str:
+    return json.dumps(data, indent=2, sort_keys=True) + "\n"
+
+
+def main() -> None:
+    CONTRACT_DIR.mkdir(exist_ok=True)
+    for name, data in build_fixtures().items():
+        (CONTRACT_DIR / name).write_text(render(data), encoding="utf-8")
+        print(f"wrote contract/{name}")
+
+
+if __name__ == "__main__":
+    main()

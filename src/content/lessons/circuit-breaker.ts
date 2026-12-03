@@ -131,20 +131,27 @@ export const circuitBreakerChallenge =
     id: "challenge-circuit-breaker",
     title: "Build a Circuit Breaker",
     description:
-      "Implement a circuit breaker state machine.",
+      "Implement the failure-counting core of a circuit breaker state machine.",
     difficulty: "intermediate",
     language: "python",
     pythonVersion: "3.12",
 
     starterCode: `class CircuitBreaker:
-    def __init__(self, threshold=3):
+    def __init__(self, threshold: int = 3):
         self.threshold = threshold
+        self.failures = 0
+        self.state = "closed"
 
-    def record_failure(self):
+    def record_failure(self) -> None:
+        """Count a consecutive failure. Open the breaker at the threshold."""
+        pass
+
+    def record_success(self) -> None:
+        """Reset the consecutive failure count and close the breaker."""
         pass`,
 
     instructions:
-      "Open the breaker after the configured number of consecutive failures.",
+      "Implement record_failure() and record_success(). The breaker starts closed with zero failures. Each call to record_failure() counts one consecutive failure; when failures reaches threshold, set state to \"open\". record_success() resets failures to 0 and sets state to \"closed\". Keep the attribute names state, failures, and threshold, and do not change the method signatures.",
 
     expectedFunction: "CircuitBreaker.record_failure",
 
@@ -153,16 +160,39 @@ export const circuitBreakerChallenge =
 
     tests: [
       {
-        id: "test-1",
-        name: "Opens after threshold",
-        description:
-          "Three consecutive failures open the breaker.",
+        id: "test-threshold",
+        name: "Opens at the threshold",
+        description: "Three consecutive failures open the breaker.",
         visibility: "public",
         testId: "circuit_breaker_threshold",
+        points: 10,
+      },
+      {
+        id: "test-below-threshold",
+        name: "Stays closed below the threshold",
+        description: "Two failures leave the breaker closed.",
+        visibility: "public",
+        testId: "circuit_breaker_stays_closed",
+        points: 10,
+      },
+      {
+        id: "test-success-resets",
+        name: "Success resets the count",
+        description:
+          "A success resets failures, so earlier failures don't count toward the threshold.",
+        visibility: "public",
+        testId: "circuit_breaker_success_resets",
+        points: 10,
+      },
+      {
+        id: "test-custom-threshold",
+        name: "Respects a custom threshold",
+        description: "A breaker with threshold=5 opens on the fifth failure, not before.",
+        visibility: "hidden",
+        testId: "circuit_breaker_custom_threshold",
         points: 10,
       },
     ],
 
     tags: ["state-machine", "reliability"],
   });
-

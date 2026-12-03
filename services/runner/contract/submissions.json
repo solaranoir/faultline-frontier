@@ -1,0 +1,315 @@
+{
+  "accepted": {
+    "challengeId": "challenge-stale-marshal",
+    "completedAt": "2026-12-03T18:00:02Z",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "limits": {
+      "memoryLimitMb": 128,
+      "timeLimitSeconds": 5.0
+    },
+    "output": {
+      "stderr": "",
+      "stdout": "[simulated sandbox] code was not executed\n",
+      "truncated": false
+    },
+    "pointsEarned": 90,
+    "pointsPossible": 90,
+    "score": 100,
+    "status": "completed",
+    "submissionId": "00000000-0000-4000-8000-000000000001",
+    "tests": [
+      {
+        "durationMs": 1.0,
+        "outcome": "passed",
+        "pointsEarned": 10,
+        "pointsPossible": 10,
+        "testId": "fenced_store_initial_write",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "outcome": "passed",
+        "pointsEarned": 20,
+        "pointsPossible": 20,
+        "testId": "fenced_store_reject_stale",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "outcome": "passed",
+        "pointsEarned": 10,
+        "pointsPossible": 10,
+        "testId": "fenced_store_equal_token",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "outcome": "passed",
+        "pointsEarned": 10,
+        "pointsPossible": 10,
+        "testId": "fenced_store_independent_keys",
+        "visibility": "public"
+      },
+      {
+        "outcome": "passed",
+        "pointsEarned": 30,
+        "pointsPossible": 30,
+        "testId": "fenced_store_concurrent_writes",
+        "visibility": "hidden"
+      },
+      {
+        "durationMs": 1.0,
+        "outcome": "passed",
+        "pointsEarned": 10,
+        "pointsPossible": 10,
+        "testId": "fenced_store_missing_key",
+        "visibility": "public"
+      }
+    ],
+    "verdict": "accepted"
+  },
+  "internal_error": {
+    "challengeId": "challenge-stale-marshal",
+    "completedAt": "2026-12-03T18:00:02Z",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "limits": {
+      "memoryLimitMb": 128,
+      "timeLimitSeconds": 5.0
+    },
+    "output": {
+      "stderr": "",
+      "stdout": "",
+      "truncated": false
+    },
+    "pointsEarned": 0,
+    "pointsPossible": 90,
+    "score": 0,
+    "status": "completed",
+    "submissionId": "00000000-0000-4000-8000-000000000007",
+    "tests": [],
+    "verdict": "internal_error"
+  },
+  "memory_limit": {
+    "challengeId": "challenge-stale-marshal",
+    "completedAt": "2026-12-03T18:00:02Z",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "limits": {
+      "memoryLimitMb": 128,
+      "timeLimitSeconds": 5.0
+    },
+    "message": "Memory limit of 128 MB exceeded.",
+    "output": {
+      "stderr": "",
+      "stdout": "[simulated sandbox] code was not executed\n",
+      "truncated": false
+    },
+    "pointsEarned": 0,
+    "pointsPossible": 90,
+    "score": 0,
+    "status": "completed",
+    "submissionId": "00000000-0000-4000-8000-000000000005",
+    "tests": [
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: fenced_store_initial_write failed (simulated)",
+        "outcome": "failed",
+        "pointsEarned": 0,
+        "pointsPossible": 10,
+        "testId": "fenced_store_initial_write",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: fenced_store_reject_stale failed (simulated)",
+        "outcome": "failed",
+        "pointsEarned": 0,
+        "pointsPossible": 20,
+        "testId": "fenced_store_reject_stale",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: fenced_store_equal_token failed (simulated)",
+        "outcome": "failed",
+        "pointsEarned": 0,
+        "pointsPossible": 10,
+        "testId": "fenced_store_equal_token",
+        "visibility": "public"
+      }
+    ],
+    "verdict": "memory_limit"
+  },
+  "queued": {
+    "challengeId": "challenge-stale-marshal",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "status": "queued",
+    "submissionId": "00000000-0000-4000-8000-000000000000"
+  },
+  "rejected": {
+    "challengeId": "challenge-stale-marshal",
+    "completedAt": "2026-12-03T18:00:02Z",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "limits": {
+      "memoryLimitMb": 128,
+      "timeLimitSeconds": 5.0
+    },
+    "output": {
+      "stderr": "",
+      "stdout": "[simulated sandbox] code was not executed\n",
+      "truncated": false
+    },
+    "pointsEarned": 10,
+    "pointsPossible": 90,
+    "score": 11,
+    "status": "completed",
+    "submissionId": "00000000-0000-4000-8000-000000000002",
+    "tests": [
+      {
+        "durationMs": 1.0,
+        "outcome": "passed",
+        "pointsEarned": 10,
+        "pointsPossible": 10,
+        "testId": "fenced_store_initial_write",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: fenced_store_reject_stale failed (simulated)",
+        "outcome": "failed",
+        "pointsEarned": 0,
+        "pointsPossible": 20,
+        "testId": "fenced_store_reject_stale",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: fenced_store_equal_token failed (simulated)",
+        "outcome": "failed",
+        "pointsEarned": 0,
+        "pointsPossible": 10,
+        "testId": "fenced_store_equal_token",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: fenced_store_independent_keys failed (simulated)",
+        "outcome": "failed",
+        "pointsEarned": 0,
+        "pointsPossible": 10,
+        "testId": "fenced_store_independent_keys",
+        "visibility": "public"
+      },
+      {
+        "outcome": "failed",
+        "pointsEarned": 0,
+        "pointsPossible": 30,
+        "testId": "fenced_store_concurrent_writes",
+        "visibility": "hidden"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: fenced_store_missing_key failed (simulated)",
+        "outcome": "failed",
+        "pointsEarned": 0,
+        "pointsPossible": 10,
+        "testId": "fenced_store_missing_key",
+        "visibility": "public"
+      }
+    ],
+    "verdict": "rejected"
+  },
+  "runtime_error": {
+    "challengeId": "challenge-stale-marshal",
+    "completedAt": "2026-12-03T18:00:02Z",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "limits": {
+      "memoryLimitMb": 128,
+      "timeLimitSeconds": 5.0
+    },
+    "message": "RuntimeError: boom (simulated)",
+    "output": {
+      "stderr": "",
+      "stdout": "[simulated sandbox] code was not executed\n",
+      "truncated": false
+    },
+    "pointsEarned": 0,
+    "pointsPossible": 90,
+    "score": 0,
+    "status": "completed",
+    "submissionId": "00000000-0000-4000-8000-000000000006",
+    "tests": [],
+    "verdict": "runtime_error"
+  },
+  "syntax_error": {
+    "challengeId": "challenge-stale-marshal",
+    "completedAt": "2026-12-03T18:00:02Z",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "limits": {
+      "memoryLimitMb": 128,
+      "timeLimitSeconds": 5.0
+    },
+    "message": "File \"solution.py\", line 1\nSyntaxError: invalid syntax (simulated)",
+    "output": {
+      "stderr": "",
+      "stdout": "[simulated sandbox] code was not executed\n",
+      "truncated": false
+    },
+    "pointsEarned": 0,
+    "pointsPossible": 90,
+    "score": 0,
+    "status": "completed",
+    "submissionId": "00000000-0000-4000-8000-000000000003",
+    "tests": [],
+    "verdict": "syntax_error"
+  },
+  "timeout": {
+    "challengeId": "challenge-stale-marshal",
+    "completedAt": "2026-12-03T18:00:02Z",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "limits": {
+      "memoryLimitMb": 128,
+      "timeLimitSeconds": 5.0
+    },
+    "message": "Time limit of 5s exceeded.",
+    "output": {
+      "stderr": "",
+      "stdout": "[simulated sandbox] code was not executed\n",
+      "truncated": false
+    },
+    "pointsEarned": 0,
+    "pointsPossible": 90,
+    "score": 0,
+    "status": "completed",
+    "submissionId": "00000000-0000-4000-8000-000000000004",
+    "tests": [
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: fenced_store_initial_write failed (simulated)",
+        "outcome": "failed",
+        "pointsEarned": 0,
+        "pointsPossible": 10,
+        "testId": "fenced_store_initial_write",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: fenced_store_reject_stale failed (simulated)",
+        "outcome": "failed",
+        "pointsEarned": 0,
+        "pointsPossible": 20,
+        "testId": "fenced_store_reject_stale",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: fenced_store_equal_token failed (simulated)",
+        "outcome": "failed",
+        "pointsEarned": 0,
+        "pointsPossible": 10,
+        "testId": "fenced_store_equal_token",
+        "visibility": "public"
+      }
+    ],
+    "verdict": "timeout"
+  }
+}
