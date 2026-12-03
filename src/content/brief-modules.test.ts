@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { getLearningModule } from "./registry";
+import { LessonSchema, QuizSchema, SimulationSchema } from "../schemas";
+
+/** Daily Engineering Brief modules: one per edition. */
+const briefModules = [
+  { edition: 2, slug: "deadlines-and-concurrency", steps: 5, questions: 7 },
+];
+
+describe.each(briefModules)("Edition $edition module ($slug)", ({ slug, steps, questions }) => {
+  const module = getLearningModule(slug);
+
+  it("registers a published lesson with simulation and quiz", () => {
+    expect(module).toBeDefined();
+    expect(LessonSchema.parse(module!.lesson).published).toBe(true);
+    expect(SimulationSchema.parse(module!.simulation).steps).toHaveLength(steps);
+    expect(QuizSchema.parse(module!.quiz).questions).toHaveLength(questions);
+    expect(module!.lesson.simulationId).toBe(module!.simulation!.id);
+    expect(module!.lesson.quizId).toBe(module!.quiz!.id);
+  });
+
+  it("includes the lab, interview question, and engineering principle", () => {
+    const text = module!.lesson.content
+      .map((block) => ("content" in block ? block.content : block.code))
+      .join("\n");
+    expect(text).toMatch(/10-MINUTE LAB/);
+    expect(text).toMatch(/INTERVIEW:/);
+    expect(text).toMatch(/PRINCIPLE:/);
+  });
+});
