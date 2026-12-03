@@ -42,6 +42,10 @@ import { backpressureAndFailuresLesson } from "./lessons/backpressure-and-failur
 import { backpressureAndFailuresSimulation } from "./simulations/backpressure-and-failures";
 import { backpressureAndFailuresQuiz } from "./quizzes/backpressure-and-failures";
 
+import { serviceBoundariesLesson } from "./lessons/service-boundaries";
+import { serviceBoundariesSimulation } from "./simulations/service-boundaries";
+import { serviceBoundariesQuiz } from "./quizzes/service-boundaries";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -105,6 +109,11 @@ export const learningPath: readonly LearningModule[] = [
     lesson: backpressureAndFailuresLesson,
     simulation: backpressureAndFailuresSimulation,
     quiz: backpressureAndFailuresQuiz,
+  },
+  {
+    lesson: serviceBoundariesLesson,
+    simulation: serviceBoundariesSimulation,
+    quiz: serviceBoundariesQuiz,
   },
   {
     lesson: staleMarshalLesson,

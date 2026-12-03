@@ -6,6 +6,7 @@ import { LessonSchema, QuizSchema, SimulationSchema } from "../schemas";
 const briefModules = [
   { edition: 2, slug: "deadlines-and-concurrency", steps: 5, questions: 7 },
   { edition: 3, slug: "backpressure-and-failures", steps: 5, questions: 7 },
+  { edition: 4, slug: "service-boundaries", steps: 4, questions: 7 },
 ];
 
 describe.each(briefModules)("Edition $edition module ($slug)", ({ slug, steps, questions }) => {
