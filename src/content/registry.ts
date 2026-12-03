@@ -1,4 +1,3 @@
-
 import type { Lesson } from "../schemas/lesson";
 import type { Simulation } from "../schemas/simulation";
 import type { Quiz } from "../schemas/quiz";
@@ -6,6 +5,26 @@ import type { Quiz } from "../schemas/quiz";
 import { circuitBreakerLesson } from "./lessons/circuit-breaker";
 import { circuitBreakerSimulation } from "./simulations/circuit-breaker";
 import { circuitBreakerQuiz } from "./quizzes/circuit-breaker";
+
+import { gracefulDegradationLesson } from "./lessons/graceful-degradation";
+import { gracefulDegradationSimulation } from "./simulations/graceful-degradation";
+import { gracefulDegradationQuiz } from "./quizzes/graceful-degradation";
+
+import { duplicateWritesLesson } from "./lessons/duplicate-writes";
+import { duplicateWritesSimulation } from "./simulations/duplicate-writes";
+import { duplicateWritesQuiz } from "./quizzes/duplicate-writes";
+
+import { taskGroupLesson } from "./lessons/taskgroup";
+import { taskGroupSimulation } from "./simulations/taskgroup";
+import { taskGroupQuiz } from "./quizzes/taskgroup";
+
+import { toThreadLesson } from "./lessons/to-thread";
+import { toThreadSimulation } from "./simulations/to-thread";
+import { toThreadQuiz } from "./quizzes/to-thread";
+
+import { contextVarsLesson } from "./lessons/context-vars";
+import { contextVarsSimulation } from "./simulations/context-vars";
+import { contextVarsQuiz } from "./quizzes/context-vars";
 
 import { failureRecoveryLesson } from "./lessons/failure-recovery";
 import { failureRecoverySimulation } from "./simulations/failure-recovery";
@@ -21,30 +40,74 @@ export type LearningModule = {
   quiz?: Quiz;
 };
 
-const circuitBreakerModule: LearningModule = {
-  lesson: circuitBreakerLesson,
-  simulation: circuitBreakerSimulation,
-  quiz: circuitBreakerQuiz,
-};
-
-export const learningModules: Record<string, LearningModule> = {
-  [circuitBreakerLesson.slug]: circuitBreakerModule,
-  [failureRecoveryLesson.slug]: {
+/**
+ * The learning trail, in recommended order. The six core lessons come
+ * first, followed by the capstone labs that combine their ideas.
+ */
+export const learningPath: readonly LearningModule[] = [
+  {
+    lesson: circuitBreakerLesson,
+    simulation: circuitBreakerSimulation,
+    quiz: circuitBreakerQuiz,
+  },
+  {
+    lesson: gracefulDegradationLesson,
+    simulation: gracefulDegradationSimulation,
+    quiz: gracefulDegradationQuiz,
+  },
+  {
+    lesson: duplicateWritesLesson,
+    simulation: duplicateWritesSimulation,
+    quiz: duplicateWritesQuiz,
+  },
+  {
+    lesson: taskGroupLesson,
+    simulation: taskGroupSimulation,
+    quiz: taskGroupQuiz,
+  },
+  {
+    lesson: toThreadLesson,
+    simulation: toThreadSimulation,
+    quiz: toThreadQuiz,
+  },
+  {
+    lesson: contextVarsLesson,
+    simulation: contextVarsSimulation,
+    quiz: contextVarsQuiz,
+  },
+  {
     lesson: failureRecoveryLesson,
     simulation: failureRecoverySimulation,
     quiz: failureRecoveryQuiz,
   },
-  [staleMarshalLesson.slug]: {
+  {
     lesson: staleMarshalLesson,
     simulation: staleMarshalSimulation,
     quiz: staleMarshalQuiz,
   },
-};
+];
+
+export const learningModules: Record<string, LearningModule> =
+  Object.fromEntries(
+    learningPath.map((module) => [module.lesson.slug, module])
+  );
 
 export function getLearningModule(
   slug: string
 ): LearningModule | undefined {
-  return learningModules[slug];
+  return Object.hasOwn(learningModules, slug)
+    ? learningModules[slug]
+    : undefined;
+}
+
+export function getNextModule(
+  slug: string
+): LearningModule | undefined {
+  const index = learningPath.findIndex(
+    (module) => module.lesson.slug === slug
+  );
+
+  return index === -1 ? undefined : learningPath[index + 1];
 }
 
 export function getLessonPath(slug: string): string {

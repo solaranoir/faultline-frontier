@@ -102,3 +102,26 @@ describe("learner progress integration", () => {
     expect(attempts[0].score).toBeLessThanOrEqual(100);
   });
 });
+
+describe("catalog progress", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("reflects completed milestones on the catalog", async () => {
+    const user = userEvent.setup();
+    renderAt(lessonPath);
+
+    await user.click(
+      screen.getByRole("button", { name: "Mark lesson complete" })
+    );
+    await user.click(screen.getByRole("link", { name: /all lessons/i }));
+
+    expect(
+      screen.getByRole("progressbar", {
+        name: "Circuit Breaker Recovery completion",
+      })
+    ).toHaveAttribute("value", "1");
+    expect(screen.getByText("0 of 8 lessons fully cleared")).toBeInTheDocument();
+  });
+});
