@@ -28,7 +28,9 @@ export default defineConfig({
 
   // Smoke tests run against the production bundle, not the dev server.
   webServer: {
+    // The simulated grader lets the Proving Grounds be exercised end to end.
     command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,
+    env: { VITE_RUNNER: "fake" },
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

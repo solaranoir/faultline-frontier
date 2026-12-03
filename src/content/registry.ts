@@ -1,8 +1,12 @@
 import type { Lesson } from "../schemas/lesson";
 import type { Simulation } from "../schemas/simulation";
 import type { Quiz } from "../schemas/quiz";
+import type { CodingChallenge } from "../schemas/coding-challenge";
 
-import { circuitBreakerLesson } from "./lessons/circuit-breaker";
+import {
+  circuitBreakerChallenge,
+  circuitBreakerLesson,
+} from "./lessons/circuit-breaker";
 import { circuitBreakerSimulation } from "./simulations/circuit-breaker";
 import { circuitBreakerQuiz } from "./quizzes/circuit-breaker";
 
@@ -33,11 +37,13 @@ import { failureRecoveryQuiz } from "./quizzes/failure-recovery";
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
+import { staleMarshalChallenge } from "./challenges/stale-marshal";
 
 export type LearningModule = {
   lesson: Lesson;
   simulation?: Simulation;
   quiz?: Quiz;
+  challenge?: CodingChallenge;
 };
 
 /**
@@ -49,6 +55,7 @@ export const learningPath: readonly LearningModule[] = [
     lesson: circuitBreakerLesson,
     simulation: circuitBreakerSimulation,
     quiz: circuitBreakerQuiz,
+    challenge: circuitBreakerChallenge,
   },
   {
     lesson: gracefulDegradationLesson,
@@ -84,6 +91,7 @@ export const learningPath: readonly LearningModule[] = [
     lesson: staleMarshalLesson,
     simulation: staleMarshalSimulation,
     quiz: staleMarshalQuiz,
+    challenge: staleMarshalChallenge,
   },
 ];
 
@@ -108,6 +116,14 @@ export function getNextModule(
   );
 
   return index === -1 ? undefined : learningPath[index + 1];
+}
+
+export function getChallenge(
+  challengeId: string
+): CodingChallenge | undefined {
+  return learningPath.find(
+    (module) => module.challenge?.id === challengeId
+  )?.challenge;
 }
 
 export function getLessonPath(slug: string): string {

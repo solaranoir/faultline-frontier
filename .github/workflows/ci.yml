@@ -2,8 +2,14 @@ name: CI
 
 on:
   pull_request:
+  # Feature branches are covered by pull_request; only integration branches
+  # run on push, so each PR update triggers a single run.
   push:
-    branches: [main, "phase_*/**"]
+    branches: [main, "phase_*/*.0"]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

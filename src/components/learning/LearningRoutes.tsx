@@ -4,6 +4,7 @@ import { Route, Routes } from "react-router-dom";
 import { LessonPage } from "./LessonPage";
 import { SimulationPage } from "./SimulationPage";
 import { QuizPage } from "./QuizPage";
+import { ChallengePage } from "./ChallengePage";
 import { NotFoundPage } from "./NotFoundPage";
 import { LessonCatalogPage } from "./LessonCatalogPage";
 
@@ -28,6 +29,11 @@ export function LearningRoutes() {
       <Route
         path="/lessons/:slug/quiz"
         element={<QuizPage />}
+      />
+
+      <Route
+        path="/lessons/:slug/challenge"
+        element={<ChallengePage />}
       />
 
       <Route path="*" element={<NotFoundPage />} />
