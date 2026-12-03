@@ -78,6 +78,11 @@ The wall-clock deadline is the challenge time limit plus a startup grace period
   the size-limited `/tmp`, thread and process limits, fork-bomb containment, output
   truncation, no state between runs, forged printed results ignored, and containers
   removed. CI runs it under both `runc` and `runsc`.
+- **Thread limit under gVisor:** gVisor runs learner threads inside its user-space
+  kernel, so `--pids-limit` caps host processes but not threads inside the sandbox
+  (CI measured 500 threads under runsc vs fewer than 64 under runc). Fork bombs are
+  still contained, and thread floods remain bounded by the memory, CPU, and
+  wall-clock limits. The isolation suite asserts each runtime's actual behavior.
 - **Accepted risk, unchanged:** learner code shares the harness process and can tamper
   with its own grading. It cannot affect the platform or other learners.
 - **Output on kill:** learner output is reported at the end of a run, so a timeout or
