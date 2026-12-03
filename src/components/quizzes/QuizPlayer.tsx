@@ -63,7 +63,7 @@ export function QuizPlayer({ quiz, onSubmit }: Props) {
   return (
     <section
       aria-label="Knowledge check"
-      className="space-y-6 rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100 sm:p-8"
+      className="space-y-6 rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100 [overflow-wrap:anywhere] sm:p-8"
     >
       <header className="space-y-3">
         <p className="text-sm font-semibold uppercase tracking-widest text-amber-400">

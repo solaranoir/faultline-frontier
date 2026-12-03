@@ -41,7 +41,7 @@ export function SimulationPlayer({ simulation, onComplete }: Props) {
   return (
     <section
       aria-label="Simulation player"
-      className="space-y-6 rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100 sm:p-8"
+      className="space-y-6 rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100 [overflow-wrap:anywhere] sm:p-8"
     >
       <SimulationHeader simulation={simulation} />
 
