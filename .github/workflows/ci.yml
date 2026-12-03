@@ -68,11 +68,12 @@ jobs:
         if: matrix.runtime == 'runsc'
         run: |
           set -euo pipefail
-          url="https://storage.googleapis.com/gvisor/releases/release/latest/$(uname -m)"
+          # Pinned release; gVisor ships runsc and its helpers as one tarball.
+          url="https://storage.googleapis.com/gvisor/releases/release/20261130.0/$(uname -m)"
           cd "$RUNNER_TEMP"
-          curl -fsSLO "$url/runsc" -O "$url/runsc.sha512"
-          sha512sum -c runsc.sha512
-          sudo install -m 0755 runsc /usr/local/bin/runsc
+          curl -fsSLO "$url/gvisor.tar.bz2" -O "$url/gvisor.tar.bz2.sha512"
+          sha512sum -c gvisor.tar.bz2.sha512
+          sudo tar -xjf gvisor.tar.bz2 -C /usr/local/bin
           sudo /usr/local/bin/runsc install
           sudo systemctl restart docker
           runsc --version
