@@ -6,6 +6,7 @@ import { getLessonPath } from "../../content/registry";
 export type AvailableActivities = {
   simulation: boolean;
   quiz: boolean;
+  challenge?: boolean;
 };
 
 type Props = {
@@ -41,8 +42,8 @@ export function LessonActivities({
       id: lesson.codingChallengeId,
       title: "The Proving Grounds",
       description: "Solve a Python challenge.",
-      available: false,
-      path: "",
+      available: Boolean(availableActivities.challenge),
+      path: `${basePath}/challenge`,
     },
   ].filter((activity) => Boolean(activity.id));
 

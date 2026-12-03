@@ -22,6 +22,11 @@ Developed under **Noir Forge**, the project combines short lessons, failure simu
 - Automated testing with Vitest
 - Playwright smoke tests and axe accessibility checks (desktop and mobile)
 
+### Phase 2: The Proving Grounds (in progress)
+
+- Monaco-based challenge workspace with local drafts
+- Runner client implementing the code-runner contract, with a simulated grader for development
+
 ### Planned Features
 
 - **The Failure Range:** Interactive distributed failure simulations
@@ -67,6 +72,21 @@ npm ci
 npm run dev
 ```
 
+### Grader Modes (The Proving Grounds)
+
+Coding challenges submit to the runner API described in
+[`docs/code-runner-contract.md`](docs/code-runner-contract.md). The grader is chosen at build time:
+
+| `VITE_RUNNER` | Behavior |
+|---|---|
+| unset (default) | Editor and drafts work; submission is disabled with an explanation |
+| `fake` | Simulated grader for development and tests. **Never executes code.** Add `# fake-verdict: timeout` (or any verdict) to preview outcomes |
+| `http` | Real runner API at `VITE_RUNNER_URL` |
+
+```bash
+VITE_RUNNER=fake npm run dev
+```
+
 ### Run Tests
 
 ```bash
@@ -100,6 +120,7 @@ src/
 ├── components/    # Reusable UI components
 ├── content/       # Lessons and learning materials; registry.ts defines the trail
 ├── progress/      # Learner progress state and local persistence
+├── runner/        # Code-runner client: HTTP, simulated grader, polling
 ├── schemas/       # Zod validation and TypeScript types
 ├── test/          # Test configuration
 └── App.tsx

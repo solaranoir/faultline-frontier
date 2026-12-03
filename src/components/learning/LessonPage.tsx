@@ -25,6 +25,7 @@ export function LessonPage() {
       availableActivities={{
         simulation: Boolean(module.simulation),
         quiz: Boolean(module.quiz),
+        challenge: Boolean(module.challenge),
       }}
       progress={
         <LessonProgress

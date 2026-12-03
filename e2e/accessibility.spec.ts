@@ -66,6 +66,17 @@ test.describe("accessibility and layout", () => {
     await expectNoAxeViolations(page);
   });
 
+  test("challenge workspace and results", async ({ page }) => {
+    await page.goto(`${lessonUrl("stale-marshal")}/challenge`);
+    await expect(page.locator(".monaco-editor").first()).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+
+    await page.getByRole("button", { name: "Submit solution" }).click();
+    await expect(page.getByRole("list", { name: "Test results" })).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+
   test("not found page", async ({ page }) => {
     await page.goto("/nowhere");
     await expectNoAxeViolations(page);
