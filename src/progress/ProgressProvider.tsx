@@ -1,0 +1,147 @@
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+
+import {
+  type Progress,
+  type LessonProgress,
+  type QuizAttempt,
+} from "./progress-schema";
+
+import {
+  loadProgress,
+  saveProgress,
+} from "./progress-storage";
+
+type ProgressContextValue = {
+  progress: Progress;
+  getLessonProgress: (slug: string) => LessonProgress | undefined;
+  completeLesson: (slug: string) => void;
+  completeSimulation: (slug: string) => void;
+  recordQuizAttempt: (
+    slug: string,
+    attempt: QuizAttempt
+  ) => void;
+};
+
+const ProgressContext =
+  createContext<ProgressContextValue | null>(null);
+
+export function ProgressProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const [progress, setProgress] = useState<Progress>(loadProgress);
+
+  // Persistence is a side effect of committed state,
+  // not part of a React state updater.
+  useEffect(() => {
+    saveProgress(progress);
+  }, [progress]);
+
+  const updateProgress = useCallback(
+    (
+      slug: string,
+      update: (current: LessonProgress) => LessonProgress
+    ) => {
+      setProgress((previous) => {
+        const current = previous.lessons[slug] ?? {
+          quizAttempts: [],
+        };
+
+        const next: Progress = {
+          ...previous,
+          lessons: {
+            ...previous.lessons,
+            [slug]: update(current),
+          },
+        };
+
+        return next;
+      });
+    },
+    []
+  );
+
+  const completeLesson = useCallback(
+    (slug: string) => {
+      updateProgress(slug, (current) => ({
+        ...current,
+        lessonCompletedAt:
+          current.lessonCompletedAt ?? new Date().toISOString(),
+      }));
+    },
+    [updateProgress]
+  );
+
+  const completeSimulation = useCallback(
+    (slug: string) => {
+      updateProgress(slug, (current) => ({
+        ...current,
+        simulationCompletedAt:
+          current.simulationCompletedAt ??
+          new Date().toISOString(),
+      }));
+    },
+    [updateProgress]
+  );
+
+  const recordQuizAttempt = useCallback(
+    (slug: string, attempt: QuizAttempt) => {
+      updateProgress(slug, (current) => ({
+        ...current,
+        quizAttempts: [...current.quizAttempts, attempt],
+      }));
+    },
+    [updateProgress]
+  );
+
+  const getLessonProgress = useCallback(
+    (slug: string) => progress.lessons[slug],
+    [progress]
+  );
+
+  const value = useMemo<ProgressContextValue>(
+    () => ({
+      progress,
+      getLessonProgress,
+      completeLesson,
+      completeSimulation,
+      recordQuizAttempt,
+    }),
+    [
+      progress,
+      getLessonProgress,
+      completeLesson,
+      completeSimulation,
+      recordQuizAttempt,
+    ]
+  );
+
+  return (
+    <ProgressContext.Provider value={value}>
+      {children}
+    </ProgressContext.Provider>
+  );
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useProgress(): ProgressContextValue {
+  const context = useContext(ProgressContext);
+
+  if (!context) {
+    throw new Error(
+      "useProgress must be used within a ProgressProvider"
+    );
+  }
+
+  return context;
+}

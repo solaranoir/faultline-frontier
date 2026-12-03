@@ -1,0 +1,38 @@
+import { LessonSchema } from "../../schemas/lesson";
+
+export const staleMarshalLesson = LessonSchema.parse({
+  id: "lesson-stale-marshal",
+  slug: "stale-marshal",
+  title: "The Stale Marshal: Race Conditions at the Frontier",
+  summary: "Prevent duplicate effects, cancelled-work surprises, and stale writes in concurrent Python services.",
+  category: "distributed-systems",
+  difficulty: "intermediate",
+  estimatedMinutes: 30,
+  learningObjectives: [
+    "Explain why an in-memory deduplication set cannot protect multiple workers",
+    "Test cancellation after a database commit but before an HTTP response",
+    "Use fencing tokens to reject writes from expired lease holders",
+    "Apply TaskGroup, ContextVar, and immutable dataclass transitions safely",
+  ],
+  content: [
+    { type: "text", content: "A request can be retried, a worker can be cancelled, and a lease can expire while a process is paused. Reliability means preserving invariants even when these events overlap. This expedition follows two workers attempting to update the same record." },
+    { type: "text", content: "1. Idempotency under concurrency. A process-local set only protects that process. Two separate workers can both pass a check before either records the ID. Put the uniqueness guarantee in shared durable storage, ideally in the same transaction as the business effect. Test 20 simultaneous requests with one idempotency key and assert one durable effect." },
+    { type: "code", language: "python", code: `# PostgreSQL: execute this statement inside the same\n# transaction as the business mutation.\nclaim_sql = """\nINSERT INTO idempotency_keys (request_key)\nVALUES ('payment-123')\nON CONFLICT (request_key) DO NOTHING\nRETURNING request_key;\n"""`, explanation: "This is illustrative SQL, not executable Python. The application must check whether the insert succeeded, coordinate in-progress requests, and return a consistent stored result. A unique key alone does not guarantee response replay." },
+    { type: "text", content: "2. Cancellation boundaries. An asyncio task can be cancelled after a remote operation commits. A timeout does not imply that nothing happened. Test cancellation immediately after commit and ensure the next attempt can discover or reconcile the prior effect." },
+    { type: "code", language: "python", code: `import asyncio\n\nasync def run_operation():\n    try:\n        await commit_operation()\n        await send_response()\n    except asyncio.CancelledError:\n        # Do not assume commit_operation was rolled back.\n        raise`, explanation: "Cancellation propagates. Recovery requires a durable operation identifier and reconciliation rather than blindly repeating side effects." },
+    { type: "text", content: "3. Fencing tokens. A lease alone cannot stop a paused worker from writing after its lease expires. Each new lease holder receives a monotonically increasing token; the storage layer atomically rejects tokens older than the highest accepted token. Test A(token 7) pausing, B(token 8) writing, then A resuming." },
+    { type: "code", language: "python", code: `def apply_write(current_token: int, incoming_token: int) -> bool:\n    return incoming_token >= current_token`, explanation: "The comparison must happen atomically with the write. Equal tokens may be allowed for the same lease epoch; additional ownership or sequence rules are needed if equal-token writers can conflict." },
+    { type: "text", content: "4. Structured concurrency with asyncio.TaskGroup. Related tasks share a lifetime. If a child raises an ordinary exception, TaskGroup cancels siblings, waits for them, then raises an ExceptionGroup. Test that a sibling performs cancellation cleanup." },
+    { type: "code", language: "python", code: `import asyncio\n\nasync def fetch_all(ids):\n    async with asyncio.TaskGroup() as group:\n        tasks = [group.create_task(fetch_record(i)) for i in ids]\n    return [task.result() for task in tasks]`, explanation: "Use this when all results are required. For partial-success workflows, handle failures deliberately instead of relying on default TaskGroup propagation." },
+    { type: "text", content: "5. ContextVar for request-scoped metadata. Concurrent asyncio tasks can retain separate correlation IDs without threading IDs through every function call. Reset the token in finally to avoid leaking context into later work." },
+    { type: "code", language: "python", code: `from contextvars import ContextVar\n\nrequest_id = ContextVar("request_id", default="unknown")\n\nasync def handle_request(identifier):\n    token = request_id.set(identifier)\n    try:\n        await process_request()\n    finally:\n        request_id.reset(token)`, explanation: "Run two requests concurrently and verify each log line contains its own request ID. ContextVar does not automatically propagate across separate processes." },
+    { type: "text", content: "6. Immutable state transitions. A frozen dataclass plus replace() creates a new snapshot rather than mutating the previous object. This makes transition logic easier to test, but does not provide atomic storage updates." },
+    { type: "code", language: "python", code: `from dataclasses import dataclass, replace\n\n@dataclass(frozen=True)\nclass LeaseState:\n    token: int\n    owner: str\n\nold = LeaseState(7, "worker-a")\nnew = replace(old, token=8, owner="worker-b")\nassert old.token == 7\nassert new.token == 8`, explanation: "Use immutable snapshots for state-machine logic; use a transaction or compare-and-swap to protect concurrent persistence." },
+    { type: "callout", variant: "important", content: "The frontier rule: correctness lives at the boundary that commits state. A Python lock, a lease, or a retry handler is not a substitute for atomic validation in the authoritative store." },
+  ],
+  simulationId: "sim-stale-marshal",
+  quizId: "quiz-stale-marshal",
+  codingChallengeId: "challenge-stale-marshal",
+  tags: ["concurrency", "fencing-tokens", "idempotency", "asyncio", "reliability"],
+  published: true,
+});
