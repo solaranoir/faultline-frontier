@@ -123,6 +123,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("expiring_claim"),
             starter_code=_starter("expiring_claim"),
         ),
+        ChallengeDefinition(
+            id="challenge-vanishing-checkpoint",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("vanishing_checkpoint_normal_run", "public", 15),
+                ChallengeTest("vanishing_checkpoint_crash_after_event_6", "public", 20),
+                ChallengeTest("vanishing_checkpoint_crash_before_checkpoint", "public", 20),
+                ChallengeTest("vanishing_checkpoint_crash_before_commit", "public", 15),
+                ChallengeTest("vanishing_checkpoint_invalid_event_quarantined", "public", 10),
+                ChallengeTest("vanishing_checkpoint_every_crash_point", "hidden", 20),
+            ),
+            test_module=_module("vanishing_checkpoint"),
+            starter_code=_starter("vanishing_checkpoint"),
+        ),
     )
 }
 

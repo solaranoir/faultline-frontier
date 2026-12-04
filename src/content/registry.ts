@@ -101,6 +101,11 @@ import { whatHappenedLesson } from "./lessons/what-happened-vs-known";
 import { whatHappenedSimulation } from "./simulations/what-happened-vs-known";
 import { whatHappenedQuiz } from "./quizzes/what-happened-vs-known";
 
+import { vanishingCheckpointLesson } from "./lessons/vanishing-checkpoint";
+import { vanishingCheckpointSimulation } from "./simulations/vanishing-checkpoint";
+import { vanishingCheckpointQuiz } from "./quizzes/vanishing-checkpoint";
+import { vanishingCheckpointChallenge } from "./challenges/vanishing-checkpoint";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -237,6 +242,12 @@ export const learningPath: readonly LearningModule[] = [
     lesson: whatHappenedLesson,
     simulation: whatHappenedSimulation,
     quiz: whatHappenedQuiz,
+  },
+  {
+    lesson: vanishingCheckpointLesson,
+    simulation: vanishingCheckpointSimulation,
+    quiz: vanishingCheckpointQuiz,
+    challenge: vanishingCheckpointChallenge,
   },
   {
     lesson: staleMarshalLesson,
