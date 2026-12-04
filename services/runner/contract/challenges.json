@@ -1,4 +1,42 @@
 {
+  "challenge-cache-creek": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio\nimport random\n\n\nclass AsyncCache:\n    def __init__(\n        self, clock, ttl: float, jitter: float = 0.0, rng=random.random, max_fetches: int = 4\n    ):\n        self.clock = clock  # call it for the current time in seconds\n        self.ttl = ttl\n        self.jitter = jitter\n        self.rng = rng  # call it for a float in [0, 1)\n        self.max_fetches = max_fetches\n        self.values = {}  # key -> (value, expires_at)\n        self.inflight = {}  # key -> the shared fetch task\n\n    async def get(self, key, fetcher):\n        \"\"\"Return the value for key, calling `await fetcher()` only when needed.\n\n        - A stored value is fresh while clock() < expires_at, where\n          expires_at = (time it was stored) + ttl + jitter * rng(),\n          with rng() called once per stored value.\n        - Concurrent misses for one key share a single fetch.\n        - If the fetch fails, every waiting caller gets the exception, nothing\n          is stored, and the next get() fetches again.\n        - Cancelling one caller must not cancel the fetch the others share.\n        - At most max_fetches fetches run at once, across all keys.\n        - When a fetch finishes, its key leaves self.inflight.\n        \"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "cache_creek_coalesce_100",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "cache_creek_distinct_keys_concurrent",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cache_creek_failure_not_cached",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cache_creek_cancel_one_caller",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "cache_creek_ttl_with_jitter",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "cache_creek_upstream_cap",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-circuit-breaker": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
