@@ -219,6 +219,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("phantom_commit"),
             starter_code=_starter("phantom_commit"),
         ),
+        ChallengeDefinition(
+            id="challenge-out-of-order",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("out_of_order_brief_events", "public", 15),
+                ChallengeTest("out_of_order_duplicate_delivery", "public", 15),
+                ChallengeTest("out_of_order_failure_before_commit", "public", 15),
+                ChallengeTest("out_of_order_poison_messages", "public", 20),
+                ChallengeTest("out_of_order_equal_versions_and_entities", "public", 15),
+                ChallengeTest("out_of_order_concurrent_deliveries", "hidden", 20),
+            ),
+            test_module=_module("out_of_order"),
+            starter_code=_starter("out_of_order"),
+        ),
     )
 }
 
