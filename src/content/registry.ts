@@ -116,6 +116,11 @@ import { overloadedOutpostSimulation } from "./simulations/overloaded-outpost";
 import { overloadedOutpostQuiz } from "./quizzes/overloaded-outpost";
 import { overloadedOutpostChallenge } from "./challenges/overloaded-outpost";
 
+import { noisyNeighborLesson } from "./lessons/noisy-neighbor";
+import { noisyNeighborSimulation } from "./simulations/noisy-neighbor";
+import { noisyNeighborQuiz } from "./quizzes/noisy-neighbor";
+import { noisyNeighborChallenge } from "./challenges/noisy-neighbor";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -270,6 +275,12 @@ export const learningPath: readonly LearningModule[] = [
     simulation: overloadedOutpostSimulation,
     quiz: overloadedOutpostQuiz,
     challenge: overloadedOutpostChallenge,
+  },
+  {
+    lesson: noisyNeighborLesson,
+    simulation: noisyNeighborSimulation,
+    quiz: noisyNeighborQuiz,
+    challenge: noisyNeighborChallenge,
   },
   {
     lesson: staleMarshalLesson,

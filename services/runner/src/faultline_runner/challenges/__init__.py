@@ -171,6 +171,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("overloaded_outpost"),
             starter_code=_starter("overloaded_outpost"),
         ),
+        ChallengeDefinition(
+            id="challenge-noisy-neighbor",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("noisy_neighbor_single_tenant_fifo", "public", 10),
+                ChallengeTest("noisy_neighbor_round_robin", "public", 15),
+                ChallengeTest("noisy_neighbor_does_not_starve", "public", 15),
+                ChallengeTest("noisy_neighbor_leaves_and_reenters", "public", 20),
+                ChallengeTest("noisy_neighbor_per_tenant_limit", "public", 20),
+                ChallengeTest("noisy_neighbor_random_workloads", "hidden", 20),
+            ),
+            test_module=_module("noisy_neighbor"),
+            starter_code=_starter("noisy_neighbor"),
+        ),
     )
 }
 
