@@ -82,6 +82,11 @@ import { controllingDownstreamWorkLesson } from "./lessons/controlling-downstrea
 import { controllingDownstreamWorkSimulation } from "./simulations/controlling-downstream-work";
 import { controllingDownstreamWorkQuiz } from "./quizzes/controlling-downstream-work";
 
+import { recoveryStampedeLesson } from "./lessons/recovery-stampede";
+import { recoveryStampedeSimulation } from "./simulations/recovery-stampede";
+import { recoveryStampedeQuiz } from "./quizzes/recovery-stampede";
+import { halfOpenStampedeChallenge } from "./challenges/half-open-stampede";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -195,6 +200,12 @@ export const learningPath: readonly LearningModule[] = [
     lesson: controllingDownstreamWorkLesson,
     simulation: controllingDownstreamWorkSimulation,
     quiz: controllingDownstreamWorkQuiz,
+  },
+  {
+    lesson: recoveryStampedeLesson,
+    simulation: recoveryStampedeSimulation,
+    quiz: recoveryStampedeQuiz,
+    challenge: halfOpenStampedeChallenge,
   },
   {
     lesson: staleMarshalLesson,
