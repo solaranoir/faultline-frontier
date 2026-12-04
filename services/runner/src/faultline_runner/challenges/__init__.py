@@ -235,6 +235,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("out_of_order"),
             starter_code=_starter("out_of_order"),
         ),
+        ChallengeDefinition(
+            id="challenge-snapshot-smuggler",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("snapshot_smuggler_brief_events", "public", 15),
+                ChallengeTest("snapshot_smuggler_stream_before_snapshot", "public", 15),
+                ChallengeTest("snapshot_smuggler_deletes", "public", 20),
+                ChallengeTest("snapshot_smuggler_shuffled_delivery", "public", 15),
+                ChallengeTest("snapshot_smuggler_conflict_retry", "public", 15),
+                ChallengeTest("snapshot_smuggler_concurrent_updates", "hidden", 20),
+            ),
+            test_module=_module("snapshot_smuggler"),
+            starter_code=_starter("snapshot_smuggler"),
+        ),
     )
 }
 

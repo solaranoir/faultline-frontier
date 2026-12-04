@@ -374,6 +374,44 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-snapshot-smuggler": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "# The store is provided by the tests. Its interface:\n#\n#   store.get(entity_id) -> dict | None\n#       A copy of the stored record, or None. A record is either\n#       {\"version\": 5, \"balance\": 120} or a tombstone {\"version\": 7, \"deleted\": True}.\n#   store.put_if_version(entity_id, expected_version, record) -> bool\n#       Writes record only if the stored version is still expected_version\n#       (None means \"no record yet\"). Returns False, writing nothing, if another\n#       writer got there first.\n#   store.items() -> list[tuple[str, dict]]\n#       Copies of every stored record, tombstones included.\n\n\nclass Projection:\n    def __init__(self, store):\n        self.store = store\n\n    def apply_event(self, event: dict) -> str:\n        \"\"\"Apply one change event and return \"applied\" or \"stale\".\n\n        An upsert looks like {\"id\": \"A\", \"version\": 5, \"balance\": 120}; a delete\n        looks like {\"id\": \"A\", \"version\": 7, \"op\": \"delete\"}. Apply it only if\n        its version is strictly newer than the stored record's (or there is no\n        record). A delete stores a tombstone, so an older upsert arriving later\n        cannot bring the record back. Several threads may call this at once:\n        if put_if_version returns False, read again and decide again.\n        \"\"\"\n        pass\n\n    def load_snapshot(self, snapshot: dict) -> dict:\n        \"\"\"Load an initial snapshot, {\"A\": {\"version\": 4, \"balance\": 100}, ...}.\n\n        Stream events may have been applied before, during, or after the\n        snapshot load. Apply each row by the same rule as apply_event, and\n        return {entity_id: \"applied\" or \"stale\"}.\n        \"\"\"\n        pass\n\n    def state(self) -> dict:\n        \"\"\"Return {entity_id: {\"version\": ..., \"balance\": ...}}, without deleted records.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "snapshot_smuggler_brief_events",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "snapshot_smuggler_stream_before_snapshot",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "snapshot_smuggler_deletes",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "snapshot_smuggler_shuffled_delivery",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "snapshot_smuggler_conflict_retry",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "snapshot_smuggler_concurrent_updates",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-stale-marshal": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",

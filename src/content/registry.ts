@@ -136,6 +136,11 @@ import { outOfOrderSimulation } from "./simulations/out-of-order";
 import { outOfOrderQuiz } from "./quizzes/out-of-order";
 import { outOfOrderChallenge } from "./challenges/out-of-order";
 
+import { snapshotSmugglerLesson } from "./lessons/snapshot-smuggler";
+import { snapshotSmugglerSimulation } from "./simulations/snapshot-smuggler";
+import { snapshotSmugglerQuiz } from "./quizzes/snapshot-smuggler";
+import { snapshotSmugglerChallenge } from "./challenges/snapshot-smuggler";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -314,6 +319,12 @@ export const learningPath: readonly LearningModule[] = [
     simulation: outOfOrderSimulation,
     quiz: outOfOrderQuiz,
     challenge: outOfOrderChallenge,
+  },
+  {
+    lesson: snapshotSmugglerLesson,
+    simulation: snapshotSmugglerSimulation,
+    quiz: snapshotSmugglerQuiz,
+    challenge: snapshotSmugglerChallenge,
   },
   {
     lesson: staleMarshalLesson,
