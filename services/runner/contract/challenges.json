@@ -184,6 +184,44 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-noisy-neighbor": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from collections import deque\n\n\nclass FairScheduler:\n    def __init__(self, max_in_flight_per_tenant: int | None = None):\n        self.max_in_flight_per_tenant = max_in_flight_per_tenant  # None: no limit\n        self.queues = {}  # tenant_id -> deque of that tenant's waiting jobs (FIFO)\n        self.active_tenants = deque()  # the rotation: tenants with waiting jobs\n        self.in_flight = {}  # tenant_id -> jobs handed out and not yet done\n\n    def submit(self, tenant_id: str, job: dict) -> None:\n        \"\"\"Queue job for tenant_id. A tenant that had no waiting jobs joins the\n        back of the rotation; a tenant appears in the rotation at most once.\"\"\"\n        pass\n\n    def next_job(self) -> tuple[str, dict] | None:\n        \"\"\"Hand out the next job, or None if no tenant can run one.\n\n        Look through the rotation from the front. The first tenant below its\n        in-flight limit gives up its oldest job and moves to the back of the\n        rotation, or leaves it if it has no jobs left. Tenants skipped because\n        they are at their limit keep their places.\n        \"\"\"\n        pass\n\n    def done(self, tenant_id: str) -> None:\n        \"\"\"A job handed out for tenant_id has finished.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "noisy_neighbor_single_tenant_fifo",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "noisy_neighbor_round_robin",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "noisy_neighbor_does_not_starve",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "noisy_neighbor_leaves_and_reenters",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "noisy_neighbor_per_tenant_limit",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "noisy_neighbor_random_workloads",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-overloaded-outpost": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
