@@ -74,6 +74,23 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("stale_marshal"),
             starter_code=_starter("stale_marshal"),
         ),
+        ChallengeDefinition(
+            id="challenge-half-open-stampede",
+            python_version="3.12",
+            time_limit_seconds=5,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("half_open_opens_after_threshold", "public", 10),
+                ChallengeTest("half_open_success_resets_count", "public", 10),
+                ChallengeTest("half_open_rejects_while_open", "public", 10),
+                ChallengeTest("half_open_probe_success_closes", "public", 15),
+                ChallengeTest("half_open_probe_failure_reopens", "public", 15),
+                ChallengeTest("half_open_single_probe_under_concurrency", "public", 20),
+                ChallengeTest("half_open_stampede_after_failed_probe", "hidden", 20),
+            ),
+            test_module=_module("half_open_stampede"),
+            starter_code=_starter("half_open_stampede"),
+        ),
     )
 }
 

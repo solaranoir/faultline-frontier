@@ -27,6 +27,49 @@
     ],
     "timeLimitSeconds": 5
   },
+  "challenge-half-open-stampede": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import time\nfrom enum import StrEnum\n\n\nclass State(StrEnum):\n    CLOSED = \"closed\"\n    OPEN = \"open\"\n    HALF_OPEN = \"half_open\"\n\n\nclass CircuitOpenError(Exception):\n    \"\"\"Raised when a call is rejected without reaching the dependency.\"\"\"\n\n\nclass AsyncCircuitBreaker:\n    def __init__(self, failure_threshold: int = 3, recovery_timeout: float = 10.0,\n                 clock=time.monotonic):\n        self.failure_threshold = failure_threshold\n        self.recovery_timeout = recovery_timeout\n        self.clock = clock              # tests inject a fake clock\n        self.state = State.CLOSED\n        self.failures = 0\n        self.opened_at = 0.0\n        self.probe_in_flight = False\n\n    async def call(self, operation):\n        \"\"\"Await operation() through the breaker and return its result.\n\n        CLOSED: call it. Count consecutive failures; open at the threshold.\n        OPEN: raise CircuitOpenError until recovery_timeout has passed,\n              then admit exactly ONE probe (state HALF_OPEN).\n        HALF_OPEN: while the probe runs, every other call raises CircuitOpenError.\n        A successful probe closes the breaker; a failed probe reopens it and\n        restarts the timeout. Exceptions from operation() propagate.\n        \"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "half_open_opens_after_threshold",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "half_open_success_resets_count",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "half_open_rejects_while_open",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "half_open_probe_success_closes",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "half_open_probe_failure_reopens",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "half_open_single_probe_under_concurrency",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "half_open_stampede_after_failed_probe",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
   "challenge-stale-marshal": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
