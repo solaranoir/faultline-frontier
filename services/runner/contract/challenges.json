@@ -298,6 +298,44 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-phantom-commit": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import sqlite3\n\n# Schema (created by the tests):\n#   orders(order_id TEXT PRIMARY KEY, customer TEXT NOT NULL, item TEXT NOT NULL,\n#          quantity INTEGER NOT NULL)\n#   idempotency(key TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, order_id TEXT NOT NULL)\n#   outbox(event_id INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL,\n#          type TEXT NOT NULL)\n#\n# Connections are in autocommit mode: use BEGIN (or BEGIN IMMEDIATE), COMMIT and\n# ROLLBACK yourself. Database errors propagate.\n\n\nclass KeyReused(Exception):\n    \"\"\"The idempotency key was already used for a different request.\"\"\"\n\n\nclass OrderService:\n    def __init__(self, connect):\n        self.connect = connect  # call it to get a new sqlite3.Connection\n\n    def create_order(self, idempotency_key: str, payload: dict) -> dict:\n        \"\"\"Create the order described by payload ({\"customer\", \"item\", \"quantity\"}).\n\n        - First request for this key: insert the order, remember the key with a\n          fingerprint of the payload, and add one outbox row (\"order_created\"),\n          all in one transaction. Return {\"order_id\": ..., \"status\": \"created\"}.\n        - Same key, same payload (key order in the dict does not matter): change\n          nothing and return {\"order_id\": <the original>, \"status\": \"replayed\"}.\n        - Same key, different payload: raise KeyReused and change nothing.\n        - If anything fails before the commit, nothing is stored, so a retry can\n          create the order.\n        \"\"\"\n        pass\n\n    def find_by_key(self, idempotency_key: str) -> dict | None:\n        \"\"\"Return {\"order_id\", \"customer\", \"item\", \"quantity\"} for the order\n        created with this key, or None.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "phantom_commit_one_order",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "phantom_commit_lost_response_discoverable",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "phantom_commit_key_reuse_rejected",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "phantom_commit_failure_before_commit",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "phantom_commit_outbox_in_transaction",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "phantom_commit_concurrent_retries",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-stale-marshal": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",

@@ -203,6 +203,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("adaptive_client"),
             starter_code=_starter("adaptive_client"),
         ),
+        ChallengeDefinition(
+            id="challenge-phantom-commit",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("phantom_commit_one_order", "public", 15),
+                ChallengeTest("phantom_commit_lost_response_discoverable", "public", 15),
+                ChallengeTest("phantom_commit_key_reuse_rejected", "public", 20),
+                ChallengeTest("phantom_commit_failure_before_commit", "public", 15),
+                ChallengeTest("phantom_commit_outbox_in_transaction", "public", 15),
+                ChallengeTest("phantom_commit_concurrent_retries", "hidden", 20),
+            ),
+            test_module=_module("phantom_commit"),
+            starter_code=_starter("phantom_commit"),
+        ),
     )
 }
 
