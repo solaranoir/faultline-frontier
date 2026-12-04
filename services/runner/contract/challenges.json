@@ -27,6 +27,44 @@
     ],
     "timeLimitSeconds": 5
   },
+  "challenge-expiring-claim": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import threading\n\n\nclass LeaseManager:\n    def __init__(self, clock):\n        self.clock = clock  # call it to get the current time in seconds (a float)\n        self._lock = threading.Lock()\n        self._leases = {}\n\n    def acquire(self, resource: str, worker: str, ttl: float) -> int | None:\n        \"\"\"Grant worker a lease on resource for ttl seconds, if no lease is active.\n\n        A lease is active while clock() < expires_at: it has expired at exactly\n        expires_at. Return the new fencing token, or None if someone else (or\n        worker itself) holds an active lease. Tokens start at 1 for each resource\n        and strictly increase; a token is never issued twice.\n        \"\"\"\n        pass\n\n    def renew(self, resource: str, worker: str, token: int, ttl: float) -> bool:\n        \"\"\"Extend the active lease to clock() + ttl.\n\n        Only the current holder with the current token may renew, and only\n        while the lease is still active. Return True if renewed.\n        \"\"\"\n        pass\n\n    def release(self, resource: str, worker: str, token: int) -> bool:\n        \"\"\"End the holder's active lease early so another worker can acquire.\n\n        Return True if the lease was released.\n        \"\"\"\n        pass\n\n    def write(self, resource: str, token: int, value: str) -> bool:\n        \"\"\"The protected storage: accept the write only if token is the most\n        recently issued token for resource. Return True if accepted.\n        \"\"\"\n        pass\n\n    def read(self, resource: str) -> str | None:\n        \"\"\"Return the last accepted value for resource, or None.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 20,
+        "testId": "expiring_claim_timeline",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "expiring_claim_boundary",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "expiring_claim_renewal",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "expiring_claim_release",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "expiring_claim_concurrent_acquire",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "expiring_claim_tokens_never_reused",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
   "challenge-half-open-stampede": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",

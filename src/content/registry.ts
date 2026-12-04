@@ -92,6 +92,11 @@ import { lastItemSimulation } from "./simulations/last-item";
 import { lastItemQuiz } from "./quizzes/last-item";
 import { lastItemChallenge } from "./challenges/last-item";
 
+import { expiringClaimLesson } from "./lessons/expiring-claim";
+import { expiringClaimSimulation } from "./simulations/expiring-claim";
+import { expiringClaimQuiz } from "./quizzes/expiring-claim";
+import { expiringClaimChallenge } from "./challenges/expiring-claim";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -217,6 +222,12 @@ export const learningPath: readonly LearningModule[] = [
     simulation: lastItemSimulation,
     quiz: lastItemQuiz,
     challenge: lastItemChallenge,
+  },
+  {
+    lesson: expiringClaimLesson,
+    simulation: expiringClaimSimulation,
+    quiz: expiringClaimQuiz,
+    challenge: expiringClaimChallenge,
   },
   {
     lesson: staleMarshalLesson,
