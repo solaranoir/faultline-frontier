@@ -91,6 +91,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("half_open_stampede"),
             starter_code=_starter("half_open_stampede"),
         ),
+        ChallengeDefinition(
+            id="challenge-last-item",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("last_item_one_winner", "public", 25),
+                ChallengeTest("last_item_out_of_stock", "public", 10),
+                ChallengeTest("last_item_idempotent_retry", "public", 15),
+                ChallengeTest("last_item_failure_before_commit", "public", 15),
+                ChallengeTest("last_item_release_once", "public", 15),
+                ChallengeTest("last_item_concurrent_retries_and_releases", "hidden", 20),
+            ),
+            test_module=_module("last_item"),
+            starter_code=_starter("last_item"),
+        ),
     )
 }
 
