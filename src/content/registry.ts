@@ -97,6 +97,10 @@ import { expiringClaimSimulation } from "./simulations/expiring-claim";
 import { expiringClaimQuiz } from "./quizzes/expiring-claim";
 import { expiringClaimChallenge } from "./challenges/expiring-claim";
 
+import { whatHappenedLesson } from "./lessons/what-happened-vs-known";
+import { whatHappenedSimulation } from "./simulations/what-happened-vs-known";
+import { whatHappenedQuiz } from "./quizzes/what-happened-vs-known";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -228,6 +232,11 @@ export const learningPath: readonly LearningModule[] = [
     simulation: expiringClaimSimulation,
     quiz: expiringClaimQuiz,
     challenge: expiringClaimChallenge,
+  },
+  {
+    lesson: whatHappenedLesson,
+    simulation: whatHappenedSimulation,
+    quiz: whatHappenedQuiz,
   },
   {
     lesson: staleMarshalLesson,
