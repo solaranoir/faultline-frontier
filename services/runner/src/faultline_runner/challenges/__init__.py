@@ -155,6 +155,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("cache_creek"),
             starter_code=_starter("cache_creek"),
         ),
+        ChallengeDefinition(
+            id="challenge-overloaded-outpost",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("overloaded_outpost_accepts_and_processes", "public", 10),
+                ChallengeTest("overloaded_outpost_rejects_when_full", "public", 20),
+                ChallengeTest("overloaded_outpost_concurrency_limit", "public", 15),
+                ChallengeTest("overloaded_outpost_timeouts_and_failures", "public", 20),
+                ChallengeTest("overloaded_outpost_graceful_shutdown", "public", 15),
+                ChallengeTest("overloaded_outpost_queue_age", "hidden", 20),
+            ),
+            test_module=_module("overloaded_outpost"),
+            starter_code=_starter("overloaded_outpost"),
+        ),
     )
 }
 
