@@ -121,6 +121,11 @@ import { noisyNeighborSimulation } from "./simulations/noisy-neighbor";
 import { noisyNeighborQuiz } from "./quizzes/noisy-neighbor";
 import { noisyNeighborChallenge } from "./challenges/noisy-neighbor";
 
+import { adaptiveLimitsLesson } from "./lessons/adaptive-limits";
+import { adaptiveLimitsSimulation } from "./simulations/adaptive-limits";
+import { adaptiveLimitsQuiz } from "./quizzes/adaptive-limits";
+import { adaptiveClientChallenge } from "./challenges/adaptive-client";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -281,6 +286,12 @@ export const learningPath: readonly LearningModule[] = [
     simulation: noisyNeighborSimulation,
     quiz: noisyNeighborQuiz,
     challenge: noisyNeighborChallenge,
+  },
+  {
+    lesson: adaptiveLimitsLesson,
+    simulation: adaptiveLimitsSimulation,
+    quiz: adaptiveLimitsQuiz,
+    challenge: adaptiveClientChallenge,
   },
   {
     lesson: staleMarshalLesson,

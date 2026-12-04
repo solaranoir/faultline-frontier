@@ -1,4 +1,42 @@
 {
+  "challenge-adaptive-client": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio\n\n\nclass Overloaded(Exception):\n    \"\"\"Raised when a request arrives while the client is at its current limit.\"\"\"\n\n\nclass AdaptiveClient:\n    def __init__(self, call, initial_limit=10, minimum_limit=2, maximum_limit=50, timeout=1.0):\n        self.call = call  # async def call(*args) -> result: the unreliable dependency\n        self.limit = initial_limit\n        self.minimum_limit = minimum_limit\n        self.maximum_limit = maximum_limit\n        self.timeout = timeout  # seconds; a timeout means the dependency is overloaded\n        self.in_flight = 0\n\n    async def request(self, *args):\n        \"\"\"Call the dependency, adapting the limit to how it responds.\n\n        - If in_flight >= limit, raise Overloaded at once (nothing is called).\n        - Otherwise run `await self.call(*args)` with a limit of self.timeout seconds.\n        - Success: return the result; the limit grows by 1, up to maximum_limit.\n        - Timeout (the call ran past self.timeout, or raised TimeoutError itself):\n          the limit halves (limit // 2), down to minimum_limit; raise TimeoutError.\n        - Any other exception, or cancellation: the limit is unchanged; let it propagate.\n        - In every case the request stops counting as in flight when it ends.\n        - Lowering the limit never cancels requests that are already running.\n        \"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "adaptive_client_healthy_increases",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "adaptive_client_timeout_decreases",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "adaptive_client_floor_and_ceiling",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "adaptive_client_cancel_releases",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "adaptive_client_respects_limit",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "adaptive_client_lowered_limit",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-cache-creek": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",

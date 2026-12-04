@@ -187,6 +187,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("noisy_neighbor"),
             starter_code=_starter("noisy_neighbor"),
         ),
+        ChallengeDefinition(
+            id="challenge-adaptive-client",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("adaptive_client_healthy_increases", "public", 10),
+                ChallengeTest("adaptive_client_timeout_decreases", "public", 20),
+                ChallengeTest("adaptive_client_floor_and_ceiling", "public", 15),
+                ChallengeTest("adaptive_client_cancel_releases", "public", 15),
+                ChallengeTest("adaptive_client_respects_limit", "public", 20),
+                ChallengeTest("adaptive_client_lowered_limit", "hidden", 20),
+            ),
+            test_module=_module("adaptive_client"),
+            starter_code=_starter("adaptive_client"),
+        ),
     )
 }
 
