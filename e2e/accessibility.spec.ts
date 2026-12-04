@@ -82,3 +82,24 @@ test.describe("accessibility and layout", () => {
     await expectNoAxeViolations(page);
   });
 });
+
+// WCAG 1.4.10 Reflow: content must fit 320 CSS px without horizontal scrolling.
+// Long unbreakable text (code in quiz prompts and options) is the usual culprit.
+test.describe("reflow at 320px", () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  for (const { lesson, simulation, quiz } of learningPath) {
+    if (quiz) {
+      test(`quiz: ${lesson.slug}`, async ({ page }) => {
+        await page.goto(`${lessonUrl(lesson.slug)}/quiz`);
+        await expectNoHorizontalScroll(page);
+      });
+    }
+    if (simulation) {
+      test(`simulation: ${lesson.slug}`, async ({ page }) => {
+        await page.goto(`${lessonUrl(lesson.slug)}/simulation`);
+        await expectNoHorizontalScroll(page);
+      });
+    }
+  }
+});

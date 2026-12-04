@@ -34,6 +34,18 @@ import { failureRecoveryLesson } from "./lessons/failure-recovery";
 import { failureRecoverySimulation } from "./simulations/failure-recovery";
 import { failureRecoveryQuiz } from "./quizzes/failure-recovery";
 
+import { deadlinesAndConcurrencyLesson } from "./lessons/deadlines-and-concurrency";
+import { deadlinesAndConcurrencySimulation } from "./simulations/deadlines-and-concurrency";
+import { deadlinesAndConcurrencyQuiz } from "./quizzes/deadlines-and-concurrency";
+
+import { backpressureAndFailuresLesson } from "./lessons/backpressure-and-failures";
+import { backpressureAndFailuresSimulation } from "./simulations/backpressure-and-failures";
+import { backpressureAndFailuresQuiz } from "./quizzes/backpressure-and-failures";
+
+import { serviceBoundariesLesson } from "./lessons/service-boundaries";
+import { serviceBoundariesSimulation } from "./simulations/service-boundaries";
+import { serviceBoundariesQuiz } from "./quizzes/service-boundaries";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -48,7 +60,8 @@ export type LearningModule = {
 
 /**
  * The learning trail, in recommended order. The six core lessons come
- * first, followed by the capstone labs that combine their ideas.
+ * first, then the Daily Engineering Brief labs in edition order, then the
+ * Stale Marshal capstone.
  */
 export const learningPath: readonly LearningModule[] = [
   {
@@ -86,6 +99,21 @@ export const learningPath: readonly LearningModule[] = [
     lesson: failureRecoveryLesson,
     simulation: failureRecoverySimulation,
     quiz: failureRecoveryQuiz,
+  },
+  {
+    lesson: deadlinesAndConcurrencyLesson,
+    simulation: deadlinesAndConcurrencySimulation,
+    quiz: deadlinesAndConcurrencyQuiz,
+  },
+  {
+    lesson: backpressureAndFailuresLesson,
+    simulation: backpressureAndFailuresSimulation,
+    quiz: backpressureAndFailuresQuiz,
+  },
+  {
+    lesson: serviceBoundariesLesson,
+    simulation: serviceBoundariesSimulation,
+    quiz: serviceBoundariesQuiz,
   },
   {
     lesson: staleMarshalLesson,
