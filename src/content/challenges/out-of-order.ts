@@ -1,0 +1,24 @@
+import { CodingChallengeSchema } from "../../schemas";
+
+export const outOfOrderChallenge = CodingChallengeSchema.parse({
+  id: "challenge-out-of-order",
+  title: "The Proving Grounds: The Out-of-Order Outpost",
+  description: "Build an event consumer that keeps the latest state per entity, whatever order or how many times messages arrive.",
+  difficulty: "intermediate",
+  language: "python",
+  pythonVersion: "3.12",
+  starterCode: "import json\nimport sqlite3\n\n# Schema (created by the tests):\n#   entities(entity TEXT PRIMARY KEY, version INTEGER NOT NULL, status TEXT NOT NULL)\n#   processed(message_id TEXT PRIMARY KEY)\n#   changes(id INTEGER PRIMARY KEY AUTOINCREMENT, entity TEXT NOT NULL,\n#           version INTEGER NOT NULL, status TEXT NOT NULL)   -- one row per applied event\n#   dead_letters(message_id TEXT PRIMARY KEY, body TEXT NOT NULL, reason TEXT NOT NULL)\n#\n# Connections are in autocommit mode: use BEGIN (or BEGIN IMMEDIATE), COMMIT and\n# ROLLBACK yourself. Database errors propagate, so the broker redelivers.\n\n\nclass Projection:\n    def __init__(self, connect):\n        self.connect = connect  # call it to get a new sqlite3.Connection\n\n    def handle(self, message: dict) -> str:\n        \"\"\"Process one delivery: {\"message_id\": \"m1\", \"body\": '<JSON text>'}.\n\n        A valid body is a JSON object with \"entity\" (str), \"version\" (int) and\n        \"status\" (str). Return one of:\n          \"duplicate\"   - this message_id was already handled; change nothing\n          \"applied\"     - version is newer than the stored one (or the entity is\n                          new): update entities and add a row to changes\n          \"stale\"       - version is not newer; leave the entity alone\n          \"quarantined\" - the body is malformed: store it unchanged in\n                          dead_letters with a reason\n        Every handled message_id is recorded in processed, in the same\n        transaction as its effect. If anything fails before the commit, nothing\n        is stored, so redelivery processes the message normally.\n        \"\"\"\n        pass\n\n    def state(self) -> dict:\n        \"\"\"Return {entity: {\"version\": ..., \"status\": ...}} for every entity.\"\"\"\n        pass\n",
+  instructions: "Implement Projection over SQLite. handle(message) takes {\"message_id\", \"body\"}, where a valid body is a JSON object with entity (str), version (int), and status (str). Return \"duplicate\" if the message ID was already handled, and change nothing. Otherwise apply the event only if its version is newer than the stored one for that entity (or the entity is new), adding a row to changes, and return \"applied\"; return \"stale\" if it is not newer. A malformed body is stored unchanged in dead_letters with a reason, and returns \"quarantined\". Record every handled message ID in processed, in the same transaction as its effect, so that a failure before the commit leaves nothing behind. Several threads may call handle at once, so the version check must be atomic. state() returns {entity: {\"version\", \"status\"}}. Connections are in autocommit mode: use BEGIN IMMEDIATE (or BEGIN), COMMIT, and ROLLBACK yourself.",
+  expectedFunction: "Projection.handle",
+  timeLimitSeconds: 10,
+  memoryLimitMb: 128,
+  tests: [
+    { id: "brief", name: "The brief's events", description: "A v3, A v1, B v1, A v2, B v2 end at A v3 active and B v2 active, with three recorded changes.", visibility: "public", testId: "out_of_order_brief_events", points: 15 },
+    { id: "duplicate", name: "Redelivery", description: "A redelivered message, applied or stale, returns duplicate and changes nothing.", visibility: "public", testId: "out_of_order_duplicate_delivery", points: 15 },
+    { id: "before-commit", name: "Failure before commit", description: "A database error while recording the change or the message ID leaves nothing behind, and redelivery applies the event.", visibility: "public", testId: "out_of_order_failure_before_commit", points: 15 },
+    { id: "poison", name: "Poison messages", description: "Malformed JSON, a missing version, and a string version are quarantined with their original body and a reason.", visibility: "public", testId: "out_of_order_poison_messages", points: 20 },
+    { id: "equal", name: "Equal versions and other entities", description: "An equal version is stale, and each entity keeps its own history.", visibility: "public", testId: "out_of_order_equal_versions_and_entities", points: 15 },
+    { id: "concurrent", name: "Concurrent deliveries", description: "Forty versions and fifteen redeliveries, shuffled across eight threads, end at the newest version, and no older version is applied after a newer one.", visibility: "hidden", testId: "out_of_order_concurrent_deliveries", points: 20 },
+  ],
+  tags: ["ordering", "idempotency", "sqlite", "messaging", "concurrency"],
+});

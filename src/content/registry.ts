@@ -131,6 +131,11 @@ import { phantomCommitSimulation } from "./simulations/phantom-commit";
 import { phantomCommitQuiz } from "./quizzes/phantom-commit";
 import { phantomCommitChallenge } from "./challenges/phantom-commit";
 
+import { outOfOrderLesson } from "./lessons/out-of-order";
+import { outOfOrderSimulation } from "./simulations/out-of-order";
+import { outOfOrderQuiz } from "./quizzes/out-of-order";
+import { outOfOrderChallenge } from "./challenges/out-of-order";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -303,6 +308,12 @@ export const learningPath: readonly LearningModule[] = [
     simulation: phantomCommitSimulation,
     quiz: phantomCommitQuiz,
     challenge: phantomCommitChallenge,
+  },
+  {
+    lesson: outOfOrderLesson,
+    simulation: outOfOrderSimulation,
+    quiz: outOfOrderQuiz,
+    challenge: outOfOrderChallenge,
   },
   {
     lesson: staleMarshalLesson,
