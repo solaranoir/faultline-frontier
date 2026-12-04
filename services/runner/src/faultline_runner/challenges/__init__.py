@@ -251,6 +251,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("snapshot_smuggler"),
             starter_code=_starter("snapshot_smuggler"),
         ),
+        ChallengeDefinition(
+            id="challenge-green-dashboard",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("green_dashboard_brief_dataset", "public", 15),
+                ChallengeTest("green_dashboard_edge_cases", "public", 15),
+                ChallengeTest("green_dashboard_percentile_boundaries", "public", 15),
+                ChallengeTest("green_dashboard_open_loop", "public", 20),
+                ChallengeTest("green_dashboard_burn_rate", "public", 15),
+                ChallengeTest("green_dashboard_randomized", "hidden", 20),
+            ),
+            test_module=_module("green_dashboard"),
+            starter_code=_starter("green_dashboard"),
+        ),
     )
 }
 
