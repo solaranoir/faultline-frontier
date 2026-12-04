@@ -10,6 +10,9 @@ const briefModules = [
   { edition: 5, slug: "outbox-and-replay-safety", steps: 5, questions: 7 },
   { edition: 6, slug: "sagas-and-clock-skew", steps: 5, questions: 7 },
   { edition: 8, slug: "replication-and-quorums", steps: 5, questions: 7 },
+  { edition: 9, slug: "data-distribution-and-repair", steps: 5, questions: 7 },
+  { edition: 10, slug: "testing-assumptions", steps: 5, questions: 7 },
+  { edition: 11, slug: "poison-messages-and-shedding", steps: 5, questions: 7 },
 ];
 
 describe.each(briefModules)("Edition $edition module ($slug)", ({ slug, steps, questions }) => {
