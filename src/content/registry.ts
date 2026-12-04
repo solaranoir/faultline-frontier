@@ -126,6 +126,11 @@ import { adaptiveLimitsSimulation } from "./simulations/adaptive-limits";
 import { adaptiveLimitsQuiz } from "./quizzes/adaptive-limits";
 import { adaptiveClientChallenge } from "./challenges/adaptive-client";
 
+import { phantomCommitLesson } from "./lessons/phantom-commit";
+import { phantomCommitSimulation } from "./simulations/phantom-commit";
+import { phantomCommitQuiz } from "./quizzes/phantom-commit";
+import { phantomCommitChallenge } from "./challenges/phantom-commit";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -292,6 +297,12 @@ export const learningPath: readonly LearningModule[] = [
     simulation: adaptiveLimitsSimulation,
     quiz: adaptiveLimitsQuiz,
     challenge: adaptiveClientChallenge,
+  },
+  {
+    lesson: phantomCommitLesson,
+    simulation: phantomCommitSimulation,
+    quiz: phantomCommitQuiz,
+    challenge: phantomCommitChallenge,
   },
   {
     lesson: staleMarshalLesson,

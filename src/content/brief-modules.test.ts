@@ -2,32 +2,33 @@ import { describe, expect, it } from "vitest";
 import { getLearningModule } from "./registry";
 import { LessonSchema, QuizSchema, SimulationSchema } from "../schemas";
 
-/** Daily Engineering Brief modules: one per edition. */
+/** Daily Engineering Brief modules: one per edition, plus dailies that got their own module. */
 const briefModules = [
-  { edition: 2, slug: "deadlines-and-concurrency", steps: 5, questions: 7 },
-  { edition: 3, slug: "backpressure-and-failures", steps: 5, questions: 7 },
-  { edition: 4, slug: "service-boundaries", steps: 4, questions: 7 },
-  { edition: 5, slug: "outbox-and-replay-safety", steps: 5, questions: 7 },
-  { edition: 6, slug: "sagas-and-clock-skew", steps: 5, questions: 7 },
-  { edition: 8, slug: "replication-and-quorums", steps: 5, questions: 7 },
-  { edition: 9, slug: "data-distribution-and-repair", steps: 5, questions: 7 },
-  { edition: 10, slug: "testing-assumptions", steps: 5, questions: 7 },
-  { edition: 11, slug: "poison-messages-and-shedding", steps: 5, questions: 7 },
-  { edition: 12, slug: "retries-and-shutdown", steps: 5, questions: 7 },
-  { edition: 13, slug: "tail-latency-and-isolation", steps: 5, questions: 7 },
-  { edition: 14, slug: "controlling-downstream-work", steps: 5, questions: 7 },
-  { edition: 15, slug: "recovery-stampede", steps: 5, questions: 7 },
-  { edition: 16, slug: "last-item", steps: 5, questions: 7 },
-  { edition: 18, slug: "expiring-claim", steps: 5, questions: 7 },
-  { edition: 19, slug: "what-happened-vs-known", steps: 5, questions: 6 },
-  { edition: 20, slug: "vanishing-checkpoint", steps: 5, questions: 7 },
-  { edition: 21, slug: "cache-creek", steps: 5, questions: 7 },
-  { edition: 22, slug: "overloaded-outpost", steps: 5, questions: 7 },
-  { edition: 24, slug: "noisy-neighbor", steps: 5, questions: 6 },
-  { edition: 25, slug: "adaptive-limits", steps: 5, questions: 6 },
+  { source: "Edition 2", slug: "deadlines-and-concurrency", steps: 5, questions: 7 },
+  { source: "Edition 3", slug: "backpressure-and-failures", steps: 5, questions: 7 },
+  { source: "Edition 4", slug: "service-boundaries", steps: 4, questions: 7 },
+  { source: "Edition 5", slug: "outbox-and-replay-safety", steps: 5, questions: 7 },
+  { source: "Edition 6", slug: "sagas-and-clock-skew", steps: 5, questions: 7 },
+  { source: "Edition 8", slug: "replication-and-quorums", steps: 5, questions: 7 },
+  { source: "Edition 9", slug: "data-distribution-and-repair", steps: 5, questions: 7 },
+  { source: "Edition 10", slug: "testing-assumptions", steps: 5, questions: 7 },
+  { source: "Edition 11", slug: "poison-messages-and-shedding", steps: 5, questions: 7 },
+  { source: "Edition 12", slug: "retries-and-shutdown", steps: 5, questions: 7 },
+  { source: "Edition 13", slug: "tail-latency-and-isolation", steps: 5, questions: 7 },
+  { source: "Edition 14", slug: "controlling-downstream-work", steps: 5, questions: 7 },
+  { source: "Edition 15", slug: "recovery-stampede", steps: 5, questions: 7 },
+  { source: "Edition 16", slug: "last-item", steps: 5, questions: 7 },
+  { source: "Edition 18", slug: "expiring-claim", steps: 5, questions: 7 },
+  { source: "Edition 19", slug: "what-happened-vs-known", steps: 5, questions: 6 },
+  { source: "Edition 20", slug: "vanishing-checkpoint", steps: 5, questions: 7 },
+  { source: "Edition 21", slug: "cache-creek", steps: 5, questions: 7 },
+  { source: "Edition 22", slug: "overloaded-outpost", steps: 5, questions: 7 },
+  { source: "Edition 24", slug: "noisy-neighbor", steps: 5, questions: 6 },
+  { source: "Edition 25", slug: "adaptive-limits", steps: 5, questions: 6 },
+  { source: "Nov 13 daily", slug: "phantom-commit", steps: 5, questions: 5 },
 ];
 
-describe.each(briefModules)("Edition $edition module ($slug)", ({ slug, steps, questions }) => {
+describe.each(briefModules)("$source module ($slug)", ({ slug, steps, questions }) => {
   const module = getLearningModule(slug);
 
   it("registers a published lesson with simulation and quiz", () => {
