@@ -87,6 +87,11 @@ import { recoveryStampedeSimulation } from "./simulations/recovery-stampede";
 import { recoveryStampedeQuiz } from "./quizzes/recovery-stampede";
 import { halfOpenStampedeChallenge } from "./challenges/half-open-stampede";
 
+import { lastItemLesson } from "./lessons/last-item";
+import { lastItemSimulation } from "./simulations/last-item";
+import { lastItemQuiz } from "./quizzes/last-item";
+import { lastItemChallenge } from "./challenges/last-item";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -206,6 +211,12 @@ export const learningPath: readonly LearningModule[] = [
     simulation: recoveryStampedeSimulation,
     quiz: recoveryStampedeQuiz,
     challenge: halfOpenStampedeChallenge,
+  },
+  {
+    lesson: lastItemLesson,
+    simulation: lastItemSimulation,
+    quiz: lastItemQuiz,
+    challenge: lastItemChallenge,
   },
   {
     lesson: staleMarshalLesson,
