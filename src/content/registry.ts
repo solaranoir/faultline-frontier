@@ -70,6 +70,18 @@ import { poisonMessagesAndSheddingLesson } from "./lessons/poison-messages-and-s
 import { poisonMessagesAndSheddingSimulation } from "./simulations/poison-messages-and-shedding";
 import { poisonMessagesAndSheddingQuiz } from "./quizzes/poison-messages-and-shedding";
 
+import { retriesAndShutdownLesson } from "./lessons/retries-and-shutdown";
+import { retriesAndShutdownSimulation } from "./simulations/retries-and-shutdown";
+import { retriesAndShutdownQuiz } from "./quizzes/retries-and-shutdown";
+
+import { tailLatencyAndIsolationLesson } from "./lessons/tail-latency-and-isolation";
+import { tailLatencyAndIsolationSimulation } from "./simulations/tail-latency-and-isolation";
+import { tailLatencyAndIsolationQuiz } from "./quizzes/tail-latency-and-isolation";
+
+import { controllingDownstreamWorkLesson } from "./lessons/controlling-downstream-work";
+import { controllingDownstreamWorkSimulation } from "./simulations/controlling-downstream-work";
+import { controllingDownstreamWorkQuiz } from "./quizzes/controlling-downstream-work";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -168,6 +180,21 @@ export const learningPath: readonly LearningModule[] = [
     lesson: poisonMessagesAndSheddingLesson,
     simulation: poisonMessagesAndSheddingSimulation,
     quiz: poisonMessagesAndSheddingQuiz,
+  },
+  {
+    lesson: retriesAndShutdownLesson,
+    simulation: retriesAndShutdownSimulation,
+    quiz: retriesAndShutdownQuiz,
+  },
+  {
+    lesson: tailLatencyAndIsolationLesson,
+    simulation: tailLatencyAndIsolationSimulation,
+    quiz: tailLatencyAndIsolationQuiz,
+  },
+  {
+    lesson: controllingDownstreamWorkLesson,
+    simulation: controllingDownstreamWorkSimulation,
+    quiz: controllingDownstreamWorkQuiz,
   },
   {
     lesson: staleMarshalLesson,
