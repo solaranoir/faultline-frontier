@@ -20,6 +20,7 @@ const briefModules = [
   { edition: 16, slug: "last-item", steps: 5, questions: 7 },
   { edition: 18, slug: "expiring-claim", steps: 5, questions: 7 },
   { edition: 19, slug: "what-happened-vs-known", steps: 5, questions: 6 },
+  { edition: 20, slug: "vanishing-checkpoint", steps: 5, questions: 7 },
 ];
 
 describe.each(briefModules)("Edition $edition module ($slug)", ({ slug, steps, questions }) => {
@@ -38,7 +39,7 @@ describe.each(briefModules)("Edition $edition module ($slug)", ({ slug, steps, q
     const text = module!.lesson.content
       .map((block) => ("content" in block ? block.content : block.code))
       .join("\n");
-    expect(text).toMatch(/10-MINUTE LAB/);
+    expect(text).toMatch(/\d+-MINUTE LAB/);
     expect(text).toMatch(/INTERVIEW:/);
     expect(text).toMatch(/PRINCIPLE:/);
   });

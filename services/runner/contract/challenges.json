@@ -183,5 +183,43 @@
       }
     ],
     "timeLimitSeconds": 5
+  },
+  "challenge-vanishing-checkpoint": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import sqlite3\n\n# Schema (created by the tests; progress starts as (1, 0)):\n#   balances(account TEXT PRIMARY KEY, amount INTEGER NOT NULL)\n#   applied(event_id TEXT PRIMARY KEY)          -- yours to use for deduplication\n#   quarantine(offset INTEGER PRIMARY KEY, event_id TEXT, reason TEXT NOT NULL)\n#   progress(id INTEGER PRIMARY KEY CHECK (id = 1), last_offset INTEGER NOT NULL)\n#\n# Connections are in autocommit mode: use BEGIN, COMMIT and ROLLBACK yourself.\n\n\nclass CheckpointProcessor:\n    def __init__(self, connect, crash):\n        self.connect = connect  # call it to get a new sqlite3.Connection\n        self.crash = crash      # call crash(point, offset) at each boundary below\n\n    def run(self, events: list[dict]) -> None:\n        \"\"\"Process, in order, every event whose offset is above progress.last_offset.\n\n        Each event looks like {\"offset\": 3, \"event_id\": \"e3\", \"account\": \"radio\",\n        \"amount\": 30}. A valid event has a non-empty str event_id and account and\n        an int amount > 0; its business effect adds amount to the account's row\n        in balances. An event_id that was already applied (even at a different\n        offset) must not be applied again. An invalid event gets one row in\n        quarantine (with a reason) instead, and processing continues.\n\n        After each event, progress.last_offset is that event's offset. Never let\n        it get ahead of what is durably done.\n\n        Call self.crash(point, offset) for every event, at these boundaries:\n          \"before_commit\"    - its writes are made but not yet committed\n          \"after_effect\"     - its effect (or quarantine row) is committed\n          \"after_checkpoint\" - last_offset = offset is committed\n        crash() may raise: roll back if needed, then let the exception propagate.\n        If the effect and the checkpoint commit together, call \"after_effect\" and\n        \"after_checkpoint\" one after the other, right after that commit.\n        \"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "vanishing_checkpoint_normal_run",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "vanishing_checkpoint_crash_after_event_6",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "vanishing_checkpoint_crash_before_checkpoint",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "vanishing_checkpoint_crash_before_commit",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "vanishing_checkpoint_invalid_event_quarantined",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "vanishing_checkpoint_every_crash_point",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
   }
 }
