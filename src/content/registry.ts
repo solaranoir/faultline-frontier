@@ -46,6 +46,18 @@ import { serviceBoundariesLesson } from "./lessons/service-boundaries";
 import { serviceBoundariesSimulation } from "./simulations/service-boundaries";
 import { serviceBoundariesQuiz } from "./quizzes/service-boundaries";
 
+import { outboxAndReplaySafetyLesson } from "./lessons/outbox-and-replay-safety";
+import { outboxAndReplaySafetySimulation } from "./simulations/outbox-and-replay-safety";
+import { outboxAndReplaySafetyQuiz } from "./quizzes/outbox-and-replay-safety";
+
+import { sagasAndClockSkewLesson } from "./lessons/sagas-and-clock-skew";
+import { sagasAndClockSkewSimulation } from "./simulations/sagas-and-clock-skew";
+import { sagasAndClockSkewQuiz } from "./quizzes/sagas-and-clock-skew";
+
+import { replicationAndQuorumsLesson } from "./lessons/replication-and-quorums";
+import { replicationAndQuorumsSimulation } from "./simulations/replication-and-quorums";
+import { replicationAndQuorumsQuiz } from "./quizzes/replication-and-quorums";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -114,6 +126,21 @@ export const learningPath: readonly LearningModule[] = [
     lesson: serviceBoundariesLesson,
     simulation: serviceBoundariesSimulation,
     quiz: serviceBoundariesQuiz,
+  },
+  {
+    lesson: outboxAndReplaySafetyLesson,
+    simulation: outboxAndReplaySafetySimulation,
+    quiz: outboxAndReplaySafetyQuiz,
+  },
+  {
+    lesson: sagasAndClockSkewLesson,
+    simulation: sagasAndClockSkewSimulation,
+    quiz: sagasAndClockSkewQuiz,
+  },
+  {
+    lesson: replicationAndQuorumsLesson,
+    simulation: replicationAndQuorumsSimulation,
+    quiz: replicationAndQuorumsQuiz,
   },
   {
     lesson: staleMarshalLesson,
