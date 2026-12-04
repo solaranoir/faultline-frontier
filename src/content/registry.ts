@@ -106,6 +106,11 @@ import { vanishingCheckpointSimulation } from "./simulations/vanishing-checkpoin
 import { vanishingCheckpointQuiz } from "./quizzes/vanishing-checkpoint";
 import { vanishingCheckpointChallenge } from "./challenges/vanishing-checkpoint";
 
+import { cacheCreekLesson } from "./lessons/cache-creek";
+import { cacheCreekSimulation } from "./simulations/cache-creek";
+import { cacheCreekQuiz } from "./quizzes/cache-creek";
+import { cacheCreekChallenge } from "./challenges/cache-creek";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -248,6 +253,12 @@ export const learningPath: readonly LearningModule[] = [
     simulation: vanishingCheckpointSimulation,
     quiz: vanishingCheckpointQuiz,
     challenge: vanishingCheckpointChallenge,
+  },
+  {
+    lesson: cacheCreekLesson,
+    simulation: cacheCreekSimulation,
+    quiz: cacheCreekQuiz,
+    challenge: cacheCreekChallenge,
   },
   {
     lesson: staleMarshalLesson,

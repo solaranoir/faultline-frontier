@@ -139,6 +139,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("vanishing_checkpoint"),
             starter_code=_starter("vanishing_checkpoint"),
         ),
+        ChallengeDefinition(
+            id="challenge-cache-creek",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("cache_creek_coalesce_100", "public", 15),
+                ChallengeTest("cache_creek_distinct_keys_concurrent", "public", 10),
+                ChallengeTest("cache_creek_failure_not_cached", "public", 15),
+                ChallengeTest("cache_creek_cancel_one_caller", "public", 15),
+                ChallengeTest("cache_creek_ttl_with_jitter", "public", 20),
+                ChallengeTest("cache_creek_upstream_cap", "hidden", 25),
+            ),
+            test_module=_module("cache_creek"),
+            starter_code=_starter("cache_creek"),
+        ),
     )
 }
 
