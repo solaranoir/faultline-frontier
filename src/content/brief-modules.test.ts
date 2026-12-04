@@ -18,6 +18,7 @@ const briefModules = [
   { edition: 14, slug: "controlling-downstream-work", steps: 5, questions: 7 },
   { edition: 15, slug: "recovery-stampede", steps: 5, questions: 7 },
   { edition: 16, slug: "last-item", steps: 5, questions: 7 },
+  { edition: 18, slug: "expiring-claim", steps: 5, questions: 7 },
 ];
 
 describe.each(briefModules)("Edition $edition module ($slug)", ({ slug, steps, questions }) => {

@@ -107,6 +107,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("last_item"),
             starter_code=_starter("last_item"),
         ),
+        ChallengeDefinition(
+            id="challenge-expiring-claim",
+            python_version="3.12",
+            time_limit_seconds=5,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("expiring_claim_timeline", "public", 20),
+                ChallengeTest("expiring_claim_boundary", "public", 15),
+                ChallengeTest("expiring_claim_renewal", "public", 15),
+                ChallengeTest("expiring_claim_release", "public", 10),
+                ChallengeTest("expiring_claim_concurrent_acquire", "public", 20),
+                ChallengeTest("expiring_claim_tokens_never_reused", "hidden", 20),
+            ),
+            test_module=_module("expiring_claim"),
+            starter_code=_starter("expiring_claim"),
+        ),
     )
 }
 
