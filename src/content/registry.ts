@@ -111,6 +111,11 @@ import { cacheCreekSimulation } from "./simulations/cache-creek";
 import { cacheCreekQuiz } from "./quizzes/cache-creek";
 import { cacheCreekChallenge } from "./challenges/cache-creek";
 
+import { overloadedOutpostLesson } from "./lessons/overloaded-outpost";
+import { overloadedOutpostSimulation } from "./simulations/overloaded-outpost";
+import { overloadedOutpostQuiz } from "./quizzes/overloaded-outpost";
+import { overloadedOutpostChallenge } from "./challenges/overloaded-outpost";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -259,6 +264,12 @@ export const learningPath: readonly LearningModule[] = [
     simulation: cacheCreekSimulation,
     quiz: cacheCreekQuiz,
     challenge: cacheCreekChallenge,
+  },
+  {
+    lesson: overloadedOutpostLesson,
+    simulation: overloadedOutpostSimulation,
+    quiz: overloadedOutpostQuiz,
+    challenge: overloadedOutpostChallenge,
   },
   {
     lesson: staleMarshalLesson,

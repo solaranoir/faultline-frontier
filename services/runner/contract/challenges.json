@@ -184,6 +184,44 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-overloaded-outpost": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio\nimport time\n\n\nclass Outpost:\n    def __init__(\n        self, process, max_queue_size=5, worker_count=2, job_timeout=1.0, clock=time.monotonic\n    ):\n        self.process = process  # async def process(job_id) -> None\n        self.max_queue_size = max_queue_size\n        self.worker_count = worker_count\n        self.job_timeout = job_timeout  # seconds each job may run\n        self.clock = clock  # call it for the current time in seconds\n\n    async def start(self) -> None:\n        \"\"\"Create the bounded queue and start exactly worker_count workers.\"\"\"\n        pass\n\n    def submit(self, job_id: str) -> bool:\n        \"\"\"Queue job_id without waiting. Return False (and count it as rejected)\n        if the queue is full or shutdown has begun; otherwise True (accepted).\"\"\"\n        pass\n\n    async def shutdown(self) -> None:\n        \"\"\"Stop accepting, wait until every accepted job has finished, then stop\n        the workers. A failed or timed-out job must not block shutdown.\"\"\"\n        pass\n\n    def stats(self) -> dict:\n        \"\"\"Return counts: accepted, rejected, completed (succeeded), failed\n        (process raised), timed_out (ran past job_timeout), active (running\n        now), and queued (waiting in the queue).\"\"\"\n        pass\n\n    def oldest_queued_age(self) -> float:\n        \"\"\"Seconds the oldest still-queued job has waited, by self.clock.\n        0.0 when nothing is queued.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "overloaded_outpost_accepts_and_processes",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "overloaded_outpost_rejects_when_full",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "overloaded_outpost_concurrency_limit",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "overloaded_outpost_timeouts_and_failures",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "overloaded_outpost_graceful_shutdown",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "overloaded_outpost_queue_age",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-stale-marshal": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
