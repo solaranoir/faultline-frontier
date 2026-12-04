@@ -58,6 +58,18 @@ import { replicationAndQuorumsLesson } from "./lessons/replication-and-quorums";
 import { replicationAndQuorumsSimulation } from "./simulations/replication-and-quorums";
 import { replicationAndQuorumsQuiz } from "./quizzes/replication-and-quorums";
 
+import { dataDistributionAndRepairLesson } from "./lessons/data-distribution-and-repair";
+import { dataDistributionAndRepairSimulation } from "./simulations/data-distribution-and-repair";
+import { dataDistributionAndRepairQuiz } from "./quizzes/data-distribution-and-repair";
+
+import { testingAssumptionsLesson } from "./lessons/testing-assumptions";
+import { testingAssumptionsSimulation } from "./simulations/testing-assumptions";
+import { testingAssumptionsQuiz } from "./quizzes/testing-assumptions";
+
+import { poisonMessagesAndSheddingLesson } from "./lessons/poison-messages-and-shedding";
+import { poisonMessagesAndSheddingSimulation } from "./simulations/poison-messages-and-shedding";
+import { poisonMessagesAndSheddingQuiz } from "./quizzes/poison-messages-and-shedding";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -141,6 +153,21 @@ export const learningPath: readonly LearningModule[] = [
     lesson: replicationAndQuorumsLesson,
     simulation: replicationAndQuorumsSimulation,
     quiz: replicationAndQuorumsQuiz,
+  },
+  {
+    lesson: dataDistributionAndRepairLesson,
+    simulation: dataDistributionAndRepairSimulation,
+    quiz: dataDistributionAndRepairQuiz,
+  },
+  {
+    lesson: testingAssumptionsLesson,
+    simulation: testingAssumptionsSimulation,
+    quiz: testingAssumptionsQuiz,
+  },
+  {
+    lesson: poisonMessagesAndSheddingLesson,
+    simulation: poisonMessagesAndSheddingSimulation,
+    quiz: poisonMessagesAndSheddingQuiz,
   },
   {
     lesson: staleMarshalLesson,
