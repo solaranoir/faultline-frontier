@@ -156,5 +156,20 @@ describe("LearningRoutes", () => {
       })
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ["/", "Faultline Frontier"],
+    ["/reference", "Field Reference · Faultline Frontier"],
+    [lessonPath, "Circuit Breaker Recovery · Faultline Frontier"],
+    [`${lessonPath}/simulation`, "The Failure Range: Circuit Breaker Recovery · Faultline Frontier"],
+    [`${lessonPath}/quiz`, "Knowledge Check: Circuit Breaker Recovery · Faultline Frontier"],
+    [`${lessonPath}/challenge`, "The Proving Grounds: Circuit Breaker Recovery · Faultline Frontier"],
+    ["/lessons/last-item/lab", "Fault Injection Lab: The Last Item Problem: Invariants Across Rows and Requests · Faultline Frontier"],
+    [`${lessonPath}/lab`, "Page not found · Faultline Frontier"],
+    ["/not-a-real-page", "Page not found · Faultline Frontier"],
+  ])("titles %s as %s", (path, title) => {
+    renderAt(path);
+    expect(document.title).toBe(title);
+  });
 });
 

@@ -5,6 +5,7 @@ import type { ControlSpec, ControlValues, MetricSpec, MetricValues } from "../..
 import { getModel } from "../../engine/registry";
 import { SimulationRun, type RunStatus, type Sample } from "../../engine/run";
 import type { Lab } from "../../schemas/lab";
+import { Icon } from "../ui/Icon";
 import { Sparkline } from "./Sparkline";
 
 const TICK_MS = 100;
@@ -49,11 +50,22 @@ function describe(run: SimulationRun, highlights: MetricSpec[], prefix: string):
 }
 
 const OUTCOME_TEXT: Record<GoalOutcome, string> = {
-  met: "✓ Met",
-  "not-met": "✗ Not met",
+  met: "Met",
+  "not-met": "Not met",
   "no-data": "No data: nothing to measure",
   "not-evaluated": "Not judged yet",
 };
+
+/** Icons repeat the outcome text; they are never the only signal. */
+function GoalOutcomeLabel({ outcome }: { outcome: GoalOutcome }) {
+  return (
+    <span className="inline-flex items-center gap-1 font-semibold">
+      {outcome === "met" && <Icon name="check" className="text-ff-success" />}
+      {outcome === "not-met" && <Icon name="cross" className="text-ff-danger" />}
+      {OUTCOME_TEXT[outcome]}
+    </span>
+  );
+}
 
 const STATUS_TEXT: Record<RunStatus, string> = {
   ready: "Ready",
@@ -362,9 +374,7 @@ export function LabPlayer({ lab }: { lab: Lab }) {
             {lab.goals.map((goal) => (
               <li key={goal.id} className="flex flex-wrap justify-between gap-2 rounded-control border border-ff-border bg-ff-surface p-3 text-caption">
                 <span>{goal.description}</span>
-                <span className="font-semibold">
-                  {OUTCOME_TEXT[evaluateGoal(goal, snapshot.metrics, snapshot.status)]}
-                </span>
+                <GoalOutcomeLabel outcome={evaluateGoal(goal, snapshot.metrics, snapshot.status)} />
               </li>
             ))}
           </ul>

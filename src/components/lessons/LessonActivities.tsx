@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+import { Icon } from "../ui/Icon";
 import type { LessonActivity } from "./lesson-activities";
 
 type Props = {
@@ -19,7 +20,14 @@ export function ActivityStrip({ activities }: Props) {
               to={activity.path}
               className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ff-border bg-ff-surface px-4 py-2 hover:border-ff-accent"
             >
-              <span aria-hidden="true">{activity.complete ? "✓" : "○"}</span>
+              {activity.complete ? (
+                <Icon name="check" className="text-ff-success" />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="inline-block size-[0.875em] shrink-0 rounded-full border-2 border-ff-muted"
+                />
+              )}
               <span>
                 <span className="font-semibold">{activity.label}:</span>{" "}
                 {activity.title}
@@ -57,7 +65,12 @@ export function LessonActivities({ activities }: Props) {
             <h3 className="mt-1 text-card font-semibold [overflow-wrap:anywhere]">{activity.title}</h3>
             <p className="mt-2 flex-1 text-caption text-ff-muted">
               {activity.detail}
-              {activity.complete && " · ✓ Done"}
+              {activity.complete && (
+                <>
+                  {" · "}
+                  <Icon name="check" className="text-ff-success" /> Done
+                </>
+              )}
             </p>
 
             <Link

@@ -109,6 +109,29 @@ test.describe("theme preference", () => {
   });
 });
 
+test.describe("brand and icons (#70)", () => {
+  test("favicon and page title are installed", async ({ page }) => {
+    await page.goto("/lessons/circuit-breaker-recovery");
+    await expect(page).toHaveTitle("Circuit Breaker Recovery · Faultline Frontier");
+    const favicon = await page.locator('link[rel="icon"]').getAttribute("href");
+    const response = await page.request.get(favicon!);
+    expect(response.ok()).toBe(true);
+    expect(await response.text()).toContain("<svg");
+  });
+
+  test("status icons stay visible in forced-colors mode", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.goto("/lessons/circuit-breaker-recovery/challenge");
+    await page.getByRole("button", { name: "Submit solution" }).click();
+    const results = page.getByRole("list", { name: "Test results" });
+    const icon = results.locator("svg").first();
+    await expect(icon).toBeVisible();
+    const stroke = await icon.evaluate((svg) => getComputedStyle(svg).stroke);
+    expect(stroke).not.toBe("none");
+    expect(stroke).not.toMatch(/rgba\(\d+, \d+, \d+, 0\)/);
+  });
+});
+
 test.describe("fonts", () => {
   test("are self-hosted, with no font CDN requests", async ({ page }) => {
     const fontRequests: string[] = [];

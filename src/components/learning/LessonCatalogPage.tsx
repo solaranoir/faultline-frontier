@@ -7,9 +7,12 @@ import {
 } from "../../content/registry";
 import { useProgress } from "../../progress/ProgressProvider";
 import { getLessonCompletion } from "../../progress/progress-schema";
+import { Icon } from "../ui/Icon";
+import { useDocumentTitle } from "../ui/use-document-title";
 
 export function LessonCatalogPage() {
   const { getLessonProgress } = useProgress();
+  useDocumentTitle();
 
   const entries = learningPath.map((module) => ({
     module,
@@ -105,10 +108,15 @@ export function LessonCatalogPage() {
                       max={completion.total}
                       className="flex-1"
                     />
-                    <span className="text-caption font-semibold text-ff-text">
-                      {completion.percentage === 100
-                        ? "✓ Cleared"
-                        : `${completion.percentage}%`}
+                    <span className="inline-flex items-center gap-1 text-caption font-semibold text-ff-text">
+                      {completion.percentage === 100 ? (
+                        <>
+                          <Icon name="check" />
+                          Cleared
+                        </>
+                      ) : (
+                        `${completion.percentage}%`
+                      )}
                     </span>
                   </div>
                 </li>
