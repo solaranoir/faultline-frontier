@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 
 import { getLab } from "../../content/labs";
 import { getLearningModule, getLessonPath } from "../../content/registry";
@@ -6,6 +6,8 @@ import { LabPlayer } from "../labs/LabPlayer";
 import { NextStep } from "./NextStep";
 import { NotFoundPage } from "./NotFoundPage";
 import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
+import { PageMain } from "../ui/layout";
+import { Breadcrumb } from "../ui/Breadcrumb";
 
 export function LabPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -19,14 +21,18 @@ export function LabPage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-10">
-      <Link to={getLessonPath(module.lesson.slug)} className="text-caption text-ff-accent underline">
-        Back to lesson
-      </Link>
+    <PageMain width="wide" className="space-y-6">
+      <Breadcrumb
+        items={[
+          { label: "All lessons", to: "/" },
+          { label: module.lesson.title, to: getLessonPath(module.lesson.slug) },
+          { label: "Fault Injection Lab" },
+        ]}
+      />
 
       <LabPlayer key={lab.id} lab={lab} />
 
       <NextStep module={module} after="lab" />
-    </main>
+    </PageMain>
   );
 }

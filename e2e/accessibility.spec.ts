@@ -114,6 +114,17 @@ test.describe("accessibility and layout", () => {
     await page.goto("/nowhere");
     await expectNoAxeViolations(page);
   });
+
+  test("site header with the menu open", async ({ page }) => {
+    await page.goto("/");
+    const menu = page.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "Menu" });
+    if (await menu.isVisible()) {
+      await menu.click();
+      await expect(menu).toHaveAttribute("aria-expanded", "true");
+    }
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+  });
 });
 
 // WCAG 1.4.10 Reflow: content must fit 320 CSS px without horizontal scrolling.
@@ -125,6 +136,22 @@ test.describe("reflow at 320px", () => {
     await page.goto("/reference");
     await expectNoHorizontalScroll(page);
   });
+
+  for (const path of ["/", base, "/nowhere"]) {
+    test(`site header fits: ${path}`, async ({ page }) => {
+      await page.goto(path);
+      const header = page.getByRole("banner");
+      await expect(header).toBeVisible();
+      const box = await header.boundingBox();
+      expect(box!.width).toBeLessThanOrEqual(320);
+      await expectNoHorizontalScroll(page);
+
+      const menu = header.getByRole("button", { name: "Menu" });
+      await menu.click();
+      await expect(header.getByRole("link", { name: "Field Reference" })).toBeInViewport({ ratio: 1 });
+      await expectNoHorizontalScroll(page);
+    });
+  }
 
   for (const slug of Object.keys(labsByLesson)) {
     test(`interactive lab: ${slug}`, async ({ page }) => {

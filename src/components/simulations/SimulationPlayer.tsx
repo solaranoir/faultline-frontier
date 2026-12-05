@@ -68,9 +68,9 @@ export function SimulationPlayer({ simulation, onComplete }: Props) {
           aria-label="Current simulation step"
           className="space-y-3"
         >
-          <h3 className="text-card font-semibold">
+          <h2 className="text-card font-semibold">
             {currentStep.title}
-          </h3>
+          </h2>
 
           <p className="text-body">
             {currentStep.description}
@@ -79,9 +79,9 @@ export function SimulationPlayer({ simulation, onComplete }: Props) {
           <SimulationMetrics metrics={metrics} />
 
           <div className="rounded-control border-l-4 border-ff-warning bg-ff-elevated p-4">
-            <h4 className="font-semibold">
+            <h3 className="font-semibold">
               Why this happens
-            </h4>
+            </h3>
             <p className="mt-2 text-caption">
               {currentStep.explanation}
             </p>

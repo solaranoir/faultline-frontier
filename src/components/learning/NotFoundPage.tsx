@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 
 import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
+import { PageMain } from "../ui/layout";
 
 export function NotFoundPage() {
   useDocumentTitle(NOT_FOUND_TITLE);
 
   return (
-    <main className="mx-auto max-w-3xl space-y-4 px-6 py-16">
+    <PageMain width="reading" className="space-y-4">
       <h1 className="font-display text-lesson-title font-bold text-ff-heading">
         Lost beyond the frontier
       </h1>
@@ -21,6 +22,6 @@ export function NotFoundPage() {
       >
         Return to the learning trail
       </Link>
-    </main>
+    </PageMain>
   );
 }

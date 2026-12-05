@@ -9,6 +9,7 @@ import { useProgress } from "../../progress/ProgressProvider";
 import { getLessonCompletion } from "../../progress/progress-schema";
 import { Icon } from "../ui/Icon";
 import { useDocumentTitle } from "../ui/use-document-title";
+import { PageMain } from "../ui/layout";
 
 export function LessonCatalogPage() {
   const { getLessonProgress } = useProgress();
@@ -27,8 +28,8 @@ export function LessonCatalogPage() {
   ).length;
 
   return (
-    <main className="min-h-screen px-4 py-10 sm:px-8">
-      <div className="mx-auto max-w-4xl space-y-10">
+    <PageMain width="standard">
+      <div className="space-y-10">
         <header className="space-y-4">
           <p className="font-mono text-meta font-medium uppercase text-ff-accent">
             Noir Forge // Field Training
@@ -125,6 +126,6 @@ export function LessonCatalogPage() {
           </ol>
         </section>
       </div>
-    </main>
+    </PageMain>
   );
 }

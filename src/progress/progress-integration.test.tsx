@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 
 import { LearningRoutes } from "../components/learning/LearningRoutes";
 import { ProgressProvider } from "./ProgressProvider";
+import { ThemeProvider } from "../theme/ThemeProvider";
 import { loadProgress } from "./progress-storage";
 import { getLearningModule, learningPath } from "../content/registry";
 
@@ -13,11 +14,13 @@ const lessonPath = `/lessons/${slug}`;
 
 function renderAt(path: string) {
   return render(
-    <ProgressProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <LearningRoutes />
-      </MemoryRouter>
-    </ProgressProvider>
+    <ThemeProvider>
+      <ProgressProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <LearningRoutes />
+        </MemoryRouter>
+      </ProgressProvider>
+    </ThemeProvider>
   );
 }
 

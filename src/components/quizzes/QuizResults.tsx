@@ -21,9 +21,9 @@ export function QuizResults({
           Assessment complete
         </p>
 
-        <h3 className="mt-2 font-mono text-3xl font-medium tabular-nums">
+        <h2 className="mt-2 font-mono text-3xl font-medium tabular-nums">
           {result.score}%
-        </h3>
+        </h2>
 
         <p className="mt-2 font-semibold">
           {result.passed

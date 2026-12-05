@@ -8,8 +8,9 @@ import {
   type ReferenceEntry,
   type ReferenceSectionId,
 } from "../../schemas/reference";
-import { Icon } from "../ui/Icon";
 import { useDocumentTitle } from "../ui/use-document-title";
+import { PageMain } from "../ui/layout";
+import { Breadcrumb } from "../ui/Breadcrumb";
 
 type Filter = ReferenceSectionId | "all";
 
@@ -106,13 +107,10 @@ export function ReferencePage() {
   );
 
   return (
-    <main className="min-h-screen px-4 py-10 sm:px-8">
-      <div className="mx-auto max-w-4xl space-y-8">
+    <PageMain width="standard">
+      <div className="space-y-8">
         <header className="space-y-4">
-          <Link to="/" className="inline-flex items-center gap-1 text-caption text-ff-accent underline">
-            <Icon name="arrow" className="rotate-180" />
-            All lessons
-          </Link>
+          <Breadcrumb items={[{ label: "All lessons", to: "/" }, { label: "Field Reference" }]} />
           <h1 className="font-display text-lesson-title font-bold text-ff-heading">
             Field Reference
           </h1>
@@ -169,6 +167,6 @@ export function ReferencePage() {
           <p>No entries match. Try a different word or section.</p>
         )}
       </div>
-    </main>
+    </PageMain>
   );
 }

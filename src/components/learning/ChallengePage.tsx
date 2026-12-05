@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 
 import { getLearningModule, getLessonPath } from "../../content/registry";
 import { useRunner } from "../../runner/RunnerProvider";
@@ -7,6 +7,8 @@ import { NotFoundPage } from "./NotFoundPage";
 import { NextStep } from "./NextStep";
 import { useProgress } from "../../progress/ProgressProvider";
 import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
+import { PageMain } from "../ui/layout";
+import { Breadcrumb } from "../ui/Breadcrumb";
 
 export function ChallengePage() {
   const { slug } = useParams<{ slug: string }>();
@@ -21,13 +23,14 @@ export function ChallengePage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-4 py-10">
-      <Link
-        to={getLessonPath(module.lesson.slug)}
-        className="text-caption text-ff-accent underline"
-      >
-        Back to lesson
-      </Link>
+    <PageMain width="standard" className="space-y-6">
+      <Breadcrumb
+        items={[
+          { label: "All lessons", to: "/" },
+          { label: module.lesson.title, to: getLessonPath(module.lesson.slug) },
+          { label: "The Proving Grounds" },
+        ]}
+      />
 
       <ChallengeWorkspace
         key={module.challenge.id}
@@ -46,6 +49,6 @@ export function ChallengePage() {
       />
 
       <NextStep module={module} after="challenge" />
-    </main>
+    </PageMain>
   );
 }

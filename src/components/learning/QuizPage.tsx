@@ -1,5 +1,5 @@
 
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { QuizPlayer } from "../quizzes/QuizPlayer";
 import {
   getLearningModule,
@@ -9,6 +9,8 @@ import { NotFoundPage } from "./NotFoundPage";
 import { useProgress } from "../../progress/ProgressProvider";
 import { NextStep } from "./NextStep";
 import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
+import { PageMain } from "../ui/layout";
+import { Breadcrumb } from "../ui/Breadcrumb";
 
 export function QuizPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -22,13 +24,14 @@ export function QuizPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-4 py-10">
-      <Link
-        to={getLessonPath(module.lesson.slug)}
-        className="text-caption text-ff-accent underline"
-      >
-        Back to lesson
-      </Link>
+    <PageMain width="reading" className="space-y-6">
+      <Breadcrumb
+        items={[
+          { label: "All lessons", to: "/" },
+          { label: module.lesson.title, to: getLessonPath(module.lesson.slug) },
+          { label: "Knowledge Check" },
+        ]}
+      />
 
       <QuizPlayer
         key={module.quiz.id}
@@ -43,7 +46,7 @@ export function QuizPage() {
       />
 
       <NextStep module={module} after="quiz" />
-    </main>
+    </PageMain>
   );
 }
 
