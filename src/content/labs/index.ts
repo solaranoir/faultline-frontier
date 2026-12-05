@@ -1,0 +1,14 @@
+import { LabSchema, type Lab } from "../../schemas/lab";
+import { overloadedOutpostLab } from "./overloaded-outpost";
+
+/** Labs by lesson slug. A lesson without a lab keeps its guided simulation. */
+export const labsByLesson: Record<string, Lab> = Object.fromEntries(
+  [overloadedOutpostLab].map((lab) => {
+    const parsed = LabSchema.parse(lab);
+    return [parsed.lessonSlug, parsed];
+  })
+);
+
+export function getLab(slug: string): Lab | undefined {
+  return Object.hasOwn(labsByLesson, slug) ? labsByLesson[slug] : undefined;
+}
