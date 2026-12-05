@@ -1,0 +1,6 @@
+import type {Evidence,Award} from './types';import {sourceKey} from './evaluator';
+export interface Snapshot{revision:number;records:Evidence[];awards:Award[]}
+export interface Repository{read():Promise<Snapshot>;commit(expectedRevision:number,next:Snapshot):Promise<void>;reset():Promise<void>}
+export function previewImport(current:Snapshot, incoming:Evidence[]){const seen=new Map(current.records.map(e=>[sourceKey(e),e]));const ids=new Set(current.records.map(e=>e.id));const additions:Evidence[]=[],conflicts:string[]=[],duplicates:string[]=[];for(const raw of incoming){const e:Evidence={...raw,origin:'imported',integrity:'unverified'};const k=sourceKey(e),old=seen.get(k);if(old){(JSON.stringify(old.outcome)===JSON.stringify(e.outcome)?duplicates:conflicts).push(k);continue;}if(ids.has(e.id)){conflicts.push(k);continue;}seen.set(k,e);ids.add(e.id);additions.push(e);}return {revision:current.revision,additions,conflicts,duplicates};}
+export function invalidate(s:Snapshot,id:string):Snapshot{return {...s,revision:s.revision+1,records:s.records.filter(e=>e.id!==id),awards:s.awards.map(a=>a.evidenceIds.includes(id)?{...a,affected:true,evidenceIds:a.evidenceIds.filter(x=>x!==id)}:a)};}
+// Implement transactional IndexedDB adapter after repository audit. Preview must be revalidated at commit; no auto merge conflicts.

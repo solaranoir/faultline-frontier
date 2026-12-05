@@ -1,0 +1,7 @@
+/* Import after existing tokens; scope to workspace. */
+.ff3 {max-width:1440px;margin:auto;padding:clamp(12px,3vw,32px);color:var(--ff-text);background:var(--ff-background);font-family:var(--ff-body);}
+.ff3 * {box-sizing:border-box;min-width:0}.ff3 h1,.ff3 h2 {font-family:var(--ff-display);color:var(--ff-heading)}
+.ff3 h1{font-size:clamp(2rem,4vw,3rem);line-height:1.12}.ff3 h2{font-size:clamp(1.5rem,2vw,1.875rem)}
+.ff3-layout{display:grid;gap:24px;align-items:start}.ff3-reading{max-width:75ch;font-size:1.0625rem;line-height:1.7}.ff3-index{padding:16px;background:var(--ff-surface);border:1px solid var(--ff-border);border-radius:12px}.ff3-tabs{display:flex;flex-wrap:wrap;gap:8px}.ff3 pre{overflow:auto;background:var(--ff-code-surface);color:var(--ff-code-text);padding:16px;font: .9rem/1.6 var(--ff-mono)}.ff3-compare{display:grid;gap:16px}.ff3 :focus-visible{outline:2px solid var(--ff-focus);outline-offset:3px}.ff3 [id]{scroll-margin-top:5rem}.ff3 svg{max-width:100%;height:auto}
+@media(min-width:1024px){.ff3-layout{grid-template-columns:220px minmax(0,1fr)}.ff3-index{position:sticky;top:5rem;max-height:calc(100vh - 6rem);overflow:auto}.ff3-compare{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.ff3 *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}

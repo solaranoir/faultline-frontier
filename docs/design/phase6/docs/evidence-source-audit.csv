@@ -1,0 +1,35 @@
+lesson_id,title,candidate_territory,completion_adapter,assessment_adapter,practical_adapter,status
+lesson-circuit-breaker,Circuit Breaker Recovery,breaker-ridge,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-graceful-degradation,Fail Closed or Degrade Gracefully?,breaker-ridge,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-duplicate-writes,Duplicate Writes: The Phantom POST,phantom-flats,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-taskgroup,TaskGroup: The Posse Stays Together,deadlock-canyon,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-to-thread,to_thread: Don't Block the Trail,the-forge,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-context-vars,ContextVars: Trace the Outlaws,the-forge,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-failure-recovery-01,When Everything Works Until It Doesn't,breaker-ridge,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-deadlines-and-concurrency-01,"Out of Time: Deadlines, Consistency, and Concurrency Limits",deadlock-canyon,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-backpressure-and-failures-01,"Accepting Work Isn't Finishing It: Breakers, Backpressure, and Concurrent Failures",signal-basin,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-service-boundaries-01,"Correct at the Boundary: Lost Updates, Traces, and Contracts",phantom-flats,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-outbox-and-replay-safety-01,"Atomicity Has Boundaries: Isolation, Outboxes, and Replay Safety",phantom-flats,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-sagas-and-clock-skew-01,"Recovery Is the Normal Path: Sagas, Clock Skew, and Type Safety",phantom-flats,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-replication-and-quorums-01,"Copies Have Obligations: Quorums, Replication Lag, and Linearizability",phantom-flats,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-data-distribution-and-repair-01,"Redundancy Is Not Resilience: Hash Rings, Anti-Entropy, and Partial Failures",phantom-flats,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-testing-assumptions-01,"Test the Assumptions: Hot Partitions, Safe Migrations, and Mutation Testing",the-forge,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-poison-messages-and-shedding-01,"A Controlled Outcome for Every Message: Rebalancing, Poison Messages, and Load Shedding",the-forge,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-retries-and-shutdown-01,"The Success Nobody Heard About: Expiring Keys, Retry Storms, and Graceful Shutdown",signal-basin,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-tail-latency-and-isolation-01,"Slow Is Not Down: Hedged Requests, Bulkheads, and Failure Detection",breaker-ridge,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-controlling-downstream-work-01,"Don't Multiply the Damage: Retry Budgets, Request Coalescing, and Adaptive Limits",signal-basin,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-recovery-stampede-01,The Half-Open Stampede: Recovery Is a Workload of Its Own,breaker-ridge,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-last-item-01,The Last Item Problem: Invariants Across Rows and Requests,phantom-flats,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-expiring-claim-01,"The Expiring Claim: Leases, Clocks, Deadlocks, and Transaction Retries",deadlock-canyon,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-what-happened-vs-known-01,"What Happened vs What Is Known: Delivery Gaps, Skewed Clocks, and Read-Your-Writes",the-last-outpost,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-vanishing-checkpoint-01,"The Vanishing Checkpoint: Offsets, Fencing, and Durable Progress",signal-basin,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-cache-creek-01,"The Stampede at Cache Creek: Herds, Global Limits, and Exhausted Pools",breaker-ridge,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-overloaded-outpost-01,"The Overloaded Outpost: Partial Batches, Lag, and Admission Control",signal-basin,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-noisy-neighbor-01,"The Noisy Neighbor: Tenant Fairness, Priority Starvation, and Bounded Retries",deadlock-canyon,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-adaptive-limits-01,"Measured Reactions: Adaptive Limits, Retry Budgets, and Honest Load Tests",breaker-ridge,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-phantom-commit-01,The Phantom Commit: When a Timeout Is Not a Failure,phantom-flats,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-out-of-order-01,"The Out-of-Order Outpost: Version Guards, Redelivery, and Reorder Buffers",signal-basin,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-snapshot-smuggler-01,"The Snapshot Smuggler: CDC Handoffs, Optimistic Writes, and Reference Models",phantom-flats,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-green-dashboard-01,"The Green Dashboard Incident: Percentiles, Burn Rates, and Traces That Survive Queues",the-last-outpost,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-two-version-frontier-01,"The Two-Version Frontier: Expand and Contract, Schema Evolution, and Safe Rollbacks",the-forge,inspect,inspect,inspect,historical content only; runtime not audited
+lesson-stale-marshal,The Stale Marshal: Race Conditions at the Frontier,deadlock-canyon,inspect,inspect,inspect,historical content only; runtime not audited

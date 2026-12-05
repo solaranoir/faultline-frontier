@@ -1,0 +1,3 @@
+# Integration gates
+
+A: architecture audit, current registry reconciliation, baseline tests, ownership and contract sign-off. B: canonical SVG assets and validated graph with reviewed evidence. C: first vertical slice Breaker Ridge + Surviving the Cascade, existing routes and progress, directory parity. D: remaining territories, network, five expeditions and Trail Guide; no candidate-only links. E: release verification. Parallelize within gates only after shared contracts are agreed; coordinator adds ticket-level dependencies. QA begins at A, release sign-off at E. Keep tracker evidence and PR references. Do not mark a ticket done on visual resemblance alone.
