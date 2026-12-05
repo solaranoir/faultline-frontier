@@ -1,0 +1,3 @@
+# Starter modules
+
+Copy only after architecture gate. `types.ts` and `graph.ts` are dependency-free reference logic; `schemas.ts` requires the repository Zod version; TSX requires React. The components are minimal specimens, not production UI: add viewport, full directory, edge arrows/patterns, collision handling, focus and URL adapters, real data, responsive CSS and tests. Candidate construction and expedition/placement cross-reference validation are production tasks. No candidate content is published by these modules. Run `tsc --strict --target ES2020 --module commonjs types.ts graph.ts --outDir /tmp/fcg` for core smoke checks. Integrate with existing Vitest/Playwright and package versions; do not add a second application.

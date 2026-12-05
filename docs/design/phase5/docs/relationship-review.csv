@@ -1,0 +1,4 @@
+from,to,relationship,explanation,evidence_lesson_id,status
+concept:retries,concept:idempotency,related,A lost response can cause a repeated write.,lesson-duplicate-writes,candidate; editorial review required
+concept:timeouts,concept:retries,related,A timeout leaves the operation outcome uncertain.,lesson-duplicate-writes,candidate; editorial review required
+concept:circuit-breakers,concept:recovery-stampede,mitigates,Controlled recovery probes limit recovery pressure.,lesson-recovery-stampede-01,candidate; editorial review required

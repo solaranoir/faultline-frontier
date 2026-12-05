@@ -1,0 +1,11 @@
+# Acceptance matrix
+- Registry: every published lesson renders original blocks in original order; unknown metadata does not break rendering; missing activity omitted; invalid slug follows existing not-found behavior.
+- Navigation: free movement among available activities; keyboard tab pattern or route links appropriate to implementation; browser back/forward; anchor focus and mobile disclosure; no completion side effects.
+- Code: exact clipboard bytes including whitespace; long code scrolls locally; no HTML injection; annotations refer to valid lines; comparison stacks on mobile.
+- Diagrams: SME checks each label, arrow, guard and ordering; title/description and prose equivalent; no color-only meaning; unique marker IDs; both themes and narrow viewports.
+- Simulation: compare every existing step, state, metric and reset with baseline; no synthetic metrics or new controls.
+- Quiz: test all existing question types, correct/incorrect submissions, retry and passing thresholds against baseline.
+- Challenge: preserve existing inputs, output and verification behavior; absent challenge omitted; no new runtime.
+- Continuity: new, partial, cleared, last lesson, stale anchor, reload, navigation and Phase 2 resume; existing completion selector remains authoritative.
+- Responsive: 320, 375, 768, 1024, 1440 CSS px; 200% zoom and 400% reflow; no page overflow; both themes; keyboard focus visible and unobscured; reduced motion; WCAG 2.2 AA target.
+- Run repository's actual lint, test, build and E2E commands if present; capture commands, versions, results and screenshots. Report unavailable checks explicitly. No release if regressions or required diagrams remain unreviewed.

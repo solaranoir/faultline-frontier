@@ -1,0 +1,7 @@
+lab_id,territory,candidate_slug,status
+half-open-stampede,Breaker Ridge,recovery-stampede,verify-current-repository
+phantom-post,Phantom Flats,duplicate-writes,verify-current-repository
+posse-stays-together,Deadlock Canyon,taskgroup,verify-current-repository
+retry-stampede,Signal Basin,retries-and-shutdown,verify-current-repository
+silent-outpost,The Last Outpost,green-dashboard,verify-current-repository
+poisoned-dispatch,The Forge,poison-messages-and-shedding,verify-current-repository

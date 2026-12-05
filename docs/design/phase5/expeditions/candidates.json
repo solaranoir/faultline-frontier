@@ -1,0 +1,70 @@
+[
+  {
+    "id": "surviving-the-cascade",
+    "title": "Surviving the Cascade",
+    "objective": "Contain cascading failures",
+    "requiredLessonIds": [
+      "lesson-retries-and-shutdown-01",
+      "lesson-circuit-breaker",
+      "lesson-graceful-degradation",
+      "lesson-green-dashboard-01"
+    ],
+    "supplementaryLabCandidate": "half-open-stampede",
+    "status": "review-required"
+  },
+  {
+    "id": "integrity-trail",
+    "title": "The Integrity Trail",
+    "objective": "Protect effects under ambiguous outcomes",
+    "requiredLessonIds": [
+      "lesson-retries-and-shutdown-01",
+      "lesson-duplicate-writes",
+      "lesson-outbox-and-replay-safety-01",
+      "lesson-phantom-commit-01",
+      "lesson-testing-assumptions-01"
+    ],
+    "supplementaryLabCandidate": "phantom-post",
+    "status": "review-required"
+  },
+  {
+    "id": "concurrent-frontier",
+    "title": "The Concurrent Frontier",
+    "objective": "Coordinate task lifecycles and cancellation",
+    "requiredLessonIds": [
+      "lesson-to-thread",
+      "lesson-taskgroup",
+      "lesson-deadlines-and-concurrency-01",
+      "lesson-stale-marshal",
+      "lesson-retries-and-shutdown-01"
+    ],
+    "supplementaryLabCandidate": "posse-stays-together",
+    "status": "review-required"
+  },
+  {
+    "id": "signals-in-the-dark",
+    "title": "Signals in the Dark",
+    "objective": "Diagnose failures using evidence",
+    "requiredLessonIds": [
+      "lesson-context-vars",
+      "lesson-service-boundaries-01",
+      "lesson-what-happened-vs-known-01",
+      "lesson-green-dashboard-01"
+    ],
+    "supplementaryLabCandidate": "silent-outpost",
+    "status": "review-required"
+  },
+  {
+    "id": "reliability-engineers-trail",
+    "title": "The Reliability Engineer\u2019s Trail",
+    "objective": "Test assumptions and compare mitigations",
+    "requiredLessonIds": [
+      "lesson-testing-assumptions-01",
+      "lesson-duplicate-writes",
+      "lesson-recovery-stampede-01",
+      "lesson-controlling-downstream-work-01",
+      "lesson-green-dashboard-01"
+    ],
+    "supplementaryLabCandidate": "phantom-post",
+    "status": "review-required"
+  }
+]

@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "viewBox": [
+    0,
+    0,
+    360,
+    310
+  ],
+  "territories": [
+    {
+      "id": "breaker-ridge",
+      "title": "Breaker Ridge",
+      "region": "NW",
+      "landmark": "Storm Relay Station",
+      "color": "#C65332",
+      "anchor": {
+        "x": 0.25,
+        "y": 0.33225806451612905
+      },
+      "polygon": [
+        [
+          8,
+          46
+        ],
+        [
+          94,
+          20
+        ],
+        [
+          162,
+          51
+        ],
+        [
+          170,
+          117
+        ],
+        [
+          102,
+          151
+        ],
+        [
+          10,
+          120
+        ]
+      ]
+    },
+    {
+      "id": "signal-basin",
+      "title": "Signal Basin",
+      "region": "NE",
+      "landmark": "Great Antenna Array",
+      "color": "#278C8C",
+      "anchor": {
+        "x": 0.6861111111111111,
+        "y": 0.35161290322580646
+      },
+      "polygon": [
+        [
+          162,
+          51
+        ],
+        [
+          237,
+          18
+        ],
+        [
+          350,
+          40
+        ],
+        [
+          350,
+          129
+        ],
+        [
+          271,
+          148
+        ],
+        [
+          170,
+          117
+        ]
+      ]
+    },
+    {
+      "id": "deadlock-canyon",
+      "title": "Deadlock Canyon",
+      "region": "W-central",
+      "landmark": "Junction Crossing",
+      "color": "#B58A55",
+      "anchor": {
+        "x": 0.25555555555555554,
+        "y": 0.6580645161290323
+      },
+      "polygon": [
+        [
+          10,
+          120
+        ],
+        [
+          102,
+          151
+        ],
+        [
+          170,
+          117
+        ],
+        [
+          180,
+          207
+        ],
+        [
+          92,
+          234
+        ],
+        [
+          10,
+          207
+        ]
+      ]
+    },
+    {
+      "id": "phantom-flats",
+      "title": "Phantom Flats",
+      "region": "Central-east",
+      "landmark": "The Archive Vault",
+      "color": "#E9A33C",
+      "anchor": {
+        "x": 0.625,
+        "y": 0.6387096774193548
+      },
+      "polygon": [
+        [
+          170,
+          117
+        ],
+        [
+          271,
+          148
+        ],
+        [
+          280,
+          228
+        ],
+        [
+          180,
+          207
+        ]
+      ]
+    },
+    {
+      "id": "the-forge",
+      "title": "The Forge",
+      "region": "SW",
+      "landmark": "Frontier Engineering Works",
+      "color": "#705944",
+      "anchor": {
+        "x": 0.3333333333333333,
+        "y": 0.896774193548387
+      },
+      "polygon": [
+        [
+          10,
+          207
+        ],
+        [
+          92,
+          234
+        ],
+        [
+          180,
+          207
+        ],
+        [
+          280,
+          228
+        ],
+        [
+          233,
+          302
+        ],
+        [
+          10,
+          302
+        ]
+      ]
+    },
+    {
+      "id": "the-last-outpost",
+      "title": "The Last Outpost",
+      "region": "SE",
+      "landmark": "Meridian Observatory",
+      "color": "#1C2B34",
+      "anchor": {
+        "x": 0.8611111111111112,
+        "y": 0.7903225806451613
+      },
+      "polygon": [
+        [
+          271,
+          148
+        ],
+        [
+          350,
+          129
+        ],
+        [
+          350,
+          302
+        ],
+        [
+          233,
+          302
+        ],
+        [
+          280,
+          228
+        ]
+      ]
+    }
+  ]
+}
