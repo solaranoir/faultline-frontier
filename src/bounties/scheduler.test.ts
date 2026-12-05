@@ -11,6 +11,7 @@ import type { Bounty } from "../schemas/bounty";
 import { CLAIMS_TO_RANK_UP, getRankProgress, NO_CLAIMS, type ClaimsByRank } from "./rank";
 import {
   dayNumber,
+  FIRST_CODE_BY_ASSIGNMENT,
   NO_REPEAT_DAYS,
   selectBounty,
   type AssignmentSummary,
@@ -56,7 +57,7 @@ type Day = { localDate: string; selection: Selection; rank: string; input: Selec
  * A simulated learner: finishes one lesson a day in path order and claims
  * the day's bounty with the given probability (deterministic per seed).
  */
-function simulate(learnerSeed: number, days: number, claimRate = 0.8): Day[] {
+function simulate(learnerSeed: number, days: number, claimRate = 0.8, studies = true): Day[] {
   const behaviour = randomStream(learnerSeed, "simulated-learner");
   let progress: Progress = { ...EMPTY_PROGRESS, lessons: {} };
   const history: AssignmentSummary[] = [];
@@ -85,8 +86,10 @@ function simulate(learnerSeed: number, days: number, claimRate = 0.8): Day[] {
         claims[selection.bounty.rank]++;
       }
     }
-    const lesson = learningPath[offset % learningPath.length].lesson.slug;
-    progress = completeLesson(progress, lesson, `${localDate}T20:00:00.000Z`);
+    if (studies) {
+      const lesson = learningPath[offset % learningPath.length].lesson.slug;
+      progress = completeLesson(progress, lesson, `${localDate}T20:00:00.000Z`);
+    }
   }
   return out;
 }
@@ -203,6 +206,55 @@ describe("daily bounty scheduler", () => {
     expect(picks(2)).not.toEqual(picks(1));
   });
 
+  it("a new learner's first three bounties include a coding bounty (#136)", () => {
+    for (let seed = 0; seed < 2_000; seed++) {
+      for (const [claimRate, studies] of [[0.8, true], [1, false], [0, false]] as const) {
+        const first = simulate(seed * 2654435761 >>> 0, FIRST_CODE_BY_ASSIGNMENT, claimRate, studies);
+        const kinds = first.map((day) => day.selection.bounty?.kind);
+        expect(kinds, `seed ${seed}, claimRate ${claimRate}, studies ${studies}`).toContain("challenge");
+      }
+    }
+  });
+
+  it("the first-code guarantee applies only to a third assignment after two without code", () => {
+    const quizzes = bounties.filter((b) => b.kind === "quiz" && b.rank === "greenhorn" && b.requires.length === 0);
+    const warmups = bounties.filter((b) => b.kind === "challenge" && b.rank === "greenhorn" && b.requires.length === 0);
+    expect(warmups).toHaveLength(3);
+    const base: SelectionInput = {
+      learnerSeed: 9,
+      localDate: "2027-03-10",
+      bounties,
+      catalogVersion: BOUNTY_CATALOG_VERSION,
+      history: [],
+      claimsByRank: { ...NO_CLAIMS },
+      progress: { ...EMPTY_PROGRESS, lessons: {} },
+    };
+    // Assignments, not calendar days: two quizzes a week apart still trigger it.
+    const twoQuizzes: AssignmentSummary[] = [
+      { localDate: "2027-03-01", bountyId: quizzes[0].id, status: "expired" },
+      { localDate: "2027-03-08", bountyId: quizzes[1].id, status: "claimed" },
+    ];
+    const third = selectBounty({ ...base, history: twoQuizzes });
+    expect(third.reason.code).toBe("first-code");
+    expect(third.bounty?.kind).toBe("challenge");
+    expect(third.reason).toMatchObject({ rank: "greenhorn", tierSize: 3 });
+
+    // Not when an earlier bounty was code, not on the first two, not on the fourth.
+    const hadCode: AssignmentSummary[] = [twoQuizzes[0], { ...twoQuizzes[1], bountyId: warmups[0].id }];
+    expect(selectBounty({ ...base, history: hadCode }).reason.code).not.toBe("first-code");
+    expect(selectBounty({ ...base, history: twoQuizzes.slice(0, 1) }).reason.code).not.toBe("first-code");
+    const threeQuizzes = [...twoQuizzes, { localDate: "2027-03-09", bountyId: quizzes[2].id, status: "expired" as const }];
+    expect(selectBounty({ ...base, history: threeQuizzes }).reason.code).not.toBe("first-code");
+
+    // An entry for today itself is not an earlier assignment.
+    const today: AssignmentSummary[] = [twoQuizzes[0], { ...twoQuizzes[1], localDate: base.localDate }];
+    expect(selectBounty({ ...base, history: today }).reason.code).not.toBe("first-code");
+
+    // With no eligible challenge, the usual tiers apply.
+    const quizOnly = selectBounty({ ...base, bounties: quizzes, history: twoQuizzes });
+    expect(quizOnly.reason.code).toBe("fresh-at-rank");
+  });
+
   it("rejects malformed inputs", () => {
     const input = simulate(3, 1)[0].input;
     expect(() => selectBounty({ ...input, localDate: "2027-02-30" })).toThrow();
@@ -262,39 +314,40 @@ describe("rank progression", () => {
 });
 
 /**
- * Learner seed 20261205, simulated from 2027-01-01. If this changes, the
+ * Learner seed 20261205, simulated from 2027-01-01, catalog version 2 (the
+ * first-code guarantee picks the day-3 warm-up). If this changes, the
  * selection algorithm changed: that silently reshuffles every learner's
  * future days, so bump the algorithm or catalog version deliberately.
  */
 const GOLDEN: string[] = [
-  "2027-01-01 bounty.quiz.graceful-degradation",
-  "2027-01-02 bounty.quiz.circuit-breaker-recovery",
-  "2027-01-03 bounty.quiz.duplicate-writes",
+  "2027-01-01 bounty.quiz.duplicate-writes",
+  "2027-01-02 bounty.quiz.distributed-systems-failure-recovery-01",
+  "2027-01-03 bounty.challenge.deadlines-and-concurrency",
   "2027-01-04 bounty.challenge.circuit-breaker-recovery",
-  "2027-01-05 bounty.quiz.context-vars",
-  "2027-01-06 bounty.quiz.stale-marshal",
-  "2027-01-07 bounty.quiz.distributed-systems-failure-recovery-01",
-  "2027-01-08 bounty.quiz.taskgroup",
-  "2027-01-09 bounty.quiz.deadlines-and-concurrency",
-  "2027-01-10 bounty.quiz.backpressure-and-failures",
+  "2027-01-05 bounty.quiz.stale-marshal",
+  "2027-01-06 bounty.quiz.context-vars",
+  "2027-01-07 bounty.challenge.distributed-systems-failure-recovery-01",
+  "2027-01-08 bounty.challenge.duplicate-writes",
+  "2027-01-09 bounty.quiz.taskgroup",
+  "2027-01-10 bounty.quiz.deadlines-and-concurrency",
   "2027-01-11 bounty.quiz.replication-and-quorums",
   "2027-01-12 bounty.quiz.poison-messages-and-shedding",
   "2027-01-13 bounty.quiz.last-item",
   "2027-01-14 bounty.quiz.data-distribution-and-repair",
   "2027-01-15 bounty.quiz.testing-assumptions",
-  "2027-01-16 bounty.quiz.sagas-and-clock-skew",
-  "2027-01-17 bounty.quiz.to-thread",
-  "2027-01-18 bounty.quiz.retries-and-shutdown",
-  "2027-01-19 bounty.quiz.controlling-downstream-work",
-  "2027-01-20 bounty.quiz.recovery-stampede",
+  "2027-01-16 bounty.quiz.graceful-degradation",
+  "2027-01-17 bounty.quiz.backpressure-and-failures",
+  "2027-01-18 bounty.quiz.sagas-and-clock-skew",
+  "2027-01-19 bounty.quiz.out-of-order",
+  "2027-01-20 bounty.quiz.two-version-frontier",
   "2027-01-21 bounty.challenge.recovery-stampede",
   "2027-01-22 bounty.lab.last-item",
   "2027-01-23 bounty.challenge.last-item",
-  "2027-01-24 bounty.quiz.phantom-commit",
-  "2027-01-25 bounty.quiz.two-version-frontier",
-  "2027-01-26 bounty.challenge.cache-creek",
-  "2027-01-27 bounty.lab.cache-creek",
-  "2027-01-28 bounty.challenge.overloaded-outpost",
-  "2027-01-29 bounty.lab.overloaded-outpost",
-  "2027-01-30 bounty.quiz.taskgroup",
+  "2027-01-24 bounty.quiz.what-happened-vs-known",
+  "2027-01-25 bounty.quiz.controlling-downstream-work",
+  "2027-01-26 bounty.lab.cache-creek",
+  "2027-01-27 bounty.challenge.cache-creek",
+  "2027-01-28 bounty.lab.overloaded-outpost",
+  "2027-01-29 bounty.challenge.overloaded-outpost",
+  "2027-01-30 bounty.quiz.replication-and-quorums",
 ];

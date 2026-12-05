@@ -78,8 +78,10 @@ def test_reference_solutions_are_accepted(sandbox):
 
 
 def test_starter_code_is_rejected(sandbox):
-    graded, _ = run(sandbox, MARSHAL.starter_code, MARSHAL)
-    assert graded.verdict == "rejected"
+    for challenge in CHALLENGES.values():
+        graded, _ = run(sandbox, challenge.starter_code, challenge)
+        assert graded.verdict != "accepted", challenge.id
+        assert graded.points_earned < graded.points_possible, challenge.id
 
 
 def test_syntax_error(sandbox):
