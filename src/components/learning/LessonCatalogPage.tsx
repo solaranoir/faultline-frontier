@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 import {
   getLessonPath,
+  getModuleActivities,
   learningPath,
 } from "../../content/registry";
 import { useProgress } from "../../progress/ProgressProvider";
@@ -14,10 +15,7 @@ export function LessonCatalogPage() {
     module,
     completion: getLessonCompletion(
       getLessonProgress(module.lesson.slug),
-      {
-        hasSimulation: Boolean(module.simulation),
-        hasQuiz: Boolean(module.quiz),
-      }
+      getModuleActivities(module)
     ),
   }));
 

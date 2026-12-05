@@ -81,7 +81,7 @@ describe("LearningRoutes", () => {
 
     await user.click(
       screen.getByRole("link", {
-        name: "Start activity: The Failure Range",
+        name: /^Start The Failure Range: /,
       })
     );
 

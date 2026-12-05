@@ -7,6 +7,7 @@ import {
 } from "../../content/registry";
 import { NotFoundPage } from "./NotFoundPage";
 import { useProgress } from "../../progress/ProgressProvider";
+import { NextStep } from "./NextStep";
 
 export function SimulationPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -32,14 +33,7 @@ export function SimulationPage() {
         onComplete={() => completeSimulation(module.lesson.slug)}
       />
 
-      {module.quiz && (
-        <Link
-          to={`${getLessonPath(module.lesson.slug)}/quiz`}
-          className="inline-block rounded-lg bg-amber-500 px-5 py-3 font-semibold text-slate-950"
-        >
-          Continue to Knowledge Check
-        </Link>
-      )}
+      <NextStep module={module} after="simulation" />
     </main>
   );
 }

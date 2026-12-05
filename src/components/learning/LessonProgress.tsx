@@ -1,5 +1,6 @@
 
 import {
+  getBestChallengeScore,
   getBestScore,
   getLessonCompletion,
 } from "../../progress/progress-schema";
@@ -9,12 +10,14 @@ type Props = {
   slug: string;
   hasSimulation: boolean;
   hasQuiz: boolean;
+  hasChallenge?: boolean;
 };
 
 export function LessonProgress({
   slug,
   hasSimulation,
   hasQuiz,
+  hasChallenge = false,
 }: Props) {
   const { getLessonProgress, completeLesson } = useProgress();
   const progress = getLessonProgress(slug);
@@ -23,12 +26,18 @@ export function LessonProgress({
     lessonComplete,
     simulationComplete,
     quizPassed,
+    challengePassed,
     completed,
     total,
     percentage,
-  } = getLessonCompletion(progress, { hasSimulation, hasQuiz });
+  } = getLessonCompletion(progress, {
+    hasSimulation,
+    hasQuiz,
+    hasChallenge,
+  });
 
   const bestScore = getBestScore(progress);
+  const bestChallengeScore = getBestChallengeScore(progress);
 
   return (
     <section
@@ -65,12 +74,27 @@ export function LessonProgress({
             {quizPassed ? "✓" : "○"} Knowledge Check passed
           </li>
         )}
+
+        {hasChallenge && (
+          <li>
+            {challengePassed ? "✓" : "○"} Challenge passed
+          </li>
+        )}
       </ul>
 
       {hasQuiz && (
         <p className="text-sm text-slate-300">
           Best quiz score:{" "}
           {bestScore === null ? "Not attempted" : `${bestScore}%`}
+        </p>
+      )}
+
+      {hasChallenge && (
+        <p className="text-sm text-slate-300">
+          Best challenge score:{" "}
+          {bestChallengeScore === null
+            ? "Not attempted"
+            : `${bestChallengeScore}%`}
         </p>
       )}
 

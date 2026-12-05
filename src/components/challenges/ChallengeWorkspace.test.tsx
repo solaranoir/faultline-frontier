@@ -114,6 +114,30 @@ describe("ChallengeWorkspace", () => {
     );
   });
 
+  it("reports each graded submission once", async () => {
+    const user = userEvent.setup();
+    const onGraded = vi.fn();
+    render(
+      <ChallengeWorkspace
+        challenge={challenge}
+        runnerConfig={{ mode: "fake", runner: instantRunner() }}
+        onGraded={onGraded}
+      />
+    );
+
+    await screen.findByRole("textbox", { name: editorName });
+    await user.click(screen.getByRole("button", { name: "Submit solution" }));
+    await screen.findByRole("heading", { name: "Not yet: some tests failed" });
+    expect(onGraded).toHaveBeenCalledTimes(1);
+    expect(onGraded.mock.calls[0][0]).toMatchObject({ verdict: "rejected" });
+
+    await user.click(screen.getByRole("button", { name: "Submit solution" }));
+    await vi.waitFor(() => expect(onGraded).toHaveBeenCalledTimes(2));
+    expect(onGraded.mock.calls[1][0].submissionId).not.toBe(
+      onGraded.mock.calls[0][0].submissionId
+    );
+  });
+
   it("shows a friendly message when the grader refuses", async () => {
     const user = userEvent.setup();
     const runner: CodeRunner = {

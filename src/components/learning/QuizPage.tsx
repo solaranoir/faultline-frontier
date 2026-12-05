@@ -7,6 +7,7 @@ import {
 } from "../../content/registry";
 import { NotFoundPage } from "./NotFoundPage";
 import { useProgress } from "../../progress/ProgressProvider";
+import { NextStep } from "./NextStep";
 
 export function QuizPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -37,6 +38,8 @@ export function QuizPage() {
           })
         }
       />
+
+      <NextStep module={module} after="quiz" />
     </main>
   );
 }
