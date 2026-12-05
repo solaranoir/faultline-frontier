@@ -6,16 +6,22 @@ import type {
 import type { CodingChallenge } from "../../schemas/coding-challenge";
 import { Icon, type IconName } from "../ui/Icon";
 
-const verdictCopy: Record<SubmissionVerdict, { title: string; tone: string }> = {
-  accepted: { title: "Accepted: every test passed", tone: "border-l-ff-success" },
-  rejected: { title: "Not yet: some tests failed", tone: "border-l-ff-warning" },
-  syntax_error: { title: "Syntax error: no tests ran", tone: "border-l-ff-danger" },
-  timeout: { title: "Time limit exceeded", tone: "border-l-ff-danger" },
-  memory_limit: { title: "Memory limit exceeded", tone: "border-l-ff-danger" },
-  runtime_error: { title: "Your code exited early", tone: "border-l-ff-danger" },
+/** The title carries the verdict; the edge colour and icon repeat it. */
+const verdictCopy: Record<
+  SubmissionVerdict,
+  { title: string; tone: string; icon: IconName; iconTone: string }
+> = {
+  accepted: { title: "Accepted: every test passed", tone: "border-l-ff-success", icon: "check", iconTone: "text-ff-success" },
+  rejected: { title: "Not yet: some tests failed", tone: "border-l-ff-warning", icon: "warning", iconTone: "text-ff-warning" },
+  syntax_error: { title: "Syntax error: no tests ran", tone: "border-l-ff-danger", icon: "cross", iconTone: "text-ff-danger" },
+  timeout: { title: "Time limit exceeded", tone: "border-l-ff-danger", icon: "clock", iconTone: "text-ff-danger" },
+  memory_limit: { title: "Memory limit exceeded", tone: "border-l-ff-danger", icon: "cross", iconTone: "text-ff-danger" },
+  runtime_error: { title: "Your code exited early", tone: "border-l-ff-danger", icon: "cross", iconTone: "text-ff-danger" },
   internal_error: {
     title: "The grader had a problem. This attempt doesn't count; please try again.",
     tone: "border-l-ff-muted",
+    icon: "info",
+    iconTone: "text-ff-muted",
   },
 };
 
@@ -46,8 +52,9 @@ export function SubmissionResults({ submission, challenge }: Props) {
       className={`space-y-5 rounded-panel border border-l-4 border-ff-border bg-ff-surface p-5 ${copy.tone}`}
     >
       <div className="space-y-1">
-        <h2 id="results-heading" className="font-display text-section font-bold text-ff-heading">
-          {copy.title}
+        <h2 id="results-heading" className="flex items-start gap-2 font-display text-section font-bold text-ff-heading">
+          <Icon name={copy.icon} className={`mt-[0.2em] ${copy.iconTone}`} />
+          <span>{copy.title}</span>
         </h2>
         {submission.verdict !== "internal_error" && (
           <p className="text-ff-muted">

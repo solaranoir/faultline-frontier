@@ -1,4 +1,6 @@
 
+import { Button } from "../ui/Button";
+import { Icon } from "../ui/Icon";
 import type { QuizResult } from "./quiz-utils";
 
 type Props = {
@@ -42,7 +44,11 @@ export function QuizResults({
             key={question.questionId}
             className="rounded-control border border-ff-border p-4"
           >
-            <p className="font-semibold">
+            <p className="inline-flex items-center gap-2 font-semibold">
+              <Icon
+                name={question.correct ? "check" : "cross"}
+                className={question.correct ? "text-ff-success" : "text-ff-danger"}
+              />
               Question {index + 1}:{" "}
               {question.correct ? "Correct" : "Incorrect"}
             </p>
@@ -54,13 +60,9 @@ export function QuizResults({
         ))}
       </div>
 
-      <button
-        type="button"
-        onClick={onRetry}
-        className="min-h-11 rounded-control border border-ff-accent bg-ff-accent px-5 py-2 font-semibold text-ff-accent-foreground hover:shadow-[inset_0_0_0_2px_currentColor]"
-      >
+      <Button icon="reset" onClick={onRetry}>
         Retry quiz
-      </button>
+      </Button>
     </section>
   );
 }

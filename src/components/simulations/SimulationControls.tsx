@@ -1,3 +1,6 @@
+import { Button } from "../ui/Button";
+import { Icon } from "../ui/Icon";
+
 
 type Props = {
   canGoBack: boolean;
@@ -16,34 +19,21 @@ export function SimulationControls({
 }: Props) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <button
-        type="button"
-        onClick={onReset}
-        className="min-h-11 rounded-control border border-ff-accent px-4 py-2 font-semibold text-ff-accent hover:shadow-[inset_0_0_0_2px_currentColor]"
-      >
+      <Button variant="secondary" icon="reset" onClick={onReset}>
         Reset
-      </button>
+      </Button>
 
-      <div className="flex gap-2">
-        <button
-          type="button"
-          disabled={!canGoBack}
-          onClick={onBack}
-          className="min-h-11 rounded-control border border-ff-accent px-4 py-2 font-semibold text-ff-accent enabled:hover:shadow-[inset_0_0_0_2px_currentColor] disabled:cursor-not-allowed disabled:opacity-55"
-        >
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" disabled={!canGoBack} onClick={onBack}>
+          <Icon name="arrow" className="rotate-180" />
           Previous
-        </button>
+        </Button>
 
-        <button
-          type="button"
-          disabled={!canGoNext}
-          onClick={onNext}
-          className="min-h-11 rounded-control border border-ff-accent bg-ff-accent px-4 py-2 font-semibold text-ff-accent-foreground enabled:hover:shadow-[inset_0_0_0_2px_currentColor] disabled:cursor-not-allowed disabled:opacity-55"
-        >
+        <Button disabled={!canGoNext} onClick={onNext}>
           Next
-        </button>
+          <Icon name="arrow" />
+        </Button>
       </div>
     </div>
   );
 }
-

@@ -2,6 +2,14 @@
 import type { Question } from "../../schemas/quiz";
 import type { Answer } from "./quiz-utils";
 
+/**
+ * One answer option. Selected: the native radio or checkbox shows the
+ * choice by shape, and the row adds the selected surface and accent edge.
+ * Disabled (a locked fieldset): dimmed with a not-allowed cursor.
+ */
+const OPTION =
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-ff-border p-3 hover:border-ff-accent has-[:checked]:border-ff-accent has-[:checked]:bg-ff-selected has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55 [&>input]:size-5 [&>input]:shrink-0 [&>input]:accent-ff-accent";
+
 type Props = {
   question: Question;
   index: number;
@@ -37,7 +45,7 @@ export function QuizQuestion({
           {[true, false].map((value) => (
             <label
               key={String(value)}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-ff-border p-3 has-[:checked]:border-ff-accent has-[:checked]:bg-ff-selected"
+              className={OPTION}
             >
               <input
                 type="radio"
@@ -63,7 +71,7 @@ export function QuizQuestion({
             return (
               <label
                 key={option.id}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-ff-border p-3 has-[:checked]:border-ff-accent has-[:checked]:bg-ff-selected"
+                className={OPTION}
               >
                 <input
                   type={isMultiple ? "checkbox" : "radio"}

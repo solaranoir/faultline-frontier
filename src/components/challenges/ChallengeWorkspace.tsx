@@ -4,6 +4,10 @@ import type { CodingChallenge } from "../../schemas/coding-challenge";
 import type { Submission } from "../../schemas/code-runner";
 import { describeRunnerError } from "../../runner/runner";
 import type { RunnerConfig } from "../../runner/config";
+import { Button } from "../ui/Button";
+import { Callout } from "../ui/Callout";
+import { Chip, ChipList } from "../ui/Chip";
+import { Icon } from "../ui/Icon";
 import { CodeEditor } from "./CodeEditor";
 import { clearDraft, loadDraft, saveDraft } from "./challenge-drafts";
 import { SubmissionResults } from "./SubmissionResults";
@@ -37,7 +41,6 @@ export function ChallengeWorkspace({ challenge, runnerConfig, onGraded }: Props)
   }, [state, onGraded]);
 
   const busy = state.phase === "submitting" || state.phase === "pending";
-  const canSubmit = runnerConfig.runner !== null && !busy;
 
   const publicTests = challenge.tests.filter((test) => test.visibility === "public");
   const hiddenCount = challenge.tests.length - publicTests.length;
@@ -62,28 +65,25 @@ export function ChallengeWorkspace({ challenge, runnerConfig, onGraded }: Props)
         </p>
         <h1 className="font-display text-lesson-title font-bold text-ff-heading [overflow-wrap:anywhere]">{challenge.title}</h1>
         <p className="max-w-reading text-body text-ff-muted">{challenge.description}</p>
-        <ul className="flex flex-wrap gap-2 font-mono text-meta" aria-label="Challenge limits">
-          <li className="rounded-full border border-ff-border bg-ff-surface px-3 py-1 capitalize">
-            {challenge.difficulty}
-          </li>
-          <li className="rounded-full border border-ff-border bg-ff-surface px-3 py-1">
-            Python {challenge.pythonVersion}
-          </li>
-          <li className="rounded-full border border-ff-border bg-ff-surface px-3 py-1">
-            {challenge.timeLimitSeconds}s time limit
-          </li>
-          <li className="rounded-full border border-ff-border bg-ff-surface px-3 py-1">
-            {challenge.memoryLimitMb} MB memory
-          </li>
-        </ul>
+        <ChipList label="Challenge limits">
+          {[
+            <Chip key="difficulty" srLabel="Difficulty:" className="capitalize">
+              {challenge.difficulty}
+            </Chip>,
+            <Chip key="python" icon="code">Python {challenge.pythonVersion}</Chip>,
+            <Chip key="time" icon="clock">{challenge.timeLimitSeconds}s time limit</Chip>,
+            <Chip key="memory">{challenge.memoryLimitMb} MB memory</Chip>,
+          ]}
+        </ChipList>
       </header>
 
       {runnerConfig.mode === "fake" && (
-        <p role="note" className="rounded-control border border-l-4 border-ff-border border-l-ff-warning bg-ff-surface p-3 text-caption">
-          <strong>Simulated grader.</strong> Your code is not executed; results are
-          generated for development. Add <code># fake-verdict: timeout</code> (or any
-          verdict) to preview other outcomes.
-        </p>
+        <Callout variant="warning" label="Simulated grader" as="div" role="note" className="text-caption">
+          <p>
+            Your code is not executed; results are generated for development. Add{" "}
+            <code># fake-verdict: timeout</code> (or any verdict) to preview other outcomes.
+          </p>
+        </Callout>
       )}
 
       <section aria-labelledby="instructions-heading" className="space-y-3">
@@ -132,21 +132,17 @@ export function ChallengeWorkspace({ challenge, runnerConfig, onGraded }: Props)
         />
 
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={!canSubmit}
+          <Button
+            disabled={runnerConfig.runner === null}
+            loading={busy}
+            loadingLabel="Running tests…"
             onClick={() => submit(challenge.id, source)}
-            className="min-h-11 rounded-control border border-ff-accent bg-ff-accent px-5 py-2 font-semibold text-ff-accent-foreground enabled:hover:shadow-[inset_0_0_0_2px_currentColor] disabled:cursor-not-allowed disabled:opacity-55"
           >
-            {busy ? "Running tests…" : "Submit solution"}
-          </button>
-          <button
-            type="button"
-            onClick={resetToStarter}
-            className="min-h-11 rounded-control border border-ff-accent px-4 py-2 font-semibold text-ff-accent hover:shadow-[inset_0_0_0_2px_currentColor]"
-          >
+            Submit solution
+          </Button>
+          <Button variant="secondary" icon="reset" onClick={resetToStarter}>
             Reset to starter code
-          </button>
+          </Button>
         </div>
 
         {runnerConfig.mode === "disabled" && (
@@ -167,8 +163,9 @@ export function ChallengeWorkspace({ challenge, runnerConfig, onGraded }: Props)
           </p>
         )}
         {state.phase === "failed" && (
-          <p role="alert" className="rounded-control border-l-4 border-ff-danger bg-ff-surface p-4">
-            {describeRunnerError(state.error)}
+          <p role="alert" className="flex items-start gap-2 rounded-control border border-l-4 border-ff-border border-l-ff-danger bg-ff-surface p-4">
+            <Icon name="warning" className="mt-1 text-ff-danger" />
+            <span>{describeRunnerError(state.error)}</span>
           </p>
         )}
         {state.phase === "completed" &&
