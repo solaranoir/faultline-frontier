@@ -14,14 +14,14 @@ export function QuizResults({
     <section
       aria-label="Quiz results"
       aria-live="polite"
-      className="space-y-5 rounded-xl border border-slate-700 bg-slate-800 p-6"
+      className="space-y-5 rounded-panel border border-ff-border bg-ff-elevated p-5 sm:p-6"
     >
       <div>
-        <p className="text-sm uppercase tracking-widest text-slate-400">
+        <p className="font-mono text-meta uppercase text-ff-muted">
           Assessment complete
         </p>
 
-        <h3 className="mt-2 text-3xl font-bold">
+        <h3 className="mt-2 font-mono text-3xl font-medium tabular-nums">
           {result.score}%
         </h3>
 
@@ -31,7 +31,7 @@ export function QuizResults({
             : "Not quite. Review the feedback and try again."}
         </p>
 
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-caption text-ff-muted">
           {result.earnedPoints} of {result.possiblePoints} points
         </p>
       </div>
@@ -40,14 +40,14 @@ export function QuizResults({
         {result.questions.map((question, index) => (
           <article
             key={question.questionId}
-            className="rounded-lg border border-slate-600 p-4"
+            className="rounded-control border border-ff-border p-4"
           >
             <p className="font-semibold">
               Question {index + 1}:{" "}
               {question.correct ? "Correct" : "Incorrect"}
             </p>
 
-            <p className="mt-2 text-sm text-slate-300">
+            <p className="mt-2 text-caption">
               {question.explanation}
             </p>
           </article>
@@ -57,7 +57,7 @@ export function QuizResults({
       <button
         type="button"
         onClick={onRetry}
-        className="rounded-lg bg-amber-500 px-5 py-2 font-semibold text-slate-950"
+        className="min-h-11 rounded-control border border-ff-accent bg-ff-accent px-5 py-2 font-semibold text-ff-accent-foreground hover:shadow-[inset_0_0_0_2px_currentColor]"
       >
         Retry quiz
       </button>

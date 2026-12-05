@@ -63,22 +63,22 @@ export function QuizPlayer({ quiz, onSubmit }: Props) {
   return (
     <section
       aria-label="Knowledge check"
-      className="space-y-6 rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100 [overflow-wrap:anywhere] sm:p-8"
+      className="space-y-6 rounded-panel border border-ff-border bg-ff-surface p-5 [overflow-wrap:anywhere] sm:p-6"
     >
       <header className="space-y-3">
-        <p className="text-sm font-semibold uppercase tracking-widest text-amber-400">
+        <p className="font-mono text-meta font-medium uppercase text-ff-accent">
           Knowledge Check
         </p>
 
-        <h2 className="text-2xl font-bold">
+        <h2 className="font-display text-section font-bold text-ff-heading">
           {quiz.title}
         </h2>
 
-        <p className="text-slate-300">
+        <p className="text-body text-ff-muted">
           {quiz.description}
         </p>
 
-        <p className="text-sm text-slate-400">
+        <p className="text-caption text-ff-muted">
           Passing score: {quiz.passingScore}%
         </p>
       </header>
@@ -87,7 +87,7 @@ export function QuizPlayer({ quiz, onSubmit }: Props) {
         <QuizResults result={result} onRetry={retry} />
       ) : (
         <form onSubmit={submit} className="space-y-6">
-          <p className="text-sm text-slate-400">
+          <p className="text-caption text-ff-muted">
             {answeredCount} of {quiz.questions.length} answered
           </p>
 
@@ -107,7 +107,7 @@ export function QuizPlayer({ quiz, onSubmit }: Props) {
           <button
             type="submit"
             disabled={!allAnswered}
-            className="rounded-lg bg-amber-500 px-5 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
+            className="min-h-11 rounded-control border border-ff-accent bg-ff-accent px-5 py-2.5 font-semibold text-ff-accent-foreground enabled:hover:shadow-[inset_0_0_0_2px_currentColor] disabled:cursor-not-allowed disabled:opacity-55"
           >
             Submit answers
           </button>

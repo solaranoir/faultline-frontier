@@ -41,11 +41,11 @@ export function SimulationPlayer({ simulation, onComplete }: Props) {
   return (
     <section
       aria-label="Simulation player"
-      className="space-y-6 rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100 [overflow-wrap:anywhere] sm:p-8"
+      className="space-y-6 rounded-panel border border-ff-border bg-ff-surface p-5 [overflow-wrap:anywhere] sm:p-6"
     >
       <SimulationHeader simulation={simulation} />
 
-      <div className="flex items-center justify-between text-sm text-slate-400">
+      <div className="flex items-center justify-between font-mono text-meta tabular-nums text-ff-muted">
         <span>
           {isInitial
             ? "Ready to begin"
@@ -58,7 +58,7 @@ export function SimulationPlayer({ simulation, onComplete }: Props) {
         aria-label="Simulation progress"
         value={position}
         max={totalSteps}
-        className="h-2 w-full accent-teal-400"
+        className="w-full"
       />
 
       <SimulationState state={state} isInitial={isInitial} />
@@ -68,21 +68,21 @@ export function SimulationPlayer({ simulation, onComplete }: Props) {
           aria-label="Current simulation step"
           className="space-y-3"
         >
-          <h3 className="text-xl font-semibold">
+          <h3 className="text-card font-semibold">
             {currentStep.title}
           </h3>
 
-          <p className="text-slate-300">
+          <p className="text-body">
             {currentStep.description}
           </p>
 
           <SimulationMetrics metrics={metrics} />
 
-          <div className="rounded-lg border-l-4 border-amber-400 bg-slate-800 p-4">
-            <h4 className="font-semibold text-amber-300">
+          <div className="rounded-control border-l-4 border-ff-warning bg-ff-elevated p-4">
+            <h4 className="font-semibold">
               Why this happens
             </h4>
-            <p className="mt-2 text-sm text-slate-200">
+            <p className="mt-2 text-caption">
               {currentStep.explanation}
             </p>
           </div>

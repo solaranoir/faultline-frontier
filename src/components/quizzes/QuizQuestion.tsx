@@ -22,13 +22,13 @@ export function QuizQuestion({
       disabled={disabled}
       // min-w-0: fieldsets default to min-width: min-content, which lets long
       // unbreakable text (code in prompts and options) overflow narrow screens.
-      className="min-w-0 space-y-4 rounded-xl border border-slate-700 bg-slate-800 p-5"
+      className="min-w-0 space-y-4 rounded-panel border border-ff-border bg-ff-elevated p-5"
     >
       <legend className="px-2 font-semibold [overflow-wrap:anywhere]">
         {index + 1}. {question.prompt}
       </legend>
 
-      <p className="text-xs text-slate-400">
+      <p className="font-mono text-meta text-ff-muted">
         {question.points} points
       </p>
 
@@ -37,7 +37,7 @@ export function QuizQuestion({
           {[true, false].map((value) => (
             <label
               key={String(value)}
-              className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-600 p-3"
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-ff-border p-3 has-[:checked]:border-ff-accent has-[:checked]:bg-ff-selected"
             >
               <input
                 type="radio"
@@ -63,7 +63,7 @@ export function QuizQuestion({
             return (
               <label
                 key={option.id}
-                className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-600 p-3"
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-ff-border p-3 has-[:checked]:border-ff-accent has-[:checked]:bg-ff-selected"
               >
                 <input
                   type={isMultiple ? "checkbox" : "radio"}

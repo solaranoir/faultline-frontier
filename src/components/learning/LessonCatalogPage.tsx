@@ -24,16 +24,16 @@ export function LessonCatalogPage() {
   ).length;
 
   return (
-    <main className="min-h-screen bg-frontier-bg px-4 py-10 text-frontier-text sm:px-8">
+    <main className="min-h-screen px-4 py-10 sm:px-8">
       <div className="mx-auto max-w-4xl space-y-10">
         <header className="space-y-4">
-          <p className="text-sm font-semibold uppercase tracking-widest text-frontier-teal">
+          <p className="font-mono text-meta font-medium uppercase text-ff-accent">
             Noir Forge // Field Training
           </p>
-          <h1 className="text-4xl font-bold text-frontier-amber sm:text-5xl">
+          <h1 className="font-display text-hero font-extrabold text-ff-heading [overflow-wrap:anywhere]">
             Faultline Frontier
           </h1>
-          <p className="max-w-2xl text-lg text-frontier-text/80">
+          <p className="max-w-reading text-body text-ff-muted">
             The Outlaw Backend Academy. Hands-on lessons about keeping
             Python services alive when the frontier gets rough.
           </p>
@@ -43,9 +43,9 @@ export function LessonCatalogPage() {
               aria-label="Trail completion"
               value={finished}
               max={entries.length}
-              className="h-2 w-full accent-amber-400"
+              className="w-full"
             />
-            <p className="text-sm text-frontier-text/70">
+            <p className="text-caption text-ff-muted">
               {finished} of {entries.length} lessons fully cleared
             </p>
           </div>
@@ -53,7 +53,7 @@ export function LessonCatalogPage() {
           <p>
             <Link
               to="/reference"
-              className="text-frontier-teal underline hover:text-frontier-amber"
+              className="text-ff-accent underline hover:decoration-2"
             >
               Field Reference: patterns, snippets and testing tips
             </Link>
@@ -63,7 +63,7 @@ export function LessonCatalogPage() {
         <section aria-labelledby="trail-heading" className="space-y-4">
           <h2
             id="trail-heading"
-            className="text-2xl font-bold"
+            className="font-display text-section font-bold text-ff-heading"
           >
             The learning trail
           </h2>
@@ -75,9 +75,9 @@ export function LessonCatalogPage() {
               return (
                 <li
                   key={lesson.slug}
-                  className="flex flex-col rounded-xl border border-white/10 bg-frontier-panel p-5"
+                  className="flex min-w-0 flex-col rounded-panel border border-ff-border bg-ff-surface p-5"
                 >
-                  <div className="flex items-start justify-between gap-3 text-xs uppercase tracking-wider text-frontier-teal">
+                  <div className="flex items-start justify-between gap-3 font-mono text-meta uppercase text-ff-muted">
                     <span>
                       {String(index + 1).padStart(2, "0")} ·{" "}
                       {lesson.category.replaceAll("-", " ")}
@@ -85,16 +85,16 @@ export function LessonCatalogPage() {
                     <span>{lesson.estimatedMinutes} min</span>
                   </div>
 
-                  <h3 className="mt-2 text-lg font-semibold">
+                  <h3 className="mt-2 text-card font-semibold [overflow-wrap:anywhere]">
                     <Link
                       to={getLessonPath(lesson.slug)}
-                      className="hover:text-frontier-amber hover:underline"
+                      className="hover:text-ff-accent hover:underline"
                     >
                       {lesson.title}
                     </Link>
                   </h3>
 
-                  <p className="mt-2 flex-1 text-sm text-frontier-text/75">
+                  <p className="mt-2 flex-1 text-caption text-ff-muted">
                     {lesson.summary}
                   </p>
 
@@ -103,9 +103,9 @@ export function LessonCatalogPage() {
                       aria-label={`${lesson.title} completion`}
                       value={completion.completed}
                       max={completion.total}
-                      className="h-1.5 flex-1 accent-amber-400"
+                      className="flex-1"
                     />
-                    <span className="text-sm font-semibold text-frontier-amber">
+                    <span className="text-caption font-semibold text-ff-text">
                       {completion.percentage === 100
                         ? "✓ Cleared"
                         : `${completion.percentage}%`}

@@ -57,29 +57,29 @@ export function ChallengeWorkspace({ challenge, runnerConfig, onGraded }: Props)
   return (
     <section aria-label="Coding challenge" className="space-y-8">
       <header className="space-y-3">
-        <p className="text-sm font-semibold uppercase tracking-widest text-frontier-amber">
+        <p className="font-mono text-meta font-medium uppercase text-ff-accent">
           The Proving Grounds
         </p>
-        <h1 className="text-3xl font-bold">{challenge.title}</h1>
-        <p className="text-frontier-text/80">{challenge.description}</p>
-        <ul className="flex flex-wrap gap-2 text-sm" aria-label="Challenge limits">
-          <li className="rounded-full bg-frontier-panel px-3 py-1 capitalize">
+        <h1 className="font-display text-lesson-title font-bold text-ff-heading [overflow-wrap:anywhere]">{challenge.title}</h1>
+        <p className="max-w-reading text-body text-ff-muted">{challenge.description}</p>
+        <ul className="flex flex-wrap gap-2 font-mono text-meta" aria-label="Challenge limits">
+          <li className="rounded-full border border-ff-border bg-ff-surface px-3 py-1 capitalize">
             {challenge.difficulty}
           </li>
-          <li className="rounded-full bg-frontier-panel px-3 py-1">
+          <li className="rounded-full border border-ff-border bg-ff-surface px-3 py-1">
             Python {challenge.pythonVersion}
           </li>
-          <li className="rounded-full bg-frontier-panel px-3 py-1">
+          <li className="rounded-full border border-ff-border bg-ff-surface px-3 py-1">
             {challenge.timeLimitSeconds}s time limit
           </li>
-          <li className="rounded-full bg-frontier-panel px-3 py-1">
+          <li className="rounded-full border border-ff-border bg-ff-surface px-3 py-1">
             {challenge.memoryLimitMb} MB memory
           </li>
         </ul>
       </header>
 
       {runnerConfig.mode === "fake" && (
-        <p role="note" className="rounded-lg border border-frontier-amber/60 bg-frontier-panel p-3 text-sm">
+        <p role="note" className="rounded-control border border-l-4 border-ff-border border-l-ff-warning bg-ff-surface p-3 text-caption">
           <strong>Simulated grader.</strong> Your code is not executed; results are
           generated for development. Add <code># fake-verdict: timeout</code> (or any
           verdict) to preview other outcomes.
@@ -87,27 +87,27 @@ export function ChallengeWorkspace({ challenge, runnerConfig, onGraded }: Props)
       )}
 
       <section aria-labelledby="instructions-heading" className="space-y-3">
-        <h2 id="instructions-heading" className="text-xl font-semibold">
+        <h2 id="instructions-heading" className="font-display text-section font-bold text-ff-heading">
           Instructions
         </h2>
-        <p className="leading-7 text-frontier-text/90">{challenge.instructions}</p>
+        <p className="max-w-reading text-body">{challenge.instructions}</p>
       </section>
 
       <section aria-labelledby="tests-heading" className="space-y-3">
-        <h2 id="tests-heading" className="text-xl font-semibold">
+        <h2 id="tests-heading" className="font-display text-section font-bold text-ff-heading">
           Tests
         </h2>
         <ul className="space-y-2">
           {publicTests.map((test) => (
-            <li key={test.id} className="rounded-lg bg-frontier-panel p-3 text-sm">
+            <li key={test.id} className="rounded-control border border-ff-border bg-ff-surface p-3 text-caption">
               <span className="font-semibold">{test.name}</span>{" "}
-              <span className="text-frontier-text/70">({test.points} pts)</span>
-              <p className="mt-1 text-frontier-text/80">{test.description}</p>
+              <span className="text-ff-muted">({test.points} pts)</span>
+              <p className="mt-1">{test.description}</p>
             </li>
           ))}
         </ul>
         {hiddenCount > 0 && (
-          <p className="text-sm text-frontier-text/70">
+          <p className="text-caption text-ff-muted">
             Plus {hiddenCount} hidden {hiddenCount === 1 ? "test" : "tests"}. Hidden
             tests report pass or fail only.
           </p>
@@ -116,10 +116,10 @@ export function ChallengeWorkspace({ challenge, runnerConfig, onGraded }: Props)
 
       <section aria-labelledby="editor-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="editor-heading" className="text-xl font-semibold">
+          <h2 id="editor-heading" className="font-display text-section font-bold text-ff-heading">
             Your solution
           </h2>
-          <p className="text-xs text-frontier-text/70">
+          <p className="text-caption text-ff-muted">
             Saved in this browser as you type. In the editor, Tab indents; press
             Ctrl+M (Ctrl+Shift+M on Mac) to make Tab move focus instead.
           </p>
@@ -136,21 +136,21 @@ export function ChallengeWorkspace({ challenge, runnerConfig, onGraded }: Props)
             type="button"
             disabled={!canSubmit}
             onClick={() => submit(challenge.id, source)}
-            className="rounded-lg bg-amber-500 px-5 py-2 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 rounded-control border border-ff-accent bg-ff-accent px-5 py-2 font-semibold text-ff-accent-foreground enabled:hover:shadow-[inset_0_0_0_2px_currentColor] disabled:cursor-not-allowed disabled:opacity-55"
           >
             {busy ? "Running tests…" : "Submit solution"}
           </button>
           <button
             type="button"
             onClick={resetToStarter}
-            className="rounded-lg border border-slate-500 px-4 py-2"
+            className="min-h-11 rounded-control border border-ff-accent px-4 py-2 font-semibold text-ff-accent hover:shadow-[inset_0_0_0_2px_currentColor]"
           >
             Reset to starter code
           </button>
         </div>
 
         {runnerConfig.mode === "disabled" && (
-          <p className="text-sm text-frontier-text/80">
+          <p className="text-caption text-ff-muted">
             The grader isn't connected yet. You can write and save your solution
             now; submissions open when The Proving Grounds launches.
           </p>
@@ -167,7 +167,7 @@ export function ChallengeWorkspace({ challenge, runnerConfig, onGraded }: Props)
           </p>
         )}
         {state.phase === "failed" && (
-          <p role="alert" className="rounded-lg border-l-4 border-red-400 bg-frontier-panel p-4">
+          <p role="alert" className="rounded-control border-l-4 border-ff-danger bg-ff-surface p-4">
             {describeRunnerError(state.error)}
           </p>
         )}

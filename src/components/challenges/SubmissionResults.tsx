@@ -6,15 +6,15 @@ import type {
 import type { CodingChallenge } from "../../schemas/coding-challenge";
 
 const verdictCopy: Record<SubmissionVerdict, { title: string; tone: string }> = {
-  accepted: { title: "Accepted: every test passed", tone: "border-emerald-400" },
-  rejected: { title: "Not yet: some tests failed", tone: "border-frontier-amber" },
-  syntax_error: { title: "Syntax error: no tests ran", tone: "border-red-400" },
-  timeout: { title: "Time limit exceeded", tone: "border-red-400" },
-  memory_limit: { title: "Memory limit exceeded", tone: "border-red-400" },
-  runtime_error: { title: "Your code exited early", tone: "border-red-400" },
+  accepted: { title: "Accepted: every test passed", tone: "border-l-ff-success" },
+  rejected: { title: "Not yet: some tests failed", tone: "border-l-ff-warning" },
+  syntax_error: { title: "Syntax error: no tests ran", tone: "border-l-ff-danger" },
+  timeout: { title: "Time limit exceeded", tone: "border-l-ff-danger" },
+  memory_limit: { title: "Memory limit exceeded", tone: "border-l-ff-danger" },
+  runtime_error: { title: "Your code exited early", tone: "border-l-ff-danger" },
   internal_error: {
     title: "The grader had a problem. This attempt doesn't count; please try again.",
-    tone: "border-slate-400",
+    tone: "border-l-ff-muted",
   },
 };
 
@@ -41,14 +41,14 @@ export function SubmissionResults({ submission, challenge }: Props) {
   return (
     <section
       aria-labelledby="results-heading"
-      className={`space-y-5 rounded-xl border-l-4 bg-frontier-panel p-5 ${copy.tone}`}
+      className={`space-y-5 rounded-panel border border-l-4 border-ff-border bg-ff-surface p-5 ${copy.tone}`}
     >
       <div className="space-y-1">
-        <h2 id="results-heading" className="text-xl font-bold">
+        <h2 id="results-heading" className="font-display text-section font-bold text-ff-heading">
           {copy.title}
         </h2>
         {submission.verdict !== "internal_error" && (
-          <p className="text-frontier-text/80">
+          <p className="text-ff-muted">
             Score {submission.score}% · {submission.pointsEarned} of{" "}
             {submission.pointsPossible} points
           </p>
@@ -58,7 +58,7 @@ export function SubmissionResults({ submission, challenge }: Props) {
       {submission.message && (
         <pre
           tabIndex={0}
-          className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-black/40 p-3 text-sm"
+          className="overflow-x-auto whitespace-pre-wrap rounded-control bg-ff-code-surface p-3 font-mono text-code text-ff-code-text"
         >
           {submission.message}
         </pre>
@@ -69,7 +69,7 @@ export function SubmissionResults({ submission, challenge }: Props) {
           {submission.tests.map((test) => (
             <li
               key={test.testId}
-              className="rounded-lg border border-white/10 p-3"
+              className="rounded-control border border-ff-border p-3"
             >
               <p className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-semibold">
@@ -77,14 +77,14 @@ export function SubmissionResults({ submission, challenge }: Props) {
                   {test.visibility === "hidden" ? "Hidden test" : testName(test.testId)}
                   <span className="sr-only">: {test.outcome}</span>
                 </span>
-                <span className="text-sm text-frontier-text/70">
+                <span className="font-mono text-meta tabular-nums text-ff-muted">
                   {test.pointsEarned}/{test.pointsPossible} pts
                 </span>
               </p>
               {test.visibility === "public" && test.message && (
                 <pre
                   tabIndex={0}
-                  className="mt-2 overflow-x-auto whitespace-pre-wrap rounded bg-black/40 p-2 text-sm"
+                  className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-control bg-ff-code-surface p-2 font-mono text-code text-ff-code-text"
                 >
                   {test.message}
                 </pre>
@@ -96,12 +96,12 @@ export function SubmissionResults({ submission, challenge }: Props) {
 
       {hasOutput && (
         <details>
-          <summary className="cursor-pointer text-sm font-semibold">
+          <summary className="cursor-pointer text-caption font-semibold">
             Program output{submission.output.truncated ? " (truncated)" : ""}
           </summary>
           <pre
             tabIndex={0}
-            className="mt-2 max-h-64 overflow-auto rounded-lg bg-black/40 p-3 text-sm"
+            className="mt-2 max-h-64 overflow-auto rounded-control bg-ff-code-surface p-3 font-mono text-code text-ff-code-text"
           >
             {submission.output.stdout}
             {submission.output.stderr}

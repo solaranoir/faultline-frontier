@@ -6,9 +6,9 @@ type LessonContentProps = {
 };
 
 const calloutStyles = {
-  tip: "border-frontier-teal",
-  warning: "border-frontier-amber",
-  important: "border-red-400",
+  tip: "border-ff-accent",
+  warning: "border-ff-warning",
+  important: "border-ff-danger",
 } as const;
 
 function ContentBlockView({
@@ -19,28 +19,28 @@ function ContentBlockView({
   switch (block.type) {
     case "text":
       return (
-        <p className="whitespace-pre-wrap leading-8 text-frontier-text/90">
+        <p className="max-w-reading whitespace-pre-wrap text-body">
           {block.content}
         </p>
       );
 
     case "code":
       return (
-        <figure className="overflow-hidden rounded-xl border border-white/10">
-          <figcaption className="bg-frontier-panel px-4 py-2 text-sm text-frontier-teal">
+        <figure className="rounded-panel border border-ff-border bg-ff-surface">
+          <figcaption className="px-4 py-2 font-mono text-meta uppercase text-ff-muted">
             {block.language}
           </figcaption>
 
           {/* Focusable so keyboard users can scroll long lines (WCAG 2.1.1). */}
           <pre
             tabIndex={0}
-            className="overflow-x-auto bg-black/40 p-4 text-sm leading-6 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-frontier-amber"
+            className="overflow-x-auto bg-ff-code-surface p-4 font-mono text-code text-ff-code-text"
           >
             <code>{block.code}</code>
           </pre>
 
           {block.explanation && (
-            <p className="bg-frontier-panel px-4 py-3 text-sm">
+            <p className="px-4 py-3 text-caption">
               {block.explanation}
             </p>
           )}
@@ -50,9 +50,9 @@ function ContentBlockView({
     case "callout":
       return (
         <aside
-          className={`rounded-lg border-l-4 bg-frontier-panel p-4 ${calloutStyles[block.variant]}`}
+          className={`rounded-control border-l-4 bg-ff-surface p-4 ${calloutStyles[block.variant]}`}
         >
-          <p className="mb-1 text-sm font-bold capitalize">
+          <p className="mb-1 font-mono text-meta font-medium uppercase">
             {block.variant}
           </p>
           <p>{block.content}</p>

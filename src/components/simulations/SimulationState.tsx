@@ -10,15 +10,15 @@ export function SimulationState({
   return (
     <section
       aria-label="System state"
-      className="rounded-xl border border-slate-700 bg-slate-800 p-5"
+      className="rounded-panel border border-ff-border bg-ff-elevated p-5"
     >
-      <p className="text-xs uppercase tracking-widest text-slate-400">
+      <p className="font-mono text-meta uppercase text-ff-muted">
         {isInitial ? "Initial system state" : "Current system state"}
       </p>
 
       <p
         data-testid="system-state"
-        className="mt-2 text-xl font-bold text-teal-300"
+        className="mt-2 font-mono text-xl font-medium text-ff-accent"
       >
         {state}
       </p>

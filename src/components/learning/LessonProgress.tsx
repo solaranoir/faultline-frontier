@@ -42,11 +42,11 @@ export function LessonProgress({
   return (
     <section
       aria-label="Lesson progress"
-      className="space-y-4 rounded-xl border border-slate-700 bg-slate-800 p-5 text-slate-100"
+      className="space-y-4 rounded-panel border border-ff-border bg-ff-surface p-5"
     >
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold">Marshal's Log</h2>
-        <span className="font-semibold text-amber-400">
+        <h2 className="font-display text-section font-bold text-ff-heading">Marshal's Log</h2>
+        <span className="font-mono font-medium tabular-nums">
           {percentage}%
         </span>
       </div>
@@ -58,7 +58,7 @@ export function LessonProgress({
         className="w-full"
       />
 
-      <ul className="space-y-2 text-sm">
+      <ul className="space-y-2">
         <li>
           {lessonComplete ? "✓" : "○"} Lesson completed
         </li>
@@ -83,14 +83,14 @@ export function LessonProgress({
       </ul>
 
       {hasQuiz && (
-        <p className="text-sm text-slate-300">
+        <p className="text-caption text-ff-muted">
           Best quiz score:{" "}
           {bestScore === null ? "Not attempted" : `${bestScore}%`}
         </p>
       )}
 
       {hasChallenge && (
-        <p className="text-sm text-slate-300">
+        <p className="text-caption text-ff-muted">
           Best challenge score:{" "}
           {bestChallengeScore === null
             ? "Not attempted"
@@ -102,7 +102,7 @@ export function LessonProgress({
         type="button"
         disabled={lessonComplete}
         onClick={() => completeLesson(slug)}
-        className="rounded-lg bg-amber-500 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50"
+        className="min-h-11 rounded-control border border-ff-accent bg-ff-accent px-4 py-2 font-semibold text-ff-accent-foreground enabled:hover:shadow-[inset_0_0_0_2px_currentColor] disabled:cursor-not-allowed disabled:opacity-55"
       >
         {lessonComplete
           ? "Lesson completed"

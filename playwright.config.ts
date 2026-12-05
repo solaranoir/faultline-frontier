@@ -15,14 +15,27 @@ export default defineConfig({
     trace: "on-first-retry",
   },
 
+  // The app follows the OS colour scheme when no theme is saved, so the main
+  // projects (light) exercise High Noon and the "-midnight" projects re-run the
+  // accessibility suite in Midnight Watch.
   projects: [
     {
       name: "desktop",
-      use: { ...devices["Desktop Chrome"] },
+      use: { ...devices["Desktop Chrome"], colorScheme: "light" },
     },
     {
       name: "mobile",
-      use: { ...devices["Pixel 7"] },
+      use: { ...devices["Pixel 7"], colorScheme: "light" },
+    },
+    {
+      name: "desktop-midnight",
+      testMatch: "accessibility.spec.ts",
+      use: { ...devices["Desktop Chrome"], colorScheme: "dark" },
+    },
+    {
+      name: "mobile-midnight",
+      testMatch: "accessibility.spec.ts",
+      use: { ...devices["Pixel 7"], colorScheme: "dark" },
     },
   ],
 

@@ -19,7 +19,7 @@ export function SimulationControls({
       <button
         type="button"
         onClick={onReset}
-        className="rounded-lg border border-slate-600 px-4 py-2 hover:bg-slate-800"
+        className="min-h-11 rounded-control border border-ff-accent px-4 py-2 font-semibold text-ff-accent hover:shadow-[inset_0_0_0_2px_currentColor]"
       >
         Reset
       </button>
@@ -29,7 +29,7 @@ export function SimulationControls({
           type="button"
           disabled={!canGoBack}
           onClick={onBack}
-          className="rounded-lg border border-slate-600 px-4 py-2 disabled:opacity-40"
+          className="min-h-11 rounded-control border border-ff-accent px-4 py-2 font-semibold text-ff-accent enabled:hover:shadow-[inset_0_0_0_2px_currentColor] disabled:cursor-not-allowed disabled:opacity-55"
         >
           Previous
         </button>
@@ -38,7 +38,7 @@ export function SimulationControls({
           type="button"
           disabled={!canGoNext}
           onClick={onNext}
-          className="rounded-lg bg-amber-500 px-4 py-2 font-semibold text-slate-950 disabled:opacity-40"
+          className="min-h-11 rounded-control border border-ff-accent bg-ff-accent px-4 py-2 font-semibold text-ff-accent-foreground enabled:hover:shadow-[inset_0_0_0_2px_currentColor] disabled:cursor-not-allowed disabled:opacity-55"
         >
           Next
         </button>

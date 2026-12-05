@@ -31,6 +31,13 @@ const module = learningPath[0];
 const base = lessonUrl(module.lesson.slug);
 
 test.describe("accessibility and layout", () => {
+  // Each project runs this suite in one theme; confirm which one it got.
+  test("theme follows the project's colour scheme", async ({ page }, testInfo) => {
+    await page.goto("/");
+    const expected = testInfo.project.use.colorScheme === "dark" ? "midnight" : "high-noon";
+    await expect(page.locator("html")).toHaveAttribute("data-theme", expected);
+  });
+
   test("catalog", async ({ page }) => {
     await page.goto("/");
     await expectNoAxeViolations(page);

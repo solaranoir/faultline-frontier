@@ -17,7 +17,7 @@ export function LabPage() {
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-10">
-      <Link to={getLessonPath(module.lesson.slug)} className="text-sm text-teal-400 underline">
+      <Link to={getLessonPath(module.lesson.slug)} className="text-caption text-ff-accent underline">
         Back to lesson
       </Link>
 

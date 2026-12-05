@@ -8,34 +8,34 @@ type LessonHeaderProps = {
 export function LessonHeader({ lesson }: LessonHeaderProps) {
   return (
     <header className="space-y-5">
-      <div className="flex flex-wrap gap-2 text-sm">
-        <span className="rounded-full bg-frontier-panel px-3 py-1 text-frontier-teal">
+      <div className="flex flex-wrap gap-2 font-mono text-meta">
+        <span className="rounded-full border border-ff-border bg-ff-surface px-3 py-1">
           {lesson.category.replaceAll("-", " ")}
         </span>
-        <span className="rounded-full bg-frontier-panel px-3 py-1 capitalize">
+        <span className="rounded-full border border-ff-border bg-ff-surface px-3 py-1 capitalize">
           {lesson.difficulty}
         </span>
-        <span className="rounded-full bg-frontier-panel px-3 py-1">
+        <span className="rounded-full border border-ff-border bg-ff-surface px-3 py-1">
           {lesson.estimatedMinutes} min
         </span>
       </div>
 
       <div>
-        <h1 className="text-3xl font-bold text-frontier-amber sm:text-4xl">
+        <h1 className="font-display text-lesson-title font-bold text-ff-heading [overflow-wrap:anywhere]">
           {lesson.title}
         </h1>
-        <p className="mt-3 text-lg text-frontier-text/80">
+        <p className="mt-3 max-w-reading text-body text-ff-muted">
           {lesson.summary}
         </p>
       </div>
 
       <section
         aria-labelledby="objectives-heading"
-        className="rounded-xl border border-frontier-teal/30 bg-frontier-panel p-5"
+        className="rounded-panel border border-ff-border bg-ff-surface p-5"
       >
         <h2
           id="objectives-heading"
-          className="text-xl font-semibold"
+          className="text-card font-semibold"
         >
           Learning objectives
         </h2>
