@@ -21,7 +21,7 @@ export function ChallengePage() {
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-10">
       <Link
         to={getLessonPath(module.lesson.slug)}
-        className="text-sm text-teal-400 underline"
+        className="text-caption text-ff-accent underline"
       >
         Back to lesson
       </Link>

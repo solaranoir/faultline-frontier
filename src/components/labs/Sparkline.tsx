@@ -36,10 +36,10 @@ export function Sparkline({ label, unit, values }: Props) {
       : `${label}: latest ${latest === null ? "no data" : withUnit(latest)}, peak ${withUnit(max)}`;
 
   return (
-    <figure className="rounded-lg bg-frontier-panel p-3">
+    <figure className="rounded-control border border-ff-border bg-ff-surface p-3">
       <figcaption className="flex justify-between text-xs">
         <span className="font-semibold">{label}</span>
-        <span className="text-frontier-text/70">peak {known.length ? withUnit(max) : "—"}</span>
+        <span className="font-mono tabular-nums text-ff-muted">peak {known.length ? withUnit(max) : "—"}</span>
       </figcaption>
       <svg
         role="img"
@@ -54,7 +54,7 @@ export function Sparkline({ label, unit, values }: Props) {
             key={index}
             points={points}
             fill="none"
-            stroke="#f59e0b"
+            className="stroke-ff-accent"
             strokeWidth="2"
             vectorEffect="non-scaling-stroke"
           />

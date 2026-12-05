@@ -13,10 +13,11 @@ const MonacoCodeEditor = lazy(() => import("./MonacoCodeEditor"));
 
 export function CodeEditor(props: CodeEditorProps) {
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#1e1e1e]">
+    <div className="overflow-hidden rounded-panel border border-ff-border bg-ff-code-surface">
       <Suspense
         fallback={
-          <p role="status" className="h-96 p-4 text-sm text-frontier-text/70">
+          <p role="status" className="h-96 p-4 text-caption text-ff-code-text">
+
             Loading editor…
           </p>
         }

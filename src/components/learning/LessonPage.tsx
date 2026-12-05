@@ -39,12 +39,12 @@ export function LessonPage() {
           {next ? (
             <Link
               to={getLessonPath(next.lesson.slug)}
-              className="text-frontier-teal hover:underline"
+              className="text-ff-accent underline hover:decoration-2"
             >
               Next lesson: {next.lesson.title} →
             </Link>
           ) : (
-            <Link to="/" className="text-frontier-teal hover:underline">
+            <Link to="/" className="text-ff-accent underline hover:decoration-2">
               Trail complete. Back to all lessons →
             </Link>
           )}

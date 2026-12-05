@@ -12,7 +12,7 @@ export function SimulationMetrics({ metrics }: Props) {
 
   return (
     <section aria-label="Simulation metrics">
-      <h3 className="mb-3 text-lg font-semibold">
+      <h3 className="mb-3 text-card font-semibold">
         System metrics
       </h3>
 
@@ -20,12 +20,13 @@ export function SimulationMetrics({ metrics }: Props) {
         {entries.map(([name, value]) => (
           <div
             key={name}
-            className="min-w-0 rounded-lg border border-slate-700 bg-slate-800 p-4"
+            className="min-w-0 rounded-control border border-ff-border bg-ff-elevated p-4"
           >
-            <dt className="text-xs text-slate-400">
+            <dt className="font-mono text-meta text-ff-muted">
               {name.replaceAll("_", " ")}
             </dt>
-            <dd className="mt-2 text-2xl font-bold tabular-nums">
+            <dd className="mt-2 font-mono text-2xl font-medium tabular-nums">
+
               {value.toLocaleString()}
             </dd>
           </div>

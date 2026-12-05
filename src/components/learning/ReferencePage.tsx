@@ -27,29 +27,29 @@ function EntryCard({ entry }: { entry: ReferenceEntry }) {
   return (
     <article
       aria-labelledby={`ref-${entry.id}`}
-      className="space-y-3 rounded-xl border border-white/10 bg-frontier-panel p-5"
+      className="min-w-0 space-y-3 rounded-panel border border-ff-border bg-ff-surface p-5"
     >
-      <h3 id={`ref-${entry.id}`} className="text-lg font-semibold">
+      <h3 id={`ref-${entry.id}`} className="text-card font-semibold [overflow-wrap:anywhere]">
         {entry.title}
       </h3>
-      <p className="text-frontier-text/85">{entry.summary}</p>
+      <p>{entry.summary}</p>
 
-      <figure className="overflow-hidden rounded-lg border border-white/10">
-        <figcaption className="px-4 py-1.5 text-xs text-frontier-teal">
+      <figure className="rounded-control border border-ff-border">
+        <figcaption className="px-4 py-1.5 font-mono text-meta uppercase text-ff-muted">
           {entry.language}
         </figcaption>
         {/* Focusable so keyboard users can scroll long lines (WCAG 2.1.1). */}
         <pre
           tabIndex={0}
           aria-label={`${entry.title} example`}
-          className="overflow-x-auto bg-black/40 p-4 text-sm leading-6 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-frontier-amber"
+          className="overflow-x-auto rounded-b-control bg-ff-code-surface p-4 font-mono text-code text-ff-code-text"
         >
           <code>{entry.code}</code>
         </pre>
       </figure>
 
       <p className="text-sm">
-        <span className="font-semibold text-frontier-amber">Test it: </span>
+        <span className="font-semibold">Test it: </span>
         {entry.testingTip}
       </p>
 
@@ -60,7 +60,7 @@ function EntryCard({ entry }: { entry: ReferenceEntry }) {
             {index > 0 && ", "}
             <Link
               to={getLessonPath(slug)}
-              className="text-frontier-teal underline hover:text-frontier-amber"
+              className="text-ff-accent underline hover:decoration-2"
             >
               {learningModules[slug].lesson.title}
             </Link>
@@ -92,10 +92,10 @@ export function ReferencePage() {
       type="button"
       aria-pressed={filter === value}
       onClick={() => setFilter(value)}
-      className={`rounded-full border px-3 py-1 text-sm ${
+      className={`min-h-11 rounded-full border px-4 py-2 text-control ${
         filter === value
-          ? "border-frontier-amber bg-frontier-amber text-frontier-bg"
-          : "border-white/20 hover:border-frontier-amber"
+          ? "border-ff-accent bg-ff-selected font-semibold text-ff-text"
+          : "border-ff-border hover:border-ff-accent"
       }`}
     >
       {label}
@@ -103,20 +103,20 @@ export function ReferencePage() {
   );
 
   return (
-    <main className="min-h-screen bg-frontier-bg px-4 py-10 text-frontier-text sm:px-8">
+    <main className="min-h-screen px-4 py-10 sm:px-8">
       <div className="mx-auto max-w-4xl space-y-8">
         <header className="space-y-4">
-          <Link to="/" className="text-sm text-frontier-teal underline">
+          <Link to="/" className="text-caption text-ff-accent underline">
             ← All lessons
           </Link>
-          <h1 className="text-4xl font-bold text-frontier-amber">
+          <h1 className="font-display text-lesson-title font-bold text-ff-heading">
             Field Reference
           </h1>
-          <p className="max-w-2xl text-frontier-text/80">
+          <p className="max-w-reading text-body text-ff-muted">
             Short reminders of the patterns the lessons teach, each with a
             snippet, a way to test it, and the lessons that cover it.
           </p>
-          <p className="max-w-2xl text-sm text-frontier-text/70">
+          <p className="max-w-reading text-caption text-ff-muted">
             Study loop: take three entries a day, explain each one in your own
             words, and write a pytest test for each.
           </p>
@@ -132,7 +132,7 @@ export function ReferencePage() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              className="w-full rounded-lg border border-white/20 bg-black/30 px-3 py-2"
+              className="min-h-11 w-full rounded-control border border-ff-border bg-ff-elevated px-3 py-2 text-control"
             />
           </div>
           <div role="group" aria-label="Section" className="flex flex-wrap gap-2">
@@ -141,7 +141,7 @@ export function ReferencePage() {
               filterButton(section.id, section.title)
             )}
           </div>
-          <p role="status" className="text-sm text-frontier-text/70">
+          <p role="status" className="text-caption text-ff-muted">
             {visible.length === 1 ? "1 entry" : `${visible.length} entries`}
           </p>
         </section>
@@ -152,7 +152,8 @@ export function ReferencePage() {
             aria-labelledby={`section-${section.id}`}
             className="space-y-4"
           >
-            <h2 id={`section-${section.id}`} className="text-2xl font-bold">
+            <h2 id={`section-${section.id}`} className="font-display text-section font-bold text-ff-heading">
+
               {section.title}
             </h2>
             {section.entries.map((entry) => (
