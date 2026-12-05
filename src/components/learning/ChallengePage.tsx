@@ -4,11 +4,14 @@ import { getLearningModule, getLessonPath } from "../../content/registry";
 import { useRunner } from "../../runner/RunnerProvider";
 import { ChallengeWorkspace } from "../challenges/ChallengeWorkspace";
 import { NotFoundPage } from "./NotFoundPage";
+import { NextStep } from "./NextStep";
+import { useProgress } from "../../progress/ProgressProvider";
 
 export function ChallengePage() {
   const { slug } = useParams<{ slug: string }>();
   const module = slug ? getLearningModule(slug) : undefined;
   const runnerConfig = useRunner();
+  const { recordChallengeAttempt } = useProgress();
 
   if (!module?.challenge) {
     return <NotFoundPage />;
@@ -27,7 +30,19 @@ export function ChallengePage() {
         key={module.challenge.id}
         challenge={module.challenge}
         runnerConfig={runnerConfig}
+        onGraded={(submission) => {
+          // A platform failure is not the learner's attempt.
+          if (submission.verdict === "internal_error") return;
+          recordChallengeAttempt(module.lesson.slug, {
+            score: submission.score,
+            passed: submission.verdict === "accepted",
+            verdict: submission.verdict,
+            completedAt: submission.completedAt,
+          });
+        }}
       />
+
+      <NextStep module={module} after="challenge" />
     </main>
   );
 }

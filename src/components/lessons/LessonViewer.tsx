@@ -3,21 +3,19 @@ import { Link } from "react-router-dom";
 import type { Lesson } from "../../schemas/lesson";
 import { LessonHeader } from "./LessonHeader";
 import { LessonContent } from "./LessonContent";
-import {
-  LessonActivities,
-  type AvailableActivities,
-} from "./LessonActivities";
+import { ActivityStrip, LessonActivities } from "./LessonActivities";
+import type { LessonActivity } from "./lesson-activities";
 
 export type LessonViewerProps = {
   lesson: Lesson;
-  availableActivities?: AvailableActivities;
+  activities?: LessonActivity[];
   progress?: ReactNode;
   footer?: ReactNode;
 };
 
 export function LessonViewer({
   lesson,
-  availableActivities,
+  activities = [],
   progress,
   footer,
 }: LessonViewerProps) {
@@ -35,6 +33,8 @@ export function LessonViewer({
 
         <LessonHeader lesson={lesson} />
 
+        <ActivityStrip activities={activities} />
+
         <div className="border-t border-white/10 pt-8">
           <LessonContent blocks={lesson.content} />
         </div>
@@ -45,12 +45,11 @@ export function LessonViewer({
           </div>
         )}
 
-        <div className="border-t border-white/10 pt-8">
-          <LessonActivities
-             lesson={lesson}
-             availableActivities={availableActivities}
-          />
-        </div>
+        {activities.length > 0 && (
+          <div className="border-t border-white/10 pt-8">
+            <LessonActivities activities={activities} />
+          </div>
+        )}
 
         {footer && (
           <div className="border-t border-white/10 pt-8">

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { CodingChallenge } from "../../schemas/coding-challenge";
+import type { Submission } from "../../schemas/code-runner";
 import { describeRunnerError } from "../../runner/runner";
 import type { RunnerConfig } from "../../runner/config";
 import { CodeEditor } from "./CodeEditor";
@@ -8,12 +9,16 @@ import { clearDraft, loadDraft, saveDraft } from "./challenge-drafts";
 import { SubmissionResults } from "./SubmissionResults";
 import { useSubmission } from "./useSubmission";
 
+export type GradedSubmission = Extract<Submission, { status: "completed" }>;
+
 type Props = {
   challenge: CodingChallenge;
   runnerConfig: RunnerConfig;
+  /** Called once for each submission that finishes grading. */
+  onGraded?: (submission: GradedSubmission) => void;
 };
 
-export function ChallengeWorkspace({ challenge, runnerConfig }: Props) {
+export function ChallengeWorkspace({ challenge, runnerConfig, onGraded }: Props) {
   const [source, setSource] = useState(
     () => loadDraft(challenge.id) ?? challenge.starterCode
   );
@@ -22,6 +27,14 @@ export function ChallengeWorkspace({ challenge, runnerConfig }: Props) {
   useEffect(() => {
     saveDraft(challenge.id, source);
   }, [challenge.id, source]);
+
+  const reported = useRef<string | null>(null);
+  useEffect(() => {
+    if (state.phase !== "completed" || state.submission.status !== "completed") return;
+    if (reported.current === state.submission.submissionId) return;
+    reported.current = state.submission.submissionId;
+    onGraded?.(state.submission);
+  }, [state, onGraded]);
 
   const busy = state.phase === "submitting" || state.phase === "pending";
   const canSubmit = runnerConfig.runner !== null && !busy;

@@ -13,6 +13,7 @@ import {
   type Progress,
   type LessonProgress,
   type QuizAttempt,
+  type ChallengeAttempt,
 } from "./progress-schema";
 
 import {
@@ -28,6 +29,10 @@ type ProgressContextValue = {
   recordQuizAttempt: (
     slug: string,
     attempt: QuizAttempt
+  ) => void;
+  recordChallengeAttempt: (
+    slug: string,
+    attempt: ChallengeAttempt
   ) => void;
 };
 
@@ -55,6 +60,7 @@ export function ProgressProvider({
       setProgress((previous) => {
         const current = previous.lessons[slug] ?? {
           quizAttempts: [],
+          challengeAttempts: [],
         };
 
         const next: Progress = {
@@ -104,6 +110,16 @@ export function ProgressProvider({
     [updateProgress]
   );
 
+  const recordChallengeAttempt = useCallback(
+    (slug: string, attempt: ChallengeAttempt) => {
+      updateProgress(slug, (current) => ({
+        ...current,
+        challengeAttempts: [...(current.challengeAttempts ?? []), attempt],
+      }));
+    },
+    [updateProgress]
+  );
+
   const getLessonProgress = useCallback(
     (slug: string) => progress.lessons[slug],
     [progress]
@@ -116,6 +132,7 @@ export function ProgressProvider({
       completeLesson,
       completeSimulation,
       recordQuizAttempt,
+      recordChallengeAttempt,
     }),
     [
       progress,
@@ -123,6 +140,7 @@ export function ProgressProvider({
       completeLesson,
       completeSimulation,
       recordQuizAttempt,
+      recordChallengeAttempt,
     ]
   );
 

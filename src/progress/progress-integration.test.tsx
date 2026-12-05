@@ -35,8 +35,12 @@ describe("learner progress integration", () => {
 
     expect(within(log).getByText("0%")).toBeInTheDocument();
     expect(
-      within(log).getByText(/Not attempted/)
+      within(log).getByText(/Best quiz score:\s*Not attempted/)
     ).toBeInTheDocument();
+    expect(
+      within(log).getByText(/Best challenge score:\s*Not attempted/)
+    ).toBeInTheDocument();
+    expect(within(log).getByText(/Challenge passed/)).toBeInTheDocument();
   });
 
   it("marks the lesson complete from the lesson page", async () => {
