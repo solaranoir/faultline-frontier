@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -119,3 +120,40 @@ class FencedStateStore:
     hidden = next(t for t in graded.tests if t.test_id == "fenced_store_concurrent_writes")
     assert hidden.outcome == "failed"
     assert graded.verdict == "rejected"
+
+
+def harness_events(tmp_path: Path, tests_source: str) -> list[dict]:
+    tests = tmp_path / "tests_custom.py"
+    tests.write_text(tests_source)
+    challenge = SimpleNamespace(test_module=tests)
+    result = run_harness(tmp_path, challenge, "VALUE = 1\n")  # type: ignore[arg-type]
+    return [json.loads(line) for line in result.results.decode().splitlines()]
+
+
+def test_parametrized_cases_report_under_one_id(tmp_path):
+    events = harness_events(
+        tmp_path,
+        "import pytest\n"
+        "from solution import VALUE\n"
+        "@pytest.mark.parametrize('expected', [1, 2, 1])\n"
+        "def test_value(expected):\n"
+        "    assert VALUE == expected\n",
+    )
+    outcomes = [e["outcome"] for e in events if e["event"] == "test"]
+    assert outcomes == ["passed", "failed", "passed"]
+    assert {e["testId"] for e in events if e["event"] == "test"} == {"value"}
+
+
+def test_teardown_failures_are_reported(tmp_path):
+    events = harness_events(
+        tmp_path,
+        "import pytest\n"
+        "@pytest.fixture\n"
+        "def resource():\n"
+        "    yield\n"
+        "    raise RuntimeError('cleanup failed')\n"
+        "def test_uses_resource(resource):\n"
+        "    pass\n",
+    )
+    reports = [(e["testId"], e["outcome"]) for e in events if e["event"] == "test"]
+    assert reports == [("uses_resource", "passed"), ("uses_resource", "error")]

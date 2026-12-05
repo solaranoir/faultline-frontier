@@ -114,6 +114,40 @@ def _internal_error(challenge: ChallengeDefinition, output: Output) -> GradedRes
     )
 
 
+# Higher is worse. Unknown outcomes rank as errors.
+_SEVERITY = {"passed": 0, "skipped": 1, "failed": 2, "error": 3}
+
+
+def _worst_per_test(events: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """One event per test ID: its worst outcome, with durations summed.
+
+    A test ID can report more than once: each parametrized case, and a
+    teardown error after the call. Taking the worst means a failing case
+    cannot hide behind a passing one, and a later forged "passed" event
+    cannot upgrade a real failure.
+    """
+    worst: dict[str, dict[str, Any]] = {}
+    for event in events:
+        test_id = event.get("testId")
+        if event["event"] != "test" or not isinstance(test_id, str):
+            continue
+        current = worst.get(test_id)
+        if current is None:
+            worst[test_id] = dict(event)
+            continue
+        duration = event.get("durationMs")
+        total = current.get("durationMs")
+        if _severity(event) > _severity(current):
+            worst[test_id] = dict(event)
+        if isinstance(duration, int | float) and isinstance(total, int | float):
+            worst[test_id]["durationMs"] = total + duration
+    return worst
+
+
+def _severity(event: dict[str, Any]) -> int:
+    return _SEVERITY.get(str(event.get("outcome")), _SEVERITY["error"])
+
+
 def grade(challenge: ChallengeDefinition, result: SandboxResult) -> GradedResult:
     events = parse_events(result.results)
     output = _output(result, events)
@@ -139,11 +173,7 @@ def grade(challenge: ChallengeDefinition, result: SandboxResult) -> GradedResult
             message=sanitize_message(str(syntax.get("message", "SyntaxError"))),
         )
 
-    reported: dict[str, dict[str, Any]] = {}
-    for event in events:
-        test_id = event.get("testId")
-        if event["event"] == "test" and isinstance(test_id, str):
-            reported.setdefault(test_id, event)
+    reported = _worst_per_test(events)
 
     collection_error = next((e for e in events if e["event"] == "collection_error"), None)
     ended = "end" in kinds

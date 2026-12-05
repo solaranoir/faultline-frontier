@@ -57,6 +57,36 @@ def test_first_report_for_a_test_wins():
     assert graded.tests[0].outcome == "failed"
 
 
+def test_a_failing_parametrized_case_fails_the_test():
+    # Parametrized cases share one test ID; the worst outcome counts.
+    graded = grade(
+        CHALLENGE,
+        exited(
+            START,
+            event_for(IDS[0], "passed"),
+            event_for(IDS[0], "failed", "case 2 failed"),
+            event_for(IDS[0], "passed"),
+            *(event_for(i) for i in IDS[1:]),
+            END,
+        ),
+    )
+    assert graded.tests[0].outcome == "failed"
+    assert graded.verdict == "rejected"
+
+
+def test_a_teardown_error_after_a_pass_is_an_error():
+    graded = grade(
+        CHALLENGE,
+        exited(START, event_for(IDS[0]), event_for(IDS[0], "error", "teardown"), END),
+    )
+    assert graded.tests[0].outcome == "error"
+
+
+def test_durations_of_repeated_reports_are_summed():
+    graded = grade(CHALLENGE, exited(START, event_for(IDS[0]), event_for(IDS[0]), END))
+    assert graded.tests[0].duration_ms == 2
+
+
 def test_hidden_failures_drop_their_message():
     hidden = next(t.test_id for t in CHALLENGE.tests if t.visibility == "hidden")
     graded = grade(CHALLENGE, exited(START, event_for(hidden, "failed", "expected token 8"), END))
