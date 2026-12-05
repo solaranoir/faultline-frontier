@@ -4,6 +4,7 @@ import type {
   TestOutcome,
 } from "../../schemas/code-runner";
 import type { CodingChallenge } from "../../schemas/coding-challenge";
+import { Icon, type IconName } from "../ui/Icon";
 
 const verdictCopy: Record<SubmissionVerdict, { title: string; tone: string }> = {
   accepted: { title: "Accepted: every test passed", tone: "border-l-ff-success" },
@@ -18,11 +19,12 @@ const verdictCopy: Record<SubmissionVerdict, { title: string; tone: string }> = 
   },
 };
 
-const outcomeIcon: Record<TestOutcome, string> = {
-  passed: "✓",
-  failed: "✗",
-  error: "!",
-  skipped: "–",
+/** Decorative: the outcome is also given as text. */
+const outcomeIcon: Record<TestOutcome, { name: IconName; tone: string }> = {
+  passed: { name: "check", tone: "text-ff-success" },
+  failed: { name: "cross", tone: "text-ff-danger" },
+  error: { name: "warning", tone: "text-ff-warning" },
+  skipped: { name: "minus", tone: "text-ff-muted" },
 };
 
 type Props = {
@@ -72,8 +74,11 @@ export function SubmissionResults({ submission, challenge }: Props) {
               className="rounded-control border border-ff-border p-3"
             >
               <p className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="font-semibold">
-                  <span aria-hidden="true">{outcomeIcon[test.outcome]} </span>
+                <span className="inline-flex items-center gap-2 font-semibold">
+                  <Icon
+                    name={outcomeIcon[test.outcome].name}
+                    className={outcomeIcon[test.outcome].tone}
+                  />
                   {test.visibility === "hidden" ? "Hidden test" : testName(test.testId)}
                   <span className="sr-only">: {test.outcome}</span>
                 </span>

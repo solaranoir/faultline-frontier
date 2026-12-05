@@ -8,11 +8,14 @@ import {
 import { NotFoundPage } from "./NotFoundPage";
 import { useProgress } from "../../progress/ProgressProvider";
 import { NextStep } from "./NextStep";
+import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
 
 export function SimulationPage() {
   const { slug } = useParams<{ slug: string }>();
   const module = slug ? getLearningModule(slug) : undefined;
   const { completeSimulation } = useProgress();
+
+  useDocumentTitle(module?.simulation ? `The Failure Range: ${module.lesson.title}` : NOT_FOUND_TITLE);
 
   if (!module?.simulation) {
     return <NotFoundPage />;

@@ -1,6 +1,10 @@
 import { Link } from "react-router-dom";
 
+import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
+
 export function NotFoundPage() {
+  useDocumentTitle(NOT_FOUND_TITLE);
+
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-6 py-16">
       <h1 className="font-display text-lesson-title font-bold text-ff-heading">

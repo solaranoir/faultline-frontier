@@ -6,12 +6,15 @@ import { ChallengeWorkspace } from "../challenges/ChallengeWorkspace";
 import { NotFoundPage } from "./NotFoundPage";
 import { NextStep } from "./NextStep";
 import { useProgress } from "../../progress/ProgressProvider";
+import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
 
 export function ChallengePage() {
   const { slug } = useParams<{ slug: string }>();
   const module = slug ? getLearningModule(slug) : undefined;
   const runnerConfig = useRunner();
   const { recordChallengeAttempt } = useProgress();
+
+  useDocumentTitle(module?.challenge ? `The Proving Grounds: ${module.lesson.title}` : NOT_FOUND_TITLE);
 
   if (!module?.challenge) {
     return <NotFoundPage />;

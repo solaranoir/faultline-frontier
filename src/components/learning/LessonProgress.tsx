@@ -5,6 +5,25 @@ import {
   getLessonCompletion,
 } from "../../progress/progress-schema";
 import { useProgress } from "../../progress/ProgressProvider";
+import { Icon } from "../ui/Icon";
+
+/** A milestone with its status as an icon and as text for screen readers. */
+function Milestone({ done, children }: { done: boolean; children: string }) {
+  return (
+    <li className="flex items-center gap-2">
+      {done ? (
+        <Icon name="check" className="text-ff-success" />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="inline-block size-[0.875em] shrink-0 rounded-full border-2 border-ff-muted"
+        />
+      )}
+      <span className="sr-only">{done ? "Done: " : "Not yet: "}</span>
+      <span>{children}</span>
+    </li>
+  );
+}
 
 type Props = {
   slug: string;
@@ -59,26 +78,18 @@ export function LessonProgress({
       />
 
       <ul className="space-y-2">
-        <li>
-          {lessonComplete ? "✓" : "○"} Lesson completed
-        </li>
+        <Milestone done={lessonComplete}>Lesson completed</Milestone>
 
         {hasSimulation && (
-          <li>
-            {simulationComplete ? "✓" : "○"} Simulation completed
-          </li>
+          <Milestone done={simulationComplete}>Simulation completed</Milestone>
         )}
 
         {hasQuiz && (
-          <li>
-            {quizPassed ? "✓" : "○"} Knowledge Check passed
-          </li>
+          <Milestone done={quizPassed}>Knowledge Check passed</Milestone>
         )}
 
         {hasChallenge && (
-          <li>
-            {challengePassed ? "✓" : "○"} Challenge passed
-          </li>
+          <Milestone done={challengePassed}>Challenge passed</Milestone>
         )}
       </ul>
 
