@@ -26,6 +26,8 @@ export const LabSchema = z
     durationMs: z.number().int().positive().max(600_000),
     initialControls: z.record(z.string(), z.union([z.number(), z.string()])).default({}),
     goals: z.array(LabGoalSchema).default([]),
+    /** Metrics drawn as sparklines and read out on pause, step and finish. */
+    highlights: z.array(z.string().min(1)).min(1).max(3),
     /** Things to try, shown beside the controls. */
     experiments: z.array(z.string().min(1)).default([]),
   })

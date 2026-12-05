@@ -29,16 +29,17 @@ export function Sparkline({ label, unit, values }: Props) {
   });
   if (current.length) segments.push(current.join(" "));
 
+  const withUnit = (value: number) => `${value} ${unit}`.trim();
   const summary =
     known.length === 0
       ? `${label}: no data yet`
-      : `${label}: latest ${latest === null ? "no data" : `${latest} ${unit}`}, peak ${max} ${unit}`;
+      : `${label}: latest ${latest === null ? "no data" : withUnit(latest)}, peak ${withUnit(max)}`;
 
   return (
     <figure className="rounded-lg bg-frontier-panel p-3">
       <figcaption className="flex justify-between text-xs">
         <span className="font-semibold">{label}</span>
-        <span className="text-frontier-text/70">peak {known.length ? `${max} ${unit}` : "—"}</span>
+        <span className="text-frontier-text/70">peak {known.length ? withUnit(max) : "—"}</span>
       </figcaption>
       <svg
         role="img"
