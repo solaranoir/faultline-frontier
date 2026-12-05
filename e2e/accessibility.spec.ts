@@ -80,6 +80,17 @@ test.describe("accessibility and layout", () => {
     });
   }
 
+  test("interactive lab before, during and after a run", async ({ page }) => {
+    await page.goto("/lessons/overloaded-outpost/lab");
+    await expectNoAxeViolations(page);
+    await page.getByRole("button", { name: "Step 1 s" }).click();
+    await expectNoAxeViolations(page);
+    await page.getByRole("button", { name: "Skip to end" }).click();
+    await page.getByText("Run record").click();
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+  });
+
   test("field reference", async ({ page }) => {
     await page.goto("/reference");
     await expectNoAxeViolations(page);
@@ -102,6 +113,12 @@ test.describe("reflow at 320px", () => {
 
   test("field reference", async ({ page }) => {
     await page.goto("/reference");
+    await expectNoHorizontalScroll(page);
+  });
+
+  test("interactive lab", async ({ page }) => {
+    await page.goto("/lessons/overloaded-outpost/lab");
+    await page.getByRole("button", { name: "Skip to end" }).click();
     await expectNoHorizontalScroll(page);
   });
 

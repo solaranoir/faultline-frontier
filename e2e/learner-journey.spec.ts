@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { getLab } from "../src/content/labs";
 import { learningPath } from "../src/content/registry";
 import {
   answerQuizCorrectly,
@@ -33,6 +34,9 @@ for (const module of learningPath) {
       .click();
     await completeSimulation(page, module);
 
+    if (getLab(lesson.slug)) {
+      await page.getByRole("link", { name: "Continue to Fault Injection Lab" }).click();
+    }
     await page.getByRole("link", { name: "Continue to Knowledge Check" }).click();
     await answerQuizCorrectly(page, module);
     await page.getByRole("button", { name: "Submit answers" }).click();

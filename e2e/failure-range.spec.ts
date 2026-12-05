@@ -1,0 +1,42 @@
+import { expect, test } from "@playwright/test";
+
+import { lessonUrl } from "./helpers";
+
+const labUrl = `${lessonUrl("overloaded-outpost")}/lab`;
+
+test.describe("The Failure Range: interactive lab", () => {
+  test("opens from the lesson's activity strip", async ({ page }) => {
+    await page.goto(lessonUrl("overloaded-outpost"));
+    await page
+      .getByRole("navigation", { name: "Lesson activities" })
+      .getByRole("link", { name: /Fault Injection Lab/ })
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "The Overloaded Outpost Lab" })
+    ).toBeVisible();
+  });
+
+  test("runs in real time, pauses, and judges goals at the end", async ({ page }) => {
+    await page.goto(labUrl);
+    await page.getByRole("button", { name: "Run" }).click();
+    await expect(page.getByText(/[1-9]\d*\.\d s of 40\.0 s · Running/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Pause" }).click();
+    await expect(page.getByRole("status")).toContainText("Paused at");
+
+    await page.getByRole("button", { name: "Skip to end" }).click();
+    await expect(page.getByText("40.0 s of 40.0 s · Finished")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Goals" })).toContainText("✗ Not met");
+  });
+
+  test("the same settings give the same run every time", async ({ page }) => {
+    await page.goto(labUrl);
+    await page.getByRole("button", { name: "Skip to end" }).click();
+    await page.getByText("Run record").click();
+    const trace = await page.locator("dt:text('Trace') + dd").textContent();
+
+    await page.getByRole("button", { name: "Restart with these settings" }).click();
+    await page.getByRole("button", { name: "Skip to end" }).click();
+    await expect(page.locator("dt:text('Trace') + dd")).toHaveText(trace!);
+  });
+});

@@ -1,8 +1,9 @@
+import { getLab } from "../../content/labs";
 import { getLessonPath, type LearningModule } from "../../content/registry";
 import type { LessonCompletion } from "../../progress/progress-schema";
 
 export type LessonActivity = {
-  kind: "simulation" | "quiz" | "challenge";
+  kind: "simulation" | "lab" | "quiz" | "challenge";
   /** The activity type's name, e.g. "The Failure Range". */
   label: string;
   /** The module's own title for this activity. */
@@ -16,7 +17,7 @@ function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
-/** The module's activities in trail order: simulation, quiz, challenge. */
+/** The module's activities in trail order: simulation, lab, quiz, challenge. */
 export function buildLessonActivities(
   module: LearningModule,
   completion?: Pick<LessonCompletion, "simulationComplete" | "quizPassed" | "challengePassed">
@@ -32,6 +33,19 @@ export function buildLessonActivities(
       detail: `Simulation · ${plural(module.simulation.steps.length, "step")}`,
       path: `${base}/simulation`,
       complete: Boolean(completion?.simulationComplete),
+    });
+  }
+
+  const lab = getLab(module.lesson.slug);
+  if (lab) {
+    // Lab status is kept apart from lesson completion (7.4 contract).
+    activities.push({
+      kind: "lab",
+      label: "Fault Injection Lab",
+      title: lab.title,
+      detail: `Interactive · ${lab.goals.length} goals`,
+      path: `${base}/lab`,
+      complete: false,
     });
   }
 
