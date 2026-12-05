@@ -84,9 +84,13 @@ Claiming a bounty records:
 - the bounty's point value, which is fixed by rank (Greenhorn 10, Deputy 25, Marshal 50);
 - progress toward the next rank.
 
-The board shows claimed rewards and a points total in the history. Points can't be spent, traded or compared, and there are **no streaks, no leaderboards, no shop and no countdown pressure**. Expired days are shown factually, with no penalty or guilt copy.
+Points have these limits:
+- **Fixed value:** the value is set by rank. Points are never spent, traded, multiplied, decayed or compared with other learners.
+- **Placement:** the total appears only in the history view, never as a headline number or in navigation.
+- **Rank doesn't depend on points.** It comes from claim counts at each rank (§2), so points never unlock or gate anything.
+- **No streaks, leaderboards, shop, bonuses or countdown pressure.** Expired days are shown factually, with no penalty or guilt copy, and never as "points lost".
 
-> **Needs confirmation (on #133).** 7.6 bans "XP". The proposal reads that as a ban on an experience-point *progression currency*. A visible, fixed point value per claimed bounty is the roadmap's "completion reward". If that reading is rejected, drop the points and keep the titles and rank.
+**Why this satisfies 7.6's "no XP":** the freeze rules out XP as a progression currency. These points are a fixed record of claimed work, and nothing reads them except the history display. Removing them later is a display change; the claim records stay valid. (Decided on #142, 2026-12-05.)
 
 ### 7. Storage: local first, exportable, shaped for Phase 5 (R, 7.6)
 - **Key and schema:** the key is `faultline-frontier:bounty-ledger:v1`, validated with Zod, and kept separate from the progress key so that progress saves are never at risk.
