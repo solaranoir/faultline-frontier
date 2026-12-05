@@ -53,7 +53,7 @@ describe("LearningRoutes", () => {
     ).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole("link", { name: /all lessons/i })
+      within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Trail" })
     );
     expect(
       screen.getByRole("heading", { level: 1, name: "Faultline Frontier" })

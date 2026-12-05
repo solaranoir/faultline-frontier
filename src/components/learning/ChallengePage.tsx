@@ -26,7 +26,7 @@ export function ChallengePage() {
     <PageMain width="standard" className="space-y-6">
       <Breadcrumb
         items={[
-          { label: "All lessons", to: "/" },
+          { label: "Trail", to: "/" },
           { label: module.lesson.title, to: getLessonPath(module.lesson.slug) },
           { label: "The Proving Grounds" },
         ]}

@@ -110,7 +110,7 @@ export function ReferencePage() {
     <PageMain width="standard">
       <div className="space-y-8">
         <header className="space-y-4">
-          <Breadcrumb items={[{ label: "All lessons", to: "/" }, { label: "Field Reference" }]} />
+          <Breadcrumb items={[{ label: "Trail", to: "/" }, { label: "Field Reference" }]} />
           <h1 className="font-display text-lesson-title font-bold text-ff-heading">
             Field Reference
           </h1>

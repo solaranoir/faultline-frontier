@@ -169,7 +169,7 @@ describe("Breadcrumb", () => {
       <MemoryRouter>
         <Breadcrumb
           items={[
-            { label: "All lessons", to: "/" },
+            { label: "Trail", to: "/" },
             { label: "Circuit Breaker Recovery", to: lessonPath },
             { label: "Knowledge Check" },
           ]}

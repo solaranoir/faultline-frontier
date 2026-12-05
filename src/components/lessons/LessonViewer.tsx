@@ -23,7 +23,7 @@ export function LessonViewer({
   return (
     <PageMain width="reading">
       <article className="space-y-10">
-        <Breadcrumb items={[{ label: "All lessons", to: "/" }, { label: lesson.title }]} />
+        <Breadcrumb items={[{ label: "Trail", to: "/" }, { label: lesson.title }]} />
 
         <LessonHeader lesson={lesson} />
 

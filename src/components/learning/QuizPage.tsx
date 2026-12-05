@@ -27,7 +27,7 @@ export function QuizPage() {
     <PageMain width="reading" className="space-y-6">
       <Breadcrumb
         items={[
-          { label: "All lessons", to: "/" },
+          { label: "Trail", to: "/" },
           { label: module.lesson.title, to: getLessonPath(module.lesson.slug) },
           { label: "Knowledge Check" },
         ]}
