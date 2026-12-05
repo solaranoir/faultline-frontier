@@ -12,18 +12,18 @@ export function SimulationHeader({ simulation }: Props) {
         The Failure Range / {simulation.category}
       </p>
 
-      <h2 className="font-display text-section font-bold text-ff-heading">
+      <h1 className="font-display text-section font-bold text-ff-heading">
         {simulation.title}
-      </h2>
+      </h1>
 
       <p className="text-body text-ff-muted">
         {simulation.description}
       </p>
 
       <div className="rounded-control border border-ff-border bg-ff-elevated p-4">
-        <h3 className="font-semibold">
+        <h2 className="font-semibold">
           Learning objective
-        </h3>
+        </h2>
         <p className="mt-1 text-caption">
           {simulation.learningObjective}
         </p>

@@ -12,9 +12,9 @@ export function SimulationMetrics({ metrics }: Props) {
 
   return (
     <section aria-label="Simulation metrics">
-      <h3 className="mb-3 text-card font-semibold">
+      <h2 className="mb-3 text-card font-semibold">
         System metrics
-      </h3>
+      </h2>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {entries.map(([name, value]) => (

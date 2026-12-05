@@ -1,19 +1,22 @@
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import { LearningRoutes } from "./LearningRoutes";
 import { ProgressProvider } from "../../progress/ProgressProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider";
 
 function renderAt(path: string) {
   return render(
-    <ProgressProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <LearningRoutes />
-      </MemoryRouter>
-    </ProgressProvider>
+    <ThemeProvider>
+      <ProgressProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <LearningRoutes />
+        </MemoryRouter>
+      </ProgressProvider>
+    </ThemeProvider>
   );
 }
 
@@ -119,13 +122,13 @@ describe("LearningRoutes", () => {
     ).toBeInTheDocument();
   });
 
-  it("returns from quiz to lesson", async () => {
+  it("returns from quiz to lesson through the breadcrumb", async () => {
     const user = userEvent.setup();
     renderAt(`${lessonPath}/quiz`);
 
     await user.click(
-      screen.getByRole("link", {
-        name: "Back to lesson",
+      within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", {
+        name: "Circuit Breaker Recovery",
       })
     );
 

@@ -70,9 +70,9 @@ export function QuizPlayer({ quiz, onSubmit }: Props) {
           Knowledge Check
         </p>
 
-        <h2 className="font-display text-section font-bold text-ff-heading">
+        <h1 className="font-display text-section font-bold text-ff-heading">
           {quiz.title}
-        </h2>
+        </h1>
 
         <p className="text-body text-ff-muted">
           {quiz.description}

@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
 import type { Lesson } from "../../schemas/lesson";
 import { LessonHeader } from "./LessonHeader";
 import { LessonContent } from "./LessonContent";
 import { ActivityStrip, LessonActivities } from "./LessonActivities";
 import type { LessonActivity } from "./lesson-activities";
+import { PageMain } from "../ui/layout";
+import { Breadcrumb } from "../ui/Breadcrumb";
 
 export type LessonViewerProps = {
   lesson: Lesson;
@@ -20,16 +21,9 @@ export function LessonViewer({
   footer,
 }: LessonViewerProps) {
   return (
-    <main className="min-h-screen px-4 py-10 sm:px-8">
-      <article className="mx-auto max-w-3xl space-y-10">
-        <nav aria-label="Breadcrumb">
-          <Link
-            to="/"
-            className="font-mono text-meta font-medium text-ff-accent underline-offset-4 hover:underline"
-          >
-            FAULTLINE FRONTIER / ALL LESSONS
-          </Link>
-        </nav>
+    <PageMain width="reading">
+      <article className="space-y-10">
+        <Breadcrumb items={[{ label: "All lessons", to: "/" }, { label: lesson.title }]} />
 
         <LessonHeader lesson={lesson} />
 
@@ -57,7 +51,7 @@ export function LessonViewer({
           </div>
         )}
       </article>
-    </main>
+    </PageMain>
   );
 }
 
