@@ -7,6 +7,7 @@ import { QuizPage } from "./QuizPage";
 import { ChallengePage } from "./ChallengePage";
 import { NotFoundPage } from "./NotFoundPage";
 import { LessonCatalogPage } from "./LessonCatalogPage";
+import { ReferencePage } from "./ReferencePage";
 
 export function LearningRoutes() {
   return (
@@ -15,6 +16,8 @@ export function LearningRoutes() {
         path="/"
         element={<LessonCatalogPage />}
       />
+
+      <Route path="/reference" element={<ReferencePage />} />
 
       <Route
         path="/lessons/:slug"
