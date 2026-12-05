@@ -17,7 +17,6 @@ export function CodeEditor(props: CodeEditorProps) {
       <Suspense
         fallback={
           <p role="status" className="h-96 p-4 text-caption text-ff-code-text">
-
             Loading editor…
           </p>
         }

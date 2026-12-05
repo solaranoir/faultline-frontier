@@ -39,7 +39,6 @@ export function SimulationControls({
           disabled={!canGoNext}
           onClick={onNext}
           className="min-h-11 rounded-control border border-ff-accent bg-ff-accent px-4 py-2 font-semibold text-ff-accent-foreground enabled:hover:shadow-[inset_0_0_0_2px_currentColor] disabled:cursor-not-allowed disabled:opacity-55"
-
         >
           Next
         </button>

@@ -35,28 +35,24 @@ export function LessonViewer({
 
         <ActivityStrip activities={activities} />
 
-        <div className="border-t border-ff-border pt-8
-">
+        <div className="border-t border-ff-border pt-8">
           <LessonContent blocks={lesson.content} />
         </div>
 
         {progress && (
-          <div className="border-t border-ff-border pt-8
-">
+          <div className="border-t border-ff-border pt-8">
             {progress}
           </div>
         )}
 
         {activities.length > 0 && (
-          <div className="border-t border-ff-border pt-8
-">
+          <div className="border-t border-ff-border pt-8">
             <LessonActivities activities={activities} />
           </div>
         )}
 
         {footer && (
-          <div className="border-t border-ff-border pt-8
-">
+          <div className="border-t border-ff-border pt-8">
             {footer}
           </div>
         )}

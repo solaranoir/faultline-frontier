@@ -153,7 +153,6 @@ export function ReferencePage() {
             className="space-y-4"
           >
             <h2 id={`section-${section.id}`} className="font-display text-section font-bold text-ff-heading">
-
               {section.title}
             </h2>
             {section.entries.map((entry) => (

@@ -26,7 +26,6 @@ export function SimulationMetrics({ metrics }: Props) {
               {name.replaceAll("_", " ")}
             </dt>
             <dd className="mt-2 font-mono text-2xl font-medium tabular-nums">
-
               {value.toLocaleString()}
             </dd>
           </div>

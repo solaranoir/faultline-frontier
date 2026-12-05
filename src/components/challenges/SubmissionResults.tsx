@@ -102,7 +102,6 @@ export function SubmissionResults({ submission, challenge }: Props) {
           <pre
             tabIndex={0}
             className="mt-2 max-h-64 overflow-auto rounded-control bg-ff-code-surface p-3 font-mono text-code text-ff-code-text"
-
           >
             {submission.output.stdout}
             {submission.output.stderr}

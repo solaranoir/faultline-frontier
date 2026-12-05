@@ -168,7 +168,6 @@ export function ChallengeWorkspace({ challenge, runnerConfig, onGraded }: Props)
         )}
         {state.phase === "failed" && (
           <p role="alert" className="rounded-control border-l-4 border-ff-danger bg-ff-surface p-4">
-
             {describeRunnerError(state.error)}
           </p>
         )}

@@ -53,7 +53,6 @@ function ContentBlockView({
           className={`rounded-control border-l-4 bg-ff-surface p-4 ${calloutStyles[block.variant]}`}
         >
           <p className="mb-1 font-mono text-meta font-medium uppercase">
-
             {block.variant}
           </p>
           <p>{block.content}</p>

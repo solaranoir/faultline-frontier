@@ -25,7 +25,6 @@ export function SimulationHeader({ simulation }: Props) {
           Learning objective
         </h3>
         <p className="mt-1 text-caption">
-
           {simulation.learningObjective}
         </p>
       </div>

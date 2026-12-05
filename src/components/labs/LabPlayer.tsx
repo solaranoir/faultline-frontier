@@ -385,7 +385,6 @@ export function LabPlayer({ lab }: { lab: Lab }) {
       )}
 
       <details className="text-caption text-ff-muted">
-
         <summary className="cursor-pointer">Run record</summary>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono">
           <dt>Model</dt>

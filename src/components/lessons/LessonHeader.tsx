@@ -37,7 +37,6 @@ export function LessonHeader({ lesson }: LessonHeaderProps) {
           id="objectives-heading"
           className="text-card font-semibold"
         >
-
           Learning objectives
         </h2>
 

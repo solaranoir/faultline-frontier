@@ -19,7 +19,6 @@ export function SimulationState({
       <p
         data-testid="system-state"
         className="mt-2 font-mono text-xl font-medium text-ff-accent"
-
       >
         {state}
       </p>

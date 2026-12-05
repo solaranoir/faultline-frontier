@@ -83,7 +83,6 @@ export function SimulationPlayer({ simulation, onComplete }: Props) {
               Why this happens
             </h4>
             <p className="mt-2 text-caption">
-
               {currentStep.explanation}
             </p>
           </div>

@@ -58,7 +58,6 @@ export function QuizResults({
         type="button"
         onClick={onRetry}
         className="min-h-11 rounded-control border border-ff-accent bg-ff-accent px-5 py-2 font-semibold text-ff-accent-foreground hover:shadow-[inset_0_0_0_2px_currentColor]"
-
       >
         Retry quiz
       </button>
