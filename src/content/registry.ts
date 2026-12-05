@@ -146,6 +146,11 @@ import { greenDashboardSimulation } from "./simulations/green-dashboard";
 import { greenDashboardQuiz } from "./quizzes/green-dashboard";
 import { greenDashboardChallenge } from "./challenges/green-dashboard";
 
+import { twoVersionLesson } from "./lessons/two-version-frontier";
+import { twoVersionSimulation } from "./simulations/two-version-frontier";
+import { twoVersionQuiz } from "./quizzes/two-version-frontier";
+import { twoVersionChallenge } from "./challenges/two-version-frontier";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
@@ -336,6 +341,12 @@ export const learningPath: readonly LearningModule[] = [
     simulation: greenDashboardSimulation,
     quiz: greenDashboardQuiz,
     challenge: greenDashboardChallenge,
+  },
+  {
+    lesson: twoVersionLesson,
+    simulation: twoVersionSimulation,
+    quiz: twoVersionQuiz,
+    challenge: twoVersionChallenge,
   },
   {
     lesson: staleMarshalLesson,

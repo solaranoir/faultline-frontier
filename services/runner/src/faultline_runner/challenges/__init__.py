@@ -267,6 +267,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("green_dashboard"),
             starter_code=_starter("green_dashboard"),
         ),
+        ChallengeDefinition(
+            id="challenge-two-version",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("two_version_both_versions", "public", 15),
+                ChallengeTest("two_version_unsupported_versions", "public", 15),
+                ChallengeTest("two_version_missing_and_invalid_fields", "public", 15),
+                ChallengeTest("two_version_conflicting_identifiers", "public", 20),
+                ChallengeTest("two_version_replay", "public", 15),
+                ChallengeTest("two_version_randomized", "hidden", 20),
+            ),
+            test_module=_module("two_version"),
+            starter_code=_starter("two_version"),
+        ),
     )
 }
 

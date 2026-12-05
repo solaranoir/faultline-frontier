@@ -29,6 +29,7 @@ const briefModules = [
   { source: "Nov 15 daily", slug: "out-of-order", steps: 5, questions: 6 },
   { source: "Nov 19 daily", slug: "snapshot-smuggler", steps: 5, questions: 6 },
   { source: "Nov 20 daily", slug: "green-dashboard", steps: 5, questions: 6 },
+  { source: "Nov 21 daily", slug: "two-version-frontier", steps: 5, questions: 6 },
 ];
 
 describe.each(briefModules)("$source module ($slug)", ({ slug, steps, questions }) => {
