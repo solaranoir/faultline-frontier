@@ -488,6 +488,44 @@
     ],
     "timeLimitSeconds": 5
   },
+  "challenge-two-version": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "class InvalidEvent(ValueError):\n    \"\"\"The event is malformed: a required field is missing, empty, the wrong type,\n    or two names for the same field disagree.\"\"\"\n\n\nclass UnsupportedVersion(ValueError):\n    \"\"\"The event declares a version this consumer does not understand.\"\"\"\n\n\ndef normalize_event(payload: dict) -> dict:\n    \"\"\"Return {\"account_id\": str, \"display_name\": str, \"region\": str | None}.\n\n    Version 1: {\"version\": 1, \"id\": ..., \"name\": ...}; region is None.\n    Version 2: {\"version\": 2, \"account_id\": ..., \"display_name\": ..., \"region\": ...};\n        region is optional and may be None.\n    A payload without a \"version\" key is a legacy event: treat it as version 1.\n    Any other version value (3, \"2\", True, None, ...) raises UnsupportedVersion.\n\n    During the migration, producers may send both names for a field (\"id\" and\n    \"account_id\", \"name\" and \"display_name\"). Either name is accepted in either\n    version; if both are present they must be equal, or raise InvalidEvent.\n    account_id and display_name must be non-empty strings; region must be a\n    string or None. Unknown extra fields are ignored. Do not modify the payload.\n    \"\"\"\n    pass\n\n\ndef replay(events: list[dict]) -> tuple[dict, list]:\n    \"\"\"Apply account-created events in order, after the consumer was upgraded.\n\n    Return (accounts, rejected): accounts maps account_id to its normalized\n    record; rejected is a list of (index, exception) for events that raised\n    InvalidEvent or UnsupportedVersion, and replay continues past them.\n    A later event for the same account replaces the earlier record, except that\n    a missing region (None) never erases a region already known: a v1 event\n    does not know the region, which is not the same as having none.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "two_version_both_versions",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "two_version_unsupported_versions",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "two_version_missing_and_invalid_fields",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "two_version_conflicting_identifiers",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "two_version_replay",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "two_version_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-vanishing-checkpoint": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",

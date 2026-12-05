@@ -1,0 +1,24 @@
+import { CodingChallengeSchema } from "../../schemas";
+
+export const twoVersionChallenge = CodingChallengeSchema.parse({
+  id: "challenge-two-version",
+  title: "The Proving Grounds: The Two-Version Frontier",
+  description: "Build an event consumer that handles old and new account events during a rolling upgrade, and replays history without losing data.",
+  difficulty: "intermediate",
+  language: "python",
+  pythonVersion: "3.12",
+  starterCode: "class InvalidEvent(ValueError):\n    \"\"\"The event is malformed: a required field is missing, empty, the wrong type,\n    or two names for the same field disagree.\"\"\"\n\n\nclass UnsupportedVersion(ValueError):\n    \"\"\"The event declares a version this consumer does not understand.\"\"\"\n\n\ndef normalize_event(payload: dict) -> dict:\n    \"\"\"Return {\"account_id\": str, \"display_name\": str, \"region\": str | None}.\n\n    Version 1: {\"version\": 1, \"id\": ..., \"name\": ...}; region is None.\n    Version 2: {\"version\": 2, \"account_id\": ..., \"display_name\": ..., \"region\": ...};\n        region is optional and may be None.\n    A payload without a \"version\" key is a legacy event: treat it as version 1.\n    Any other version value (3, \"2\", True, None, ...) raises UnsupportedVersion.\n\n    During the migration, producers may send both names for a field (\"id\" and\n    \"account_id\", \"name\" and \"display_name\"). Either name is accepted in either\n    version; if both are present they must be equal, or raise InvalidEvent.\n    account_id and display_name must be non-empty strings; region must be a\n    string or None. Unknown extra fields are ignored. Do not modify the payload.\n    \"\"\"\n    pass\n\n\ndef replay(events: list[dict]) -> tuple[dict, list]:\n    \"\"\"Apply account-created events in order, after the consumer was upgraded.\n\n    Return (accounts, rejected): accounts maps account_id to its normalized\n    record; rejected is a list of (index, exception) for events that raised\n    InvalidEvent or UnsupportedVersion, and replay continues past them.\n    A later event for the same account replaces the earlier record, except that\n    a missing region (None) never erases a region already known: a v1 event\n    does not know the region, which is not the same as having none.\n    \"\"\"\n    pass\n",
+  instructions: "Implement normalize_event(payload), returning {\"account_id\", \"display_name\", \"region\"}. Version 1 events have id and name, and region is None; version 2 events have account_id, display_name, and an optional region that may be None. A payload without a version key is a legacy version 1 event; any other version value, including \"2\", 2.0, True, and None, raises UnsupportedVersion. Either field name is accepted in either version; if both names are present with different values, raise InvalidEvent. account_id and display_name must be non-empty strings and region a string or None, or raise InvalidEvent. Ignore unknown fields and do not modify the payload. Then implement replay(events), returning (accounts, rejected): apply events in order, record (index, exception) for rejected events and continue, let later events replace earlier records for the same account, but never let a None region erase a known one. Use only the standard library.",
+  expectedFunction: "normalize_event",
+  timeLimitSeconds: 10,
+  memoryLimitMb: 128,
+  tests: [
+    { id: "both", name: "Both versions", description: "v1, v2, and legacy events normalize to exactly three keys; unknown fields are ignored and the payload is unchanged.", visibility: "public", testId: "two_version_both_versions", points: 15 },
+    { id: "unsupported", name: "Unsupported versions", description: "3, 0, -1, \"2\", 2.0, True, and None raise UnsupportedVersion.", visibility: "public", testId: "two_version_unsupported_versions", points: 15 },
+    { id: "fields", name: "Missing and invalid fields", description: "Missing, empty, and wrongly typed fields raise InvalidEvent; a missing or null v2 region is None, and v1 ignores region.", visibility: "public", testId: "two_version_missing_and_invalid_fields", points: 15 },
+    { id: "conflicts", name: "Conflicting identifiers", description: "Old and new names are accepted in either version; equal duplicates pass and different values raise InvalidEvent.", visibility: "public", testId: "two_version_conflicting_identifiers", points: 20 },
+    { id: "replay", name: "Replay after the upgrade", description: "A late v1 event does not erase a region from v2, rejected events are recorded with their index, and replay continues.", visibility: "public", testId: "two_version_replay", points: 15 },
+    { id: "randomized", name: "Randomized payloads", description: "400 random payloads and their replay match a reference model.", visibility: "hidden", testId: "two_version_randomized", points: 20 },
+  ],
+  tags: ["schema-evolution", "compatibility", "events", "validation", "deployment"],
+});
