@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 
 import { evaluateGoal, type GoalOutcome } from "../../engine/goals";
 import type { ControlSpec, ControlValues, MetricSpec, MetricValues } from "../../engine/model";
@@ -32,16 +32,20 @@ function snapshotOf(run: SimulationRun): Snapshot {
 
 function formatValue(value: number | null, unit: string): string {
   if (value === null) return "no data";
-  return unit === "%" ? `${value}%` : `${value} ${unit}`;
+  if (unit === "%") return `${value}%`;
+  return unit ? `${value} ${unit}` : String(value);
 }
 
 function seconds(ms: number): string {
   return `${(ms / 1000).toFixed(1)} s`;
 }
 
-function describe(run: SimulationRun, prefix: string): string {
-  const m = run.metrics();
-  return `${prefix} at ${seconds(run.now)}: queue ${m.queueDepth ?? "no data"}, p99 ${formatValue(m.p99 ?? null, "ms")}, success ${formatValue(m.successRate ?? null, "%")}.`;
+function describe(run: SimulationRun, highlights: MetricSpec[], prefix: string): string {
+  const metrics = run.metrics();
+  const readings = highlights
+    .map((spec) => `${spec.label} ${formatValue(metrics[spec.id] ?? null, spec.unit)}`)
+    .join(", ");
+  return `${prefix} at ${seconds(run.now)}: ${readings}.`;
 }
 
 const OUTCOME_TEXT: Record<GoalOutcome, string> = {
@@ -141,6 +145,10 @@ function MetricTable({ specs, metrics }: { specs: MetricSpec[]; metrics: MetricV
 
 export function LabPlayer({ lab }: { lab: Lab }) {
   const model = getModel(lab.model.id, lab.model.version);
+  const highlights = useMemo(
+    () => lab.highlights.map((id) => model.metrics.find((spec) => spec.id === id)!),
+    [lab.highlights, model]
+  );
 
   const createRun = useCallback(
     (controls: ControlValues) =>
@@ -167,29 +175,29 @@ export function LabPlayer({ lab }: { lab: Lab }) {
       run.advanceTo(run.now + TICK_MS * speed, 5_000);
       if (run.finished) {
         setPlaying(false);
-        setAnnouncement(describe(run, STATUS_TEXT[run.status]));
+        setAnnouncement(describe(run, highlights, STATUS_TEXT[run.status]));
       }
       refresh();
     }, TICK_MS);
     return () => window.clearInterval(timer);
-  }, [playing, speed, run, refresh]);
+  }, [playing, speed, run, refresh, highlights]);
 
   const pause = () => {
     setPlaying(false);
-    setAnnouncement(describe(run, "Paused"));
+    setAnnouncement(describe(run, highlights, "Paused"));
   };
 
   const stepOneSecond = () => {
     run.advanceTo(run.now + 1_000, 100_000);
     refresh();
-    setAnnouncement(describe(run, run.finished ? STATUS_TEXT[run.status] : "Stepped"));
+    setAnnouncement(describe(run, highlights, run.finished ? STATUS_TEXT[run.status] : "Stepped"));
   };
 
   const skipToEnd = () => {
     setPlaying(false);
     run.runToEnd();
     refresh();
-    setAnnouncement(describe(run, STATUS_TEXT[run.status]));
+    setAnnouncement(describe(run, highlights, STATUS_TEXT[run.status]));
   };
 
   const apply = () => {
@@ -271,7 +279,7 @@ export function LabPlayer({ lab }: { lab: Lab }) {
         <section aria-labelledby="run-heading" className="space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="run-heading" className="text-xl font-semibold">
-              Outpost status
+              Live status
             </h2>
             <p className="font-mono text-sm">
               {seconds(snapshot.nowMs)} of {seconds(lab.durationMs)} · {STATUS_TEXT[snapshot.status]}
@@ -335,8 +343,9 @@ export function LabPlayer({ lab }: { lab: Lab }) {
           )}
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Sparkline label="Queue depth" unit="requests" values={sampleSeries("queueDepth")} />
-            <Sparkline label="p99 latency" unit="ms" values={sampleSeries("p99")} />
+            {highlights.map((spec) => (
+              <Sparkline key={spec.id} label={spec.label} unit={spec.unit} values={sampleSeries(spec.id)} />
+            ))}
           </div>
 
           <MetricTable specs={model.metrics} metrics={snapshot.metrics} />

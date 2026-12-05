@@ -187,6 +187,24 @@ describe("labs", () => {
       expect(() => validateControls(labModel.controls, definition.initialControls)).not.toThrow();
       const metricIds = labModel.metrics.map((m) => m.id);
       for (const goal of definition.goals) expect(metricIds).toContain(goal.metric);
+      for (const id of definition.highlights) expect(metricIds).toContain(id);
+    }
+  });
+
+  it("are deterministic for their own seed and settings", () => {
+    for (const definition of Object.values(labsByLesson)) {
+      const labModel = getModel(definition.model.id, definition.model.version);
+      const hash = () => {
+        const run = new SimulationRun(labModel, {
+          seed: definition.seed,
+          durationMs: definition.durationMs,
+          controls: definition.initialControls,
+        });
+        run.runToEnd();
+        expect(run.status, definition.id).toBe("completed");
+        return run.record().traceHash;
+      };
+      expect(hash()).toBe(hash());
     }
   });
 

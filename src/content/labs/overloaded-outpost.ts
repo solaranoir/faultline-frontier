@@ -16,6 +16,7 @@ export const overloadedOutpostLab: Lab = {
     retryPolicy: "immediate",
     dropExpired: "no",
   },
+  highlights: ["queueDepth", "p99", "successRate"],
   goals: [
     {
       id: "p99-under-500",

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { labsByLesson } from "../src/content/labs";
 import { learningPath } from "../src/content/registry";
 import { answerQuizCorrectly, completeSimulation, lessonUrl } from "./helpers";
 
@@ -80,16 +81,18 @@ test.describe("accessibility and layout", () => {
     });
   }
 
-  test("interactive lab before, during and after a run", async ({ page }) => {
-    await page.goto("/lessons/overloaded-outpost/lab");
-    await expectNoAxeViolations(page);
-    await page.getByRole("button", { name: "Step 1 s" }).click();
-    await expectNoAxeViolations(page);
-    await page.getByRole("button", { name: "Skip to end" }).click();
-    await page.getByText("Run record").click();
-    await expectNoAxeViolations(page);
-    await expectNoHorizontalScroll(page);
-  });
+  for (const slug of Object.keys(labsByLesson)) {
+    test(`interactive lab before, during and after a run: ${slug}`, async ({ page }) => {
+      await page.goto(`${lessonUrl(slug)}/lab`);
+      await expectNoAxeViolations(page);
+      await page.getByRole("button", { name: "Step 1 s" }).click();
+      await expectNoAxeViolations(page);
+      await page.getByRole("button", { name: "Skip to end" }).click();
+      await page.getByText("Run record").click();
+      await expectNoAxeViolations(page);
+      await expectNoHorizontalScroll(page);
+    });
+  }
 
   test("field reference", async ({ page }) => {
     await page.goto("/reference");
@@ -116,11 +119,13 @@ test.describe("reflow at 320px", () => {
     await expectNoHorizontalScroll(page);
   });
 
-  test("interactive lab", async ({ page }) => {
-    await page.goto("/lessons/overloaded-outpost/lab");
-    await page.getByRole("button", { name: "Skip to end" }).click();
-    await expectNoHorizontalScroll(page);
-  });
+  for (const slug of Object.keys(labsByLesson)) {
+    test(`interactive lab: ${slug}`, async ({ page }) => {
+      await page.goto(`${lessonUrl(slug)}/lab`);
+      await page.getByRole("button", { name: "Skip to end" }).click();
+      await expectNoHorizontalScroll(page);
+    });
+  }
 
   for (const { lesson, simulation, quiz } of learningPath) {
     if (quiz) {
