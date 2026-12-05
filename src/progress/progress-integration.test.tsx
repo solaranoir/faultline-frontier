@@ -122,7 +122,7 @@ describe("catalog progress", () => {
     await user.click(
       screen.getByRole("button", { name: "Mark lesson complete" })
     );
-    await user.click(screen.getByRole("link", { name: /all lessons/i }));
+    await user.click(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Trail" }));
 
     expect(
       screen.getByRole("progressbar", {

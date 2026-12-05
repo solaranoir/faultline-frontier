@@ -156,7 +156,7 @@ test.describe("site header", () => {
     await page.goForward();
     await expect(page).toHaveURL(lesson);
 
-    await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "All lessons" }).click();
+    await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Trail" }).click();
     await expect(page).toHaveURL("/");
   });
 });
