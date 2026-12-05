@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { evaluateGoal, type GoalOutcome } from "../../engine/goals";
 import type { ControlSpec, ControlValues, MetricSpec, MetricValues } from "../../engine/model";
 import { getModel } from "../../engine/registry";
-import { SimulationRun, type RunStatus, type Sample } from "../../engine/run";
+import { SimulationRun, type RunRecord, type RunStatus, type Sample } from "../../engine/run";
 import type { Lab } from "../../schemas/lab";
 import { Sparkline } from "./Sparkline";
 
@@ -143,7 +143,20 @@ function MetricTable({ specs, metrics }: { specs: MetricSpec[]; metrics: MetricV
   );
 }
 
-export function LabPlayer({ lab }: { lab: Lab }) {
+/** What a finished run reports to its host page. */
+export type FinishedLabRun = {
+  record: RunRecord;
+  controls: ControlValues;
+  goals: Record<string, GoalOutcome>;
+};
+
+type Props = {
+  lab: Lab;
+  /** Called once per run when it finishes (completed, out of budget, or error). */
+  onRunFinished?: (run: FinishedLabRun) => void;
+};
+
+export function LabPlayer({ lab, onRunFinished }: Props) {
   const model = getModel(lab.model.id, lab.model.version);
   const highlights = useMemo(
     () => lab.highlights.map((id) => model.metrics.find((spec) => spec.id === id)!),
@@ -168,6 +181,20 @@ export function LabPlayer({ lab }: { lab: Lab }) {
   const changed = model.controls.some((spec) => pending[spec.id] !== snapshot.applied[spec.id]);
 
   const refresh = useCallback(() => setSnapshot(snapshotOf(run)), [run]);
+
+  // Report each run exactly once, however it finished (play, step or skip).
+  const reported = useRef<SimulationRun | null>(null);
+  useEffect(() => {
+    if (!finished || reported.current === run) return;
+    reported.current = run;
+    onRunFinished?.({
+      record: run.record(),
+      controls: { ...run.currentControls },
+      goals: Object.fromEntries(
+        lab.goals.map((goal) => [goal.id, evaluateGoal(goal, run.metrics(), run.status)])
+      ),
+    });
+  }, [finished, run, lab.goals, onRunFinished]);
 
   useEffect(() => {
     if (!playing) return;

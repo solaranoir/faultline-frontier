@@ -13,6 +13,8 @@ import {
   PROGRESS_STORAGE_KEY,
 } from "./progress-storage";
 
+import { MAX_LAB_RUNS } from "./progress-schema";
+
 const slug = "circuit-breaker-recovery";
 
 function TestConsumer() {
@@ -21,6 +23,7 @@ function TestConsumer() {
     completeLesson,
     completeSimulation,
     recordQuizAttempt,
+    recordLabRun,
   } = useProgress();
 
   const progress = getLessonProgress(slug);
@@ -59,6 +62,23 @@ function TestConsumer() {
         }
       >
         Record attempt
+      </button>
+
+      <button
+        onClick={() =>
+          recordLabRun(slug, {
+            labId: "lab",
+            model: { id: "model", version: 1 },
+            seed: 1,
+            controls: {},
+            status: "completed",
+            goals: { goal: "met" },
+            traceHash: "0000abcd",
+            completedAt: new Date().toISOString(),
+          })
+        }
+      >
+        Record lab run
       </button>
     </div>
   );
@@ -162,5 +182,21 @@ describe("ProgressProvider", () => {
       screen.getByTestId("attempt-count")
     ).toHaveTextContent("1");
   });
-});
 
+  it("records lab runs, keeping the most recent ones only", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <ProgressProvider>
+        <TestConsumer />
+      </ProgressProvider>
+    );
+
+    const button = screen.getByRole("button", { name: "Record lab run" });
+    for (let i = 0; i < MAX_LAB_RUNS + 3; i++) await user.click(button);
+
+    const saved = loadProgress().lessons[slug];
+    expect(saved.labRuns).toHaveLength(MAX_LAB_RUNS);
+    expect(saved.lessonCompletedAt).toBeUndefined(); // lab runs never complete a lesson
+  });
+});

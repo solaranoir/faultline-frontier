@@ -17,6 +17,7 @@ import {
   getBestScore,
   getBestChallengeScore,
   getLessonCompletion,
+  MAX_LAB_RUNS,
 } from "./progress-schema";
 
 describe("progress storage", () => {
@@ -129,6 +130,64 @@ describe("progress storage", () => {
       quizAttempts: [],
       challengeAttempts: [],
     });
+  });
+
+  it("round-trips lab runs and trims an over-long list instead of resetting progress", () => {
+    const labRun = (n: number) => ({
+      labId: "cache-creek-lab",
+      model: { id: "cache-creek", version: 1 },
+      seed: 4,
+      controls: { serveStale: "yes", poolSize: 50 },
+      status: "completed" as const,
+      goals: { "no-failures-after-recovery": "met" as const },
+      traceHash: "00c0ffee",
+      completedAt: new Date(Date.UTC(2026, 11, 5, 0, n)).toISOString(),
+    });
+    localStorage.setItem(
+      PROGRESS_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        lessons: {
+          "cache-creek": {
+            lessonCompletedAt: "2026-12-05T00:00:00.000Z",
+            quizAttempts: [],
+            challengeAttempts: [],
+            labRuns: Array.from({ length: MAX_LAB_RUNS + 5 }, (_, n) => labRun(n)),
+          },
+        },
+      })
+    );
+
+    const loaded = loadProgress().lessons["cache-creek"];
+    expect(loaded.lessonCompletedAt).toBe("2026-12-05T00:00:00.000Z");
+    expect(loaded.labRuns).toHaveLength(MAX_LAB_RUNS);
+    expect(loaded.labRuns![0]).toEqual(labRun(5)); // the oldest five were dropped
+    expect(saveProgress(loadProgress())).toBe(true);
+  });
+
+  it("does not count lab runs toward lesson completion", () => {
+    const lesson = {
+      lessonCompletedAt: "2026-12-05T00:00:00.000Z",
+      quizAttempts: [],
+      challengeAttempts: [],
+    };
+    const withRun = {
+      ...lesson,
+      labRuns: [
+        {
+          labId: "cache-creek-lab",
+          model: { id: "cache-creek", version: 1 },
+          seed: 4,
+          controls: {},
+          status: "completed" as const,
+          goals: { a: "met" as const },
+          traceHash: "00c0ffee",
+          completedAt: "2026-12-05T01:00:00.000Z",
+        },
+      ],
+    };
+    const activities = { hasSimulation: true, hasQuiz: true, hasChallenge: true };
+    expect(getLessonCompletion(withRun, activities)).toEqual(getLessonCompletion(lesson, activities));
   });
 
   it("counts a passed challenge toward completion when the module has one", () => {
