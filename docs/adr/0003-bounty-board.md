@@ -30,7 +30,7 @@ A bounty is a catalog entry (`src/content/bounties.ts`, #134) that points at one
 | `quiz` | A quiz attempt with `passed: true` |
 | `lab` | A saved lab run with status `completed` and **every** goal `met` (#135) |
 
-Bounties never introduce ungraded or self-reported work. The catalog has a `catalogVersion`. Changing an existing bounty's `id`, `kind` or `ref` requires a version bump, which is enforced by a test.
+Bounties never introduce ungraded or self-reported work. The catalog has a `catalogVersion`. Any change the scheduler would see (adding or retiring a bounty, or changing a `kind`, `ref`, `rank` or `requires`) requires a version bump. A test enforces this with one pinned fingerprint per version. Titles and briefs are derived from the content each bounty points at, so lesson prose is never duplicated, and only the reward title is authored.
 
 ### 2. Difficulty progression uses three ranks (R, new)
 The ranks are **Greenhorn**, **Deputy** and **Marshal**.

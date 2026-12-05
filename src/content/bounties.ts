@@ -1,0 +1,213 @@
+import { getLab } from "./labs";
+import { getLearningModule, getLessonPath } from "./registry";
+import {
+  REWARD_POINTS,
+  type Bounty,
+  type BountyInput,
+  type BountyKind,
+  type BountyRank,
+} from "../schemas/bounty";
+
+/**
+ * The Bounty Board catalog (ADR 0003, #134).
+ *
+ * Bump BOUNTY_CATALOG_VERSION whenever anything the scheduler reads changes:
+ * adding or retiring a bounty, or changing a kind, ref, rank or requires.
+ * Days already assigned keep their bounty; only future picks change.
+ * `bounties.test.ts` enforces the bump with a fingerprint per version.
+ *
+ * Rank policy (authored, recorded in the 4.2 PR):
+ * - quizzes on intermediate lessons: greenhorn; on advanced lessons: deputy;
+ * - intermediate challenges: deputy; advanced challenges and labs: marshal.
+ *
+ * `requires` is the lesson's own prerequisite lessons (its free-text
+ * prerequisites that name another lesson). Challenges and labs also require
+ * their own lesson. Requirements only decide what can be assigned; they
+ * never lock content.
+ */
+export const BOUNTY_CATALOG_VERSION = 1;
+
+const quiz = (ref: string, rank: BountyRank, reward: string, requires: string[]): BountyInput => ({
+  id: `bounty.quiz.${ref}`,
+  kind: "quiz",
+  ref,
+  rank,
+  requires,
+  reward: { title: reward },
+});
+
+const challenge = (ref: string, rank: BountyRank, reward: string, requires: string[]): BountyInput => ({
+  id: `bounty.challenge.${ref}`,
+  kind: "challenge",
+  ref,
+  rank,
+  requires: [...requires, ref],
+  reward: { title: reward },
+});
+
+const lab = (ref: string, rank: BountyRank, reward: string, requires: string[]): BountyInput => ({
+  id: `bounty.lab.${ref}`,
+  kind: "lab",
+  ref,
+  rank,
+  requires: [...requires, ref],
+  reward: { title: reward },
+});
+
+/** Raw entries in learning-path order; validated by `bounties.test.ts`. */
+export const bountyInputs: readonly BountyInput[] = [
+  // Circuit Breaker Recovery
+  quiz("circuit-breaker-recovery", "greenhorn", "Breaker Reader", []),
+  challenge("circuit-breaker-recovery", "deputy", "Breaker Smith", []),
+  // Fail Closed or Degrade Gracefully?
+  quiz("graceful-degradation", "greenhorn", "Fallback Wrangler", []),
+  // Duplicate Writes
+  quiz("duplicate-writes", "greenhorn", "Phantom Spotter", []),
+  // TaskGroup
+  quiz("taskgroup", "greenhorn", "Posse Organizer", []),
+  // to_thread
+  quiz("to-thread", "greenhorn", "Trail Clearer", []),
+  // ContextVars
+  quiz("context-vars", "greenhorn", "Outlaw Tracer", []),
+  // When Everything Works Until It Doesn't
+  quiz("distributed-systems-failure-recovery-01", "greenhorn", "First Responder", []),
+  // Out of Time
+  quiz("deadlines-and-concurrency", "greenhorn", "Deadline Keeper", ["context-vars"]),
+  // Accepting Work Isn't Finishing It
+  quiz("backpressure-and-failures", "greenhorn", "Floodgate Keeper", ["circuit-breaker-recovery", "taskgroup", "deadlines-and-concurrency"]),
+  // Correct at the Boundary
+  quiz("service-boundaries", "greenhorn", "Boundary Rider", ["stale-marshal", "duplicate-writes"]),
+  // Atomicity Has Boundaries
+  quiz("outbox-and-replay-safety", "greenhorn", "Outbox Clerk", ["duplicate-writes", "service-boundaries"]),
+  // Recovery Is the Normal Path
+  quiz("sagas-and-clock-skew", "greenhorn", "Saga Teller", ["distributed-systems-failure-recovery-01", "outbox-and-replay-safety"]),
+  // Copies Have Obligations
+  quiz("replication-and-quorums", "deputy", "Quorum Counter", ["deadlines-and-concurrency", "service-boundaries"]),
+  // Redundancy Is Not Resilience
+  quiz("data-distribution-and-repair", "deputy", "Ring Mender", ["replication-and-quorums", "graceful-degradation"]),
+  // Test the Assumptions
+  quiz("testing-assumptions", "deputy", "Assumption Tester", ["data-distribution-and-repair", "taskgroup"]),
+  // A Controlled Outcome for Every Message
+  quiz("poison-messages-and-shedding", "greenhorn", "Poison Taster", ["backpressure-and-failures", "outbox-and-replay-safety", "duplicate-writes"]),
+  // The Success Nobody Heard About
+  quiz("retries-and-shutdown", "greenhorn", "Storm Watcher", ["duplicate-writes", "distributed-systems-failure-recovery-01", "poison-messages-and-shedding"]),
+  // Slow Is Not Down
+  quiz("tail-latency-and-isolation", "deputy", "Bulkhead Builder", ["retries-and-shutdown", "circuit-breaker-recovery", "stale-marshal"]),
+  // Don't Multiply the Damage
+  quiz("controlling-downstream-work", "deputy", "Damage Limiter", ["tail-latency-and-isolation", "deadlines-and-concurrency", "context-vars"]),
+  // The Half-Open Stampede
+  quiz("recovery-stampede", "deputy", "Stampede Scout", ["circuit-breaker-recovery", "to-thread", "controlling-downstream-work"]),
+  challenge("recovery-stampede", "marshal", "Stampede Tamer", ["circuit-breaker-recovery", "to-thread", "controlling-downstream-work"]),
+  // The Last Item Problem
+  quiz("last-item", "deputy", "Stockkeeper", ["service-boundaries", "sagas-and-clock-skew", "duplicate-writes"]),
+  challenge("last-item", "marshal", "Last Kit Guardian", ["service-boundaries", "sagas-and-clock-skew", "duplicate-writes"]),
+  lab("last-item", "marshal", "Antenna Kit Auditor", ["service-boundaries", "sagas-and-clock-skew", "duplicate-writes"]),
+  // The Expiring Claim
+  quiz("expiring-claim", "deputy", "Claim Assessor", ["stale-marshal", "last-item", "taskgroup"]),
+  challenge("expiring-claim", "marshal", "Lease Breaker", ["stale-marshal", "last-item", "taskgroup"]),
+  lab("expiring-claim", "marshal", "Fencing Master", ["stale-marshal", "last-item", "taskgroup"]),
+  // What Happened vs What Is Known
+  quiz("what-happened-vs-known", "deputy", "Record Keeper", ["outbox-and-replay-safety", "replication-and-quorums", "expiring-claim"]),
+  // The Vanishing Checkpoint
+  quiz("vanishing-checkpoint", "deputy", "Checkpoint Clerk", ["stale-marshal", "expiring-claim", "poison-messages-and-shedding"]),
+  challenge("vanishing-checkpoint", "marshal", "Offset Keeper", ["stale-marshal", "expiring-claim", "poison-messages-and-shedding"]),
+  lab("vanishing-checkpoint", "marshal", "Crash Survivor", ["stale-marshal", "expiring-claim", "poison-messages-and-shedding"]),
+  // The Stampede at Cache Creek
+  quiz("cache-creek", "deputy", "Creek Watcher", ["controlling-downstream-work", "recovery-stampede", "deadlines-and-concurrency"]),
+  challenge("cache-creek", "marshal", "Herd Breaker", ["controlling-downstream-work", "recovery-stampede", "deadlines-and-concurrency"]),
+  lab("cache-creek", "marshal", "Cold Cache Survivor", ["controlling-downstream-work", "recovery-stampede", "deadlines-and-concurrency"]),
+  // The Overloaded Outpost
+  quiz("overloaded-outpost", "deputy", "Outpost Lookout", ["backpressure-and-failures", "poison-messages-and-shedding", "cache-creek"]),
+  challenge("overloaded-outpost", "marshal", "Outpost Defender", ["backpressure-and-failures", "poison-messages-and-shedding", "cache-creek"]),
+  lab("overloaded-outpost", "marshal", "Load Breaker", ["backpressure-and-failures", "poison-messages-and-shedding", "cache-creek"]),
+  // The Noisy Neighbor
+  quiz("noisy-neighbor", "deputy", "Fair Dealer", ["controlling-downstream-work", "tail-latency-and-isolation", "overloaded-outpost"]),
+  challenge("noisy-neighbor", "deputy", "Tenant Peacemaker", ["controlling-downstream-work", "tail-latency-and-isolation", "overloaded-outpost"]),
+  // Measured Reactions
+  quiz("adaptive-limits", "deputy", "Steady Hand", ["controlling-downstream-work", "context-vars", "noisy-neighbor"]),
+  challenge("adaptive-limits", "deputy", "Limit Tuner", ["controlling-downstream-work", "context-vars", "noisy-neighbor"]),
+  // The Phantom Commit
+  quiz("phantom-commit", "greenhorn", "Commit Witness", ["duplicate-writes", "outbox-and-replay-safety", "what-happened-vs-known"]),
+  challenge("phantom-commit", "deputy", "Phantom Hunter", ["duplicate-writes", "outbox-and-replay-safety", "what-happened-vs-known"]),
+  // The Out-of-Order Outpost
+  quiz("out-of-order", "greenhorn", "Mail Sorter", ["outbox-and-replay-safety", "poison-messages-and-shedding"]),
+  challenge("out-of-order", "deputy", "Order Restorer", ["outbox-and-replay-safety", "poison-messages-and-shedding"]),
+  // The Snapshot Smuggler
+  quiz("snapshot-smuggler", "greenhorn", "Snapshot Inspector", ["out-of-order", "service-boundaries"]),
+  challenge("snapshot-smuggler", "deputy", "Smuggler Catcher", ["out-of-order", "service-boundaries"]),
+  // The Green Dashboard Incident
+  quiz("green-dashboard", "greenhorn", "Signal Reader", ["adaptive-limits", "service-boundaries"]),
+  challenge("green-dashboard", "deputy", "Incident Unmasker", ["adaptive-limits", "service-boundaries"]),
+  // The Two-Version Frontier
+  quiz("two-version-frontier", "greenhorn", "Migration Guide", ["testing-assumptions", "service-boundaries"]),
+  challenge("two-version-frontier", "deputy", "Rollback Ranger", ["testing-assumptions", "service-boundaries"]),
+  // The Stale Marshal
+  quiz("stale-marshal", "greenhorn", "Race Caller", []),
+  challenge("stale-marshal", "deputy", "Race Settler", []),
+];
+
+export const bounties: readonly Bounty[] = bountyInputs.map((input) => ({
+  ...input,
+  requires: input.requires ?? [],
+  active: input.active ?? true,
+}));
+
+const bountiesById = new Map(bounties.map((bounty) => [bounty.id, bounty]));
+
+export function getBounty(id: string): Bounty | undefined {
+  return bountiesById.get(id);
+}
+
+/** What the board shows for a bounty, derived from the content it points at. */
+export type BountyView = {
+  id: string;
+  kind: BountyKind;
+  rank: BountyRank;
+  title: string;
+  brief: string;
+  lessonTitle: string;
+  path: string;
+  reward: { title: string; points: number };
+};
+
+const ACTIVITY_SEGMENT: Record<BountyKind, string> = {
+  challenge: "challenge",
+  lab: "lab",
+  quiz: "quiz",
+};
+
+export function describeBounty(bounty: Bounty): BountyView | undefined {
+  const module = getLearningModule(bounty.ref);
+  if (!module) return undefined;
+  const lessonTitle = module.lesson.title;
+  const shortTitle = lessonTitle.split(":")[0].trim();
+
+  let title: string;
+  let brief: string;
+  if (bounty.kind === "challenge") {
+    if (!module.challenge) return undefined;
+    title = module.challenge.title;
+    brief = "Submit a solution that passes every test, including the hidden ones.";
+  } else if (bounty.kind === "lab") {
+    const definition = getLab(bounty.ref);
+    if (!definition) return undefined;
+    title = definition.title;
+    const goals = definition.goals.length;
+    brief = `Run the lab to the end with all ${goals} goal${goals === 1 ? "" : "s"} met.`;
+  } else {
+    if (!module.quiz) return undefined;
+    title = `Knowledge check: ${shortTitle}`;
+    brief = `Pass the quiz with ${module.quiz.passingScore}% or better.`;
+  }
+
+  return {
+    id: bounty.id,
+    kind: bounty.kind,
+    rank: bounty.rank,
+    title,
+    brief,
+    lessonTitle,
+    path: `${getLessonPath(bounty.ref)}/${ACTIVITY_SEGMENT[bounty.kind]}`,
+    reward: { title: bounty.reward.title, points: REWARD_POINTS[bounty.rank] },
+  };
+}
