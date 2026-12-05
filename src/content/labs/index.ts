@@ -1,10 +1,11 @@
 import { LabSchema, type Lab } from "../../schemas/lab";
 import { expiringClaimLab } from "./expiring-claim";
 import { overloadedOutpostLab } from "./overloaded-outpost";
+import { vanishingCheckpointLab } from "./vanishing-checkpoint";
 
 /** Labs by lesson slug. A lesson without a lab keeps its guided simulation. */
 export const labsByLesson: Record<string, Lab> = Object.fromEntries(
-  [overloadedOutpostLab, expiringClaimLab].map((lab) => {
+  [overloadedOutpostLab, expiringClaimLab, vanishingCheckpointLab].map((lab) => {
     const parsed = LabSchema.parse(lab);
     return [parsed.lessonSlug, parsed];
   })
