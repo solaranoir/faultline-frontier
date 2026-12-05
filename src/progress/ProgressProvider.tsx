@@ -14,6 +14,8 @@ import {
   type LessonProgress,
   type QuizAttempt,
   type ChallengeAttempt,
+  type LabRun,
+  MAX_LAB_RUNS,
 } from "./progress-schema";
 
 import {
@@ -34,6 +36,7 @@ type ProgressContextValue = {
     slug: string,
     attempt: ChallengeAttempt
   ) => void;
+  recordLabRun: (slug: string, run: LabRun) => void;
 };
 
 const ProgressContext =
@@ -120,6 +123,16 @@ export function ProgressProvider({
     [updateProgress]
   );
 
+  const recordLabRun = useCallback(
+    (slug: string, run: LabRun) => {
+      updateProgress(slug, (current) => ({
+        ...current,
+        labRuns: [...(current.labRuns ?? []), run].slice(-MAX_LAB_RUNS),
+      }));
+    },
+    [updateProgress]
+  );
+
   const getLessonProgress = useCallback(
     (slug: string) => progress.lessons[slug],
     [progress]
@@ -133,6 +146,7 @@ export function ProgressProvider({
       completeSimulation,
       recordQuizAttempt,
       recordChallengeAttempt,
+      recordLabRun,
     }),
     [
       progress,
@@ -141,6 +155,7 @@ export function ProgressProvider({
       completeSimulation,
       recordQuizAttempt,
       recordChallengeAttempt,
+      recordLabRun,
     ]
   );
 
