@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  getChallenge,
   getLearningModule,
   getNextModule,
   learningModules,
@@ -65,5 +66,20 @@ describe("content registry", () => {
     const last = learningPath[learningPath.length - 1].lesson.slug;
     expect(getNextModule(last)).toBeUndefined();
     expect(getNextModule("unknown")).toBeUndefined();
+  });
+
+  it("looks up challenges by id", () => {
+    expect(getChallenge("challenge-stale-marshal")?.title).toBe(
+      "The Proving Grounds: Fenced State Store"
+    );
+    expect(getChallenge("missing")).toBeUndefined();
+  });
+
+  it("links lesson challenge ids to registered challenges", () => {
+    for (const module of learningPath) {
+      if (module.challenge) {
+        expect(module.lesson.codingChallengeId).toBe(module.challenge.id);
+      }
+    }
   });
 });

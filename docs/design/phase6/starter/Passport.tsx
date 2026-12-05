@@ -1,0 +1,3 @@
+import React from 'react';import type {Evaluation} from './types';
+export function RequirementTree({evaluation:e}:{evaluation:Evaluation}){return <li><strong>{e.id}</strong> <span>{e.status}</span><p>{e.reason}</p>{e.evidenceIds.length>0&&<p>Evidence: {e.evidenceIds.join(', ')}</p>}{e.children.length>0&&<ul>{e.children.map(c=><RequirementTree key={c.id} evaluation={c}/>)}</ul>}</li>}
+export function QualificationInspector({title,version,evaluation}:{title:string;version:number;evaluation:Evaluation}){return <section aria-labelledby="qualification-title"><h2 id="qualification-title">{title}</h2><p>Definition version {version} · Internal learning record</p><ul><RequirementTree evaluation={evaluation}/></ul></section>}

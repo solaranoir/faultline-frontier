@@ -1,0 +1,2 @@
+export type Candidate={destinationId:string;requirementId:string;priority:number;authoredOrder:number;available:boolean;producesEvidence:boolean;reason:string};
+export function recommend(candidates:Candidate[],fallback:Candidate[]=[]){const cmp=(a:string,b:string)=>a<b?-1:a>b?1:0;const valid=(xs:Candidate[])=>xs.filter(c=>c.available&&c.producesEvidence).sort((a,b)=>a.priority-b.priority||a.authoredOrder-b.authoredOrder||cmp(a.destinationId,b.destinationId)||cmp(a.requirementId,b.requirementId));const ranked=valid(candidates);return ranked.length?ranked:valid(fallback);}

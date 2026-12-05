@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { getLab } from "../src/content/labs";
 import { learningPath } from "../src/content/registry";
 import {
   answerQuizCorrectly,
@@ -29,10 +30,13 @@ for (const module of learningPath) {
     ).toBeDisabled();
 
     await page
-      .getByRole("link", { name: "Start activity: The Failure Range" })
+      .getByRole("link", { name: /^Start The Failure Range: / })
       .click();
     await completeSimulation(page, module);
 
+    if (getLab(lesson.slug)) {
+      await page.getByRole("link", { name: "Continue to Fault Injection Lab" }).click();
+    }
     await page.getByRole("link", { name: "Continue to Knowledge Check" }).click();
     await answerQuizCorrectly(page, module);
     await page.getByRole("button", { name: "Submit answers" }).click();
@@ -41,13 +45,23 @@ for (const module of learningPath) {
     await page.goto(lessonUrl(lesson.slug));
     await page.reload();
 
+    // The graded challenge is covered in proving-grounds.spec.ts; without it
+    // a module that has one is not fully cleared.
+    const milestones =
+      1 + Number(Boolean(module.simulation)) + Number(Boolean(module.quiz));
+    const total = milestones + Number(Boolean(module.challenge));
+    const percentage = Math.round((milestones / total) * 100);
+
     const log = page.getByRole("region", { name: "Lesson progress" });
-    await expect(log.getByText("100%", { exact: true })).toBeVisible();
+    await expect(log.getByText(`${percentage}%`, { exact: true })).toBeVisible();
     await expect(log.getByText("Best quiz score: 100%")).toBeVisible();
 
     await page.goto("/");
     await page.reload();
-    await expect(page.getByText(/^1 of \d+ lessons fully cleared$/)).toBeVisible();
+    const cleared = module.challenge ? 0 : 1;
+    await expect(
+      page.getByText(new RegExp(`^${cleared} of \\d+ lessons fully cleared$`))
+    ).toBeVisible();
   });
 }
 

@@ -1,8 +1,12 @@
 import type { Lesson } from "../schemas/lesson";
 import type { Simulation } from "../schemas/simulation";
 import type { Quiz } from "../schemas/quiz";
+import type { CodingChallenge } from "../schemas/coding-challenge";
 
-import { circuitBreakerLesson } from "./lessons/circuit-breaker";
+import {
+  circuitBreakerChallenge,
+  circuitBreakerLesson,
+} from "./lessons/circuit-breaker";
 import { circuitBreakerSimulation } from "./simulations/circuit-breaker";
 import { circuitBreakerQuiz } from "./quizzes/circuit-breaker";
 
@@ -30,25 +34,146 @@ import { failureRecoveryLesson } from "./lessons/failure-recovery";
 import { failureRecoverySimulation } from "./simulations/failure-recovery";
 import { failureRecoveryQuiz } from "./quizzes/failure-recovery";
 
+import { deadlinesAndConcurrencyLesson } from "./lessons/deadlines-and-concurrency";
+import { deadlinesAndConcurrencySimulation } from "./simulations/deadlines-and-concurrency";
+import { deadlinesAndConcurrencyQuiz } from "./quizzes/deadlines-and-concurrency";
+
+import { backpressureAndFailuresLesson } from "./lessons/backpressure-and-failures";
+import { backpressureAndFailuresSimulation } from "./simulations/backpressure-and-failures";
+import { backpressureAndFailuresQuiz } from "./quizzes/backpressure-and-failures";
+
+import { serviceBoundariesLesson } from "./lessons/service-boundaries";
+import { serviceBoundariesSimulation } from "./simulations/service-boundaries";
+import { serviceBoundariesQuiz } from "./quizzes/service-boundaries";
+
+import { outboxAndReplaySafetyLesson } from "./lessons/outbox-and-replay-safety";
+import { outboxAndReplaySafetySimulation } from "./simulations/outbox-and-replay-safety";
+import { outboxAndReplaySafetyQuiz } from "./quizzes/outbox-and-replay-safety";
+
+import { sagasAndClockSkewLesson } from "./lessons/sagas-and-clock-skew";
+import { sagasAndClockSkewSimulation } from "./simulations/sagas-and-clock-skew";
+import { sagasAndClockSkewQuiz } from "./quizzes/sagas-and-clock-skew";
+
+import { replicationAndQuorumsLesson } from "./lessons/replication-and-quorums";
+import { replicationAndQuorumsSimulation } from "./simulations/replication-and-quorums";
+import { replicationAndQuorumsQuiz } from "./quizzes/replication-and-quorums";
+
+import { dataDistributionAndRepairLesson } from "./lessons/data-distribution-and-repair";
+import { dataDistributionAndRepairSimulation } from "./simulations/data-distribution-and-repair";
+import { dataDistributionAndRepairQuiz } from "./quizzes/data-distribution-and-repair";
+
+import { testingAssumptionsLesson } from "./lessons/testing-assumptions";
+import { testingAssumptionsSimulation } from "./simulations/testing-assumptions";
+import { testingAssumptionsQuiz } from "./quizzes/testing-assumptions";
+
+import { poisonMessagesAndSheddingLesson } from "./lessons/poison-messages-and-shedding";
+import { poisonMessagesAndSheddingSimulation } from "./simulations/poison-messages-and-shedding";
+import { poisonMessagesAndSheddingQuiz } from "./quizzes/poison-messages-and-shedding";
+
+import { retriesAndShutdownLesson } from "./lessons/retries-and-shutdown";
+import { retriesAndShutdownSimulation } from "./simulations/retries-and-shutdown";
+import { retriesAndShutdownQuiz } from "./quizzes/retries-and-shutdown";
+
+import { tailLatencyAndIsolationLesson } from "./lessons/tail-latency-and-isolation";
+import { tailLatencyAndIsolationSimulation } from "./simulations/tail-latency-and-isolation";
+import { tailLatencyAndIsolationQuiz } from "./quizzes/tail-latency-and-isolation";
+
+import { controllingDownstreamWorkLesson } from "./lessons/controlling-downstream-work";
+import { controllingDownstreamWorkSimulation } from "./simulations/controlling-downstream-work";
+import { controllingDownstreamWorkQuiz } from "./quizzes/controlling-downstream-work";
+
+import { recoveryStampedeLesson } from "./lessons/recovery-stampede";
+import { recoveryStampedeSimulation } from "./simulations/recovery-stampede";
+import { recoveryStampedeQuiz } from "./quizzes/recovery-stampede";
+import { halfOpenStampedeChallenge } from "./challenges/half-open-stampede";
+
+import { lastItemLesson } from "./lessons/last-item";
+import { lastItemSimulation } from "./simulations/last-item";
+import { lastItemQuiz } from "./quizzes/last-item";
+import { lastItemChallenge } from "./challenges/last-item";
+
+import { expiringClaimLesson } from "./lessons/expiring-claim";
+import { expiringClaimSimulation } from "./simulations/expiring-claim";
+import { expiringClaimQuiz } from "./quizzes/expiring-claim";
+import { expiringClaimChallenge } from "./challenges/expiring-claim";
+
+import { whatHappenedLesson } from "./lessons/what-happened-vs-known";
+import { whatHappenedSimulation } from "./simulations/what-happened-vs-known";
+import { whatHappenedQuiz } from "./quizzes/what-happened-vs-known";
+
+import { vanishingCheckpointLesson } from "./lessons/vanishing-checkpoint";
+import { vanishingCheckpointSimulation } from "./simulations/vanishing-checkpoint";
+import { vanishingCheckpointQuiz } from "./quizzes/vanishing-checkpoint";
+import { vanishingCheckpointChallenge } from "./challenges/vanishing-checkpoint";
+
+import { cacheCreekLesson } from "./lessons/cache-creek";
+import { cacheCreekSimulation } from "./simulations/cache-creek";
+import { cacheCreekQuiz } from "./quizzes/cache-creek";
+import { cacheCreekChallenge } from "./challenges/cache-creek";
+
+import { overloadedOutpostLesson } from "./lessons/overloaded-outpost";
+import { overloadedOutpostSimulation } from "./simulations/overloaded-outpost";
+import { overloadedOutpostQuiz } from "./quizzes/overloaded-outpost";
+import { overloadedOutpostChallenge } from "./challenges/overloaded-outpost";
+
+import { noisyNeighborLesson } from "./lessons/noisy-neighbor";
+import { noisyNeighborSimulation } from "./simulations/noisy-neighbor";
+import { noisyNeighborQuiz } from "./quizzes/noisy-neighbor";
+import { noisyNeighborChallenge } from "./challenges/noisy-neighbor";
+
+import { adaptiveLimitsLesson } from "./lessons/adaptive-limits";
+import { adaptiveLimitsSimulation } from "./simulations/adaptive-limits";
+import { adaptiveLimitsQuiz } from "./quizzes/adaptive-limits";
+import { adaptiveClientChallenge } from "./challenges/adaptive-client";
+
+import { phantomCommitLesson } from "./lessons/phantom-commit";
+import { phantomCommitSimulation } from "./simulations/phantom-commit";
+import { phantomCommitQuiz } from "./quizzes/phantom-commit";
+import { phantomCommitChallenge } from "./challenges/phantom-commit";
+
+import { outOfOrderLesson } from "./lessons/out-of-order";
+import { outOfOrderSimulation } from "./simulations/out-of-order";
+import { outOfOrderQuiz } from "./quizzes/out-of-order";
+import { outOfOrderChallenge } from "./challenges/out-of-order";
+
+import { snapshotSmugglerLesson } from "./lessons/snapshot-smuggler";
+import { snapshotSmugglerSimulation } from "./simulations/snapshot-smuggler";
+import { snapshotSmugglerQuiz } from "./quizzes/snapshot-smuggler";
+import { snapshotSmugglerChallenge } from "./challenges/snapshot-smuggler";
+
+import { greenDashboardLesson } from "./lessons/green-dashboard";
+import { greenDashboardSimulation } from "./simulations/green-dashboard";
+import { greenDashboardQuiz } from "./quizzes/green-dashboard";
+import { greenDashboardChallenge } from "./challenges/green-dashboard";
+
+import { twoVersionLesson } from "./lessons/two-version-frontier";
+import { twoVersionSimulation } from "./simulations/two-version-frontier";
+import { twoVersionQuiz } from "./quizzes/two-version-frontier";
+import { twoVersionChallenge } from "./challenges/two-version-frontier";
+
 import { staleMarshalLesson } from "./lessons/stale-marshal";
 import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
+import { staleMarshalChallenge } from "./challenges/stale-marshal";
 
 export type LearningModule = {
   lesson: Lesson;
   simulation?: Simulation;
   quiz?: Quiz;
+  challenge?: CodingChallenge;
 };
 
 /**
  * The learning trail, in recommended order. The six core lessons come
- * first, followed by the capstone labs that combine their ideas.
+ * first, then the Daily Engineering Brief labs in edition order, then the
+ * Stale Marshal capstone.
  */
 export const learningPath: readonly LearningModule[] = [
   {
     lesson: circuitBreakerLesson,
     simulation: circuitBreakerSimulation,
     quiz: circuitBreakerQuiz,
+    challenge: circuitBreakerChallenge,
   },
   {
     lesson: gracefulDegradationLesson,
@@ -81,9 +206,153 @@ export const learningPath: readonly LearningModule[] = [
     quiz: failureRecoveryQuiz,
   },
   {
+    lesson: deadlinesAndConcurrencyLesson,
+    simulation: deadlinesAndConcurrencySimulation,
+    quiz: deadlinesAndConcurrencyQuiz,
+  },
+  {
+    lesson: backpressureAndFailuresLesson,
+    simulation: backpressureAndFailuresSimulation,
+    quiz: backpressureAndFailuresQuiz,
+  },
+  {
+    lesson: serviceBoundariesLesson,
+    simulation: serviceBoundariesSimulation,
+    quiz: serviceBoundariesQuiz,
+  },
+  {
+    lesson: outboxAndReplaySafetyLesson,
+    simulation: outboxAndReplaySafetySimulation,
+    quiz: outboxAndReplaySafetyQuiz,
+  },
+  {
+    lesson: sagasAndClockSkewLesson,
+    simulation: sagasAndClockSkewSimulation,
+    quiz: sagasAndClockSkewQuiz,
+  },
+  {
+    lesson: replicationAndQuorumsLesson,
+    simulation: replicationAndQuorumsSimulation,
+    quiz: replicationAndQuorumsQuiz,
+  },
+  {
+    lesson: dataDistributionAndRepairLesson,
+    simulation: dataDistributionAndRepairSimulation,
+    quiz: dataDistributionAndRepairQuiz,
+  },
+  {
+    lesson: testingAssumptionsLesson,
+    simulation: testingAssumptionsSimulation,
+    quiz: testingAssumptionsQuiz,
+  },
+  {
+    lesson: poisonMessagesAndSheddingLesson,
+    simulation: poisonMessagesAndSheddingSimulation,
+    quiz: poisonMessagesAndSheddingQuiz,
+  },
+  {
+    lesson: retriesAndShutdownLesson,
+    simulation: retriesAndShutdownSimulation,
+    quiz: retriesAndShutdownQuiz,
+  },
+  {
+    lesson: tailLatencyAndIsolationLesson,
+    simulation: tailLatencyAndIsolationSimulation,
+    quiz: tailLatencyAndIsolationQuiz,
+  },
+  {
+    lesson: controllingDownstreamWorkLesson,
+    simulation: controllingDownstreamWorkSimulation,
+    quiz: controllingDownstreamWorkQuiz,
+  },
+  {
+    lesson: recoveryStampedeLesson,
+    simulation: recoveryStampedeSimulation,
+    quiz: recoveryStampedeQuiz,
+    challenge: halfOpenStampedeChallenge,
+  },
+  {
+    lesson: lastItemLesson,
+    simulation: lastItemSimulation,
+    quiz: lastItemQuiz,
+    challenge: lastItemChallenge,
+  },
+  {
+    lesson: expiringClaimLesson,
+    simulation: expiringClaimSimulation,
+    quiz: expiringClaimQuiz,
+    challenge: expiringClaimChallenge,
+  },
+  {
+    lesson: whatHappenedLesson,
+    simulation: whatHappenedSimulation,
+    quiz: whatHappenedQuiz,
+  },
+  {
+    lesson: vanishingCheckpointLesson,
+    simulation: vanishingCheckpointSimulation,
+    quiz: vanishingCheckpointQuiz,
+    challenge: vanishingCheckpointChallenge,
+  },
+  {
+    lesson: cacheCreekLesson,
+    simulation: cacheCreekSimulation,
+    quiz: cacheCreekQuiz,
+    challenge: cacheCreekChallenge,
+  },
+  {
+    lesson: overloadedOutpostLesson,
+    simulation: overloadedOutpostSimulation,
+    quiz: overloadedOutpostQuiz,
+    challenge: overloadedOutpostChallenge,
+  },
+  {
+    lesson: noisyNeighborLesson,
+    simulation: noisyNeighborSimulation,
+    quiz: noisyNeighborQuiz,
+    challenge: noisyNeighborChallenge,
+  },
+  {
+    lesson: adaptiveLimitsLesson,
+    simulation: adaptiveLimitsSimulation,
+    quiz: adaptiveLimitsQuiz,
+    challenge: adaptiveClientChallenge,
+  },
+  {
+    lesson: phantomCommitLesson,
+    simulation: phantomCommitSimulation,
+    quiz: phantomCommitQuiz,
+    challenge: phantomCommitChallenge,
+  },
+  {
+    lesson: outOfOrderLesson,
+    simulation: outOfOrderSimulation,
+    quiz: outOfOrderQuiz,
+    challenge: outOfOrderChallenge,
+  },
+  {
+    lesson: snapshotSmugglerLesson,
+    simulation: snapshotSmugglerSimulation,
+    quiz: snapshotSmugglerQuiz,
+    challenge: snapshotSmugglerChallenge,
+  },
+  {
+    lesson: greenDashboardLesson,
+    simulation: greenDashboardSimulation,
+    quiz: greenDashboardQuiz,
+    challenge: greenDashboardChallenge,
+  },
+  {
+    lesson: twoVersionLesson,
+    simulation: twoVersionSimulation,
+    quiz: twoVersionQuiz,
+    challenge: twoVersionChallenge,
+  },
+  {
     lesson: staleMarshalLesson,
     simulation: staleMarshalSimulation,
     quiz: staleMarshalQuiz,
+    challenge: staleMarshalChallenge,
   },
 ];
 
@@ -110,6 +379,23 @@ export function getNextModule(
   return index === -1 ? undefined : learningPath[index + 1];
 }
 
+export function getChallenge(
+  challengeId: string
+): CodingChallenge | undefined {
+  return learningPath.find(
+    (module) => module.challenge?.id === challengeId
+  )?.challenge;
+}
+
 export function getLessonPath(slug: string): string {
   return `/lessons/${encodeURIComponent(slug)}`;
+}
+
+/** Which activities a module offers, for progress and navigation. */
+export function getModuleActivities(module: LearningModule) {
+  return {
+    hasSimulation: Boolean(module.simulation),
+    hasQuiz: Boolean(module.quiz),
+    hasChallenge: Boolean(module.challenge),
+  };
 }

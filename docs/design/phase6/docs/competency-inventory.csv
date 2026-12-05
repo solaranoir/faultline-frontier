@@ -1,0 +1,25 @@
+id,title,domain,candidate_lesson_id,candidate_lab,status
+C-BR-01,Circuit breaker behavior,breaker-ridge,lesson-circuit-breaker,half-open-stampede,draft; verify assessment and practical evidence; no automatic publication
+C-BR-02,Graceful degradation,breaker-ridge,lesson-graceful-degradation,half-open-stampede,draft; verify assessment and practical evidence; no automatic publication
+C-BR-03,Recovery verification,breaker-ridge,lesson-recovery-stampede-01,half-open-stampede,draft; verify assessment and practical evidence; no automatic publication
+C-PF-01,Idempotency,phantom-flats,lesson-duplicate-writes,phantom-post,draft; verify assessment and practical evidence; no automatic publication
+C-PF-02,Transaction safety,phantom-flats,lesson-last-item-01,phantom-post,draft; verify assessment and practical evidence; no automatic publication
+C-PF-03,Consistency guarantees,phantom-flats,lesson-replication-and-quorums-01,phantom-post,draft; verify assessment and practical evidence; no automatic publication
+C-DC-01,Structured concurrency,deadlock-canyon,lesson-taskgroup,posse-stays-together,draft; verify assessment and practical evidence; no automatic publication
+C-DC-02,Cancellation,deadlock-canyon,lesson-taskgroup,posse-stays-together,draft; verify assessment and practical evidence; no automatic publication
+C-DC-03,Contention and race analysis,deadlock-canyon,lesson-stale-marshal,posse-stays-together,draft; verify assessment and practical evidence; no automatic publication
+C-SB-01,Retry and backoff policies,signal-basin,lesson-retries-and-shutdown-01,retry-stampede,draft; verify assessment and practical evidence; no automatic publication
+C-SB-02,Timeout management,signal-basin,lesson-deadlines-and-concurrency-01,retry-stampede,draft; verify assessment and practical evidence; no automatic publication
+C-SB-03,Delivery semantics,signal-basin,lesson-out-of-order-01,retry-stampede,draft; verify assessment and practical evidence; no automatic publication
+C-LO-01,Metrics interpretation,the-last-outpost,lesson-green-dashboard-01,silent-outpost,draft; verify assessment and practical evidence; no automatic publication
+C-LO-02,Trace and log correlation,the-last-outpost,lesson-service-boundaries-01,silent-outpost,draft; verify assessment and practical evidence; no automatic publication
+C-LO-03,Incident diagnosis,the-last-outpost,lesson-green-dashboard-01,silent-outpost,draft; verify assessment and practical evidence; no automatic publication
+C-FG-01,Asynchronous programming,the-forge,lesson-taskgroup,poisoned-dispatch,draft; verify assessment and practical evidence; no automatic publication
+C-FG-02,Runtime behavior,the-forge,lesson-to-thread,poisoned-dispatch,draft; verify assessment and practical evidence; no automatic publication
+C-FG-03,Automated testing,the-forge,lesson-testing-assumptions-01,poisoned-dispatch,draft; verify assessment and practical evidence; no automatic publication
+C-XT-01,Fault modeling,cross-territory,lesson-failure-recovery-01,half-open-stampede + phantom-post + silent-outpost,draft; verify assessment and practical evidence; no automatic publication
+C-XT-02,Invariant design,cross-territory,lesson-last-item-01,half-open-stampede + phantom-post + silent-outpost,draft; verify assessment and practical evidence; no automatic publication
+C-XT-03,Reproducible experimentation,cross-territory,lesson-testing-assumptions-01,half-open-stampede + phantom-post + silent-outpost,draft; verify assessment and practical evidence; no automatic publication
+C-XT-04,Mitigation evaluation,cross-territory,lesson-adaptive-limits-01,half-open-stampede + phantom-post + silent-outpost,draft; verify assessment and practical evidence; no automatic publication
+C-XT-05,Distributed failure diagnosis,cross-territory,lesson-green-dashboard-01,half-open-stampede + phantom-post + silent-outpost,draft; verify assessment and practical evidence; no automatic publication
+C-XT-06,Reliability test design,cross-territory,lesson-testing-assumptions-01,half-open-stampede + phantom-post + silent-outpost,draft; verify assessment and practical evidence; no automatic publication

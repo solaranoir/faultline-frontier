@@ -1,0 +1,205 @@
+[
+  {
+    "id": "passport-cover",
+    "title": "Field Passport",
+    "kind": "cover",
+    "file": "passport-cover.svg",
+    "alt": "Field Passport cover"
+  },
+  {
+    "id": "stamp-breaker-ridge",
+    "title": "Breaker Ridge",
+    "kind": "stamp",
+    "file": "stamp-breaker-ridge.svg",
+    "alt": "Breaker Ridge stamp"
+  },
+  {
+    "id": "endorsement-breaker-ridge",
+    "title": "Breaker Ridge",
+    "kind": "endorsement",
+    "file": "endorsement-breaker-ridge.svg",
+    "alt": "Breaker Ridge endorsement"
+  },
+  {
+    "id": "stamp-phantom-flats",
+    "title": "Phantom Flats",
+    "kind": "stamp",
+    "file": "stamp-phantom-flats.svg",
+    "alt": "Phantom Flats stamp"
+  },
+  {
+    "id": "endorsement-phantom-flats",
+    "title": "Phantom Flats",
+    "kind": "endorsement",
+    "file": "endorsement-phantom-flats.svg",
+    "alt": "Phantom Flats endorsement"
+  },
+  {
+    "id": "stamp-deadlock-canyon",
+    "title": "Deadlock Canyon",
+    "kind": "stamp",
+    "file": "stamp-deadlock-canyon.svg",
+    "alt": "Deadlock Canyon stamp"
+  },
+  {
+    "id": "endorsement-deadlock-canyon",
+    "title": "Deadlock Canyon",
+    "kind": "endorsement",
+    "file": "endorsement-deadlock-canyon.svg",
+    "alt": "Deadlock Canyon endorsement"
+  },
+  {
+    "id": "stamp-signal-basin",
+    "title": "Signal Basin",
+    "kind": "stamp",
+    "file": "stamp-signal-basin.svg",
+    "alt": "Signal Basin stamp"
+  },
+  {
+    "id": "endorsement-signal-basin",
+    "title": "Signal Basin",
+    "kind": "endorsement",
+    "file": "endorsement-signal-basin.svg",
+    "alt": "Signal Basin endorsement"
+  },
+  {
+    "id": "stamp-the-last-outpost",
+    "title": "The Last Outpost",
+    "kind": "stamp",
+    "file": "stamp-the-last-outpost.svg",
+    "alt": "The Last Outpost stamp"
+  },
+  {
+    "id": "endorsement-the-last-outpost",
+    "title": "The Last Outpost",
+    "kind": "endorsement",
+    "file": "endorsement-the-last-outpost.svg",
+    "alt": "The Last Outpost endorsement"
+  },
+  {
+    "id": "stamp-the-forge",
+    "title": "The Forge",
+    "kind": "stamp",
+    "file": "stamp-the-forge.svg",
+    "alt": "The Forge stamp"
+  },
+  {
+    "id": "endorsement-the-forge",
+    "title": "The Forge",
+    "kind": "endorsement",
+    "file": "endorsement-the-forge.svg",
+    "alt": "The Forge endorsement"
+  },
+  {
+    "id": "qualification-br",
+    "title": "Resilience Engineering",
+    "kind": "qualification",
+    "file": "qualification-br.svg",
+    "alt": "Resilience Engineering qualification"
+  },
+  {
+    "id": "qualification-pf",
+    "title": "Data Integrity Engineering",
+    "kind": "qualification",
+    "file": "qualification-pf.svg",
+    "alt": "Data Integrity Engineering qualification"
+  },
+  {
+    "id": "qualification-dc",
+    "title": "Concurrency Engineering",
+    "kind": "qualification",
+    "file": "qualification-dc.svg",
+    "alt": "Concurrency Engineering qualification"
+  },
+  {
+    "id": "qualification-sb",
+    "title": "Distributed Communications",
+    "kind": "qualification",
+    "file": "qualification-sb.svg",
+    "alt": "Distributed Communications qualification"
+  },
+  {
+    "id": "qualification-lo",
+    "title": "Observability & Diagnostics",
+    "kind": "qualification",
+    "file": "qualification-lo.svg",
+    "alt": "Observability & Diagnostics qualification"
+  },
+  {
+    "id": "qualification-fg",
+    "title": "Python Systems Engineering",
+    "kind": "qualification",
+    "file": "qualification-fg.svg",
+    "alt": "Python Systems Engineering qualification"
+  },
+  {
+    "id": "qualification-xt",
+    "title": "Distributed Systems Reliability & Testing",
+    "kind": "qualification",
+    "file": "qualification-xt.svg",
+    "alt": "Distributed Systems Reliability & Testing qualification"
+  },
+  {
+    "id": "seal-surviving-the-cascade",
+    "title": "Surviving the Cascade",
+    "kind": "seal",
+    "file": "seal-surviving-the-cascade.svg",
+    "alt": "Surviving the Cascade seal"
+  },
+  {
+    "id": "seal-integrity-trail",
+    "title": "The Integrity Trail",
+    "kind": "seal",
+    "file": "seal-integrity-trail.svg",
+    "alt": "The Integrity Trail seal"
+  },
+  {
+    "id": "seal-concurrent-frontier",
+    "title": "The Concurrent Frontier",
+    "kind": "seal",
+    "file": "seal-concurrent-frontier.svg",
+    "alt": "The Concurrent Frontier seal"
+  },
+  {
+    "id": "seal-signals-in-the-dark",
+    "title": "Signals in the Dark",
+    "kind": "seal",
+    "file": "seal-signals-in-the-dark.svg",
+    "alt": "Signals in the Dark seal"
+  },
+  {
+    "id": "seal-reliability-engineers-trail",
+    "title": "The Reliability Engineer\u2019s Trail",
+    "kind": "seal",
+    "file": "seal-reliability-engineers-trail.svg",
+    "alt": "The Reliability Engineer\u2019s Trail seal"
+  },
+  {
+    "id": "card-experiment",
+    "title": "Experiment confirmation",
+    "kind": "card",
+    "file": "card-experiment.svg",
+    "alt": "Experiment confirmation card"
+  },
+  {
+    "id": "card-expedition",
+    "title": "Expedition confirmation",
+    "kind": "card",
+    "file": "card-expedition.svg",
+    "alt": "Expedition confirmation card"
+  },
+  {
+    "id": "card-qualification",
+    "title": "Qualification confirmation",
+    "kind": "card",
+    "file": "card-qualification.svg",
+    "alt": "Qualification confirmation card"
+  },
+  {
+    "id": "meridian-blackout",
+    "title": "Meridian Blackout",
+    "kind": "capstone",
+    "file": "meridian-blackout.svg",
+    "alt": "Meridian Blackout capstone"
+  }
+]

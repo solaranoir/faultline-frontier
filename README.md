@@ -22,6 +22,11 @@ Developed under **Noir Forge**, the project combines short lessons, failure simu
 - Automated testing with Vitest
 - Playwright smoke tests and axe accessibility checks (desktop and mobile)
 
+### Phase 2: The Proving Grounds (in progress)
+
+- Monaco-based challenge workspace with local drafts
+- Runner client implementing the code-runner contract, with a simulated grader for development
+
 ### Planned Features
 
 - **The Failure Range:** Interactive distributed failure simulations
@@ -41,7 +46,8 @@ Developed under **Noir Forge**, the project combines short lessons, failure simu
 - ESLint
 - Node.js managed with mise
 
-Planned backend: FastAPI, PostgreSQL, and isolated Python execution environments.
+Backend: the code-runner API in [`services/runner`](services/runner) (FastAPI, Python 3.12).
+Planned: PostgreSQL and isolated Python execution sandboxes.
 
 ## Getting Started
 
@@ -65,6 +71,21 @@ npm ci
 
 ```bash
 npm run dev
+```
+
+### Grader Modes (The Proving Grounds)
+
+Coding challenges submit to the runner API described in
+[`docs/code-runner-contract.md`](docs/code-runner-contract.md). The grader is chosen at build time:
+
+| `VITE_RUNNER` | Behavior |
+|---|---|
+| unset (default) | Editor and drafts work; submission is disabled with an explanation |
+| `fake` | Simulated grader for development and tests. **Never executes code.** Add `# fake-verdict: timeout` (or any verdict) to preview outcomes |
+| `http` | Real runner API at `VITE_RUNNER_URL` |
+
+```bash
+VITE_RUNNER=fake npm run dev
 ```
 
 ### Run Tests
@@ -100,6 +121,9 @@ src/
 ├── components/    # Reusable UI components
 ├── content/       # Lessons and learning materials; registry.ts defines the trail
 ├── progress/      # Learner progress state and local persistence
+├── runner/        # Code-runner client: HTTP, simulated grader, polling
+services/
+└── runner/        # Code-runner API (FastAPI): grading, harness, challenge tests
 ├── schemas/       # Zod validation and TypeScript types
 ├── test/          # Test configuration
 └── App.tsx
@@ -122,7 +146,7 @@ See `docs/Faultline_Frontier_Feature_Roadmap.pdf` for the development roadmap.
 
 Future Python coding challenges will execute in isolated environments with resource limits and restricted access.
 
-Submitted code must never execute directly within the application server. The runner API, sandbox requirements, and threat model are specified in [`docs/code-runner-contract.md`](docs/code-runner-contract.md).
+Submitted code must never execute directly within the application server. The runner API, sandbox requirements, and threat model are specified in [`docs/code-runner-contract.md`](docs/code-runner-contract.md). Each submission runs in a fresh, network-less, unprivileged Docker container (gVisor in production); see [ADR 0001](docs/adr/0001-sandbox-isolation.md).
 
 ## Project Status
 

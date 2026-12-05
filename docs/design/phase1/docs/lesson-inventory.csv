@@ -1,0 +1,35 @@
+slug,title,category,difficulty,minutes,source
+adaptive-limits,"Measured Reactions: Adaptive Limits, Retry Budgets, and Honest Load Tests",distributed-systems,advanced,50,content/lessons/adaptive-limits.ts
+backpressure-and-failures,"Accepting Work Isn't Finishing It: Breakers, Backpressure, and Concurrent Failures",distributed-systems,intermediate,55,content/lessons/backpressure-and-failures.ts
+cache-creek,"The Stampede at Cache Creek: Herds, Global Limits, and Exhausted Pools",distributed-systems,advanced,60,content/lessons/cache-creek.ts
+circuit-breaker-recovery,Circuit Breaker Recovery,distributed-systems,intermediate,15,content/lessons/circuit-breaker.ts
+context-vars,ContextVars: Trace the Outlaws,python,intermediate,20,content/lessons/context-vars.ts
+controlling-downstream-work,"Don't Multiply the Damage: Retry Budgets, Request Coalescing, and Adaptive Limits",distributed-systems,advanced,55,content/lessons/controlling-downstream-work.ts
+data-distribution-and-repair,"Redundancy Is Not Resilience: Hash Rings, Anti-Entropy, and Partial Failures",distributed-systems,advanced,55,content/lessons/data-distribution-and-repair.ts
+deadlines-and-concurrency,"Out of Time: Deadlines, Consistency, and Concurrency Limits",distributed-systems,intermediate,50,content/lessons/deadlines-and-concurrency.ts
+distributed-systems-failure-recovery-01,When Everything Works Until It Doesn't,distributed-systems,intermediate,55,content/lessons/failure-recovery.ts
+duplicate-writes,Duplicate Writes: The Phantom POST,distributed-systems,intermediate,25,content/lessons/duplicate-writes.ts
+expiring-claim,"The Expiring Claim: Leases, Clocks, Deadlocks, and Transaction Retries",distributed-systems,advanced,65,content/lessons/expiring-claim.ts
+graceful-degradation,Fail Closed or Degrade Gracefully?,distributed-systems,intermediate,20,content/lessons/graceful-degradation.ts
+green-dashboard,"The Green Dashboard Incident: Percentiles, Burn Rates, and Traces That Survive Queues",distributed-systems,intermediate,40,content/lessons/green-dashboard.ts
+last-item,The Last Item Problem: Invariants Across Rows and Requests,distributed-systems,advanced,70,content/lessons/last-item.ts
+noisy-neighbor,"The Noisy Neighbor: Tenant Fairness, Priority Starvation, and Bounded Retries",distributed-systems,advanced,50,content/lessons/noisy-neighbor.ts
+out-of-order,"The Out-of-Order Outpost: Version Guards, Redelivery, and Reorder Buffers",distributed-systems,intermediate,40,content/lessons/out-of-order.ts
+outbox-and-replay-safety,"Atomicity Has Boundaries: Isolation, Outboxes, and Replay Safety",distributed-systems,intermediate,55,content/lessons/outbox-and-replay-safety.ts
+overloaded-outpost,"The Overloaded Outpost: Partial Batches, Lag, and Admission Control",distributed-systems,advanced,60,content/lessons/overloaded-outpost.ts
+phantom-commit,The Phantom Commit: When a Timeout Is Not a Failure,distributed-systems,intermediate,30,content/lessons/phantom-commit.ts
+poison-messages-and-shedding,"A Controlled Outcome for Every Message: Rebalancing, Poison Messages, and Load Shedding",distributed-systems,intermediate,55,content/lessons/poison-messages-and-shedding.ts
+recovery-stampede,The Half-Open Stampede: Recovery Is a Workload of Its Own,distributed-systems,advanced,70,content/lessons/recovery-stampede.ts
+replication-and-quorums,"Copies Have Obligations: Quorums, Replication Lag, and Linearizability",distributed-systems,advanced,60,content/lessons/replication-and-quorums.ts
+retries-and-shutdown,"The Success Nobody Heard About: Expiring Keys, Retry Storms, and Graceful Shutdown",distributed-systems,intermediate,55,content/lessons/retries-and-shutdown.ts
+sagas-and-clock-skew,"Recovery Is the Normal Path: Sagas, Clock Skew, and Type Safety",distributed-systems,intermediate,55,content/lessons/sagas-and-clock-skew.ts
+service-boundaries,"Correct at the Boundary: Lost Updates, Traces, and Contracts",distributed-systems,intermediate,55,content/lessons/service-boundaries.ts
+snapshot-smuggler,"The Snapshot Smuggler: CDC Handoffs, Optimistic Writes, and Reference Models",distributed-systems,intermediate,40,content/lessons/snapshot-smuggler.ts
+stale-marshal,The Stale Marshal: Race Conditions at the Frontier,distributed-systems,intermediate,30,content/lessons/stale-marshal.ts
+tail-latency-and-isolation,"Slow Is Not Down: Hedged Requests, Bulkheads, and Failure Detection",distributed-systems,advanced,55,content/lessons/tail-latency-and-isolation.ts
+taskgroup,TaskGroup: The Posse Stays Together,python,intermediate,20,content/lessons/taskgroup.ts
+testing-assumptions,"Test the Assumptions: Hot Partitions, Safe Migrations, and Mutation Testing",distributed-systems,advanced,55,content/lessons/testing-assumptions.ts
+to-thread,to_thread: Don't Block the Trail,python,intermediate,20,content/lessons/to-thread.ts
+two-version-frontier,"The Two-Version Frontier: Expand and Contract, Schema Evolution, and Safe Rollbacks",distributed-systems,intermediate,40,content/lessons/two-version-frontier.ts
+vanishing-checkpoint,"The Vanishing Checkpoint: Offsets, Fencing, and Durable Progress",distributed-systems,advanced,60,content/lessons/vanishing-checkpoint.ts
+what-happened-vs-known,"What Happened vs What Is Known: Delivery Gaps, Skewed Clocks, and Read-Your-Writes",distributed-systems,advanced,45,content/lessons/what-happened-vs-known.ts

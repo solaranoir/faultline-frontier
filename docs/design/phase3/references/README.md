@@ -1,0 +1,1 @@
+Design board is a conceptual High Noon reference, not production UI. It depicts unsupported example controls and sample progress; do not implement them unless already present. Use the HTML layout specimen for both themes and responsive behavior. Phase 2 art stays in its existing registry; do not duplicate it.

@@ -1,0 +1,3 @@
+# Faultline Frontier | Phase 5 coordinating-agent kit
+
+Extract into `docs/design/phase5/`. Start with START-HERE-PROMPT.md. Normative freeze: docs/DESIGN-FREEZE.md; architecture and workspace define contracts. Assets include editable schematic master and six territory SVGs, canonical manifest, original concept boards and inherited tokens. Historical inventory is extracted from content.zip lesson files and Phase 3 audit; territory assignments, edges and expedition sequences are proposals requiring review against current repo. Phase 4 pilot inventory is historical, not proof of implemented labs. Starter code is reference only. Eight agents, 84 tickets, five expedition briefs. No current repository integration or production accessibility/performance validation performed.

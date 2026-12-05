@@ -1,0 +1,567 @@
+{
+  "challenge-adaptive-client": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio\n\n\nclass Overloaded(Exception):\n    \"\"\"Raised when a request arrives while the client is at its current limit.\"\"\"\n\n\nclass AdaptiveClient:\n    def __init__(self, call, initial_limit=10, minimum_limit=2, maximum_limit=50, timeout=1.0):\n        self.call = call  # async def call(*args) -> result: the unreliable dependency\n        self.limit = initial_limit\n        self.minimum_limit = minimum_limit\n        self.maximum_limit = maximum_limit\n        self.timeout = timeout  # seconds; a timeout means the dependency is overloaded\n        self.in_flight = 0\n\n    async def request(self, *args):\n        \"\"\"Call the dependency, adapting the limit to how it responds.\n\n        - If in_flight >= limit, raise Overloaded at once (nothing is called).\n        - Otherwise run `await self.call(*args)` with a limit of self.timeout seconds.\n        - Success: return the result; the limit grows by 1, up to maximum_limit.\n        - Timeout (the call ran past self.timeout, or raised TimeoutError itself):\n          the limit halves (limit // 2), down to minimum_limit; raise TimeoutError.\n        - Any other exception, or cancellation: the limit is unchanged; let it propagate.\n        - In every case the request stops counting as in flight when it ends.\n        - Lowering the limit never cancels requests that are already running.\n        \"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "adaptive_client_healthy_increases",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "adaptive_client_timeout_decreases",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "adaptive_client_floor_and_ceiling",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "adaptive_client_cancel_releases",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "adaptive_client_respects_limit",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "adaptive_client_lowered_limit",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-cache-creek": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio\nimport random\n\n\nclass AsyncCache:\n    def __init__(\n        self, clock, ttl: float, jitter: float = 0.0, rng=random.random, max_fetches: int = 4\n    ):\n        self.clock = clock  # call it for the current time in seconds\n        self.ttl = ttl\n        self.jitter = jitter\n        self.rng = rng  # call it for a float in [0, 1)\n        self.max_fetches = max_fetches\n        self.values = {}  # key -> (value, expires_at)\n        self.inflight = {}  # key -> the shared fetch task\n\n    async def get(self, key, fetcher):\n        \"\"\"Return the value for key, calling `await fetcher()` only when needed.\n\n        - A stored value is fresh while clock() < expires_at, where\n          expires_at = (time it was stored) + ttl + jitter * rng(),\n          with rng() called once per stored value.\n        - Concurrent misses for one key share a single fetch.\n        - If the fetch fails, every waiting caller gets the exception, nothing\n          is stored, and the next get() fetches again.\n        - Cancelling one caller must not cancel the fetch the others share.\n        - At most max_fetches fetches run at once, across all keys.\n        - When a fetch finishes, its key leaves self.inflight.\n        \"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "cache_creek_coalesce_100",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "cache_creek_distinct_keys_concurrent",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cache_creek_failure_not_cached",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cache_creek_cancel_one_caller",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "cache_creek_ttl_with_jitter",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "cache_creek_upstream_cap",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-circuit-breaker": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "class CircuitBreaker:\n    def __init__(self, threshold: int = 3):\n        self.threshold = threshold\n        self.failures = 0\n        self.state = \"closed\"\n\n    def record_failure(self) -> None:\n        \"\"\"Count a consecutive failure. Open the breaker at the threshold.\"\"\"\n        pass\n\n    def record_success(self) -> None:\n        \"\"\"Reset the consecutive failure count and close the breaker.\"\"\"\n        pass",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "circuit_breaker_threshold",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "circuit_breaker_stays_closed",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "circuit_breaker_success_resets",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "circuit_breaker_custom_threshold",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
+  "challenge-expiring-claim": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import threading\n\n\nclass LeaseManager:\n    def __init__(self, clock):\n        self.clock = clock  # call it to get the current time in seconds (a float)\n        self._lock = threading.Lock()\n        self._leases = {}\n\n    def acquire(self, resource: str, worker: str, ttl: float) -> int | None:\n        \"\"\"Grant worker a lease on resource for ttl seconds, if no lease is active.\n\n        A lease is active while clock() < expires_at: it has expired at exactly\n        expires_at. Return the new fencing token, or None if someone else (or\n        worker itself) holds an active lease. Tokens start at 1 for each resource\n        and strictly increase; a token is never issued twice.\n        \"\"\"\n        pass\n\n    def renew(self, resource: str, worker: str, token: int, ttl: float) -> bool:\n        \"\"\"Extend the active lease to clock() + ttl.\n\n        Only the current holder with the current token may renew, and only\n        while the lease is still active. Return True if renewed.\n        \"\"\"\n        pass\n\n    def release(self, resource: str, worker: str, token: int) -> bool:\n        \"\"\"End the holder's active lease early so another worker can acquire.\n\n        Return True if the lease was released.\n        \"\"\"\n        pass\n\n    def write(self, resource: str, token: int, value: str) -> bool:\n        \"\"\"The protected storage: accept the write only if token is the most\n        recently issued token for resource. Return True if accepted.\n        \"\"\"\n        pass\n\n    def read(self, resource: str) -> str | None:\n        \"\"\"Return the last accepted value for resource, or None.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 20,
+        "testId": "expiring_claim_timeline",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "expiring_claim_boundary",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "expiring_claim_renewal",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "expiring_claim_release",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "expiring_claim_concurrent_acquire",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "expiring_claim_tokens_never_reused",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
+  "challenge-green-dashboard": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "# Percentile convention for this challenge (the \"inclusive\" method, the same as\n# statistics.quantiles(..., method=\"inclusive\")): sort the values; for quantile q,\n# rank = (n - 1) * q; interpolate linearly between the values at floor(rank) and\n# ceil(rank). With one value, every percentile is that value.\n\n\ndef summarize(latencies_ms, threshold_ms: float = 200.0) -> dict:\n    \"\"\"Return {\"count\", \"mean\", \"p50\", \"p95\", \"p99\", \"max\", \"over_threshold_pct\"}.\n\n    over_threshold_pct is the percentage of values strictly greater than\n    threshold_ms (5 means 5%). Raise ValueError for an empty input or a negative\n    value. Do not modify the input.\n    \"\"\"\n    pass\n\n\ndef open_loop_latencies(service_times_ms, interval_ms: float) -> list[float]:\n    \"\"\"Latency of each request in an open-loop test against one worker.\n\n    Request i is sent at i * interval_ms, whether or not earlier requests have\n    finished. The worker handles one request at a time, in order, and request i\n    takes service_times_ms[i] once it starts. Its latency is the time from when\n    it was sent to when it finished, including any time spent waiting.\n    \"\"\"\n    pass\n\n\ndef burn_rate(total: int, failures: int, slo: float = 0.999) -> float:\n    \"\"\"How fast the error budget is being spent: observed failure rate divided by\n    the allowed failure rate (1 - slo). With no requests, return 0.0.\"\"\"\n    pass\n\n\ndef should_page(short_window, long_window, slo: float = 0.999, threshold: float = 14.4) -> bool:\n    \"\"\"Each window is (total, failures). Page only if the burn rate in BOTH windows\n    is at least threshold: the short window shows it is happening now, the long\n    window shows it is not a blip.\"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "green_dashboard_brief_dataset",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "green_dashboard_edge_cases",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "green_dashboard_percentile_boundaries",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "green_dashboard_open_loop",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "green_dashboard_burn_rate",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "green_dashboard_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-half-open-stampede": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import time\nfrom enum import StrEnum\n\n\nclass State(StrEnum):\n    CLOSED = \"closed\"\n    OPEN = \"open\"\n    HALF_OPEN = \"half_open\"\n\n\nclass CircuitOpenError(Exception):\n    \"\"\"Raised when a call is rejected without reaching the dependency.\"\"\"\n\n\nclass AsyncCircuitBreaker:\n    def __init__(self, failure_threshold: int = 3, recovery_timeout: float = 10.0,\n                 clock=time.monotonic):\n        self.failure_threshold = failure_threshold\n        self.recovery_timeout = recovery_timeout\n        self.clock = clock              # tests inject a fake clock\n        self.state = State.CLOSED\n        self.failures = 0\n        self.opened_at = 0.0\n        self.probe_in_flight = False\n\n    async def call(self, operation):\n        \"\"\"Await operation() through the breaker and return its result.\n\n        CLOSED: call it. Count consecutive failures; open at the threshold.\n        OPEN: raise CircuitOpenError until recovery_timeout has passed,\n              then admit exactly ONE probe (state HALF_OPEN).\n        HALF_OPEN: while the probe runs, every other call raises CircuitOpenError.\n        A successful probe closes the breaker; a failed probe reopens it and\n        restarts the timeout. Exceptions from operation() propagate.\n        \"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "half_open_opens_after_threshold",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "half_open_success_resets_count",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "half_open_rejects_while_open",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "half_open_probe_success_closes",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "half_open_probe_failure_reopens",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "half_open_single_probe_under_concurrency",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "half_open_stampede_after_failed_probe",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
+  "challenge-last-item": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import sqlite3\n\n# Schema (created by the tests):\n#   inventory(sku TEXT PRIMARY KEY, quantity INTEGER NOT NULL)\n#   reservations(idempotency_key TEXT PRIMARY KEY, order_id TEXT NOT NULL UNIQUE,\n#                sku TEXT NOT NULL, status TEXT NOT NULL)  -- 'reserved' or 'released'\n\n\nclass InventoryService:\n    def __init__(self, connect):\n        self.connect = connect      # call it to get a new sqlite3.Connection\n\n    def reserve(self, sku: str, order_id: str, idempotency_key: str) -> bool:\n        \"\"\"Reserve one unit of sku for order_id.\n\n        Return True if the unit is reserved, including when this idempotency_key\n        already reserved it (a retry must not take a second unit).\n        Return False if the sku is out of stock. Never let quantity go below 0.\n        The stock change and the reservation row must commit together.\n        Database errors propagate.\n        \"\"\"\n        pass\n\n    def release(self, order_id: str) -> bool:\n        \"\"\"Return the order's unit to stock exactly once (a saga compensation).\n\n        Return True if this call released it; False if it was already\n        released or the order is unknown.\n        \"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 25,
+        "testId": "last_item_one_winner",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "last_item_out_of_stock",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "last_item_idempotent_retry",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "last_item_failure_before_commit",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "last_item_release_once",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "last_item_concurrent_retries_and_releases",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-noisy-neighbor": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from collections import deque\n\n\nclass FairScheduler:\n    def __init__(self, max_in_flight_per_tenant: int | None = None):\n        self.max_in_flight_per_tenant = max_in_flight_per_tenant  # None: no limit\n        self.queues = {}  # tenant_id -> deque of that tenant's waiting jobs (FIFO)\n        self.active_tenants = deque()  # the rotation: tenants with waiting jobs\n        self.in_flight = {}  # tenant_id -> jobs handed out and not yet done\n\n    def submit(self, tenant_id: str, job: dict) -> None:\n        \"\"\"Queue job for tenant_id. A tenant that had no waiting jobs joins the\n        back of the rotation; a tenant appears in the rotation at most once.\"\"\"\n        pass\n\n    def next_job(self) -> tuple[str, dict] | None:\n        \"\"\"Hand out the next job, or None if no tenant can run one.\n\n        Look through the rotation from the front. The first tenant below its\n        in-flight limit gives up its oldest job and moves to the back of the\n        rotation, or leaves it if it has no jobs left. Tenants skipped because\n        they are at their limit keep their places.\n        \"\"\"\n        pass\n\n    def done(self, tenant_id: str) -> None:\n        \"\"\"A job handed out for tenant_id has finished.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "noisy_neighbor_single_tenant_fifo",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "noisy_neighbor_round_robin",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "noisy_neighbor_does_not_starve",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "noisy_neighbor_leaves_and_reenters",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "noisy_neighbor_per_tenant_limit",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "noisy_neighbor_random_workloads",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-out-of-order": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import json\nimport sqlite3\n\n# Schema (created by the tests):\n#   entities(entity TEXT PRIMARY KEY, version INTEGER NOT NULL, status TEXT NOT NULL)\n#   processed(message_id TEXT PRIMARY KEY)\n#   changes(id INTEGER PRIMARY KEY AUTOINCREMENT, entity TEXT NOT NULL,\n#           version INTEGER NOT NULL, status TEXT NOT NULL)   -- one row per applied event\n#   dead_letters(message_id TEXT PRIMARY KEY, body TEXT NOT NULL, reason TEXT NOT NULL)\n#\n# Connections are in autocommit mode: use BEGIN (or BEGIN IMMEDIATE), COMMIT and\n# ROLLBACK yourself. Database errors propagate, so the broker redelivers.\n\n\nclass Projection:\n    def __init__(self, connect):\n        self.connect = connect  # call it to get a new sqlite3.Connection\n\n    def handle(self, message: dict) -> str:\n        \"\"\"Process one delivery: {\"message_id\": \"m1\", \"body\": '<JSON text>'}.\n\n        A valid body is a JSON object with \"entity\" (str), \"version\" (int) and\n        \"status\" (str). Return one of:\n          \"duplicate\"   - this message_id was already handled; change nothing\n          \"applied\"     - version is newer than the stored one (or the entity is\n                          new): update entities and add a row to changes\n          \"stale\"       - version is not newer; leave the entity alone\n          \"quarantined\" - the body is malformed: store it unchanged in\n                          dead_letters with a reason\n        Every handled message_id is recorded in processed, in the same\n        transaction as its effect. If anything fails before the commit, nothing\n        is stored, so redelivery processes the message normally.\n        \"\"\"\n        pass\n\n    def state(self) -> dict:\n        \"\"\"Return {entity: {\"version\": ..., \"status\": ...}} for every entity.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "out_of_order_brief_events",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "out_of_order_duplicate_delivery",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "out_of_order_failure_before_commit",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "out_of_order_poison_messages",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "out_of_order_equal_versions_and_entities",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "out_of_order_concurrent_deliveries",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-overloaded-outpost": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio\nimport time\n\n\nclass Outpost:\n    def __init__(\n        self, process, max_queue_size=5, worker_count=2, job_timeout=1.0, clock=time.monotonic\n    ):\n        self.process = process  # async def process(job_id) -> None\n        self.max_queue_size = max_queue_size\n        self.worker_count = worker_count\n        self.job_timeout = job_timeout  # seconds each job may run\n        self.clock = clock  # call it for the current time in seconds\n\n    async def start(self) -> None:\n        \"\"\"Create the bounded queue and start exactly worker_count workers.\"\"\"\n        pass\n\n    def submit(self, job_id: str) -> bool:\n        \"\"\"Queue job_id without waiting. Return False (and count it as rejected)\n        if the queue is full or shutdown has begun; otherwise True (accepted).\"\"\"\n        pass\n\n    async def shutdown(self) -> None:\n        \"\"\"Stop accepting, wait until every accepted job has finished, then stop\n        the workers. A failed or timed-out job must not block shutdown.\"\"\"\n        pass\n\n    def stats(self) -> dict:\n        \"\"\"Return counts: accepted, rejected, completed (succeeded), failed\n        (process raised), timed_out (ran past job_timeout), active (running\n        now), and queued (waiting in the queue).\"\"\"\n        pass\n\n    def oldest_queued_age(self) -> float:\n        \"\"\"Seconds the oldest still-queued job has waited, by self.clock.\n        0.0 when nothing is queued.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "overloaded_outpost_accepts_and_processes",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "overloaded_outpost_rejects_when_full",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "overloaded_outpost_concurrency_limit",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "overloaded_outpost_timeouts_and_failures",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "overloaded_outpost_graceful_shutdown",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "overloaded_outpost_queue_age",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-phantom-commit": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import sqlite3\n\n# Schema (created by the tests):\n#   orders(order_id TEXT PRIMARY KEY, customer TEXT NOT NULL, item TEXT NOT NULL,\n#          quantity INTEGER NOT NULL)\n#   idempotency(key TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, order_id TEXT NOT NULL)\n#   outbox(event_id INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL,\n#          type TEXT NOT NULL)\n#\n# Connections are in autocommit mode: use BEGIN (or BEGIN IMMEDIATE), COMMIT and\n# ROLLBACK yourself. Database errors propagate.\n\n\nclass KeyReused(Exception):\n    \"\"\"The idempotency key was already used for a different request.\"\"\"\n\n\nclass OrderService:\n    def __init__(self, connect):\n        self.connect = connect  # call it to get a new sqlite3.Connection\n\n    def create_order(self, idempotency_key: str, payload: dict) -> dict:\n        \"\"\"Create the order described by payload ({\"customer\", \"item\", \"quantity\"}).\n\n        - First request for this key: insert the order, remember the key with a\n          fingerprint of the payload, and add one outbox row (\"order_created\"),\n          all in one transaction. Return {\"order_id\": ..., \"status\": \"created\"}.\n        - Same key, same payload (key order in the dict does not matter): change\n          nothing and return {\"order_id\": <the original>, \"status\": \"replayed\"}.\n        - Same key, different payload: raise KeyReused and change nothing.\n        - If anything fails before the commit, nothing is stored, so a retry can\n          create the order.\n        \"\"\"\n        pass\n\n    def find_by_key(self, idempotency_key: str) -> dict | None:\n        \"\"\"Return {\"order_id\", \"customer\", \"item\", \"quantity\"} for the order\n        created with this key, or None.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "phantom_commit_one_order",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "phantom_commit_lost_response_discoverable",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "phantom_commit_key_reuse_rejected",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "phantom_commit_failure_before_commit",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "phantom_commit_outbox_in_transaction",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "phantom_commit_concurrent_retries",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-snapshot-smuggler": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "# The store is provided by the tests. Its interface:\n#\n#   store.get(entity_id) -> dict | None\n#       A copy of the stored record, or None. A record is either\n#       {\"version\": 5, \"balance\": 120} or a tombstone {\"version\": 7, \"deleted\": True}.\n#   store.put_if_version(entity_id, expected_version, record) -> bool\n#       Writes record only if the stored version is still expected_version\n#       (None means \"no record yet\"). Returns False, writing nothing, if another\n#       writer got there first.\n#   store.items() -> list[tuple[str, dict]]\n#       Copies of every stored record, tombstones included.\n\n\nclass Projection:\n    def __init__(self, store):\n        self.store = store\n\n    def apply_event(self, event: dict) -> str:\n        \"\"\"Apply one change event and return \"applied\" or \"stale\".\n\n        An upsert looks like {\"id\": \"A\", \"version\": 5, \"balance\": 120}; a delete\n        looks like {\"id\": \"A\", \"version\": 7, \"op\": \"delete\"}. Apply it only if\n        its version is strictly newer than the stored record's (or there is no\n        record). A delete stores a tombstone, so an older upsert arriving later\n        cannot bring the record back. Several threads may call this at once:\n        if put_if_version returns False, read again and decide again.\n        \"\"\"\n        pass\n\n    def load_snapshot(self, snapshot: dict) -> dict:\n        \"\"\"Load an initial snapshot, {\"A\": {\"version\": 4, \"balance\": 100}, ...}.\n\n        Stream events may have been applied before, during, or after the\n        snapshot load. Apply each row by the same rule as apply_event, and\n        return {entity_id: \"applied\" or \"stale\"}.\n        \"\"\"\n        pass\n\n    def state(self) -> dict:\n        \"\"\"Return {entity_id: {\"version\": ..., \"balance\": ...}}, without deleted records.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "snapshot_smuggler_brief_events",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "snapshot_smuggler_stream_before_snapshot",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "snapshot_smuggler_deletes",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "snapshot_smuggler_shuffled_delivery",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "snapshot_smuggler_conflict_retry",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "snapshot_smuggler_concurrent_updates",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-stale-marshal": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from threading import Lock\n\nclass FencedStateStore:\n    def __init__(self):\n        self._lock = Lock()\n        self._records = {}\n\n    def write(self, key: str, value: str, token: int) -> bool:\n        \"\"\"Accept a write if token >= the stored token.\n        Return False for stale writes; True for accepted writes.\n        A new key starts at token -1. Keep check and update atomic.\n        \"\"\"\n        pass\n\n    def read(self, key: str) -> tuple[str, int] | None:\n        \"\"\"Return (value, token), or None if missing.\"\"\"\n        pass",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "fenced_store_initial_write",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "fenced_store_reject_stale",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "fenced_store_equal_token",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "fenced_store_independent_keys",
+        "visibility": "public"
+      },
+      {
+        "points": 30,
+        "testId": "fenced_store_concurrent_writes",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "fenced_store_missing_key",
+        "visibility": "public"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
+  "challenge-two-version": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "class InvalidEvent(ValueError):\n    \"\"\"The event is malformed: a required field is missing, empty, the wrong type,\n    or two names for the same field disagree.\"\"\"\n\n\nclass UnsupportedVersion(ValueError):\n    \"\"\"The event declares a version this consumer does not understand.\"\"\"\n\n\ndef normalize_event(payload: dict) -> dict:\n    \"\"\"Return {\"account_id\": str, \"display_name\": str, \"region\": str | None}.\n\n    Version 1: {\"version\": 1, \"id\": ..., \"name\": ...}; region is None.\n    Version 2: {\"version\": 2, \"account_id\": ..., \"display_name\": ..., \"region\": ...};\n        region is optional and may be None.\n    A payload without a \"version\" key is a legacy event: treat it as version 1.\n    Any other version value (3, \"2\", True, None, ...) raises UnsupportedVersion.\n\n    During the migration, producers may send both names for a field (\"id\" and\n    \"account_id\", \"name\" and \"display_name\"). Either name is accepted in either\n    version; if both are present they must be equal, or raise InvalidEvent.\n    account_id and display_name must be non-empty strings; region must be a\n    string or None. Unknown extra fields are ignored. Do not modify the payload.\n    \"\"\"\n    pass\n\n\ndef replay(events: list[dict]) -> tuple[dict, list]:\n    \"\"\"Apply account-created events in order, after the consumer was upgraded.\n\n    Return (accounts, rejected): accounts maps account_id to its normalized\n    record; rejected is a list of (index, exception) for events that raised\n    InvalidEvent or UnsupportedVersion, and replay continues past them.\n    A later event for the same account replaces the earlier record, except that\n    a missing region (None) never erases a region already known: a v1 event\n    does not know the region, which is not the same as having none.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "two_version_both_versions",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "two_version_unsupported_versions",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "two_version_missing_and_invalid_fields",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "two_version_conflicting_identifiers",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "two_version_replay",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "two_version_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-vanishing-checkpoint": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import sqlite3\n\n# Schema (created by the tests; progress starts as (1, 0)):\n#   balances(account TEXT PRIMARY KEY, amount INTEGER NOT NULL)\n#   applied(event_id TEXT PRIMARY KEY)          -- yours to use for deduplication\n#   quarantine(offset INTEGER PRIMARY KEY, event_id TEXT, reason TEXT NOT NULL)\n#   progress(id INTEGER PRIMARY KEY CHECK (id = 1), last_offset INTEGER NOT NULL)\n#\n# Connections are in autocommit mode: use BEGIN, COMMIT and ROLLBACK yourself.\n\n\nclass CheckpointProcessor:\n    def __init__(self, connect, crash):\n        self.connect = connect  # call it to get a new sqlite3.Connection\n        self.crash = crash      # call crash(point, offset) at each boundary below\n\n    def run(self, events: list[dict]) -> None:\n        \"\"\"Process, in order, every event whose offset is above progress.last_offset.\n\n        Each event looks like {\"offset\": 3, \"event_id\": \"e3\", \"account\": \"radio\",\n        \"amount\": 30}. A valid event has a non-empty str event_id and account and\n        an int amount > 0; its business effect adds amount to the account's row\n        in balances. An event_id that was already applied (even at a different\n        offset) must not be applied again. An invalid event gets one row in\n        quarantine (with a reason) instead, and processing continues.\n\n        After each event, progress.last_offset is that event's offset. Never let\n        it get ahead of what is durably done.\n\n        Call self.crash(point, offset) for every event, at these boundaries:\n          \"before_commit\"    - its writes are made but not yet committed\n          \"after_effect\"     - its effect (or quarantine row) is committed\n          \"after_checkpoint\" - last_offset = offset is committed\n        crash() may raise: roll back if needed, then let the exception propagate.\n        If the effect and the checkpoint commit together, call \"after_effect\" and\n        \"after_checkpoint\" one after the other, right after that commit.\n        \"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "vanishing_checkpoint_normal_run",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "vanishing_checkpoint_crash_after_event_6",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "vanishing_checkpoint_crash_before_checkpoint",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "vanishing_checkpoint_crash_before_commit",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "vanishing_checkpoint_invalid_event_quarantined",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "vanishing_checkpoint_every_crash_point",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  }
+}

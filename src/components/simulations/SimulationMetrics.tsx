@@ -20,7 +20,7 @@ export function SimulationMetrics({ metrics }: Props) {
         {entries.map(([name, value]) => (
           <div
             key={name}
-            className="rounded-lg border border-slate-700 bg-slate-800 p-4"
+            className="min-w-0 rounded-lg border border-slate-700 bg-slate-800 p-4"
           >
             <dt className="text-xs text-slate-400">
               {name.replaceAll("_", " ")}

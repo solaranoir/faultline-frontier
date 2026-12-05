@@ -2,8 +2,14 @@ name: CI
 
 on:
   pull_request:
+  # Feature branches are covered by pull_request; only integration branches
+  # run on push, so each PR update triggers a single run.
   push:
-    branches: [main, "phase_*/**"]
+    branches: [main, "phase_*/*.0"]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -22,6 +28,62 @@ jobs:
       - run: npm run lint
       - run: npx tsc -b
       - run: npm run test:run
+
+  runner:
+    name: Runner API (ruff, pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/runner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7" # keep in sync with mise.toml
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pytest
+
+  sandbox:
+    name: Sandbox isolation (${{ matrix.runtime }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [runc, runsc]
+    defaults:
+      run:
+        working-directory: services/runner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7" # keep in sync with mise.toml
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install gVisor
+        if: matrix.runtime == 'runsc'
+        run: |
+          set -euo pipefail
+          # Pinned release; gVisor ships runsc and its helpers as one tarball.
+          url="https://storage.googleapis.com/gvisor/releases/release/20261130.0/$(uname -m)"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$url/gvisor.tar.bz2" -O "$url/gvisor.tar.bz2.sha512"
+          sha512sum -c gvisor.tar.bz2.sha512
+          sudo tar -xjf gvisor.tar.bz2 -C /usr/local/bin
+          sudo /usr/local/bin/runsc install
+          sudo systemctl restart docker
+          runsc --version
+      - run: docker build -f sandbox/Dockerfile -t faultline-runner-sandbox:py3.12 .
+      - run: uv sync --locked
+      - name: Run isolation suite
+        run: uv run pytest -m docker -v
+        env:
+          RUNNER_REQUIRE_SANDBOX: "1"
+          RUNNER_DOCKER_RUNTIME: ${{ matrix.runtime == 'runsc' && 'runsc' || '' }}
 
   e2e:
     name: Playwright smoke and accessibility

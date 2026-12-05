@@ -1,0 +1,15 @@
+/* Adapt to actual Phase 1 classes and tokens; no global overrides. */
+.ff-headquarters {max-width:1440px;margin-inline:auto;padding-inline:32px;color:var(--ff-text)}
+.ff-expedition {display:grid;grid-template-columns:2fr 3fr;min-height:400px;gap:24px;align-items:center}
+.ff-expedition[data-compact=true]{min-height:200px}
+.ff-expedition img{width:100%;height:auto;display:block;object-fit:contain}
+.ff-catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.ff-mission-control{display:grid;grid-template-columns:3fr 2fr;gap:20px}
+.ff-lesson-card{display:flex;gap:16px;padding:16px;border:1px solid var(--ff-border);border-radius:12px;background:var(--ff-surface);min-width:0;overflow-wrap:anywhere}
+.ff-lesson-card img{width:clamp(120px,12vw,160px);aspect-ratio:3/4;object-fit:cover;align-self:start}
+.ff-trail-controls{display:flex;flex-wrap:wrap;gap:12px}
+.ff-trail-controls :is(button,input,select){min-height:44px}
+@media(max-width:1023px){.ff-catalog{grid-template-columns:1fr}}
+@media(max-width:767px){.ff-headquarters{padding-inline:16px}.ff-expedition,.ff-mission-control{grid-template-columns:1fr;min-height:0}.ff-lesson-card img{width:88px}}
+@media(max-width:350px){.ff-lesson-card{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.ff-headquarters *{transition:none!important;animation:none!important}}

@@ -1,0 +1,13 @@
+{
+  "rate-limited": {
+    "retryAfterSeconds": 30,
+    "status": 429,
+    "title": "Too many submissions",
+    "type": "rate-limited"
+  },
+  "source-too-large": {
+    "status": 413,
+    "title": "Source too large",
+    "type": "source-too-large"
+  }
+}

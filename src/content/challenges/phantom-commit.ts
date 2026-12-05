@@ -1,0 +1,24 @@
+import { CodingChallengeSchema } from "../../schemas";
+
+export const phantomCommitChallenge = CodingChallengeSchema.parse({
+  id: "challenge-phantom-commit",
+  title: "The Proving Grounds: The Phantom Commit",
+  description: "Build an order service whose retries after a lost response return the original order, and which rejects a reused idempotency key.",
+  difficulty: "intermediate",
+  language: "python",
+  pythonVersion: "3.12",
+  starterCode: "import sqlite3\n\n# Schema (created by the tests):\n#   orders(order_id TEXT PRIMARY KEY, customer TEXT NOT NULL, item TEXT NOT NULL,\n#          quantity INTEGER NOT NULL)\n#   idempotency(key TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, order_id TEXT NOT NULL)\n#   outbox(event_id INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL,\n#          type TEXT NOT NULL)\n#\n# Connections are in autocommit mode: use BEGIN (or BEGIN IMMEDIATE), COMMIT and\n# ROLLBACK yourself. Database errors propagate.\n\n\nclass KeyReused(Exception):\n    \"\"\"The idempotency key was already used for a different request.\"\"\"\n\n\nclass OrderService:\n    def __init__(self, connect):\n        self.connect = connect  # call it to get a new sqlite3.Connection\n\n    def create_order(self, idempotency_key: str, payload: dict) -> dict:\n        \"\"\"Create the order described by payload ({\"customer\", \"item\", \"quantity\"}).\n\n        - First request for this key: insert the order, remember the key with a\n          fingerprint of the payload, and add one outbox row (\"order_created\"),\n          all in one transaction. Return {\"order_id\": ..., \"status\": \"created\"}.\n        - Same key, same payload (key order in the dict does not matter): change\n          nothing and return {\"order_id\": <the original>, \"status\": \"replayed\"}.\n        - Same key, different payload: raise KeyReused and change nothing.\n        - If anything fails before the commit, nothing is stored, so a retry can\n          create the order.\n        \"\"\"\n        pass\n\n    def find_by_key(self, idempotency_key: str) -> dict | None:\n        \"\"\"Return {\"order_id\", \"customer\", \"item\", \"quantity\"} for the order\n        created with this key, or None.\"\"\"\n        pass\n",
+  instructions: "Implement OrderService over SQLite. create_order(idempotency_key, payload) creates an order the first time a key is seen: insert the order, store the key with a fingerprint of the payload and the order ID, and add one outbox row of type order_created, all in one transaction, then return {\"order_id\": ..., \"status\": \"created\"}. A later call with the same key and the same payload (field order does not matter) changes nothing and returns the original order ID with status replayed. The same key with a different payload raises KeyReused and changes nothing. If anything fails before the commit, nothing may be stored, so a retry can still create the order. Concurrent calls with the same key must create at most one order. find_by_key(key) returns the order created with that key, or None. Connections are in autocommit mode: use BEGIN IMMEDIATE (or BEGIN), COMMIT, and ROLLBACK yourself. Do not change the public method signatures.",
+  expectedFunction: "OrderService.create_order",
+  timeLimitSeconds: 10,
+  memoryLimitMb: 128,
+  tests: [
+    { id: "one", name: "One order", description: "A retry with the same key and payload returns the original order with status replayed; one order, one key, one event.", visibility: "public", testId: "phantom_commit_one_order", points: 15 },
+    { id: "lost", name: "Discoverable after a lost response", description: "After the response is lost, find_by_key returns the committed order.", visibility: "public", testId: "phantom_commit_lost_response_discoverable", points: 15 },
+    { id: "reuse", name: "Reused key", description: "The same key with a different payload raises KeyReused; the same payload with its fields reordered is a replay.", visibility: "public", testId: "phantom_commit_key_reuse_rejected", points: 20 },
+    { id: "before-commit", name: "Failure before commit", description: "A database error while writing the outbox row leaves no order and no key, and the retry creates the order.", visibility: "public", testId: "phantom_commit_failure_before_commit", points: 15 },
+    { id: "outbox", name: "One event per order", description: "Each created order adds exactly one order_created outbox row; replays add none.", visibility: "public", testId: "phantom_commit_outbox_in_transaction", points: 15 },
+    { id: "concurrent", name: "Concurrent retries", description: "Ten simultaneous retries create one order, and six simultaneous requests reusing one key with different payloads produce one order and five rejections.", visibility: "hidden", testId: "phantom_commit_concurrent_retries", points: 20 },
+  ],
+  tags: ["idempotency", "sqlite", "transactions", "outbox", "concurrency"],
+});

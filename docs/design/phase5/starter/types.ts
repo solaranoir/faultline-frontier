@@ -1,0 +1,9 @@
+export type Kind = 'concept'|'mission'|'lab';
+export type Node = {id:string; territoryId:string} & ({kind:'concept';conceptId:string}|{kind:'mission';lessonId:string}|{kind:'lab';labId:string});
+export type Relationship = 'recommended-prerequisite'|'related'|'mitigates'|'contrasts'|'applied-in'|'extends';
+export type Edge = {id:string;from:string;to:string;relationship:Relationship;explanation:string;evidenceLessonIds:string[]};
+export type Graph = {nodes:Node[];edges:Edge[]};
+export type Status = 'not-started'|'in-progress'|'completed'|'unknown';
+export type Progress = Readonly<Record<string,Status|undefined>>;
+export type Reason = 'continue-expedition'|'resume-mission'|'apply-concept'|'related-mission'|'review-foundation'|'start-exploration';
+export type Candidate = {destinationId:string;reasonCode:Reason;explanation:string;supportingNodeIds:string[];order:number;eligible:boolean};

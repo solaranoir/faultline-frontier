@@ -143,7 +143,9 @@ Schema-enforced invariants: `accepted` requires at least one test and every test
 | 503 | `service-unavailable` | Queue full or runners unavailable; `retryAfterSeconds` set |
 
 Starting rate limit: **6 submissions per minute and 1 in flight per client**. Before
-accounts exist, "client" means IP address plus an anonymous session cookie.
+accounts exist, "client" means the connecting IP address. A cookie would be trivial
+for an abuser to discard, so it adds nothing as a limiter. Behind a reverse proxy, the
+runner must be configured to trust the proxy's forwarded-for header (Phase 2.3).
 
 ---
 
@@ -152,12 +154,16 @@ accounts exist, "client" means IP address plus an anonymous session cookie.
 1. The API looks up the challenge server-side: test file, points per test, visibility,
    `timeLimitSeconds`, `memoryLimitMb`, and Python version. The frontend's copy of a
    challenge (`src/content/challenges/*`) is **display-only**.
-2. The supervisor creates a fresh sandbox containing the learner's source as
-   `solution.py`, the challenge's test module, and a grading harness.
-3. The harness runs pytest with a plugin that writes one JSON record per test (id,
-   outcome, duration, sanitized message) to a results file.
-4. The supervisor collects the results file and output when the sandbox exits or is
-   killed, then destroys the sandbox.
+2. The supervisor starts a fresh sandbox and sends the learner's source and the
+   challenge's test module to the grading harness as JSON on **stdin**. Nothing is
+   mounted from the host ([ADR 0001](adr/0001-sandbox-isolation.md)).
+3. The harness saves the container's stdout as the **results channel**, redirects file
+   descriptors 1 and 2 to files in the sandbox's tmpfs, and only then runs pytest with a
+   plugin that writes one JSON record per test (id, outcome, duration, sanitized message).
+   Learner output is reported afterwards as a single `output` event.
+4. The supervisor reads the results channel (capped at 1 MiB) until the sandbox exits or
+   is killed, then destroys the sandbox. Tests that finished before a kill still count;
+   learner output from a killed run is lost.
 5. The API validates the results against the expected test ids, **computes points and
    the verdict itself** from the server-side challenge definition, and stores the
    submission. Results naming unknown tests, or missing expected tests, are graded as
@@ -184,19 +190,21 @@ Each requirement must have an automated test in the Phase 2 runner suite (see se
 | One sandbox per submission, destroyed after | — | No reuse, no shared filesystem between runs |
 | Unprivileged user | non-root UID, no capabilities | `no_new_privs` set |
 | No network | no interfaces except loopback | DNS and outbound connects fail |
-| Wall-clock timeout | challenge `timeLimitSeconds` + 1 s startup grace | Supervisor sends SIGKILL to the whole process group |
-| CPU time limit | equal to wall-clock limit | Stops busy loops in threads |
+| Wall-clock timeout | challenge `timeLimitSeconds` + 2 s startup grace (configurable) | Supervisor runs `docker kill` |
+| CPU time limit | `timeLimitSeconds` + 1 s soft, + 2 s hard | SIGXCPU maps to `timeout` |
 | Memory limit | challenge `memoryLimitMb` | cgroup limit; OOM kill maps to `memory_limit` |
 | Process limit | 64 PIDs | Stops fork bombs; challenges may use threads |
 | Filesystem | read-only root; writable tmpfs work dir ≤ 16 MiB | No host mounts |
 | Output limit | 16 KiB stdout + 16 KiB stderr kept; stream capped at 1 MiB | Excess is discarded, process may be killed |
-| Environment | empty except `PATH`, `HOME`, `PYTHONHASHSEED`, `PYTHONDONTWRITEBYTECODE` | No secrets, tokens, or service URLs |
+| Environment | allowlist: `PATH`, `HOME`, `TMPDIR`, `LANG`, `PYTHONHASHSEED`, `PYTHONDONTWRITEBYTECODE`, `PYTHONUNBUFFERED` (plus `PYTEST_VERSION`, set by pytest) | No secrets, tokens, or service URLs |
 | Python | version pinned per challenge (`pythonVersion`, currently 3.12) | Image includes only the standard library and pytest |
-| Syscall filtering | seccomp default-deny profile | Provided by the chosen isolation technology |
+| Syscall filtering | Docker's default seccomp profile, plus gVisor in production | See ADR 0001 |
 
-The isolation technology (for example gVisor, Firecracker, or nsjail in a container)
-is a Phase 2 decision; see section 7. A plain Docker container with default settings
-does **not** meet these requirements on its own.
+Decided in [ADR 0001](adr/0001-sandbox-isolation.md): hardened Docker flags everywhere,
+under gVisor (`runsc`) in production. A plain Docker container with default settings
+does **not** meet these requirements; the flags are what do.
+`services/runner/tests/test_sandbox_isolation.py` verifies each row, and CI runs it
+under both `runc` and `runsc`.
 
 ---
 
@@ -213,7 +221,7 @@ availability of the runner; and the hidden tests' inputs (best effort, see below
 | Resource exhaustion | `while True`, fork bomb, huge allocation, gigabytes of output | Wall-clock, CPU, memory, PID, and output limits; per-client rate limits |
 | Cross-submission interference | Leave a file for the next run | Fresh sandbox per submission |
 | Malicious output | Print `<script>` or ANSI escapes | Output is truncated and rendered as plain text |
-| Forged results | Print fake JSON that looks like a passing report | The supervisor reads results only from the harness's results file, never from stdout |
+| Forged results | Print fake JSON that looks like a passing report | Learner fds 1 and 2 are redirected before learner code runs, so prints never reach the results channel |
 | Tampering inside the sandbox | Monkeypatch pytest, overwrite the results file, read the hidden test file | **Accepted risk** (below) |
 | Abuse of the API | Floods of submissions | Rate limits, queue depth limit returning `503` |
 
@@ -252,10 +260,10 @@ The runner is not done until an automated suite proves the boundaries:
 
 | Decision | Options | Leaning |
 |---|---|---|
-| Isolation technology | gVisor (`runsc`), Firecracker microVMs, nsjail | gVisor: container ergonomics with a user-space kernel; revisit if startup latency exceeds about 1 s |
+| Isolation technology | gVisor (`runsc`), Firecracker microVMs, nsjail | **Decided** in ADR 0001: hardened Docker, gVisor in production |
 | Queue | In-process worker pool vs Redis + worker processes | In-process pool for MVP, Redis when concurrency demands it (roadmap) |
 | Result delivery | Polling vs SSE | Polling (this contract); SSE as an optional addition |
 | Identity | Anonymous session vs accounts | Anonymous session until Marshal's Log moves server-side (Phase 5) |
-| Submission retention | How long to keep source and output | 30 days for MVP; document in a privacy note before launch |
+| Submission retention | How long to keep source and output | The 2.2 API keeps graded results in memory and discards source after grading. Revisit with PostgreSQL. |
 
 Record each decision as a short ADR in `docs/adr/` when it is made.

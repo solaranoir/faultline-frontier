@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 import {
   getLessonPath,
+  getModuleActivities,
   learningPath,
 } from "../../content/registry";
 import { useProgress } from "../../progress/ProgressProvider";
@@ -14,10 +15,7 @@ export function LessonCatalogPage() {
     module,
     completion: getLessonCompletion(
       getLessonProgress(module.lesson.slug),
-      {
-        hasSimulation: Boolean(module.simulation),
-        hasQuiz: Boolean(module.quiz),
-      }
+      getModuleActivities(module)
     ),
   }));
 
@@ -51,6 +49,15 @@ export function LessonCatalogPage() {
               {finished} of {entries.length} lessons fully cleared
             </p>
           </div>
+
+          <p>
+            <Link
+              to="/reference"
+              className="text-frontier-teal underline hover:text-frontier-amber"
+            >
+              Field Reference: patterns, snippets and testing tips
+            </Link>
+          </p>
         </header>
 
         <section aria-labelledby="trail-heading" className="space-y-4">

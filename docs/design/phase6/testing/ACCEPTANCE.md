@@ -1,0 +1,11 @@
+# Release acceptance matrix
+- Evaluator: all/any/threshold truth tables incl excluded children, empty groups rejected, no vacuous awards, bounded depth, DAG cycles rejected, stable ordering and duplicate attempt invariance (property tests).
+- Evidence: native pass accepted; imported spoof, self-report, wrong version, cancelled run, inconclusive assertion, missing source and conflicting attempt cannot award. Comparison must match workload and authored assertions. Missing source remains unknown.
+- Awards: one per definition/version across tabs; v1 retained when v2 published; deletion marks affected and redacts personal refs; no automatic expiry.
+- Storage: migration preserves data, unknown version aborts, stale preview rejected, transaction rollback on quota, volatile mode clearly labeled, reset explicit.
+- Imports: reject >10 MiB before parse, depth >12 and >10k records, malformed schema, unsupported version; preview conflicts; imported provenance forced; no executable content.
+- UI: six views and deep links, keyboard/focus, screen-reader status, 44px controls, 320px viewport without horizontal scroll, both themes, no color-only state; WCAG 2.2 AA target.
+- Art: all 29 SVGs parse; labels fit dedicated zones at full size, no border overlap, thumbnail symbol plus adjacent label, print at actual size; inspect loaded font bounds and contrast.
+- Export: selected fields only, no identity/reflections by default, escaped Markdown/HTML, Letter/A4/A5 and 5.5x3.5 card no clipping; JSON round trip preserves provenance restrictions.
+- Recommendations: deterministic ordering, unavailable activities excluded, reason shown, fallback works.
+- Regression: capture and rerun existing Vitest, lint, build and Playwright; no changes to completion, labs or atlas semantics. Capstone conditional gate recorded.

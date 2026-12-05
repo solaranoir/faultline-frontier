@@ -1,0 +1,291 @@
+"""Server-side challenge definitions: the authoritative tests, points, and limits.
+
+The frontend's copy of each challenge (src/content/challenges) is display-only.
+contract/challenges.json is generated from here and checked against the frontend.
+"""
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+CHALLENGES_DIR = Path(__file__).parent
+
+
+@dataclass(frozen=True)
+class ChallengeTest:
+    test_id: str
+    visibility: Literal["public", "hidden"]
+    points: int
+
+
+@dataclass(frozen=True)
+class ChallengeDefinition:
+    id: str
+    python_version: str
+    time_limit_seconds: int
+    memory_limit_mb: int
+    tests: tuple[ChallengeTest, ...]
+    test_module: Path
+    starter_code: str
+
+    @property
+    def points_possible(self) -> int:
+        return sum(test.points for test in self.tests)
+
+
+def _module(name: str) -> Path:
+    return CHALLENGES_DIR / f"tests_{name}.py"
+
+
+def _starter(name: str) -> str:
+    return (CHALLENGES_DIR / f"starter_{name}.py").read_text(encoding="utf-8")
+
+
+CHALLENGES: dict[str, ChallengeDefinition] = {
+    challenge.id: challenge
+    for challenge in (
+        ChallengeDefinition(
+            id="challenge-circuit-breaker",
+            python_version="3.12",
+            time_limit_seconds=5,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("circuit_breaker_threshold", "public", 10),
+                ChallengeTest("circuit_breaker_stays_closed", "public", 10),
+                ChallengeTest("circuit_breaker_success_resets", "public", 10),
+                ChallengeTest("circuit_breaker_custom_threshold", "hidden", 10),
+            ),
+            test_module=_module("circuit_breaker"),
+            starter_code=_starter("circuit_breaker"),
+        ),
+        ChallengeDefinition(
+            id="challenge-stale-marshal",
+            python_version="3.12",
+            time_limit_seconds=5,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("fenced_store_initial_write", "public", 10),
+                ChallengeTest("fenced_store_reject_stale", "public", 20),
+                ChallengeTest("fenced_store_equal_token", "public", 10),
+                ChallengeTest("fenced_store_independent_keys", "public", 10),
+                ChallengeTest("fenced_store_concurrent_writes", "hidden", 30),
+                ChallengeTest("fenced_store_missing_key", "public", 10),
+            ),
+            test_module=_module("stale_marshal"),
+            starter_code=_starter("stale_marshal"),
+        ),
+        ChallengeDefinition(
+            id="challenge-half-open-stampede",
+            python_version="3.12",
+            time_limit_seconds=5,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("half_open_opens_after_threshold", "public", 10),
+                ChallengeTest("half_open_success_resets_count", "public", 10),
+                ChallengeTest("half_open_rejects_while_open", "public", 10),
+                ChallengeTest("half_open_probe_success_closes", "public", 15),
+                ChallengeTest("half_open_probe_failure_reopens", "public", 15),
+                ChallengeTest("half_open_single_probe_under_concurrency", "public", 20),
+                ChallengeTest("half_open_stampede_after_failed_probe", "hidden", 20),
+            ),
+            test_module=_module("half_open_stampede"),
+            starter_code=_starter("half_open_stampede"),
+        ),
+        ChallengeDefinition(
+            id="challenge-last-item",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("last_item_one_winner", "public", 25),
+                ChallengeTest("last_item_out_of_stock", "public", 10),
+                ChallengeTest("last_item_idempotent_retry", "public", 15),
+                ChallengeTest("last_item_failure_before_commit", "public", 15),
+                ChallengeTest("last_item_release_once", "public", 15),
+                ChallengeTest("last_item_concurrent_retries_and_releases", "hidden", 20),
+            ),
+            test_module=_module("last_item"),
+            starter_code=_starter("last_item"),
+        ),
+        ChallengeDefinition(
+            id="challenge-expiring-claim",
+            python_version="3.12",
+            time_limit_seconds=5,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("expiring_claim_timeline", "public", 20),
+                ChallengeTest("expiring_claim_boundary", "public", 15),
+                ChallengeTest("expiring_claim_renewal", "public", 15),
+                ChallengeTest("expiring_claim_release", "public", 10),
+                ChallengeTest("expiring_claim_concurrent_acquire", "public", 20),
+                ChallengeTest("expiring_claim_tokens_never_reused", "hidden", 20),
+            ),
+            test_module=_module("expiring_claim"),
+            starter_code=_starter("expiring_claim"),
+        ),
+        ChallengeDefinition(
+            id="challenge-vanishing-checkpoint",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("vanishing_checkpoint_normal_run", "public", 15),
+                ChallengeTest("vanishing_checkpoint_crash_after_event_6", "public", 20),
+                ChallengeTest("vanishing_checkpoint_crash_before_checkpoint", "public", 20),
+                ChallengeTest("vanishing_checkpoint_crash_before_commit", "public", 15),
+                ChallengeTest("vanishing_checkpoint_invalid_event_quarantined", "public", 10),
+                ChallengeTest("vanishing_checkpoint_every_crash_point", "hidden", 20),
+            ),
+            test_module=_module("vanishing_checkpoint"),
+            starter_code=_starter("vanishing_checkpoint"),
+        ),
+        ChallengeDefinition(
+            id="challenge-cache-creek",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("cache_creek_coalesce_100", "public", 15),
+                ChallengeTest("cache_creek_distinct_keys_concurrent", "public", 10),
+                ChallengeTest("cache_creek_failure_not_cached", "public", 15),
+                ChallengeTest("cache_creek_cancel_one_caller", "public", 15),
+                ChallengeTest("cache_creek_ttl_with_jitter", "public", 20),
+                ChallengeTest("cache_creek_upstream_cap", "hidden", 25),
+            ),
+            test_module=_module("cache_creek"),
+            starter_code=_starter("cache_creek"),
+        ),
+        ChallengeDefinition(
+            id="challenge-overloaded-outpost",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("overloaded_outpost_accepts_and_processes", "public", 10),
+                ChallengeTest("overloaded_outpost_rejects_when_full", "public", 20),
+                ChallengeTest("overloaded_outpost_concurrency_limit", "public", 15),
+                ChallengeTest("overloaded_outpost_timeouts_and_failures", "public", 20),
+                ChallengeTest("overloaded_outpost_graceful_shutdown", "public", 15),
+                ChallengeTest("overloaded_outpost_queue_age", "hidden", 20),
+            ),
+            test_module=_module("overloaded_outpost"),
+            starter_code=_starter("overloaded_outpost"),
+        ),
+        ChallengeDefinition(
+            id="challenge-noisy-neighbor",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("noisy_neighbor_single_tenant_fifo", "public", 10),
+                ChallengeTest("noisy_neighbor_round_robin", "public", 15),
+                ChallengeTest("noisy_neighbor_does_not_starve", "public", 15),
+                ChallengeTest("noisy_neighbor_leaves_and_reenters", "public", 20),
+                ChallengeTest("noisy_neighbor_per_tenant_limit", "public", 20),
+                ChallengeTest("noisy_neighbor_random_workloads", "hidden", 20),
+            ),
+            test_module=_module("noisy_neighbor"),
+            starter_code=_starter("noisy_neighbor"),
+        ),
+        ChallengeDefinition(
+            id="challenge-adaptive-client",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("adaptive_client_healthy_increases", "public", 10),
+                ChallengeTest("adaptive_client_timeout_decreases", "public", 20),
+                ChallengeTest("adaptive_client_floor_and_ceiling", "public", 15),
+                ChallengeTest("adaptive_client_cancel_releases", "public", 15),
+                ChallengeTest("adaptive_client_respects_limit", "public", 20),
+                ChallengeTest("adaptive_client_lowered_limit", "hidden", 20),
+            ),
+            test_module=_module("adaptive_client"),
+            starter_code=_starter("adaptive_client"),
+        ),
+        ChallengeDefinition(
+            id="challenge-phantom-commit",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("phantom_commit_one_order", "public", 15),
+                ChallengeTest("phantom_commit_lost_response_discoverable", "public", 15),
+                ChallengeTest("phantom_commit_key_reuse_rejected", "public", 20),
+                ChallengeTest("phantom_commit_failure_before_commit", "public", 15),
+                ChallengeTest("phantom_commit_outbox_in_transaction", "public", 15),
+                ChallengeTest("phantom_commit_concurrent_retries", "hidden", 20),
+            ),
+            test_module=_module("phantom_commit"),
+            starter_code=_starter("phantom_commit"),
+        ),
+        ChallengeDefinition(
+            id="challenge-out-of-order",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("out_of_order_brief_events", "public", 15),
+                ChallengeTest("out_of_order_duplicate_delivery", "public", 15),
+                ChallengeTest("out_of_order_failure_before_commit", "public", 15),
+                ChallengeTest("out_of_order_poison_messages", "public", 20),
+                ChallengeTest("out_of_order_equal_versions_and_entities", "public", 15),
+                ChallengeTest("out_of_order_concurrent_deliveries", "hidden", 20),
+            ),
+            test_module=_module("out_of_order"),
+            starter_code=_starter("out_of_order"),
+        ),
+        ChallengeDefinition(
+            id="challenge-snapshot-smuggler",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("snapshot_smuggler_brief_events", "public", 15),
+                ChallengeTest("snapshot_smuggler_stream_before_snapshot", "public", 15),
+                ChallengeTest("snapshot_smuggler_deletes", "public", 20),
+                ChallengeTest("snapshot_smuggler_shuffled_delivery", "public", 15),
+                ChallengeTest("snapshot_smuggler_conflict_retry", "public", 15),
+                ChallengeTest("snapshot_smuggler_concurrent_updates", "hidden", 20),
+            ),
+            test_module=_module("snapshot_smuggler"),
+            starter_code=_starter("snapshot_smuggler"),
+        ),
+        ChallengeDefinition(
+            id="challenge-green-dashboard",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("green_dashboard_brief_dataset", "public", 15),
+                ChallengeTest("green_dashboard_edge_cases", "public", 15),
+                ChallengeTest("green_dashboard_percentile_boundaries", "public", 15),
+                ChallengeTest("green_dashboard_open_loop", "public", 20),
+                ChallengeTest("green_dashboard_burn_rate", "public", 15),
+                ChallengeTest("green_dashboard_randomized", "hidden", 20),
+            ),
+            test_module=_module("green_dashboard"),
+            starter_code=_starter("green_dashboard"),
+        ),
+        ChallengeDefinition(
+            id="challenge-two-version",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("two_version_both_versions", "public", 15),
+                ChallengeTest("two_version_unsupported_versions", "public", 15),
+                ChallengeTest("two_version_missing_and_invalid_fields", "public", 15),
+                ChallengeTest("two_version_conflicting_identifiers", "public", 20),
+                ChallengeTest("two_version_replay", "public", 15),
+                ChallengeTest("two_version_randomized", "hidden", 20),
+            ),
+            test_module=_module("two_version"),
+            starter_code=_starter("two_version"),
+        ),
+    )
+}
+
+
+def get_challenge(challenge_id: str) -> ChallengeDefinition | None:
+    return CHALLENGES.get(challenge_id)

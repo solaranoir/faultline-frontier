@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { LearningRoutes } from "../components/learning/LearningRoutes";
 import { ProgressProvider } from "./ProgressProvider";
 import { loadProgress } from "./progress-storage";
-import { getLearningModule } from "../content/registry";
+import { getLearningModule, learningPath } from "../content/registry";
 
 const slug = "circuit-breaker-recovery";
 const lessonPath = `/lessons/${slug}`;
@@ -35,8 +35,12 @@ describe("learner progress integration", () => {
 
     expect(within(log).getByText("0%")).toBeInTheDocument();
     expect(
-      within(log).getByText(/Not attempted/)
+      within(log).getByText(/Best quiz score:\s*Not attempted/)
     ).toBeInTheDocument();
+    expect(
+      within(log).getByText(/Best challenge score:\s*Not attempted/)
+    ).toBeInTheDocument();
+    expect(within(log).getByText(/Challenge passed/)).toBeInTheDocument();
   });
 
   it("marks the lesson complete from the lesson page", async () => {
@@ -122,6 +126,6 @@ describe("catalog progress", () => {
         name: "Circuit Breaker Recovery completion",
       })
     ).toHaveAttribute("value", "1");
-    expect(screen.getByText("0 of 8 lessons fully cleared")).toBeInTheDocument();
+    expect(screen.getByText(`0 of ${learningPath.length} lessons fully cleared`)).toBeInTheDocument();
   });
 });

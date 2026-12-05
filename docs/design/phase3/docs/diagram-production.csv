@@ -1,0 +1,35 @@
+slug,topic_from_title,seed_asset,status,review_requirement
+circuit-breaker-recovery,Circuit Breaker Recovery,breaker-state.svg,draft-review,Read original blocks and simulation; choose diagram type and validate technical semantics
+graceful-degradation,Fail Closed or Degrade Gracefully?,degradation.svg,draft-review,Read original blocks and simulation; choose diagram type and validate technical semantics
+duplicate-writes,Duplicate Writes: The Phantom POST,duplicate-write.svg,draft-review,Read original blocks and simulation; choose diagram type and validate technical semantics
+taskgroup,TaskGroup: The Posse Stays Together,,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+to-thread,to_thread: Don't Block the Trail,,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+context-vars,ContextVars: Trace the Outlaws,,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+distributed-systems-failure-recovery-01,When Everything Works Until It Doesn't,,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+deadlines-and-concurrency,"Out of Time: Deadlines, Consistency, and Concurrency Limits",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+backpressure-and-failures,"Accepting Work Isn't Finishing It: Breakers, Backpressure, and Concurrent Failures",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+service-boundaries,"Correct at the Boundary: Lost Updates, Traces, and Contracts",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+outbox-and-replay-safety,"Atomicity Has Boundaries: Isolation, Outboxes, and Replay Safety",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+sagas-and-clock-skew,"Recovery Is the Normal Path: Sagas, Clock Skew, and Type Safety",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+replication-and-quorums,"Copies Have Obligations: Quorums, Replication Lag, and Linearizability",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+data-distribution-and-repair,"Redundancy Is Not Resilience: Hash Rings, Anti-Entropy, and Partial Failures",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+testing-assumptions,"Test the Assumptions: Hot Partitions, Safe Migrations, and Mutation Testing",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+poison-messages-and-shedding,"A Controlled Outcome for Every Message: Rebalancing, Poison Messages, and Load Shedding",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+retries-and-shutdown,"The Success Nobody Heard About: Expiring Keys, Retry Storms, and Graceful Shutdown",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+tail-latency-and-isolation,"Slow Is Not Down: Hedged Requests, Bulkheads, and Failure Detection",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+controlling-downstream-work,"Don't Multiply the Damage: Retry Budgets, Request Coalescing, and Adaptive Limits",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+recovery-stampede,The Half-Open Stampede: Recovery Is a Workload of Its Own,,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+last-item,The Last Item Problem: Invariants Across Rows and Requests,,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+expiring-claim,"The Expiring Claim: Leases, Clocks, Deadlocks, and Transaction Retries",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+what-happened-vs-known,"What Happened vs What Is Known: Delivery Gaps, Skewed Clocks, and Read-Your-Writes",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+vanishing-checkpoint,"The Vanishing Checkpoint: Offsets, Fencing, and Durable Progress",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+cache-creek,"The Stampede at Cache Creek: Herds, Global Limits, and Exhausted Pools",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+overloaded-outpost,"The Overloaded Outpost: Partial Batches, Lag, and Admission Control",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+noisy-neighbor,"The Noisy Neighbor: Tenant Fairness, Priority Starvation, and Bounded Retries",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+adaptive-limits,"Measured Reactions: Adaptive Limits, Retry Budgets, and Honest Load Tests",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+phantom-commit,The Phantom Commit: When a Timeout Is Not a Failure,,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+out-of-order,"The Out-of-Order Outpost: Version Guards, Redelivery, and Reorder Buffers",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+snapshot-smuggler,"The Snapshot Smuggler: CDC Handoffs, Optimistic Writes, and Reference Models",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+green-dashboard,"The Green Dashboard Incident: Percentiles, Burn Rates, and Traces That Survive Queues",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+two-version-frontier,"The Two-Version Frontier: Expand and Contract, Schema Evolution, and Safe Rollbacks",,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
+stale-marshal,The Stale Marshal: Race Conditions at the Frontier,,needs-content-audit,Read original blocks and simulation; choose diagram type and validate technical semantics
