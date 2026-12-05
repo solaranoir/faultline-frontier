@@ -1,6 +1,6 @@
 # 0003: The Bounty Board (daily challenges)
 
-- Status: proposed, 2026-12-05. Accepted when #133 is approved.
+- Status: accepted, 2026-12-05 (decisions confirmed on #142: points with limits; prerequisites decide assignment only)
 - Issues: #132 (Phase 4 tracker), #133 (this gate); implemented by #134–#140
 
 ## Context
