@@ -76,9 +76,12 @@ class ResultsPlugin:
             self.emit({"event": "collection_error", "message": _truncate(report.longreprtext)})
 
     def pytest_runtest_logreport(self, report: pytest.TestReport) -> None:
-        if report.when == "call" or (report.when == "setup" and not report.passed):
-            # A failing fixture is an error; otherwise passed | failed | skipped.
-            outcome = "error" if report.when == "setup" and report.failed else report.outcome
+        if report.when == "teardown" and not report.failed:
+            return
+        if report.when == "call" or not report.passed:
+            # A failing fixture (setup or teardown) is an error; otherwise
+            # passed | failed | skipped. The grader keeps the worst report per test.
+            outcome = "error" if report.when != "call" and report.failed else report.outcome
             self.emit(
                 {
                     "event": "test",
