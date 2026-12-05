@@ -10,6 +10,7 @@ export const deadlinesAndConcurrencyLesson = LessonSchema.parse({
   category: "distributed-systems",
   difficulty: "intermediate",
   estimatedMinutes: 50,
+  codingChallengeId: "challenge-warmup-timeout",
   learningObjectives: [
     "Distinguish per-call timeouts from an end-to-end deadline and propagate the remaining budget",
     "Test read-after-write behavior with bounded polling instead of fixed sleeps",

@@ -563,5 +563,109 @@
       }
     ],
     "timeLimitSeconds": 10
+  },
+  "challenge-warmup-backoff": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from collections.abc import Callable\nfrom typing import Any\n\nRETRYABLE = (ConnectionError, TimeoutError)\n\n\ndef backoff_delay(attempt: int, base: float, cap: float, rand: Callable[[], float]) -> float:\n    \"\"\"Delay before retry number `attempt` (0 for the first retry).\n\n    Capped exponential backoff with full jitter:\n    rand() * min(cap, base * 2**attempt), where rand() is in [0, 1).\n    \"\"\"\n    pass\n\n\ndef call_with_retry(\n    operation: Callable[[], Any],\n    *,\n    max_attempts: int,\n    base: float,\n    cap: float,\n    sleep: Callable[[float], None],\n    rand: Callable[[], float],\n) -> Any:\n    \"\"\"Call operation() up to max_attempts times in total.\n\n    Retry only RETRYABLE errors, calling sleep(backoff_delay(...)) before\n    each retry. Re-raise the last error when attempts run out. Any other\n    exception goes straight to the caller, with no retry and no sleep.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "warmup_backoff_delay_grows_and_caps",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "warmup_backoff_full_jitter",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "warmup_backoff_recovers_from_transient_errors",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "warmup_backoff_gives_up",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "warmup_backoff_no_retry_for_bugs",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "warmup_backoff_randomized_bounds",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
+  "challenge-warmup-dedupe": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from collections.abc import Callable\nfrom threading import Lock\nfrom typing import Any\n\n\nclass KeyReuseError(Exception):\n    \"\"\"The idempotency key was already used for a different request.\"\"\"\n\n\nclass IdempotentHandler:\n    def __init__(self, apply: Callable[[dict], Any]):\n        self._apply = apply\n        self._lock = Lock()\n        self._results = {}\n\n    def handle(self, key: str, body: dict) -> Any:\n        \"\"\"Apply `body` at most once per idempotency key.\n\n        - New key: call self._apply(body), remember the result, return it.\n        - Same key, same body: return the remembered result; don't apply again.\n        - Same key, different body: raise KeyReuseError.\n        - If apply raises, remember nothing, so a retry can try again.\n        \"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 25,
+        "testId": "warmup_dedupe_retry_returns_original",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "warmup_dedupe_independent_keys",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "warmup_dedupe_key_reuse_rejected",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "warmup_dedupe_failure_not_remembered",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "warmup_dedupe_concurrent_retries",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
+  "challenge-warmup-timeout": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio\nfrom collections.abc import Awaitable, Callable\nfrom typing import Any\n\n\nasync def call_with_timeout(\n    operation: Callable[[], Awaitable[Any]],\n    seconds: float,\n    fallback: Any = None,\n) -> Any:\n    \"\"\"Await operation() for at most `seconds`.\n\n    Return its result if it finishes in time. If it times out, cancel it\n    and return `fallback`. Let every other exception reach the caller,\n    and never swallow the caller's own cancellation.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "warmup_timeout_fast_result",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "warmup_timeout_slow_returns_fallback",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "warmup_timeout_cancels_slow_operation",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "warmup_timeout_errors_propagate",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "warmup_timeout_caller_cancellation",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
   }
 }

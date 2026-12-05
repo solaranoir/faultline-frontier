@@ -9,6 +9,7 @@ export const duplicateWritesLesson = LessonSchema.parse({
   category: "distributed-systems",
   difficulty: "intermediate",
   estimatedMinutes: 25,
+  codingChallengeId: "challenge-warmup-dedupe",
   learningObjectives: [
     "Explain why a client timeout does not prove the server did nothing",
     "Identify the race in check-then-insert deduplication",

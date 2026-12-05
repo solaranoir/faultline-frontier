@@ -156,6 +156,10 @@ import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
 import { staleMarshalChallenge } from "./challenges/stale-marshal";
 
+import { warmupBackoffChallenge } from "./challenges/warmup-backoff";
+import { warmupDedupeChallenge } from "./challenges/warmup-dedupe";
+import { warmupTimeoutChallenge } from "./challenges/warmup-timeout";
+
 export type LearningModule = {
   lesson: Lesson;
   simulation?: Simulation;
@@ -184,6 +188,7 @@ export const learningPath: readonly LearningModule[] = [
     lesson: duplicateWritesLesson,
     simulation: duplicateWritesSimulation,
     quiz: duplicateWritesQuiz,
+    challenge: warmupDedupeChallenge,
   },
   {
     lesson: taskGroupLesson,
@@ -204,11 +209,13 @@ export const learningPath: readonly LearningModule[] = [
     lesson: failureRecoveryLesson,
     simulation: failureRecoverySimulation,
     quiz: failureRecoveryQuiz,
+    challenge: warmupBackoffChallenge,
   },
   {
     lesson: deadlinesAndConcurrencyLesson,
     simulation: deadlinesAndConcurrencySimulation,
     quiz: deadlinesAndConcurrencyQuiz,
+    challenge: warmupTimeoutChallenge,
   },
   {
     lesson: backpressureAndFailuresLesson,

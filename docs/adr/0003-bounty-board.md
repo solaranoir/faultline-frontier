@@ -1,6 +1,6 @@
 # 0003: The Bounty Board (daily challenges)
 
-- Status: accepted, 2026-12-05 (decisions confirmed on #142: points with limits; prerequisites decide assignment only)
+- Status: accepted, 2026-12-05 (decisions confirmed on #142: points with limits; prerequisites decide assignment only). Amended 2026-12-05 by #136: warm-up requirements (§2) and the first-code guarantee (§4a).
 - Issues: #132 (Phase 4 tracker), #133 (this gate); implemented by #134–#140
 
 ## Context
@@ -37,7 +37,7 @@ The ranks are **Greenhorn**, **Deputy** and **Marshal**.
 - **Rank is authored per bounty**, not derived from lesson difficulty, because quizzes on advanced lessons can be good Greenhorn work.
 - **Starting rank and rank-up:** a learner starts as a Greenhorn. Three claimed bounties *at the current rank* promote them to the next rank, and late claims count.
 - **No demotion:** rank never decreases.
-- **Filling the Greenhorn tier:** the tier starts with quizzes, and #136 adds three short coding warm-ups so the first days include code.
+- **Filling the Greenhorn tier:** the tier starts with quizzes, and #136 adds three short coding warm-ups so the first days include code. The warm-ups are self-contained, so like the Greenhorn quizzes they require no lesson, not even their own. Every other challenge and lab still requires its lesson.
 
 ### 3. Prerequisites decide what can be assigned, never what can be opened (R, 7.5, 7.6)
 A bounty's `requires` lists lesson slugs, and a bounty is assignable only when each of those lessons has `lessonCompletedAt`.
@@ -61,6 +61,8 @@ A bounty's `requires` lists lesson slugs, and a bounty is assignable only when e
 
   Within every tier, a bounty must be active, have its `requires` met, and not have been assigned in the previous **14 days**.
 - **The pick:** sort the chosen tier by bounty ID and take the index `floor(randomStream(learnerSeed, "bounty|" + localDate + "|" + catalogVersion)() × n)`. This reuses the engine's `fnv1a-mulberry32/1` streams (`src/engine/random.ts`), and the ledger records that algorithm name.
+- **First-code guarantee (amendment, #136).** A learner's first three bounties include at least one coding challenge. When a learner already has exactly two assignments on earlier dates and neither was a challenge (claimed or not), the tiers above are tried with only their challenges, and the pick uses the same draw. Its reason code is `first-code`, which the board explains as "Your first coding bounty". If no challenge is eligible, the usual tiers apply. The rule counts assignments, not calendar days, so gaps between visits don't skip it. It is still pure, and it changes picks only for that third assignment.
+  - **Why a rule and not just more warm-ups:** with about eleven Greenhorn bounties open to a newcomer and three of them code, a uniform draw misses code in the first three days for roughly a third of learners.
 - **Assignment is persisted before it is shown.** Once a date has an assignment, nothing changes it: not a reload, a catalog update, a time-zone change or another tab. "Repeatable" therefore means two things. The same inputs always compute the same pick (golden fixture, #137). And an assigned day never changes (ledger, #138).
 
 ### 5. Completion and status (R)

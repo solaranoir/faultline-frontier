@@ -18,6 +18,7 @@ import { learningModules, learningPath } from "./registry";
  */
 const CATALOG_FINGERPRINTS: Record<number, string> = {
   1: "edb506d6",
+  2: "ce47de95",
 };
 
 function fingerprint(): string {
@@ -61,14 +62,32 @@ describe("bounty catalog", () => {
     }
   });
 
-  it("requires only names existing lessons, and quizzes never require their own lesson", () => {
+  it("requires only names existing lessons; quizzes and warm-ups never require their own lesson", () => {
     for (const bounty of bounties) {
       for (const slug of bounty.requires) {
         expect(learningModules[slug], `${bounty.id} requires ${slug}`).toBeDefined();
       }
-      if (bounty.kind === "quiz") expect(bounty.requires).not.toContain(bounty.ref);
+      const warmup = bounty.kind === "challenge" && learningModules[bounty.ref].challenge?.difficulty === "beginner";
+      if (bounty.kind === "quiz" || warmup) expect(bounty.requires).not.toContain(bounty.ref);
       else expect(bounty.requires).toContain(bounty.ref);
     }
+  });
+
+  it("every beginner challenge is a Greenhorn warm-up open to newcomers (#136)", () => {
+    const beginner = learningPath.filter((module) => module.challenge?.difficulty === "beginner");
+    expect(beginner.map((module) => module.challenge!.id).sort()).toEqual([
+      "challenge-warmup-backoff",
+      "challenge-warmup-dedupe",
+      "challenge-warmup-timeout",
+    ]);
+    for (const module of beginner) {
+      const bounty = getBounty(`bounty.challenge.${module.lesson.slug}`);
+      expect(bounty, module.lesson.slug).toMatchObject({ rank: "greenhorn", requires: [], active: true });
+    }
+    const otherCode = bounties.filter(
+      (b) => b.kind === "challenge" && learningModules[b.ref].challenge?.difficulty !== "beginner"
+    );
+    for (const bounty of otherCode) expect(bounty.rank, bounty.id).not.toBe("greenhorn");
   });
 
   it("the prerequisite graph has no cycles", () => {

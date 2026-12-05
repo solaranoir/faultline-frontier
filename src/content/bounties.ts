@@ -18,14 +18,18 @@ import {
  *
  * Rank policy (authored, recorded in the 4.2 PR):
  * - quizzes on intermediate lessons: greenhorn; on advanced lessons: deputy;
- * - intermediate challenges: deputy; advanced challenges and labs: marshal.
+ * - intermediate challenges: deputy; advanced challenges and labs: marshal;
+ * - beginner warm-up challenges (#136): greenhorn.
  *
  * `requires` is the lesson's own prerequisite lessons (its free-text
  * prerequisites that name another lesson). Challenges and labs also require
- * their own lesson. Requirements only decide what can be assigned; they
- * never lock content.
+ * their own lesson, except the warm-ups: they are self-contained, so like
+ * the Greenhorn quizzes they require nothing. Requirements only decide what
+ * can be assigned; they never lock content.
+ *
+ * Version history: 1, the 4.2 catalog; 2, adds the three warm-ups (#136).
  */
-export const BOUNTY_CATALOG_VERSION = 1;
+export const BOUNTY_CATALOG_VERSION = 2;
 
 const quiz = (ref: string, rank: BountyRank, reward: string, requires: string[]): BountyInput => ({
   id: `bounty.quiz.${ref}`,
@@ -42,6 +46,16 @@ const challenge = (ref: string, rank: BountyRank, reward: string, requires: stri
   ref,
   rank,
   requires: [...requires, ref],
+  reward: { title: reward },
+});
+
+/** A beginner warm-up challenge: self-contained, so it requires no lesson. */
+const warmup = (ref: string, reward: string): BountyInput => ({
+  id: `bounty.challenge.${ref}`,
+  kind: "challenge",
+  ref,
+  rank: "greenhorn",
+  requires: [],
   reward: { title: reward },
 });
 
@@ -63,6 +77,7 @@ export const bountyInputs: readonly BountyInput[] = [
   quiz("graceful-degradation", "greenhorn", "Fallback Wrangler", []),
   // Duplicate Writes
   quiz("duplicate-writes", "greenhorn", "Phantom Spotter", []),
+  warmup("duplicate-writes", "Key Keeper"),
   // TaskGroup
   quiz("taskgroup", "greenhorn", "Posse Organizer", []),
   // to_thread
@@ -71,8 +86,10 @@ export const bountyInputs: readonly BountyInput[] = [
   quiz("context-vars", "greenhorn", "Outlaw Tracer", []),
   // When Everything Works Until It Doesn't
   quiz("distributed-systems-failure-recovery-01", "greenhorn", "First Responder", []),
+  warmup("distributed-systems-failure-recovery-01", "Patient Rider"),
   // Out of Time
   quiz("deadlines-and-concurrency", "greenhorn", "Deadline Keeper", ["context-vars"]),
+  warmup("deadlines-and-concurrency", "Clock Watcher"),
   // Accepting Work Isn't Finishing It
   quiz("backpressure-and-failures", "greenhorn", "Floodgate Keeper", ["circuit-breaker-recovery", "taskgroup", "deadlines-and-concurrency"]),
   // Correct at the Boundary
