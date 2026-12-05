@@ -5,6 +5,7 @@ import {
   getLessonCompletion,
 } from "../../progress/progress-schema";
 import { useProgress } from "../../progress/ProgressProvider";
+import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 
 /** A milestone with its status as an icon and as text for screen readers. */
@@ -109,16 +110,15 @@ export function LessonProgress({
         </p>
       )}
 
-      <button
-        type="button"
+      <Button
         disabled={lessonComplete}
+        icon={lessonComplete ? "check" : undefined}
         onClick={() => completeLesson(slug)}
-        className="min-h-11 rounded-control border border-ff-accent bg-ff-accent px-4 py-2 font-semibold text-ff-accent-foreground enabled:hover:shadow-[inset_0_0_0_2px_currentColor] disabled:cursor-not-allowed disabled:opacity-55"
       >
         {lessonComplete
           ? "Lesson completed"
           : "Mark lesson complete"}
-      </button>
+      </Button>
     </section>
   );
 }

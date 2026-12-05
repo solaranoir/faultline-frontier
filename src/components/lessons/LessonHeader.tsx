@@ -1,5 +1,7 @@
 
 import type { Lesson } from "../../schemas/lesson";
+import { Chip, ChipList } from "../ui/Chip";
+import { ItemList } from "../ui/lists";
 
 type LessonHeaderProps = {
   lesson: Lesson;
@@ -8,17 +10,19 @@ type LessonHeaderProps = {
 export function LessonHeader({ lesson }: LessonHeaderProps) {
   return (
     <header className="space-y-5">
-      <div className="flex flex-wrap gap-2 font-mono text-meta">
-        <span className="rounded-full border border-ff-border bg-ff-surface px-3 py-1">
-          {lesson.category.replaceAll("-", " ")}
-        </span>
-        <span className="rounded-full border border-ff-border bg-ff-surface px-3 py-1 capitalize">
-          {lesson.difficulty}
-        </span>
-        <span className="rounded-full border border-ff-border bg-ff-surface px-3 py-1">
-          {lesson.estimatedMinutes} min
-        </span>
-      </div>
+      <ChipList label="Lesson details">
+        {[
+          <Chip key="category" srLabel="Category:">
+            {lesson.category.replaceAll("-", " ")}
+          </Chip>,
+          <Chip key="difficulty" srLabel="Difficulty:" className="capitalize">
+            {lesson.difficulty}
+          </Chip>,
+          <Chip key="duration" icon="clock" srLabel="Duration:">
+            {lesson.estimatedMinutes} min
+          </Chip>,
+        ]}
+      </ChipList>
 
       <div>
         <h1 className="font-display text-lesson-title font-bold text-ff-heading [overflow-wrap:anywhere]">
@@ -40,21 +44,13 @@ export function LessonHeader({ lesson }: LessonHeaderProps) {
           Learning objectives
         </h2>
 
-        <ul className="mt-3 list-inside list-disc space-y-2">
-          {lesson.learningObjectives.map((objective) => (
-            <li key={objective}>{objective}</li>
-          ))}
-        </ul>
+        <ItemList items={lesson.learningObjectives} className="mt-3" />
       </section>
 
       {lesson.prerequisites.length > 0 && (
         <section aria-label="Prerequisites">
           <h2 className="font-semibold">Before you begin</h2>
-          <ul className="mt-2 list-inside list-disc">
-            {lesson.prerequisites.map((id) => (
-              <li key={id}>{id}</li>
-            ))}
-          </ul>
+          <ItemList items={lesson.prerequisites} className="mt-2" />
         </section>
       )}
     </header>

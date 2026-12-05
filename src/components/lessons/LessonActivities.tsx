@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+import { ButtonLink } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import type { LessonActivity } from "./lesson-activities";
 
@@ -73,13 +74,13 @@ export function LessonActivities({ activities }: Props) {
               )}
             </p>
 
-            <Link
+            <ButtonLink
               to={activity.path}
               aria-label={`${activity.complete ? "Revisit" : "Start"} ${activity.label}: ${activity.title}`}
-              className="mt-4 inline-flex min-h-11 items-center self-start rounded-control border border-ff-accent bg-ff-accent px-4 py-2 font-semibold text-ff-accent-foreground hover:shadow-[inset_0_0_0_2px_currentColor]"
+              className="mt-4 self-start"
             >
               {activity.complete ? "Revisit" : "Start"}
-            </Link>
+            </ButtonLink>
           </article>
         ))}
       </div>
