@@ -80,6 +80,15 @@ test.describe("accessibility and layout", () => {
     });
   }
 
+  test("field reference", async ({ page }) => {
+    await page.goto("/reference");
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+
+    await page.getByRole("button", { name: "Testing" }).click();
+    await expectNoAxeViolations(page);
+  });
+
   test("not found page", async ({ page }) => {
     await page.goto("/nowhere");
     await expectNoAxeViolations(page);
@@ -90,6 +99,11 @@ test.describe("accessibility and layout", () => {
 // Long unbreakable text (code in quiz prompts and options) is the usual culprit.
 test.describe("reflow at 320px", () => {
   test.use({ viewport: { width: 320, height: 640 } });
+
+  test("field reference", async ({ page }) => {
+    await page.goto("/reference");
+    await expectNoHorizontalScroll(page);
+  });
 
   for (const { lesson, simulation, quiz } of learningPath) {
     if (quiz) {
