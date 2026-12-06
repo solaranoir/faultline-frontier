@@ -15,7 +15,7 @@ function ContentBlockView({
   switch (block.type) {
     case "text":
       return (
-        <p className="max-w-reading whitespace-pre-wrap text-body">
+        <p className="max-w-reading whitespace-pre-wrap text-body [overflow-wrap:anywhere]">
           {block.content}
         </p>
       );
