@@ -29,6 +29,7 @@ from .models import (
 )
 from .rate_limit import RateLimiter
 from .sandbox import FakeSandbox, Sandbox
+from .sandbox_broker import BrokerSandbox, BrokerSandboxConfig
 from .sandbox_docker import DockerSandbox, DockerSandboxConfig
 from .settings import Settings
 from .store import SubmissionRecord, SubmissionStore
@@ -122,6 +123,9 @@ def _too_large() -> ProblemError:
 def build_sandbox(settings: Settings) -> Sandbox:
     if settings.sandbox == "fake":
         return FakeSandbox()
+    if settings.sandbox == "broker":
+        token = settings.broker_token.get_secret_value() if settings.broker_token else None
+        return BrokerSandbox(BrokerSandboxConfig(url=settings.broker_url, token=token))
     return DockerSandbox(
         DockerSandboxConfig(
             image=settings.sandbox_image,
@@ -166,6 +170,8 @@ def create_app(
             yield
         finally:
             await jobs.stop()
+            if isinstance(sandbox, BrokerSandbox):
+                await sandbox.aclose()
 
     app = FastAPI(title="Faultline Frontier Runner", version="1", lifespan=lifespan)
     app.state.store = store
@@ -265,7 +271,8 @@ def create_app(
     @app.get("/readyz")
     async def ready() -> JSONResponse:
         """Ready when the sandbox can run submissions (for example, the image exists)."""
-        is_ready = await sandbox.is_ready() if isinstance(sandbox, DockerSandbox) else True
+        checkable = isinstance(sandbox, DockerSandbox | BrokerSandbox)
+        is_ready = await sandbox.is_ready() if checkable else True
         return JSONResponse(
             {"status": "ready" if is_ready else "sandbox-unavailable", "sandbox": settings.sandbox},
             status_code=200 if is_ready else 503,

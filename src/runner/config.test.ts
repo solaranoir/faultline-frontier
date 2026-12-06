@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { runnerConfigFromEnv } from "./config";
+import { runnerConfigFromEnv, runtimeEnv } from "./config";
 
 describe("runnerConfigFromEnv", () => {
   it("is disabled by default", () => {
@@ -18,5 +18,16 @@ describe("runnerConfigFromEnv", () => {
     const config = runnerConfigFromEnv({ VITE_RUNNER: "fake" });
     expect(config.mode).toBe("fake");
     expect(config.runner).not.toBeNull();
+  });
+
+  it("reads deploy-time settings and ignores anything malformed", () => {
+    expect(runtimeEnv({ runner: "http", runnerUrl: "http://localhost:8000" })).toEqual({
+      VITE_RUNNER: "http",
+      VITE_RUNNER_URL: "http://localhost:8000",
+    });
+    expect(runtimeEnv(undefined)).toEqual({});
+    expect(runtimeEnv({})).toEqual({});
+    expect(runtimeEnv({ runner: "docker", runnerUrl: "javascript:alert(1)" })).toEqual({});
+    expect(runtimeEnv({ runner: "fake", runnerUrl: 5 })).toEqual({ VITE_RUNNER: "fake" });
   });
 });
