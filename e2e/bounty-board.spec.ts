@@ -354,3 +354,74 @@ test.describe("accessibility and reflow in every board state", () => {
     await check(page);
   });
 });
+
+test.describe("keyboard and target size", () => {
+  test("the whole flow works from the keyboard, with visible focus", async ({ page }) => {
+    await openBoard(page, at("2027-03-10"));
+
+    const focusVisible = () =>
+      page.evaluate(() => {
+        const element = document.activeElement as HTMLElement;
+        const style = getComputedStyle(element);
+        return element.matches(":focus-visible") && style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
+      });
+
+    // From the top of the page, Tab reaches the primary action.
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "← Back to the trail" })).toBeFocused();
+    expect(await focusVisible()).toBe(true);
+    await page.keyboard.press("Tab");
+    await expect(todayCard(page).getByRole("link", { name: /Take the quiz|Open the challenge|Run the lab/ })).toBeFocused();
+    expect(await focusVisible()).toBe(true);
+
+    await page.keyboard.press("Tab");
+    await expect(page.getByText("Why this bounty?")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(/isn't offered again within two weeks/)).toBeVisible();
+
+    await history(page).getByRole("button", { name: "Expired" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(history(page).getByRole("button", { name: "Expired" })).toHaveAttribute("aria-pressed", "true");
+
+    await page.getByRole("button", { name: "Reset bounty history…" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Reset bounty history?" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Reset history" })).toBeFocused();
+    expect(await focusVisible()).toBe(true);
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Reset bounty history…" })).toBeFocused();
+    expect((await readLedger(page)).assignments).toHaveLength(1);
+  });
+
+  test("every control on the board and the trail's links are at least 44 px", async ({ page }) => {
+    // Two days of history, so the history links are on the page.
+    await openBoard(page, at("2027-03-09"));
+    await openBoard(page, at("2027-03-10"));
+    await page.getByText("Why this bounty?").click();
+
+    const small = async () =>
+      page.locator("main").locator("a, button, summary").evaluateAll((elements) =>
+        elements
+          .map((element) => {
+            const box = element.getBoundingClientRect();
+            return { text: (element.textContent ?? "").trim().slice(0, 40), width: box.width, height: box.height };
+          })
+          .filter((box) => box.width > 0 && (box.width < 44 || box.height < 44))
+      );
+
+    expect(await small()).toEqual([]);
+    await page.goto("/");
+    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    const trail = await page
+      .locator("header a, section[aria-labelledby='bounty-teaser-heading'] a")
+      .evaluateAll((elements) =>
+        elements
+          .map((element) => ({ text: element.textContent, height: element.getBoundingClientRect().height }))
+          .filter((box) => box.height < 44)
+      );
+    expect(trail).toEqual([]);
+  });
+});

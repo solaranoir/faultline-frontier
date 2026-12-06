@@ -307,7 +307,10 @@ function History({ ledger, todayDate }: { ledger: Ledger; todayDate: string }) {
                     <div className="min-w-0 space-y-1">
                       <p className="text-sm text-frontier-text/80">{formatDay(row.localDate)}</p>
                       <p className="font-semibold break-words">
-                        <Link to={view.path} className={`hover:text-frontier-amber hover:underline ${focusRing}`}>
+                        <Link
+                          to={view.path}
+                          className={`inline-flex min-h-11 items-center hover:text-frontier-amber hover:underline ${focusRing}`}
+                        >
                           {view.title}
                         </Link>
                       </p>
@@ -432,7 +435,10 @@ export function BountyBoardPage({ clock }: { clock?: LedgerClock }) {
       <div className="mx-auto max-w-4xl space-y-8">
         <header className="space-y-3">
           <p>
-            <Link to="/" className={`text-frontier-teal underline hover:text-frontier-amber ${focusRing}`}>
+            <Link
+              to="/"
+              className={`inline-flex min-h-11 items-center text-frontier-teal underline hover:text-frontier-amber ${focusRing}`}
+            >
               ← Back to the trail
             </Link>
           </p>
