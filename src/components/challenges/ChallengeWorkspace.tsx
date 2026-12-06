@@ -90,7 +90,7 @@ export function ChallengeWorkspace({ challenge, runnerConfig, onGraded }: Props)
         <h2 id="instructions-heading" className="font-display text-section font-bold text-ff-heading">
           Instructions
         </h2>
-        <p className="max-w-reading text-body">{challenge.instructions}</p>
+        <p className="max-w-reading text-body [overflow-wrap:anywhere]">{challenge.instructions}</p>
       </section>
 
       <section aria-labelledby="tests-heading" className="space-y-3">
