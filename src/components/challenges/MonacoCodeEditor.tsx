@@ -41,6 +41,9 @@ export default function MonacoCodeEditor({
         fontSize: 14,
         minimap: { enabled: false },
         scrollBeyondLastLine: false,
+        // The default "dimmed" final line number fails WCAG AA contrast (axe
+        // color-contrast) whenever a short starter's last line is on screen.
+        renderFinalNewline: "on",
         tabSize: 4,
         insertSpaces: true,
         wordWrap: "off",

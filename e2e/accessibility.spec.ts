@@ -1,31 +1,14 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { labsByLesson } from "../src/content/labs";
 import { learningPath } from "../src/content/registry";
-import { answerQuizCorrectly, completeSimulation, lessonUrl } from "./helpers";
-
-const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-
-async function expectNoAxeViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-
-  const summary = results.violations.map((violation) => ({
-    id: violation.id,
-    impact: violation.impact,
-    help: violation.help,
-    targets: violation.nodes.map((node) => node.target.join(" ")),
-  }));
-
-  expect(summary).toEqual([]);
-}
-
-async function expectNoHorizontalScroll(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-}
+import {
+  answerQuizCorrectly,
+  completeSimulation,
+  expectNoAxeViolations,
+  expectNoHorizontalScroll,
+  lessonUrl,
+} from "./helpers";
 
 const module = learningPath[0];
 const base = lessonUrl(module.lesson.slug);
@@ -103,6 +86,16 @@ test.describe("accessibility and layout", () => {
     await expectNoAxeViolations(page);
   });
 
+  test("bounty board", async ({ page }) => {
+    await page.goto("/bounties");
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+
+    await page.getByText("Why this bounty?").click();
+    await page.getByRole("button", { name: "Reset bounty history…" }).click();
+    await expectNoAxeViolations(page);
+  });
+
   test("not found page", async ({ page }) => {
     await page.goto("/nowhere");
     await expectNoAxeViolations(page);
@@ -116,6 +109,13 @@ test.describe("reflow at 320px", () => {
 
   test("field reference", async ({ page }) => {
     await page.goto("/reference");
+    await expectNoHorizontalScroll(page);
+  });
+
+  test("bounty board", async ({ page }) => {
+    await page.goto("/bounties");
+    await page.getByText("Why this bounty?").click();
+    await page.getByRole("button", { name: "Reset bounty history…" }).click();
     await expectNoHorizontalScroll(page);
   });
 

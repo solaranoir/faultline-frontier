@@ -1,156 +1,126 @@
-
 # ⚡ Faultline Frontier
 
 **Learn the systems. Break the systems. Build them better.**
 
-Faultline Frontier is an interactive learning platform for Python backend engineering, distributed systems, concurrency, and reliability testing.
+Faultline Frontier is an interactive academy for Python backend engineering: distributed systems, concurrency, database correctness and failure recovery. The core loop is **Learn → Experiment → Code & Test → Track Mastery**. It is developed under **Noir Forge**.
 
-Developed under **Noir Forge**, the project combines short lessons, failure simulations, knowledge checks, and hands-on Python challenges.
+## What's in it
 
-## Features
+| Area | What the learner gets |
+|---|---|
+| **Lessons** | 34 modules on a single learning path (`src/content/registry.ts`), each with a lesson, a guided simulation and a quiz. Lessons come from the original six-lesson tutorial and the Daily Engineering Brief editions. |
+| **The Proving Grounds** | 15 graded Python challenges in a Monaco editor, evaluated by the runner API with pytest (including hidden tests) inside a disposable, network-less sandbox. |
+| **The Failure Range** | 5 deterministic fault-injection labs on a seeded virtual-time engine: timeouts and retries, lease expiry and fencing, checkpoint crashes, circuit-breaker recovery, and the last-item race. The same seed and settings always give the same run. |
+| **Field Reference** | A glossary and pattern reference that links back into the lessons (`/reference`). |
+| **Progress** | Lesson, simulation, quiz and challenge progress, saved in the browser. |
 
-### Phase 1: Learning Foundation
+## Roadmap
 
-- Reusable lesson content schemas
-- Interactive simulation definitions
-- Quiz and assessment schemas
-- Python coding challenge definitions
-- Runtime content validation with Zod
-- React + TypeScript frontend
-- Lesson catalog with six core lessons and two capstone labs
-- Persistent local learner progress (Marshal's Log)
-- Automated testing with Vitest
-- Playwright smoke tests and axe accessibility checks (desktop and mobile)
+From [`docs/Faultline_Frontier_Feature_Roadmap.pdf`](docs/Faultline_Frontier_Feature_Roadmap.pdf):
 
-### Phase 2: The Proving Grounds (in progress)
+| Phase | Feature | Status |
+|---|---|---|
+| 1 | Interactive Lesson Engine | ✅ Done |
+| 2 | The Proving Grounds: secure, graded coding challenges | ✅ Done |
+| 3 | The Failure Range: five repeatable fault-injection labs | ✅ Done (#126) |
+| 4 | Bounty Board: daily challenges, prerequisites, progression, rewards, history | 🔄 In progress (#132) |
+| 5 | Marshal's Log: attempts, mastery and recommendations that survive sessions | Planned |
+| 6 | Frontier Expeditions: a multi-stage project with automated verification | Planned |
 
-- Monaco-based challenge workspace with local drafts
-- Runner client implementing the code-runner contract, with a simulated grader for development
+A separate visual and experience redesign (Phase 7, #81) is planned from the design kits in [`docs/design`](docs/design/README.md). The kits' folder numbers (`phase1`–`phase6`) are redesign sub-phases 7.1–7.6, not roadmap phases.
 
-### Planned Features
+## Technology
 
-- **The Failure Range:** Interactive distributed failure simulations
-- **The Proving Grounds:** Python coding challenges evaluated with pytest
-- **Bounty Board:** Daily engineering challenges
-- **Marshal's Log:** Learning progress and completion history
-- **Frontier Expeditions:** Multi-stage backend engineering projects
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS 4, React Router, Monaco Editor, Zod
+- **Runner API:** Python 3.12, FastAPI and uv ([`services/runner`](services/runner)), grading with pytest in Docker sandboxes (gVisor in production)
+- **Quality:** Vitest and React Testing Library, Playwright with axe-core (desktop and mobile), ESLint, ruff and pytest, plus GitHub Actions CI
+- **Tooling:** mise pins Node 22, Python 3.12 and uv (`mise.toml`)
 
-## Technology Stack
-
-- React + TypeScript
-- Vite
-- Tailwind CSS
-- Vitest + React Testing Library
-- Playwright + axe-core
-- Zod
-- ESLint
-- Node.js managed with mise
-
-Backend: the code-runner API in [`services/runner`](services/runner) (FastAPI, Python 3.12).
-Planned: PostgreSQL and isolated Python execution sandboxes.
-
-## Getting Started
-
-### Prerequisites
-
-- Git
-- mise (recommended)
-- Node.js and npm
-
-### Installation
+## Getting started
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/faultline-frontier.git
+git clone https://github.com/solaranoir/faultline-frontier.git
 cd faultline-frontier
-
 mise install
 npm ci
-```
-
-### Start Development Server
-
-```bash
 npm run dev
 ```
 
-### Grader Modes (The Proving Grounds)
+### Grader modes
 
-Coding challenges submit to the runner API described in
-[`docs/code-runner-contract.md`](docs/code-runner-contract.md). The grader is chosen at build time:
+Coding challenges submit to the runner API described in [`docs/code-runner-contract.md`](docs/code-runner-contract.md). The grader is chosen at build time:
 
 | `VITE_RUNNER` | Behavior |
 |---|---|
-| unset (default) | Editor and drafts work; submission is disabled with an explanation |
-| `fake` | Simulated grader for development and tests. **Never executes code.** Add `# fake-verdict: timeout` (or any verdict) to preview outcomes |
-| `http` | Real runner API at `VITE_RUNNER_URL` |
+| unset (default) | The editor and drafts work. Submission is disabled, with an explanation. |
+| `fake` | A simulated grader for development and tests. **It never executes code.** Add `# fake-verdict: timeout` (or any verdict) to preview outcomes. |
+| `http` | The real runner API at `VITE_RUNNER_URL`. |
 
 ```bash
 VITE_RUNNER=fake npm run dev
 ```
 
-### Run Tests
+To grade for real, build the sandbox image and start the runner API (see [`services/runner/README.md`](services/runner/README.md)):
 
 ```bash
-npm run test:run   # unit and component tests (Vitest)
+cd services/runner
+docker build -f sandbox/Dockerfile -t faultline-runner-sandbox:py3.12 .
+uv sync
+uv run uvicorn faultline_runner.main:app --reload --port 8000
+# in another terminal, from the repository root:
+VITE_RUNNER=http VITE_RUNNER_URL=http://localhost:8000 npm run dev
 ```
 
-### Run Smoke and Accessibility Tests
-
-The end-to-end suite builds the production bundle, serves it with `vite preview`,
-and runs every learner journey plus WCAG 2.2 AA axe scans on desktop and mobile viewports.
-
-```bash
-npx playwright install chromium   # first time only
-npm run test:e2e
-npm run test:e2e:ui               # interactive debugging
-```
-
-### Lint and Build
+## Checks
 
 ```bash
 npm run lint
+npx tsc -b
+npm run test:run                    # unit and component tests (Vitest)
 npm run build
+
+npx playwright install chromium     # first time only
+npm run test:e2e                    # learner journeys, labs, axe and 320px reflow on desktop and mobile
+
+cd services/runner
+uv run ruff check && uv run ruff format --check
+uv run pytest                       # includes the Docker isolation suite when the image is built
 ```
 
-## Project Structure
+CI (`.github/workflows/ci.yml`) runs all of these, plus the sandbox isolation suite under runc and gVisor.
+
+## Project structure
 
 ```text
 src/
-e2e/               # Playwright smoke and accessibility tests
-src/
-├── components/    # Reusable UI components
-├── content/       # Lessons and learning materials; registry.ts defines the trail
-├── progress/      # Learner progress state and local persistence
-├── runner/        # Code-runner client: HTTP, simulated grader, polling
-services/
-└── runner/        # Code-runner API (FastAPI): grading, harness, challenge tests
-├── schemas/       # Zod validation and TypeScript types
-├── test/          # Test configuration
-└── App.tsx
+├── components/   # UI: lessons, simulations, labs, quizzes, challenges, learning pages
+├── content/      # Lessons, quizzes, simulations, challenges, labs, reference; registry.ts defines the path
+├── engine/       # Deterministic simulation engine and lab models (the Failure Range)
+├── progress/     # Learner progress schema and local persistence
+├── runner/       # Code-runner client: HTTP, simulated grader, polling
+└── schemas/      # Zod schemas and TypeScript types
+e2e/              # Playwright journeys and accessibility tests
+services/runner/  # Runner API (FastAPI): grading, harness, sandbox image, challenge tests
+docs/
+├── adr/          # Architecture decision records
+├── design/       # Design playbook and the Phase 7.1–7.6 kits
+└── code-runner-contract.md
 ```
 
-## Development Workflow
+## Development workflow
 
-- `main`: Stable integration branch
-- `phase_1/1.0`: Initial foundation
-- `phase_1/1.1-lesson-viewer`: Reusable lesson viewer
-- Subsequent branches: Focused features and improvements
-
-All feature branches should be reviewed through pull requests before merging into `main`.
-
-## Roadmap
-
-See `docs/Faultline_Frontier_Feature_Roadmap.pdf` for the development roadmap.
+- `main` is the stable integration branch. Each roadmap phase has an integration branch (`phase_N/N.0`), and features are developed on `phase_N/N.x-short-name` branches.
+- Every change goes through a pull request. Phase work is tracked on a GitHub tracking issue (for example #132 for Phase 4).
+- Lab models and graded challenges ship with tests that pin their documented outcomes.
 
 ## Security
 
-Future Python coding challenges will execute in isolated environments with resource limits and restricted access.
+Learner code never runs inside the application or API process. Each submission runs in a fresh Docker container that has no network, a read-only root filesystem and a non-root user. It has CPU, memory, process and time limits, and no secrets or database access. Production uses gVisor. See the [code-runner contract](docs/code-runner-contract.md) and [ADR 0001](docs/adr/0001-sandbox-isolation.md).
 
-Submitted code must never execute directly within the application server. The runner API, sandbox requirements, and threat model are specified in [`docs/code-runner-contract.md`](docs/code-runner-contract.md). Each submission runs in a fresh, network-less, unprivileged Docker container (gVisor in production); see [ADR 0001](docs/adr/0001-sandbox-isolation.md).
+## Decisions
 
-## Project Status
-
-**Phase 1: In development**
+- [ADR 0001: Sandbox isolation](docs/adr/0001-sandbox-isolation.md)
+- [ADR 0002: Interactive simulations](docs/adr/0002-interactive-simulations.md)
+- [ADR 0003: Bounty Board](docs/adr/0003-bounty-board.md)
 
 Part of the Noir Forge project ecosystem.
-

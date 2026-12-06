@@ -41,6 +41,13 @@ export const CodingChallengeSchema = z.object({
   tests: z.array(ChallengeTestSchema).min(1),
 
   tags: z.array(z.string()).default([]),
+
+  /**
+   * Offered on its module's page but not counted toward the module's
+   * completion. The Greenhorn warm-ups (#136) are optional, so attaching
+   * them never lowered anyone's progress (decided 2026-12-06).
+   */
+  optional: z.boolean().default(false),
 });
 
 export type CodingChallenge = z.infer<

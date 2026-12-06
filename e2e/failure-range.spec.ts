@@ -22,6 +22,33 @@ test.describe("The Failure Range: interactive lab", () => {
     });
   }
 
+  test("a finished run is saved and survives a reload, without completing the lesson", async ({ page }) => {
+    await page.goto(labUrl);
+    await page.getByRole("button", { name: "Skip to end" }).click();
+    await expect(page.getByText(/· Finished$/)).toBeVisible();
+    // The run is saved just after it renders; reloading sooner can lose the race.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => JSON.parse(localStorage.getItem("faultline-frontier:progress:v1") ?? "{}").lessons?.["overloaded-outpost"]?.labRuns?.length ?? 0
+        )
+      )
+      .toBe(1);
+
+    await page.reload();
+    const saved = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("faultline-frontier:progress:v1") ?? "{}")
+    );
+    const lesson = saved.lessons["overloaded-outpost"];
+    expect(lesson.labRuns).toHaveLength(1);
+    expect(lesson.labRuns[0]).toMatchObject({
+      labId: labsByLesson["overloaded-outpost"].id,
+      status: "completed",
+      seed: labsByLesson["overloaded-outpost"].seed,
+    });
+    expect(lesson.lessonCompletedAt).toBeUndefined();
+  });
+
   test("runs in real time, pauses, and judges goals at the end", async ({ page }) => {
     await page.goto(labUrl);
     await page.getByRole("button", { name: "Run" }).click();
