@@ -292,6 +292,24 @@ test("three Greenhorn claims make a Deputy, and the next pick is Deputy work", a
   expect((await readLedger(page)).assignments[3].snapshot.rank).toBe("deputy");
 });
 
+test("a Deputy with nothing open at Deputy is told which lesson opens Deputy work", async ({ page }) => {
+  const ledger = createLedger(55);
+  ledger.archived.greenhorn.claimed = 3;
+  await seed(page, ledger);
+  await openBoard(page, at("2027-03-10"));
+  await expect(page.getByRole("heading", { name: "Your rank: Deputy" })).toBeVisible();
+  await expect(todayCard(page)).toContainText("No Deputy bounty is available to you today, so this one is from an earlier rank.");
+
+  const link = todayCard(page).getByRole("link", { name: /^Go to “/ });
+  await link.click();
+  await page.getByRole("button", { name: "Mark lesson complete" }).click();
+  await expect(page.getByRole("button", { name: "Lesson completed" })).toBeDisabled();
+
+  // Today's bounty stays as assigned; the next day's pick can be Deputy work.
+  await openBoard(page, at("2027-03-11"));
+  await expect(todayCard(page)).toContainText("Deputy bounty");
+});
+
 test.describe("accessibility and reflow in every board state", () => {
   async function check(page: Page) {
     await expectNoAxeViolations(page);
@@ -344,6 +362,8 @@ test.describe("accessibility and reflow in every board state", () => {
 
     await openBoard(page, at("2027-03-10"));
     await expect(todayCard(page)).toContainText("There's no bounty for you today.");
+    await expect(todayCard(page)).toContainText("Greenhorn bounties open as you finish the lessons they build on.");
+    await expect(todayCard(page).getByRole("link", { name: /^Go to “/ })).toBeVisible();
     await check(page);
   });
 

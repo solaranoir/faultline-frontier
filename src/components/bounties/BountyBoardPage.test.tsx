@@ -12,6 +12,8 @@ import { ProgressProvider } from "../../progress/ProgressProvider";
 import { EMPTY_PROGRESS, type Progress } from "../../progress/progress-schema";
 import { PROGRESS_STORAGE_KEY } from "../../progress/progress-storage";
 import { LessonCatalogPage } from "../learning/LessonCatalogPage";
+import { getLearningModule } from "../../content/registry";
+import { nextUnlock } from "../../bounties/unlock";
 import { BountyBoardPage } from "./BountyBoardPage";
 
 const TZ = "America/New_York";
@@ -146,6 +148,29 @@ describe("BountyBoardPage", () => {
     renderBoard();
     expect(screen.getByText("You're now a Deputy.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Your rank: Deputy" })).toBeInTheDocument();
+  });
+
+  it("explains an earlier-rank bounty and names the lesson that opens work at the learner's rank", () => {
+    // A Deputy (three Greenhorn claims) who has finished no lessons: nothing at Deputy is open.
+    const ledger = createLedger(55);
+    ledger.archived.greenhorn.claimed = 3;
+    localStorage.setItem(LEDGER_STORAGE_KEY, JSON.stringify(ledger));
+    renderBoard();
+
+    const row = todayRow();
+    expect(row.reason?.code).toMatch(/lower-rank/);
+    const hint = nextUnlock("deputy", bounties, { ...EMPTY_PROGRESS, lessons: {} })!;
+    const title = getLearningModule(hint.slug)!.lesson.title;
+    const card = screen.getByRole("region", { name: "Today's bounty" });
+    expect(card).toHaveTextContent("No Deputy bounty is available to you today, so this one is from an earlier rank.");
+    expect(card).toHaveTextContent("Deputy bounties open as you finish the lessons they build on.");
+    expect(card).toHaveTextContent(title);
+    expect(within(card).getByRole("link", { name: `Go to “${title}”` })).toHaveAttribute("href", `/lessons/${hint.slug}`);
+  });
+
+  it("shows no unlock note for a bounty at the learner's own rank", () => {
+    renderBoard();
+    expect(screen.getByRole("region", { name: "Today's bounty" })).not.toHaveTextContent("is from an earlier rank");
   });
 
   it("shows rank progress as claims, and points only in History", () => {

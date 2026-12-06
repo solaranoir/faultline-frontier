@@ -1,5 +1,6 @@
 import { describeBounty, getBounty } from "../../content/bounties";
 import { getLearningModule, getLessonPath } from "../../content/registry";
+import type { UnlockHint } from "../../bounties/unlock";
 import { bountyIdOf, LATE_CLAIM_DAYS, type Assignment, type AssignmentStatus } from "../../bounties/ledger-schema";
 import { dayNumber } from "../../bounties/scheduler";
 import type { BountyKind, BountyRank } from "../../schemas/bounty";
@@ -57,6 +58,21 @@ export function reasonText(code: ReasonCode, rank: BountyRank): string {
       return "Your first coding bounty: your first three bounties always include one.";
   }
 }
+
+/**
+ * How work at a rank opens (ADR 0003 §3): one rule at every rank, stated
+ * with the lesson that gets the learner closest to it.
+ */
+export function unlockText(rank: BountyRank, hint: UnlockHint | null): string {
+  const name = RANK_NAMES[rank];
+  if (!hint) return `Every ${name} bounty open to you has been offered in the last two weeks; they come round again after that.`;
+  const title = getLearningModule(hint.slug)?.lesson.title ?? hint.slug;
+  const rule = `${name} bounties open as you finish the lessons they build on.`;
+  if (hint.opens === 0) return `${rule} “${title}” is the next lesson toward one.`;
+  return `${rule} Finishing “${title}” opens ${hint.opens === 1 ? "one more" : `${hint.opens} more`}.`;
+}
+
+export const isLowerRankReason = (code: ReasonCode) => code === "fresh-lower-rank" || code === "familiar-lower-rank";
 
 /** What the board shows for a row, from the live catalog when possible, else the snapshot. */
 export type RowView = {
