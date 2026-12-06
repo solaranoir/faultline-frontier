@@ -7,6 +7,8 @@ import {
 import { useProgress } from "../../progress/ProgressProvider";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { Panel } from "../ui/Panel";
+import { ProgressBar } from "../ui/ProgressBar";
 
 /** A milestone with its status as an icon and as text for screen readers. */
 function Milestone({ done, children }: { done: boolean; children: string }) {
@@ -60,10 +62,7 @@ export function LessonProgress({
   const bestChallengeScore = getBestChallengeScore(progress);
 
   return (
-    <section
-      aria-label="Lesson progress"
-      className="space-y-4 rounded-panel border border-ff-border bg-ff-surface p-5"
-    >
+    <Panel as="section" aria-label="Lesson progress" className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="font-display text-section font-bold text-ff-heading">Marshal's Log</h2>
         <span className="font-mono font-medium tabular-nums">
@@ -71,11 +70,12 @@ export function LessonProgress({
         </span>
       </div>
 
-      <progress
-        aria-label="Lesson completion"
+      <ProgressBar
+        label="Lesson completion"
+        hideLabel
         value={completed}
         max={total}
-        className="w-full"
+        valueText={`${completed} of ${total} milestones`}
       />
 
       <ul className="space-y-2">
@@ -119,7 +119,6 @@ export function LessonProgress({
           ? "Lesson completed"
           : "Mark lesson complete"}
       </Button>
-    </section>
+    </Panel>
   );
 }
-

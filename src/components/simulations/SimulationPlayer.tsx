@@ -5,6 +5,7 @@ import { SimulationHeader } from "./SimulationHeader";
 import { SimulationState } from "./SimulationState";
 import { SimulationMetrics } from "./SimulationMetrics";
 import { SimulationControls } from "./SimulationControls";
+import { ProgressBar } from "../ui/ProgressBar";
 
 type Props = {
   simulation: Simulation;
@@ -54,11 +55,12 @@ export function SimulationPlayer({ simulation, onComplete }: Props) {
         <span>{Math.round((position / totalSteps) * 100)}%</span>
       </div>
 
-      <progress
-        aria-label="Simulation progress"
+      <ProgressBar
+        label="Simulation progress"
+        hideLabel
         value={position}
         max={totalSteps}
-        className="w-full"
+        valueText={`${position} of ${totalSteps} steps`}
       />
 
       <SimulationState state={state} isInitial={isInitial} />
