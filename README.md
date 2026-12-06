@@ -9,10 +9,11 @@ Faultline Frontier is an interactive academy for Python backend engineering: dis
 | Area | What the learner gets |
 |---|---|
 | **Lessons** | 34 modules on a single learning path (`src/content/registry.ts`), each with a lesson, a guided simulation and a quiz. Lessons come from the original six-lesson tutorial and the Daily Engineering Brief editions. |
-| **The Proving Grounds** | 15 graded Python challenges in a Monaco editor, evaluated by the runner API with pytest (including hidden tests) inside a disposable, network-less sandbox. |
+| **The Proving Grounds** | 15 graded Python challenges, plus 3 optional beginner warm-ups, in a Monaco editor. The runner API evaluates them with pytest (including hidden tests) inside a disposable, network-less sandbox. |
 | **The Failure Range** | 5 deterministic fault-injection labs on a seeded virtual-time engine: timeouts and retries, lease expiry and fencing, checkpoint crashes, circuit-breaker recovery, and the last-item race. The same seed and settings always give the same run. |
+| **Bounty Board** | One bounty a day (`/bounties`), chosen deterministically from 57 quizzes, challenges and labs the learner can already take on. Three ranks (Greenhorn, Deputy, Marshal), late claims within a week, and an exportable history. No streaks, countdowns or currency. |
 | **Field Reference** | A glossary and pattern reference that links back into the lessons (`/reference`). |
-| **Progress** | Lesson, simulation, quiz and challenge progress, saved in the browser. |
+| **Progress** | Lesson, simulation, quiz, challenge and lab progress, and bounty history, saved in the browser. |
 
 ## Roadmap
 
@@ -23,9 +24,9 @@ From [`docs/Faultline_Frontier_Feature_Roadmap.pdf`](docs/Faultline_Frontier_Fea
 | 1 | Interactive Lesson Engine | ✅ Done |
 | 2 | The Proving Grounds: secure, graded coding challenges | ✅ Done |
 | 3 | The Failure Range: five repeatable fault-injection labs | ✅ Done (#126) |
-| 4 | Bounty Board: daily challenges, prerequisites, progression, rewards, history | 🔄 In progress (#132) |
-| 5 | Marshal's Log: attempts, mastery and recommendations that survive sessions | Planned |
-| 6 | Frontier Expeditions: a multi-stage project with automated verification | Planned |
+| 4 | Bounty Board: daily challenges, prerequisites, progression, rewards, history | ✅ Done (#132) |
+| 5 | Marshal's Log: attempts, mastery and recommendations that survive sessions | Planned (#173) |
+| 6 | Frontier Expeditions: a multi-stage project with automated verification | Planned (#182) |
 
 A separate visual and experience redesign (Phase 7, #81) is planned from the design kits in [`docs/design`](docs/design/README.md). The kits' folder numbers (`phase1`–`phase6`) are redesign sub-phases 7.1–7.6, not roadmap phases.
 
