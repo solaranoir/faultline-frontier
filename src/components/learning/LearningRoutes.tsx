@@ -9,6 +9,7 @@ import { NotFoundPage } from "./NotFoundPage";
 import { LessonCatalogPage } from "./LessonCatalogPage";
 import { ReferencePage } from "./ReferencePage";
 import { LabPage } from "./LabPage";
+import { BountyBoardPage } from "../bounties/BountyBoardPage";
 
 export function LearningRoutes() {
   return (
@@ -19,6 +20,8 @@ export function LearningRoutes() {
       />
 
       <Route path="/reference" element={<ReferencePage />} />
+
+      <Route path="/bounties" element={<BountyBoardPage />} />
 
       <Route
         path="/lessons/:slug"

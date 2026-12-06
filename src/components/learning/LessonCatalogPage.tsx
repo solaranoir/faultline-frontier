@@ -6,6 +6,7 @@ import {
   learningPath,
 } from "../../content/registry";
 import { useProgress } from "../../progress/ProgressProvider";
+import { BountyTeaser } from "../bounties/BountyTeaser";
 import { getLessonCompletion } from "../../progress/progress-schema";
 
 export function LessonCatalogPage() {
@@ -50,15 +51,29 @@ export function LessonCatalogPage() {
             </p>
           </div>
 
-          <p>
-            <Link
-              to="/reference"
-              className="text-frontier-teal underline hover:text-frontier-amber"
-            >
-              Field Reference: patterns, snippets and testing tips
-            </Link>
-          </p>
+          <nav aria-label="Main">
+            <ul className="flex flex-wrap gap-x-6 gap-y-2">
+              <li>
+                <Link
+                  to="/bounties"
+                  className="text-frontier-teal underline hover:text-frontier-amber"
+                >
+                  Bounty Board
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/reference"
+                  className="text-frontier-teal underline hover:text-frontier-amber"
+                >
+                  Field Reference: patterns, snippets and testing tips
+                </Link>
+              </li>
+            </ul>
+          </nav>
         </header>
+
+        <BountyTeaser />
 
         <section aria-labelledby="trail-heading" className="space-y-4">
           <h2

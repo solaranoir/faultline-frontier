@@ -103,6 +103,16 @@ test.describe("accessibility and layout", () => {
     await expectNoAxeViolations(page);
   });
 
+  test("bounty board", async ({ page }) => {
+    await page.goto("/bounties");
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+
+    await page.getByText("Why this bounty?").click();
+    await page.getByRole("button", { name: "Reset bounty history…" }).click();
+    await expectNoAxeViolations(page);
+  });
+
   test("not found page", async ({ page }) => {
     await page.goto("/nowhere");
     await expectNoAxeViolations(page);
@@ -116,6 +126,13 @@ test.describe("reflow at 320px", () => {
 
   test("field reference", async ({ page }) => {
     await page.goto("/reference");
+    await expectNoHorizontalScroll(page);
+  });
+
+  test("bounty board", async ({ page }) => {
+    await page.goto("/bounties");
+    await page.getByText("Why this bounty?").click();
+    await page.getByRole("button", { name: "Reset bounty history…" }).click();
     await expectNoHorizontalScroll(page);
   });
 
