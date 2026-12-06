@@ -35,6 +35,12 @@ Bounties never introduce ungraded or self-reported work. The catalog has a `cata
 ### 2. Difficulty progression uses three ranks (R, new)
 The ranks are **Greenhorn**, **Deputy** and **Marshal**.
 - **Rank is authored per bounty**, not derived from lesson difficulty, because quizzes on advanced lessons can be good Greenhorn work.
+- **Rank policy (#134, #136):** a starting assignment that individual bounties can override.
+  - Quizzes on intermediate lessons are Greenhorn, because recall is the lightest way in. Quizzes on advanced lessons are Deputy.
+  - Intermediate coding challenges are Deputy, because they need working code under hidden tests.
+  - Advanced challenges and the labs are Marshal, because they need design judgement across several failure modes.
+  - The three beginner warm-ups are Greenhorn, so the first days include code.
+  - #136's difficulty audit recorded re-rating candidates in its PR without applying them.
 - **Starting rank and rank-up:** a learner starts as a Greenhorn. Three claimed bounties *at the current rank* promote them to the next rank, and late claims count.
 - **No demotion:** rank never decreases.
 - **Filling the Greenhorn tier:** the tier starts with quizzes, and #136 adds three short coding warm-ups so the first days include code. The warm-ups are self-contained, so like the Greenhorn quizzes they require no lesson, not even their own. Every other challenge and lab still requires its lesson.

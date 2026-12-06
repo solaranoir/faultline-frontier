@@ -1,6 +1,7 @@
 import { getLab } from "./labs";
 import { getLearningModule, getLessonPath } from "./registry";
 import {
+  BountySchema,
   REWARD_POINTS,
   type Bounty,
   type BountyInput,
@@ -163,11 +164,8 @@ export const bountyInputs: readonly BountyInput[] = [
   challenge("stale-marshal", "deputy", "Race Settler", []),
 ];
 
-export const bounties: readonly Bounty[] = bountyInputs.map((input) => ({
-  ...input,
-  requires: input.requires ?? [],
-  active: input.active ?? true,
-}));
+/** Validated when the module loads, like the lessons: a bad entry fails the build and every test. */
+export const bounties: readonly Bounty[] = bountyInputs.map((input) => BountySchema.parse(input));
 
 const bountiesById = new Map(bounties.map((bounty) => [bounty.id, bounty]));
 
