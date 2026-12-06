@@ -1,6 +1,6 @@
 # ADR 0004: Marshal's Log
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-06, PR #185)
 - **Date:** 2026-12-06
 - **Context:** Roadmap Phase 5, the Marshal's Log (tracker #173). Story 5.1, the architecture gate (#164).
 - **Decisions confirmed on #164:** 2026-12-06.
