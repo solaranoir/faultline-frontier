@@ -161,7 +161,26 @@ test.describe("reflow at 320px", () => {
     });
   }
 
-  for (const { lesson, simulation, quiz } of learningPath) {
+  // Extended for Phase 7 (#80): home, not-found, every lesson and every challenge.
+  for (const path of ["/", "/nowhere"]) {
+    test(`page: ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await expectNoHorizontalScroll(page);
+    });
+  }
+
+  for (const { lesson, simulation, quiz, challenge } of learningPath) {
+    test(`lesson: ${lesson.slug}`, async ({ page }) => {
+      await page.goto(lessonUrl(lesson.slug));
+      await expectNoHorizontalScroll(page);
+    });
+    if (challenge) {
+      test(`challenge: ${lesson.slug}`, async ({ page }) => {
+        await page.goto(`${lessonUrl(lesson.slug)}/challenge`);
+        await expect(page.locator(".monaco-editor").first()).toBeVisible();
+        await expectNoHorizontalScroll(page);
+      });
+    }
     if (quiz) {
       test(`quiz: ${lesson.slug}`, async ({ page }) => {
         await page.goto(`${lessonUrl(lesson.slug)}/quiz`);

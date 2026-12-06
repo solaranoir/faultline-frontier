@@ -105,6 +105,36 @@ npm run test:e2e
 npm run test:e2e:ui               # interactive debugging
 ```
 
+`e2e/quality.spec.ts` adds the Phase 7 checks: axe at 360, 768, 1024 and 1440px in
+both themes, the representative lessons, reduced motion, forced colours, text spacing,
+200% zoom and a keyboard walkthrough. If another checkout already serves port 4173,
+set `PLAYWRIGHT_PORT` to a free port.
+
+### Visual Regression
+
+`e2e/visual.spec.ts` compares screenshots at 360, 768, 1024 and 1440px, in High Noon
+and Midnight Watch, with the baselines committed in `e2e/__screenshots__/`. Rendering
+differs between operating systems, so screenshots are taken only in the pinned
+Playwright Docker image (`mcr.microsoft.com/playwright:v1.65.2-noble`, linux/amd64).
+The CI `visual` job runs it; locally you need Docker.
+
+```bash
+npm run test:visual:docker                          # compare with the baselines
+npm run test:visual:docker -- --update-snapshots    # rewrite the baselines
+```
+
+To update baselines after an intended visual change:
+
+1. Rewrite them with the second command above, **or** download the `visual-baselines`
+   artifact from the failed CI `visual` job (it regenerates every image after a
+   failure) and copy its files into `e2e/__screenshots__/`.
+2. Review the changed images in the diff, in both themes, before committing them.
+3. When upgrading `@playwright/test`, change the image tag in
+   `e2e/visual-docker.sh` and `.github/workflows/ci.yml` too, and regenerate.
+
+The run seeds progress and the theme through `localStorage`, waits for fonts and
+images, disables animations, hides the caret and masks the Monaco cursor.
+
 ### Lint and Build
 
 ```bash

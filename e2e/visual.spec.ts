@@ -1,0 +1,186 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+import { getLearningModule, learningPath } from "../src/content/registry";
+import {
+  THEMES,
+  WIDTHS,
+  answerQuizCorrectly,
+  lessonUrl,
+  partialProgress,
+  seedProgress,
+  seedTheme,
+  waitForStableRender,
+  type Theme,
+} from "./helpers";
+
+/**
+ * Visual regression harness (#80). Screenshots at the four kit widths, in
+ * both themes, compared with committed baselines in e2e/__screenshots__/.
+ *
+ * Runs only in the pinned Playwright Docker image (VISUAL_REGRESSION=1):
+ *
+ *   npm run test:visual:docker                          # compare
+ *   npm run test:visual:docker -- --update-snapshots    # rewrite baselines
+ *
+ * Page shots capture the first screen; long pages are covered further down
+ * by element shots and by the DOM checks in quality.spec.ts.
+ */
+
+const HEIGHTS: Record<(typeof WIDTHS)[number], number> = {
+  360: 780,
+  768: 1024,
+  1024: 768,
+  1440: 900,
+};
+
+const circuitBreaker = getLearningModule("circuit-breaker-recovery")!;
+const base = lessonUrl(circuitBreaker.lesson.slug);
+const progress = partialProgress(learningPath[0].lesson.slug, learningPath[1].lesson.slug);
+
+/** Time-based or blinking pieces that are not part of the design. */
+const masks = (page: Page): Locator[] => [page.locator(".monaco-editor .cursors-layer")];
+
+type Shot = {
+  name: string;
+  open: (page: Page) => Promise<void>;
+  /** Scrolled to the top of the viewport; otherwise the page top is shown. */
+  anchor?: (page: Page) => Locator;
+};
+
+const pages: Shot[] = [
+  { name: "home", open: async (page) => void (await page.goto("/")) },
+  { name: "lesson", open: async (page) => void (await page.goto(base)) },
+  {
+    name: "simulation",
+    open: async (page) => {
+      await page.goto(`${base}/simulation`);
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+      await expect(page.getByText("Step 2 of")).toBeVisible();
+    },
+  },
+  {
+    name: "quiz-results",
+    open: async (page) => {
+      await page.goto(`${base}/quiz`);
+      await answerQuizCorrectly(page, circuitBreaker);
+      await page.getByRole("button", { name: "Submit answers" }).click();
+      await expect(page.getByRole("region", { name: "Quiz results" })).toBeVisible();
+    },
+    anchor: (page) => page.getByRole("region", { name: "Quiz results" }),
+  },
+  {
+    name: "challenge",
+    open: async (page) => {
+      await page.goto(`${base}/challenge`);
+      await expect(page.locator(".monaco-editor .view-lines")).toContainText("def");
+    },
+  },
+  {
+    name: "lab",
+    open: async (page) => {
+      await page.goto(`${lessonUrl("last-item")}/lab`);
+      await page.getByRole("button", { name: "Skip to end" }).click();
+      await expect(page.getByText("Run record")).toBeVisible();
+    },
+    anchor: (page) => page.getByRole("heading", { name: "Live status" }),
+  },
+  { name: "reference", open: async (page) => void (await page.goto("/reference")) },
+  { name: "not-found", open: async (page) => void (await page.goto("/nowhere")) },
+];
+
+/** Element shots for representative content (P1-33), at the narrowest and widest width. */
+type ElementShot = {
+  name: string;
+  open: (page: Page) => Promise<Locator>;
+};
+
+const calloutShot = (variant: "Tip" | "Important" | "Warning"): ElementShot => ({
+  name: `callout-${variant.toLowerCase()}`,
+  open: async (page) => {
+    await page.goto(lessonUrl("last-item"));
+    return page
+      .getByRole("main")
+      .locator("aside")
+      .filter({ has: page.locator("p", { hasText: new RegExp(`^${variant}$`) }) })
+      .first();
+  },
+});
+
+const quizShot = (type: "single-choice" | "multiple-choice" | "true-false"): ElementShot => ({
+  name: `quiz-${type}-selected`,
+  open: async (page) => {
+    await page.goto(`${base}/quiz`);
+    await answerQuizCorrectly(page, circuitBreaker);
+    const questions = circuitBreaker.quiz!.questions;
+    const index = questions.findIndex((question) => question.type === type);
+    return page.getByRole("group", { name: `${index + 1}. ${questions[index].prompt}` });
+  },
+});
+
+const elements: ElementShot[] = [
+  calloutShot("Tip"),
+  calloutShot("Important"),
+  calloutShot("Warning"),
+  {
+    name: "code-sql",
+    open: async (page) => {
+      await page.goto(lessonUrl("duplicate-writes"));
+      return page.locator("figure").filter({ has: page.locator("figcaption", { hasText: /^SQL$/ }) }).first();
+    },
+  },
+  {
+    name: "marshals-log",
+    open: async (page) => {
+      await page.goto(base);
+      return page.getByRole("region", { name: "Lesson progress" });
+    },
+  },
+  quizShot("single-choice"),
+  quizShot("multiple-choice"),
+  quizShot("true-false"),
+];
+
+async function prepare(page: Page, theme: Theme, width: (typeof WIDTHS)[number]) {
+  await seedTheme(page, theme);
+  await seedProgress(page, progress);
+  await page.setViewportSize({ width, height: HEIGHTS[width] });
+}
+
+for (const theme of THEMES) {
+  test.describe(theme, () => {
+    for (const width of WIDTHS) {
+      for (const shot of pages) {
+        test(`${shot.name} at ${width}px`, async ({ page }) => {
+          await prepare(page, theme, width);
+          await shot.open(page);
+          await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+          // Clicks scroll the page by amounts that vary run to run; pin it.
+          if (shot.anchor) {
+            await shot.anchor(page).evaluate((element) => element.scrollIntoView({ block: "start" }));
+          } else {
+            await page.evaluate(() => window.scrollTo(0, 0));
+          }
+          await page.mouse.move(0, 0); // no hover state left from a click
+          await waitForStableRender(page);
+          await expect(page).toHaveScreenshot(`${shot.name}-${theme}-${width}.png`, {
+            mask: masks(page),
+          });
+        });
+      }
+    }
+
+    for (const width of [WIDTHS[0], WIDTHS[3]]) {
+      for (const shot of elements) {
+        test(`${shot.name} at ${width}px`, async ({ page }) => {
+          await prepare(page, theme, width);
+          const element = await shot.open(page);
+          await expect(element).toBeVisible();
+          await page.mouse.move(0, 0);
+          await waitForStableRender(page);
+          await expect(element).toHaveScreenshot(`${shot.name}-${theme}-${width}.png`);
+        });
+      }
+    }
+  });
+}
