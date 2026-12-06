@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 import type { LearningModule } from "../src/content/registry";
@@ -50,4 +51,46 @@ export async function answerQuizCorrectly(page: Page, module: LearningModule) {
         break;
     }
   }
+}
+
+export async function editor(page: Page) {
+  const editorRoot = page.locator(".monaco-editor").first();
+  await expect(editorRoot).toBeVisible();
+  return editorRoot;
+}
+
+/** Replace the editor contents via the keyboard, like a learner would. */
+export async function replaceCode(page: Page, code: string) {
+  const root = await editor(page);
+  await root.locator(".view-lines").click();
+  // Monaco reads keystrokes from a hidden input; wait until it has focus.
+  await expect(root.locator("textarea, .native-edit-context").first()).toBeFocused();
+  // Monaco picks shortcuts from the user agent, and the emulated devices
+  // (Windows desktop, Android) both use Ctrl, whatever the host OS.
+  await page.keyboard.press("Control+A");
+  await page.keyboard.press("Delete");
+  // insertText avoids Monaco auto-indenting and auto-closing brackets.
+  await page.keyboard.insertText(code);
+}
+
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+export async function expectNoAxeViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+
+  const summary = results.violations.map((violation) => ({
+    id: violation.id,
+    impact: violation.impact,
+    help: violation.help,
+    targets: violation.nodes.map((node) => node.target.join(" ")),
+  }));
+
+  expect(summary).toEqual([]);
+}
+
+export async function expectNoHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 }

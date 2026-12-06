@@ -1,30 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { staleMarshalChallenge } from "../src/content/challenges/stale-marshal";
 import { getLearningModule } from "../src/content/registry";
-import { answerQuizCorrectly, completeSimulation, lessonUrl } from "./helpers";
+import { answerQuizCorrectly, completeSimulation, editor, lessonUrl, replaceCode } from "./helpers";
 
 const challengeUrl = `${lessonUrl("stale-marshal")}/challenge`;
-
-async function editor(page: Page) {
-  const editorRoot = page.locator(".monaco-editor").first();
-  await expect(editorRoot).toBeVisible();
-  return editorRoot;
-}
-
-/** Replace the editor contents via the keyboard, like a learner would. */
-async function replaceCode(page: Page, code: string) {
-  const root = await editor(page);
-  await root.locator(".view-lines").click();
-  // Monaco reads keystrokes from a hidden input; wait until it has focus.
-  await expect(root.locator("textarea, .native-edit-context").first()).toBeFocused();
-  // Monaco picks shortcuts from the user agent, and the emulated devices
-  // (Windows desktop, Android) both use Ctrl, whatever the host OS.
-  await page.keyboard.press("Control+A");
-  await page.keyboard.press("Delete");
-  // insertText avoids Monaco auto-indenting and auto-closing brackets.
-  await page.keyboard.insertText(code);
-}
 
 test.describe("The Proving Grounds", () => {
   test("opens from the lesson and loads the starter code in Monaco", async ({ page }) => {
