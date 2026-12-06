@@ -1,6 +1,6 @@
 # 0003: The Bounty Board (daily challenges)
 
-- Status: accepted, 2026-12-05 (decisions confirmed on #142: points with limits; prerequisites decide assignment only). Amended 2026-12-05 by #136: warm-up requirements (§2) and the first-code guarantee (§4a).
+- Status: accepted, 2026-12-05 (decisions confirmed on #142: points with limits; prerequisites decide assignment only). Amended 2026-12-05 by #136: warm-up requirements (§2) and the first-code guarantee (§4a). Amended 2026-12-06 by #138: the stored selection reason (§7) and the measured ledger budget (§8).
 - Issues: #132 (Phase 4 tracker), #133 (this gate); implemented by #134–#140
 
 ## Context
@@ -102,12 +102,14 @@ Points have these limits:
   { version: 1, learnerSeed, algorithm: "fnv1a-mulberry32/1",
     assignments: [{ localDate, timeZone, bountyId, catalogVersion, assignedAt,
                     snapshot: { title, kind, ref, rank, reward },
+                    reason?: { code, rank, tierSize },
                     status, claimedAt?, evidenceRef? }],
     archived: { [rank]: { claimed, claimedLate, expired, points } } }
   ```
 
   - `localDate` is unique per ledger.
   - `snapshot` keeps a history row readable after a bounty is retired.
+  - `reason` is the scheduler's "Why this bounty?" at assignment time, kept because its inputs (rank, evidence, catalog) change later. The lessons that made the bounty assignable are its catalog `requires`, so they are not stored.
   - `archived` holds the compacted totals described under Budgets.
 - **Writes:**
   - Every write re-reads storage first, and if the date already has an assignment it adopts that one. Two tabs therefore converge on the same assignment.
@@ -118,7 +120,7 @@ Points have these limits:
 - **Export** downloads the JSON. Phase 5 (Marshal's Log) imports this shape when persistence moves to PostgreSQL.
 
 ### 8. Budgets (new)
-- **Ledger size:** the ledger keeps the most recent **366** assignments. Older ones are compacted into the per-rank totals in `archived`, so rank and points stay correct. That is at most about 120 KB.
+- **Ledger size:** the ledger keeps the most recent **366** assignments. Older ones are compacted into the per-rank totals in `archived`, so rank and points stay correct. Measured in #138, a full year is about 190 KB (rows average about 520 bytes) and the worst case (longest slug and title, longest time-zone name, every row claimed late) stays under 256 KB, about 5% of the usual 5 MB local-storage quota. Tests enforce 200 KB typical and 256 KB worst case. The earlier estimate of 120 KB did not fit the record shape above.
 - **Selection time:** under **5 ms** for the full catalog with 1,000 history entries (measured in #140).
 - **Saved lab runs:** the 20 most recent per lab (#135).
 
