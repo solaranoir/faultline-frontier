@@ -48,8 +48,10 @@ merges them back on other devices.
   sync (#169, #170) layers on top without changing them.
 
 ### Local storage
-Progress moves to **version 2** in the same key family (`faultline-frontier:progress:v2`),
-migrated from v1 on first load (§4). IndexedDB is the 7.6 plan for its larger
+Progress keeps its key (`faultline-frontier:progress:v1`) and version. The attempt
+detail in §4 is purely additive and optional, and the schema drops fields it doesn't
+know, so no migration or key change is needed (amended in #165: a key change would
+only add risk, since a failed parse resets progress). IndexedDB is the 7.6 plan for its larger
 evidence ledger; Phase 5 stays on local storage while it fits the budget (§8), and
 the migration to IndexedDB, if needed, is 7.6's.
 
@@ -70,28 +72,32 @@ the migration to IndexedDB, if needed, is 7.6's.
   learner ID (§9).
 - Accounts are deferred. A later account system can adopt existing learner IDs.
 
-## 4. Attempt record v2 *(new; #165)*
+## 4. Attempt detail *(new; #165)*
 
-New optional fields, so v1 saves load unchanged; v1 → v2 only bumps the version.
+New optional fields, so saves from before load unchanged.
 
 ```ts
-QuizAttempt v2 = QuizAttempt v1 & {
-  id?: string;                 // client-generated UUID; the sync key
-  quizVersion?: number;        // the content version answered
+QuizAttempt += {
+  id?: string;   // client-generated UUID v4; the sync key
   answers?: Record<questionId, { chosen: string[]; correct: boolean }>;
 }
-ChallengeAttempt v2 = ChallengeAttempt v1 & {
+ChallengeAttempt += {
   id?: string;
-  challengeVersion?: number;
-  tests?: Record<testId, "passed" | "failed" | "error" | "timeout" | "not-run">;
-  // Never the learner's source code.
+  tests?: Record<testId, "passed" | "failed" | "error" | "skipped">;
+  // The runner's own outcomes. A test missing from the record didn't run
+  // (for example after a timeout). Never the learner's source code.
 }
-LabRun v2 = LabRun v1 & { id?: string }   // goals already carry per-item outcomes
+LabRun += { id?: string }   // goals already carry per-item outcomes
 ```
+
+*Amended in #165:* quizzes and challenges have no content version today, so there
+is no `quizVersion` or `challengeVersion` to record. Add them when content versioning
+arrives (#175 introduces it for expeditions).
 
 - **Older attempts without detail count as "outcome only".** They show in the
   timeline but never create mistakes or move mastery up or down.
-- **Caps:** per-item detail is kept on the **20 most recent attempts per activity**;
+- **Caps:** per-item detail is kept on the **10 most recent attempts per activity**
+  (decided in #165, down from 20, to fit the budget in §8);
   older attempts keep their outcome only. Trimming never fails a parse (the same rule
   as `labRuns`).
 - Each attempt gets a stable `id` when recorded, so sync can merge by union (§7).
@@ -153,7 +159,7 @@ from evidence. No percentages, points or XP, and mastery never locks content (7.
     learner seed is the one from the first device to sync.
 - The server validates every record with the same rules as the client schemas
   (JSON Schema generated from the Zod schemas, with a parity test).
-- **First sync imports** an existing local learner (progress v1 or v2 and bounty
+- **First sync imports** an existing local learner (progress, with or without attempt detail, and bounty
   ledger v1), once and idempotently.
 
 ### Database (PostgreSQL)
@@ -166,7 +172,7 @@ Alembic, run forward only. Unique keys on (learner, client id) enforce idempoten
 
 | Budget | Limit | Measured in |
 |---|---|---|
-| Progress v2 in local storage after a heavy simulated year | under 400 KB | #165, #172 |
+| Progress in local storage, worst case: 40 attempts at every quiz and challenge in a year | under 450 KB (raised from 400 KB in #165) | #165, #172 |
 | Bounty ledger | unchanged: under 120 KB (ADR 0003 §8) | — |
 | Mastery and mistakes derivation, heavy learner | under 5 ms median | #167 |
 | Dashboard first render after load | under 100 ms on the CI desktop project | #172 |

@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { newAttemptId } from "./attempt-id";
+
 import {
   type Progress,
   type LessonProgress,
@@ -107,7 +109,7 @@ export function ProgressProvider({
     (slug: string, attempt: QuizAttempt) => {
       updateProgress(slug, (current) => ({
         ...current,
-        quizAttempts: [...current.quizAttempts, attempt],
+        quizAttempts: [...current.quizAttempts, { id: newAttemptId(), ...attempt }],
       }));
     },
     [updateProgress]
@@ -117,7 +119,7 @@ export function ProgressProvider({
     (slug: string, attempt: ChallengeAttempt) => {
       updateProgress(slug, (current) => ({
         ...current,
-        challengeAttempts: [...(current.challengeAttempts ?? []), attempt],
+        challengeAttempts: [...(current.challengeAttempts ?? []), { id: newAttemptId(), ...attempt }],
       }));
     },
     [updateProgress]
@@ -127,7 +129,7 @@ export function ProgressProvider({
     (slug: string, run: LabRun) => {
       updateProgress(slug, (current) => ({
         ...current,
-        labRuns: [...(current.labRuns ?? []), run].slice(-MAX_LAB_RUNS),
+        labRuns: [...(current.labRuns ?? []), { id: newAttemptId(), ...run }].slice(-MAX_LAB_RUNS),
       }));
     },
     [updateProgress]
