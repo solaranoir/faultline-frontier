@@ -29,10 +29,10 @@ function items(): Item[] {
 const AWAITING_PRACTICAL: readonly ConceptId[] = ["C-FG-02", "C-LO-02"];
 
 describe("concept set", () => {
-  it("matches the 7.6 competency inventory, ID for ID", () => {
+  it("matches the 7.6 competency inventory: IDs, titles and territories", () => {
     const csv = readFileSync("docs/design/phase6/docs/competency-inventory.csv", "utf8");
-    const ids = csv.trim().split("\n").slice(1).map((line) => line.split(",")[0]);
-    expect(concepts.map((concept) => concept.id)).toEqual(ids);
+    const rows = csv.trim().split("\n").slice(1).map((line) => line.split(",").slice(0, 3));
+    expect(concepts.map((c) => [c.id, c.title, c.territory])).toEqual(rows);
   });
 });
 

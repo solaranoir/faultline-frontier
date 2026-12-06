@@ -20,7 +20,7 @@ export const TERRITORIES = {
 export type Territory = keyof typeof TERRITORIES;
 
 export const concepts = [
-  { id: "C-BR-01", title: "Circuit breaker behaviour", territory: "breaker-ridge" },
+  { id: "C-BR-01", title: "Circuit breaker behavior", territory: "breaker-ridge" },
   { id: "C-BR-02", title: "Graceful degradation", territory: "breaker-ridge" },
   { id: "C-BR-03", title: "Recovery verification", territory: "breaker-ridge" },
   { id: "C-PF-01", title: "Idempotency", territory: "phantom-flats" },
@@ -36,9 +36,9 @@ export const concepts = [
   { id: "C-LO-02", title: "Trace and log correlation", territory: "the-last-outpost" },
   { id: "C-LO-03", title: "Incident diagnosis", territory: "the-last-outpost" },
   { id: "C-FG-01", title: "Asynchronous programming", territory: "the-forge" },
-  { id: "C-FG-02", title: "Runtime behaviour", territory: "the-forge" },
+  { id: "C-FG-02", title: "Runtime behavior", territory: "the-forge" },
   { id: "C-FG-03", title: "Automated testing", territory: "the-forge" },
-  { id: "C-XT-01", title: "Fault modelling", territory: "cross-territory" },
+  { id: "C-XT-01", title: "Fault modeling", territory: "cross-territory" },
   { id: "C-XT-02", title: "Invariant design", territory: "cross-territory" },
   { id: "C-XT-03", title: "Reproducible experimentation", territory: "cross-territory" },
   { id: "C-XT-04", title: "Mitigation evaluation", territory: "cross-territory" },
