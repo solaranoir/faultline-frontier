@@ -398,11 +398,14 @@ export function getLessonPath(slug: string): string {
   return `/lessons/${encodeURIComponent(slug)}`;
 }
 
-/** Which activities a module offers, for progress and navigation. */
+/**
+ * Which activities count toward a module's completion. An optional
+ * challenge (the warm-ups) is still offered on the page, but not counted.
+ */
 export function getModuleActivities(module: LearningModule) {
   return {
     hasSimulation: Boolean(module.simulation),
     hasQuiz: Boolean(module.quiz),
-    hasChallenge: Boolean(module.challenge),
+    hasChallenge: Boolean(module.challenge && !module.challenge.optional),
   };
 }

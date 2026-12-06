@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { getLab } from "../src/content/labs";
-import { learningPath } from "../src/content/registry";
+import { getModuleActivities, learningPath } from "../src/content/registry";
 import {
   answerQuizCorrectly,
   completeSimulation,
@@ -46,10 +46,12 @@ for (const module of learningPath) {
     await page.reload();
 
     // The graded challenge is covered in proving-grounds.spec.ts; without it
-    // a module that has one is not fully cleared.
+    // a module whose challenge counts is not fully cleared. Optional
+    // warm-ups don't count toward completion.
+    const counted = getModuleActivities(module);
     const milestones =
       1 + Number(Boolean(module.simulation)) + Number(Boolean(module.quiz));
-    const total = milestones + Number(Boolean(module.challenge));
+    const total = milestones + Number(counted.hasChallenge);
     const percentage = Math.round((milestones / total) * 100);
 
     const log = page.getByRole("region", { name: "Lesson progress" });
@@ -58,7 +60,7 @@ for (const module of learningPath) {
 
     await page.goto("/");
     await page.reload();
-    const cleared = module.challenge ? 0 : 1;
+    const cleared = counted.hasChallenge ? 0 : 1;
     await expect(
       page.getByText(new RegExp(`^${cleared} of \\d+ lessons fully cleared$`))
     ).toBeVisible();
