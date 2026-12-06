@@ -49,6 +49,7 @@ The ranks are **Greenhorn**, **Deputy** and **Marshal**.
 ### 3. Prerequisites decide what can be assigned, never what can be opened (R, 7.5, 7.6)
 A bounty's `requires` lists lesson slugs, and a bounty is assignable only when each of those lessons has `lessonCompletedAt`.
 - **No locking:** lessons, labs, quizzes and challenges are never locked. 7.6 rules out gates, and 7.5 treats prerequisites as recommendations.
+- **One rule at every rank (decided 2026-12-06, #134):** only Greenhorn has bounties with no requirements; every Deputy and Marshal bounty builds on lessons. A learner can therefore rank up through quizzes before finishing the lessons that open work at their new rank. The scheduler then falls back to earlier ranks (§4), and the board says so and names the lesson to finish (`src/bounties/unlock.ts`): among the rank's bounties needing the fewest unfinished lessons, the lesson they share most often, earliest on the trail. We chose this over opening some Deputy work without requirements, which would make an exception to the rule, would not help at Marshal, and would change picks.
 - **Free text stays:** the lessons' free-text `prerequisites` remain display text.
 - **Merging with 7.5:** when the 7.5 graph lands, `requires` can be generated from its recommended-prerequisite edges. The catalog tests already reject dangling IDs, self-loops and cycles, as the graph does.
 

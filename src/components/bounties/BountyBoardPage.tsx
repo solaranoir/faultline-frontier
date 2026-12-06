@@ -5,16 +5,23 @@ import { getClaimsByRank, getTotalPoints, type Today } from "../../bounties/ledg
 import { BOUNTY_RANKS } from "../../schemas/bounty";
 import type { Assignment, AssignmentStatus, Ledger } from "../../bounties/ledger-schema";
 import { getRankProgress } from "../../bounties/rank";
+import { nextUnlock } from "../../bounties/unlock";
+import { bounties } from "../../content/bounties";
+import { getLearningModule, getLessonPath } from "../../content/registry";
+import { useProgress } from "../../progress/ProgressProvider";
+import type { BountyRank } from "../../schemas/bounty";
 import { useBountyLedger, type LedgerClock } from "../../bounties/useBountyLedger";
 import {
   formatDay,
   formatWeek,
+  isLowerRankReason,
   KIND_NAMES,
   lateClaimUntil,
   RANK_MEANINGS,
   RANK_NAMES,
   reasonText,
   STATUS_NAMES,
+  unlockText,
   viewRow,
   weekStart,
 } from "./bounty-copy";
@@ -105,7 +112,11 @@ function TodayCard({ ledger, today }: { ledger: Ledger; today: Today }) {
         Today's bounty
       </h2>
 
-      {row ? <AssignmentDetails row={row} claimed={claimed} promotedTo={promotedTo} /> : <NoBounty />}
+      {row ? (
+        <AssignmentDetails row={row} claimed={claimed} promotedTo={promotedTo} />
+      ) : (
+        <NoBounty rank={today.kind === "none-eligible" ? today.rank : "greenhorn"} />
+      )}
     </section>
   );
 }
@@ -132,6 +143,7 @@ function AssignmentDetails({
       </div>
 
       <h3 className="text-3xl font-bold break-words text-frontier-amber">{view.title}</h3>
+      {row.reason && isLowerRankReason(row.reason.code) && !claimed && <UnlockNote rank={row.reason.rank} />}
       {view.brief && <p className="text-frontier-text/90">{view.brief}</p>}
       <p className="text-sm">
         <span className="font-semibold">Lesson: </span>
@@ -176,18 +188,52 @@ function AssignmentDetails({
   );
 }
 
-function NoBounty() {
+/** The lesson that opens work at the learner's rank, from current progress. */
+function useUnlockHint(rank: BountyRank) {
+  const { progress } = useProgress();
+  return useMemo(() => nextUnlock(rank, bounties, progress), [rank, progress]);
+}
+
+function LessonLink({ slug, primary }: { slug: string; primary: boolean }) {
+  return (
+    <Link to={getLessonPath(slug)} className={primary ? primaryButton : secondaryButton}>
+      Go to “{getLearningModule(slug)?.lesson.title ?? slug}”
+    </Link>
+  );
+}
+
+/** Shown when today's bounty comes from an earlier rank: why, and what opens work at the learner's rank. */
+function UnlockNote({ rank }: { rank: BountyRank }) {
+  const hint = useUnlockHint(rank);
+  return (
+    <div className="space-y-3 rounded-lg border border-frontier-teal/50 p-4">
+      <p>
+        No {RANK_NAMES[rank]} bounty is available to you today, so this one is from an earlier rank.{" "}
+        {unlockText(rank, hint)}
+      </p>
+      {hint && (
+        <p>
+          <LessonLink slug={hint.slug} primary={false} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+function NoBounty({ rank }: { rank: BountyRank }) {
+  const hint = useUnlockHint(rank);
   return (
     <div className="space-y-3">
       <p>There's no bounty for you today.</p>
-      <p className="text-frontier-text/85">
-        Every bounty open to you has been offered in the last two weeks, or needs a lesson you haven't finished yet.
-        Finishing another lesson on the trail opens new bounties.
-      </p>
+      <p className="text-frontier-text/85">{unlockText(rank, hint)}</p>
       <p>
-        <Link to="/" className={primaryButton}>
-          Continue the trail
-        </Link>
+        {hint ? (
+          <LessonLink slug={hint.slug} primary />
+        ) : (
+          <Link to="/" className={primaryButton}>
+            Continue the trail
+          </Link>
+        )}
       </p>
     </div>
   );
