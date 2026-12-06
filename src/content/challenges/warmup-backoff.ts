@@ -21,5 +21,6 @@ export const warmupBackoffChallenge = CodingChallengeSchema.parse({
     { id: "bugs", name: "No retry for bugs", description: "A ValueError is raised at once, with one call and no sleep.", visibility: "public", testId: "warmup_backoff_no_retry_for_bugs", points: 15},
     { id: "bounds", name: "Randomized bounds", description: "500 random settings, including huge attempt numbers, stay within the capped ceiling.", visibility: "hidden", testId: "warmup_backoff_randomized_bounds", points: 20},
   ],
+  optional: true,
   tags: ["retries", "backoff", "jitter", "warm-up"],
 });

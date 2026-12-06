@@ -20,5 +20,6 @@ export const warmupTimeoutChallenge = CodingChallengeSchema.parse({
     { id: "errors", name: "Real errors propagate", description: "A ValueError from the operation reaches the caller instead of becoming the fallback.", visibility: "public", testId: "warmup_timeout_errors_propagate", points: 20},
     { id: "caller", name: "Caller cancellation", description: "Cancelling the caller raises CancelledError rather than returning the fallback.", visibility: "hidden", testId: "warmup_timeout_caller_cancellation", points: 20},
   ],
+  optional: true,
   tags: ["timeouts", "asyncio", "cancellation", "warm-up"],
 });

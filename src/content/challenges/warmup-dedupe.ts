@@ -20,5 +20,6 @@ export const warmupDedupeChallenge = CodingChallengeSchema.parse({
     { id: "failure", name: "Failures are not remembered", description: "If apply fails, a retry with the same key applies the request.", visibility: "public", testId: "warmup_dedupe_failure_not_remembered", points: 20},
     { id: "race", name: "Concurrent retries", description: "Eight clients retrying one key at the same moment store exactly one row and all get its result.", visibility: "hidden", testId: "warmup_dedupe_concurrent_retries", points: 20},
   ],
+  optional: true,
   tags: ["idempotency", "retries", "threading", "warm-up"],
 });

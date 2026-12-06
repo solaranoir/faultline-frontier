@@ -1,6 +1,6 @@
 # 0003: The Bounty Board (daily challenges)
 
-- Status: accepted, 2026-12-05 (decisions confirmed on #142: points with limits; prerequisites decide assignment only). Amended 2026-12-05 by #136: warm-up requirements (§2) and the first-code guarantee (§4a). Amended 2026-12-06 by #138: the record shape drops derivable fields and stores the selection reason (§5, §7), and the ledger keeps 180 rows (§8).
+- Status: accepted, 2026-12-05 (decisions confirmed on #142: points with limits; prerequisites decide assignment only). Amended 2026-12-05 by #136: warm-up requirements (§2) and the first-code guarantee (§4a). Amended 2026-12-06: warm-ups are optional for lesson completion (§2). Amended 2026-12-06 by #138: the record shape drops derivable fields and stores the selection reason (§5, §7), and the ledger keeps 180 rows (§8).
 - Issues: #132 (Phase 4 tracker), #133 (this gate); implemented by #134–#140
 
 ## Context
@@ -38,6 +38,7 @@ The ranks are **Greenhorn**, **Deputy** and **Marshal**.
 - **Starting rank and rank-up:** a learner starts as a Greenhorn. Three claimed bounties *at the current rank* promote them to the next rank, and late claims count.
 - **No demotion:** rank never decreases.
 - **Filling the Greenhorn tier:** the tier starts with quizzes, and #136 adds three short coding warm-ups so the first days include code. The warm-ups are self-contained, so like the Greenhorn quizzes they require no lesson, not even their own. Every other challenge and lab still requires its lesson.
+- **Warm-ups don't change lesson progress (decided 2026-12-06):** each warm-up is offered on the page of the module it is attached to, marked optional, but it is not counted toward that module's completion (`optional: true` on the challenge). Attaching them therefore lowered nobody's progress; a learner who had cleared those modules stays at 100%. They remain Greenhorn bounties.
 
 ### 3. Prerequisites decide what can be assigned, never what can be opened (R, 7.5, 7.6)
 A bounty's `requires` lists lesson slugs, and a bounty is assignable only when each of those lessons has `lessonCompletedAt`.
