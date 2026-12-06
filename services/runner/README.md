@@ -61,6 +61,8 @@ src/faultline_runner/
 ├── rate_limit.py   # Per-client submission limits
 ├── sandbox.py      # Sandbox protocol (trust boundary) and FakeSandbox
 ├── sandbox_docker.py # Docker supervisor: flags, deadline, cleanup
+├── sandbox_broker.py # Broker wire format and the API's client (RUNNER_SANDBOX=broker)
+├── broker.py       # Sandbox broker app: the only deployed process with Docker access
 ├── grading.py      # Untrusted sandbox artifacts → trusted verdict
 ├── models.py       # Wire models (mirror of src/schemas/code-runner.ts)
 ├── contract.py     # Generates contract/*.json fixtures for the frontend
@@ -74,6 +76,9 @@ src/faultline_runner/
   Only `sandbox_docker.py` starts processes, and only the Docker CLI, without a shell. `tests/test_boundaries.py` and ruff's
   bandit rules fail the build if API modules call `exec`/`eval`/`compile` or import
   `subprocess`, `importlib`, `pickle`, and similar.
+- In containers (`compose.yaml`, `deploy/Dockerfile`), the API has no Docker CLI or socket.
+  It sends `{challengeId, source}` to the sandbox broker, which uses its own challenge
+  definitions and the same supervisor. See ADR 0001, "Deployment: the sandbox broker".
 - Only `harness/` and `challenges/tests_*.py` run learner code, and only inside a sandbox.
 - Grading trusts nothing from the sandbox. Points come from `challenges/`, unknown
   tests are ignored, missing tests fail, hidden-test messages are dropped, and output

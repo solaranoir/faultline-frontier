@@ -1,0 +1,7 @@
+# Allow-list: the package and its lock only. No tests, venv or caches.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+**/__pycache__

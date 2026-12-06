@@ -1,0 +1,85 @@
+# The full stack (#141): web app, runner API, sandbox broker.
+#   docker compose up --build --wait
+#   open http://localhost:8080
+# Security layout (ADR 0001, "Deployment: the sandbox broker"):
+# - Only the broker gets the Docker socket, and it sits on an internal network that
+#   nothing but the API can reach. It runs only the fixed sandbox command for known
+#   challenges.
+# - The API has no socket and no Docker CLI. Learner code never runs in it.
+# - Sandbox containers are siblings started on the host's Docker with --network none.
+# Production: set FAULTLINE_SANDBOX_RUNTIME=runsc (gVisor installed on the host) and a
+# FAULTLINE_BROKER_TOKEN, and put TLS in front of web and api.
+
+name: faultline-frontier
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  web:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: deploy/web/Dockerfile
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      FAULTLINE_RUNNER: http
+      FAULTLINE_RUNNER_URL: ${FAULTLINE_RUNNER_URL:-http://localhost:8000}
+    tmpfs: [/tmp, /var/cache/nginx]
+    networks: [edge]
+
+  api:
+    <<: *hardened
+    build:
+      context: services/runner
+      dockerfile: deploy/Dockerfile
+      target: api
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      RUNNER_SANDBOX: broker
+      RUNNER_BROKER_URL: http://sandbox-broker:8100
+      RUNNER_BROKER_TOKEN: ${FAULTLINE_BROKER_TOKEN:-}
+      RUNNER_CORS_ORIGINS: '["${FAULTLINE_WEB_ORIGIN:-http://localhost:8080}"]'
+    tmpfs: [/tmp]
+    networks: [edge, sandbox-control]
+    depends_on:
+      sandbox-broker: { condition: service_healthy }
+
+  sandbox-broker:
+    <<: *hardened
+    build:
+      context: services/runner
+      dockerfile: deploy/Dockerfile
+      target: broker
+    environment:
+      BROKER_TOKEN: ${FAULTLINE_BROKER_TOKEN:-}
+      BROKER_DOCKER_RUNTIME: ${FAULTLINE_SANDBOX_RUNTIME:-}
+      BROKER_SANDBOX_IMAGE: faultline-runner-sandbox:py3.12
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    # The socket's group (often "docker"; 0 on Docker Desktop). Set DOCKER_SOCKET_GID on Linux.
+    group_add: ["${DOCKER_SOCKET_GID:-0}"]
+    tmpfs: [/tmp]
+    networks: [sandbox-control]
+    depends_on:
+      sandbox-image: { condition: service_completed_successfully }
+
+  # Builds the sandbox image the broker launches, then exits.
+  sandbox-image:
+    build:
+      context: services/runner
+      dockerfile: sandbox/Dockerfile
+    image: faultline-runner-sandbox:py3.12
+    entrypoint: ["python", "-c", "print('sandbox image ready')"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+
+networks:
+  edge: {}
+  # No route out, and no published ports: only the API reaches the broker.
+  sandbox-control:
+    internal: true

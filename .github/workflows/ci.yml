@@ -103,3 +103,51 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
+
+  stack:
+    name: Full stack in containers (${{ matrix.runtime }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [runc, runsc]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install gVisor
+        if: matrix.runtime == 'runsc'
+        run: |
+          set -euo pipefail
+          # Same pinned release as the sandbox job.
+          url="https://storage.googleapis.com/gvisor/releases/release/20261130.0/$(uname -m)"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$url/gvisor.tar.bz2" -O "$url/gvisor.tar.bz2.sha512"
+          sha512sum -c gvisor.tar.bz2.sha512
+          sudo tar -xjf gvisor.tar.bz2 -C /usr/local/bin
+          sudo /usr/local/bin/runsc install
+          sudo systemctl restart docker
+      - name: Build images
+        run: docker compose build
+      - name: Start the stack
+        run: |
+          export DOCKER_SOCKET_GID="$(stat -c %g /var/run/docker.sock)"
+          export FAULTLINE_BROKER_TOKEN="$(openssl rand -hex 16)"
+          docker compose up --detach --wait --wait-timeout 120
+        env:
+          FAULTLINE_SANDBOX_RUNTIME: ${{ matrix.runtime == 'runsc' && 'runsc' || '' }}
+      - name: Grade a challenge end to end
+        run: python3 deploy/smoke_test.py
+      - name: The API has no Docker access and the broker is not published
+        run: |
+          set -euo pipefail
+          ! docker compose exec -T api sh -c 'command -v docker || test -e /var/run/docker.sock'
+          ! curl -fsS -m 3 http://localhost:8100/healthz
+          # `docker compose port` prints ":0" for an unpublished port, so ask Docker
+          # which of the broker's ports are actually bound to the host.
+          published="$(docker inspect -f '{{range $p, $b := .NetworkSettings.Ports}}{{if $b}}{{$p}} {{end}}{{end}}' "$(docker compose ps -q sandbox-broker)")"
+          test -z "$published" || { echo "broker publishes: $published"; exit 1; }
+      - name: Logs
+        if: ${{ failure() }}
+        run: docker compose logs --no-color
+      - name: Stop
+        if: ${{ always() }}
+        run: docker compose down --volumes

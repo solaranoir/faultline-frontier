@@ -71,6 +71,27 @@ uv run uvicorn faultline_runner.main:app --reload --port 8000
 VITE_RUNNER=http VITE_RUNNER_URL=http://localhost:8000 npm run dev
 ```
 
+### Run the full stack in containers
+
+`compose.yaml` runs the web app, the runner API and the sandbox broker, the only service with Docker access (see [ADR 0001](docs/adr/0001-sandbox-isolation.md#deployment-the-sandbox-broker)):
+
+```bash
+docker compose up --build --wait
+open http://localhost:8080
+python3 deploy/smoke_test.py   # grades a reference solution end to end
+docker compose down
+```
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `FAULTLINE_RUNNER_URL` | `http://localhost:8000` | The runner API's URL as the browser sees it. Set at container start; no rebuild needed. |
+| `FAULTLINE_WEB_ORIGIN` | `http://localhost:8080` | The web app's origin, allowed by the API's CORS. |
+| `FAULTLINE_BROKER_TOKEN` | unset | Shared token between the API and broker. Set one outside local development. |
+| `FAULTLINE_SANDBOX_RUNTIME` | unset (runc) | `runsc` in production, with gVisor installed on the host. |
+| `DOCKER_SOCKET_GID` | `0` | The Docker socket's group on Linux hosts (`stat -c %g /var/run/docker.sock`). |
+
+Both ports bind to `127.0.0.1`. In production, put TLS in front of the web app and API.
+
 ## Checks
 
 ```bash
