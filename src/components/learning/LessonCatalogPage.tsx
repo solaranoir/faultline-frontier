@@ -56,7 +56,7 @@ export function LessonCatalogPage() {
               <li>
                 <Link
                   to="/bounties"
-                  className="text-frontier-teal underline hover:text-frontier-amber"
+                  className="inline-flex min-h-11 items-center text-frontier-teal underline hover:text-frontier-amber"
                 >
                   Bounty Board
                 </Link>
@@ -64,7 +64,7 @@ export function LessonCatalogPage() {
               <li>
                 <Link
                   to="/reference"
-                  className="text-frontier-teal underline hover:text-frontier-amber"
+                  className="inline-flex min-h-11 items-center text-frontier-teal underline hover:text-frontier-amber"
                 >
                   Field Reference: patterns, snippets and testing tips
                 </Link>
