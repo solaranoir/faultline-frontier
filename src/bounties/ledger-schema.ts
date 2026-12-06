@@ -10,8 +10,12 @@ import { BOUNTY_RANKS, BountyKindSchema, BountyRankSchema } from "../schemas/bou
 
 export const LEDGER_VERSION = 1;
 
-/** Most recent assignments kept as rows; older ones are compacted (§8). */
-export const MAX_LEDGER_ASSIGNMENTS = 366;
+/**
+ * Most recent assignments kept as rows (about six months of daily visits);
+ * older ones are compacted into per-rank totals (§8). Phase 5 moves full
+ * history to the server.
+ */
+export const MAX_LEDGER_ASSIGNMENTS = 180;
 
 /** Days after the assigned date in which an expired bounty can be claimed late (§5). */
 export const LATE_CLAIM_DAYS = 7;
@@ -33,10 +37,13 @@ export const AssignmentSnapshotSchema = z
   .strict();
 export type AssignmentSnapshot = z.infer<typeof AssignmentSnapshotSchema>;
 
+/**
+ * The attempt that claimed the bounty. Its activity is the snapshot's kind
+ * and ref, so only the attempt's completion time is stored; that is also
+ * when the bounty counts as claimed.
+ */
 export const EvidenceRefSchema = z
   .object({
-    kind: BountyKindSchema,
-    ref: z.string().min(1),
     completedAt: z.string().datetime(),
   })
   .strict();
@@ -60,13 +67,11 @@ export const AssignmentSchema = z
   .object({
     localDate: LocalDateSchema,
     timeZone: z.string().min(1),
-    bountyId: z.string().min(1),
     catalogVersion: z.number().int().positive(),
     assignedAt: z.string().datetime(),
     snapshot: AssignmentSnapshotSchema,
     reason: AssignmentReasonSchema.optional(),
     status: AssignmentStatusSchema,
-    claimedAt: z.string().datetime().optional(),
     evidenceRef: EvidenceRefSchema.optional(),
   })
   .strict();
@@ -102,6 +107,11 @@ export const LedgerSchema = z
     path: ["assignments"],
   });
 export type Ledger = z.infer<typeof LedgerSchema>;
+
+/** The bounty ID, derived from the snapshot (`bounty.<kind>.<ref>`, stable by catalog rule). */
+export function bountyIdOf(row: Pick<Assignment, "snapshot">): string {
+  return `bounty.${row.snapshot.kind}.${row.snapshot.ref}`;
+}
 
 export const EMPTY_TOTALS: ArchivedTotals = { claimed: 0, claimedLate: 0, expired: 0, points: 0 };
 

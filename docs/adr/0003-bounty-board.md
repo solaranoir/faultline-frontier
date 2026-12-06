@@ -1,6 +1,6 @@
 # 0003: The Bounty Board (daily challenges)
 
-- Status: accepted, 2026-12-05 (decisions confirmed on #142: points with limits; prerequisites decide assignment only). Amended 2026-12-05 by #136: warm-up requirements (§2) and the first-code guarantee (§4a). Amended 2026-12-06 by #138: the stored selection reason (§7) and the measured ledger budget (§8).
+- Status: accepted, 2026-12-05 (decisions confirmed on #142: points with limits; prerequisites decide assignment only). Amended 2026-12-05 by #136: warm-up requirements (§2) and the first-code guarantee (§4a). Amended 2026-12-06 by #138: the record shape drops derivable fields and stores the selection reason (§5, §7), and the ledger keeps 180 rows (§8).
 - Issues: #132 (Phase 4 tracker), #133 (this gate); implemented by #134–#140
 
 ## Context
@@ -76,7 +76,7 @@ assigned ──(evidence on the assigned date)───────────�
 
 - **Which evidence counts:** only evidence with `completedAt ≥ assignedAt` counts. Work done before the assignment doesn't claim it, which is why tier 1 prefers fresh bounties.
 - **"On the assigned date"** is judged in the assignment's stored time zone.
-- **When reconciliation runs:** on board load, on the progress-change event, and on the `storage` event. It is idempotent: a claim stores `claimedAt` and an `evidenceRef` (kind, ref and the attempt's `completedAt`), so re-running it never claims twice.
+- **When reconciliation runs:** on board load, on the progress-change event, and on the `storage` event. It is idempotent: a claim stores an `evidenceRef` holding the claiming attempt's `completedAt` (its activity is the row's snapshot kind and ref), and claimed rows are never revisited, so re-running it never claims twice. The claim time is that `completedAt`; there is no separate `claimedAt`.
 - **Late claims** earn the same reward and count toward rank. After 7 days an expired assignment is final.
 - **Unvisited days have no history.** A day on which the learner never opened the board was never assigned, so nothing is recorded for it. We don't fabricate expired rows for days the learner never saw. This changes the earlier wording of #138 and #140.
 
@@ -100,15 +100,17 @@ Points have these limits:
 
   ```ts
   { version: 1, learnerSeed, algorithm: "fnv1a-mulberry32/1",
-    assignments: [{ localDate, timeZone, bountyId, catalogVersion, assignedAt,
+    assignments: [{ localDate, timeZone, catalogVersion, assignedAt,
                     snapshot: { title, kind, ref, rank, reward },
                     reason?: { code, rank, tierSize },
-                    status, claimedAt?, evidenceRef? }],
+                    status, evidenceRef?: { completedAt } }],
     archived: { [rank]: { claimed, claimedLate, expired, points } } }
   ```
 
   - `localDate` is unique per ledger.
   - `snapshot` keeps a history row readable after a bounty is retired.
+  - The bounty ID is not stored: it is `bounty.<kind>.<ref>` from the snapshot, which the catalog rules keep stable (§1).
+  - Only `status` and `evidenceRef` ever change on a row, and only forward.
   - `reason` is the scheduler's "Why this bounty?" at assignment time, kept because its inputs (rank, evidence, catalog) change later. The lessons that made the bounty assignable are its catalog `requires`, so they are not stored.
   - `archived` holds the compacted totals described under Budgets.
 - **Writes:**
@@ -120,7 +122,7 @@ Points have these limits:
 - **Export** downloads the JSON. Phase 5 (Marshal's Log) imports this shape when persistence moves to PostgreSQL.
 
 ### 8. Budgets (new)
-- **Ledger size:** the ledger keeps the most recent **366** assignments. Older ones are compacted into the per-rank totals in `archived`, so rank and points stay correct. Measured in #138, a full year is about 190 KB (rows average about 520 bytes) and the worst case (longest slug and title, longest time-zone name, every row claimed late) stays under 256 KB, about 5% of the usual 5 MB local-storage quota. Tests enforce 200 KB typical and 256 KB worst case. The earlier estimate of 120 KB did not fit the record shape above.
+- **Ledger size:** the ledger keeps the most recent **180** assignments, about six months of daily visits. Older ones are compacted into the per-rank totals in `archived`, so rank and points stay correct, and Phase 5 moves full history to the server. Measured in #138: about 75 KB typical (rows average about 410 bytes) and about 95 KB in the worst case (longest slug and title, longest time-zone name, every row claimed late). A test holds both under 120 KB. (366 rows in the original shape measured about 190 KB, which is why the shape and row count changed.)
 - **Selection time:** under **5 ms** for the full catalog with 1,000 history entries (measured in #140).
 - **Saved lab runs:** the 20 most recent per lab (#135).
 

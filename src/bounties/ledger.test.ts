@@ -13,6 +13,7 @@ import {
   type LedgerContext,
 } from "./ledger";
 import {
+  bountyIdOf,
   createLedger,
   LATE_CLAIM_DAYS,
   LedgerSchema,
@@ -22,9 +23,8 @@ import {
 } from "./ledger-schema";
 
 const NY = "America/New_York";
-/** ADR 0003 §8, as measured in #138: a typical full year, and the worst case. */
-const LEDGER_TYPICAL_BYTES = 200 * 1024;
-const LEDGER_MAX_BYTES = 256 * 1024;
+/** ADR 0003 §8: the ledger stays under about 120 KB, even in the worst case. */
+const LEDGER_MAX_BYTES = 120 * 1024;
 const TOKYO = "Asia/Tokyo";
 const LA = "America/Los_Angeles";
 const SEED = 0x5eed1234;
@@ -68,11 +68,10 @@ function assign(ledger: Ledger, ctx: LedgerContext) {
   return { ledger: result.ledger, row: result.today.assignment, created: result.today.created };
 }
 
-/** The fields history must never rewrite (everything except status, claimedAt, evidenceRef). */
+/** The fields history must never rewrite (everything except status and evidenceRef). */
 function frozen(row: Assignment) {
   const rest: Partial<Assignment> = { ...row };
   delete rest.status;
-  delete rest.claimedAt;
   delete rest.evidenceRef;
   return rest;
 }
@@ -107,14 +106,14 @@ describe("ensureToday", () => {
 
   it("keeps an assigned day even when the catalog changes", () => {
     const first = assign(createLedger(SEED), context("2027-03-10T09:00:00-05:00"));
-    const retired = bounties.map((bounty) => (bounty.id === first.row.bountyId ? { ...bounty, active: false } : bounty));
+    const retired = bounties.map((bounty) => (bounty.id === bountyIdOf(first.row) ? { ...bounty, active: false } : bounty));
     const again = assign(first.ledger, { ...context("2027-03-10T10:00:00-05:00"), bounties: retired, catalogVersion: 99 });
     expect(again.row).toEqual(first.row);
   });
 
   it("keeps a retired bounty's history row readable from its snapshot", () => {
     const first = assign(createLedger(SEED), context("2027-03-10T09:00:00-05:00"));
-    const withoutIt = bounties.filter((bounty) => bounty.id !== first.row.bountyId);
+    const withoutIt = bounties.filter((bounty) => bounty.id !== bountyIdOf(first.row));
     const next = assign(first.ledger, { ...context("2027-03-11T09:00:00-05:00"), bounties: withoutIt });
     const old = next.ledger.assignments.find((row) => row.localDate === "2027-03-10")!;
     expect(old.snapshot).toEqual(first.row.snapshot);
@@ -207,8 +206,7 @@ describe("reconcile", () => {
     const claimed = reconcile(ledger, progress, new Date("2027-03-10T21:00:00Z"));
     expect(claimed.assignments[0]).toMatchObject({
       status: "claimed",
-      claimedAt: "2027-03-10T20:00:00.000Z",
-      evidenceRef: { kind: row.snapshot.kind, ref: row.snapshot.ref, completedAt: "2027-03-10T20:00:00.000Z" },
+      evidenceRef: { completedAt: "2027-03-10T20:00:00.000Z" },
     });
 
     // Running it again changes nothing, even with more evidence.
@@ -238,7 +236,7 @@ describe("reconcile", () => {
     // 23:30 New York time on the 17th (seven days later) is the 18th in UTC.
     const lastDay = "2027-03-18T03:30:00.000Z";
     const late = reconcile(expired, evidenceFor(empty(), row, lastDay), new Date("2027-03-18T04:00:00Z"));
-    expect(late.assignments[0]).toMatchObject({ status: "claimed-late", claimedAt: lastDay });
+    expect(late.assignments[0]).toMatchObject({ status: "claimed-late", evidenceRef: { completedAt: lastDay } });
     expect(getClaimsByRank(late)[row.snapshot.rank]).toBe(1);
     expect(getTotalPoints(late)).toBe(row.snapshot.reward.points);
   });
@@ -313,7 +311,7 @@ describe("compaction and budget", () => {
     return reconcile(ledger, progress, new Date("2030-01-01T00:00:00Z"));
   }
 
-  it("keeps the most recent 366 rows and preserves rank claims and points", () => {
+  it("keeps the most recent rows and preserves rank claims and points", () => {
     const uncompacted = longHistory(MAX_LEDGER_ASSIGNMENTS + 40);
     expect(uncompacted.assignments).toHaveLength(MAX_LEDGER_ASSIGNMENTS);
     expect(Object.values(uncompacted.archived).some((totals) => totals.claimed + totals.expired > 0)).toBe(true);
@@ -331,7 +329,7 @@ describe("compaction and budget", () => {
   it("stays within the size budget at the row limit (ADR 0003 §8)", () => {
     const typical = longHistory(MAX_LEDGER_ASSIGNMENTS + 5);
     expect(LedgerSchema.safeParse(typical).success).toBe(true);
-    expect(bytes(typical)).toBeLessThan(LEDGER_TYPICAL_BYTES);
+    expect(bytes(typical)).toBeLessThan(LEDGER_MAX_BYTES);
 
     // Worst case: every row the longest slug and title, the longest common
     // time-zone name, claimed late with an evidence reference.
@@ -340,7 +338,6 @@ describe("compaction and budget", () => {
     const row: Assignment = {
       localDate: "2027-03-10",
       timeZone: "America/Argentina/ComodRivadavia",
-      bountyId: longest.id,
       catalogVersion: 999,
       assignedAt: at,
       snapshot: {
@@ -352,8 +349,7 @@ describe("compaction and budget", () => {
       },
       reason: { code: "familiar-lower-rank", rank: "marshal", tierSize: 999 },
       status: "claimed-late",
-      claimedAt: at,
-      evidenceRef: { kind: "challenge", ref: longest.ref, completedAt: at },
+      evidenceRef: { completedAt: at },
     };
     const worst: Ledger = {
       ...createLedger(0xffffffff),

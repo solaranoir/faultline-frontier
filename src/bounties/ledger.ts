@@ -3,6 +3,7 @@ import { getEvidenceSince } from "../progress/evidence";
 import type { Progress } from "../progress/progress-schema";
 import { BOUNTY_RANKS, REWARD_POINTS, type Bounty, type BountyRank } from "../schemas/bounty";
 import {
+  bountyIdOf,
   LATE_CLAIM_DAYS,
   MAX_LEDGER_ASSIGNMENTS,
   type Assignment,
@@ -76,7 +77,7 @@ export function getTotalPoints(ledger: Ledger): number {
 }
 
 export function getHistory(ledger: Ledger): AssignmentSummary[] {
-  return ledger.assignments.map(({ localDate, bountyId, status }) => ({ localDate, bountyId, status }));
+  return ledger.assignments.map((row) => ({ localDate: row.localDate, bountyId: bountyIdOf(row), status: row.status }));
 }
 
 function snapshotOf(bounty: Bounty): AssignmentSnapshot {
@@ -106,14 +107,14 @@ export function reconcile(ledger: Ledger, progress: Progress, now: Date): Ledger
     if (evidence) {
       const evidenceDay = dayNumber(localDateIn(new Date(evidence.completedAt), row.timeZone));
       const late = evidenceDay - assignedDay;
-      const evidenceRef = { kind: evidence.kind, ref: evidence.ref, completedAt: evidence.completedAt };
+      const evidenceRef = { completedAt: evidence.completedAt };
       if (row.status === "assigned" && late <= 0) {
         changed = true;
-        return { ...row, status: "claimed" as const, claimedAt: evidence.completedAt, evidenceRef };
+        return { ...row, status: "claimed" as const, evidenceRef };
       }
       if (late <= LATE_CLAIM_DAYS) {
         changed = true;
-        return { ...row, status: "claimed-late" as const, claimedAt: evidence.completedAt, evidenceRef };
+        return { ...row, status: "claimed-late" as const, evidenceRef };
       }
     }
 
@@ -185,7 +186,6 @@ export function ensureToday(ledger: Ledger, context: LedgerContext): { ledger: L
   const assignment: Assignment = {
     localDate,
     timeZone,
-    bountyId: selection.bounty.id,
     catalogVersion,
     assignedAt: now.toISOString(),
     snapshot: snapshotOf(selection.bounty),
