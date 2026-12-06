@@ -103,7 +103,9 @@ describe("daily bounty scheduler", () => {
     }
   });
 
-  it("over a year and 50 learners: no repeats inside the window, requirements met, rank never falls", () => {
+  // About 18,000 selections: runs in 2–5 s, which can pass vitest's 5 s
+  // default on a busy CI runner, so it gets its own limit.
+  it("over a year and 50 learners: no repeats inside the window, requirements met, rank never falls", { timeout: 30_000 }, () => {
     const rankOrder = ["greenhorn", "deputy", "marshal"];
     for (let seed = 1; seed <= 50; seed++) {
       const days = simulate(seed * 7919, 365);
