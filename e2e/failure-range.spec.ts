@@ -26,6 +26,14 @@ test.describe("The Failure Range: interactive lab", () => {
     await page.goto(labUrl);
     await page.getByRole("button", { name: "Skip to end" }).click();
     await expect(page.getByText(/· Finished$/)).toBeVisible();
+    // The run is saved just after it renders; reloading sooner can lose the race.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => JSON.parse(localStorage.getItem("faultline-frontier:progress:v1") ?? "{}").lessons?.["overloaded-outpost"]?.labRuns?.length ?? 0
+        )
+      )
+      .toBe(1);
 
     await page.reload();
     const saved = await page.evaluate(() =>
