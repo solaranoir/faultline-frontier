@@ -30,6 +30,19 @@ function parse(raw: string): Ledger | null {
   }
 }
 
+/**
+ * Read the ledger without writing anything (no backup, no seed). For
+ * read-only views such as the trail's teaser, which must not assign.
+ */
+export function peekLedger(storage: StorageLike): Ledger | null {
+  try {
+    const raw = storage.getItem(LEDGER_STORAGE_KEY);
+    return raw === null ? null : parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 /** Read the ledger. Corrupt data is copied to the backup key and cleared. */
 export function loadLedger(storage: StorageLike): LoadResult {
   const raw = storage.getItem(LEDGER_STORAGE_KEY);
