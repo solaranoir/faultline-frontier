@@ -6,7 +6,15 @@
 # harness and entrypoint. Isolation flags come from the supervisor (sandbox_docker.py).
 
 # Same digest as sandbox/Dockerfile; bump both together.
-FROM python:3.12-slim@sha256:b18b261e1b4974b4f321451ad5251ded85abb22c2b8b262da527dda1d031ab30
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+
+# Debian security fixes not yet in the pinned base (CI's Trivy scan, #176). Exact
+# versions, so rebuilds stay reproducible; drop this layer once the base has them.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        openssl=3.5.10-1~deb13u1 libssl3t64=3.5.10-1~deb13u1 \
+        openssl-provider-legacy=3.5.10-1~deb13u1 libzstd1=1.5.7+dfsg-1+deb13u1 \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY sandbox-project/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir --require-hashes --no-deps --only-binary=:all: -r /tmp/requirements.txt \
