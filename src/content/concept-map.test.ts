@@ -26,7 +26,7 @@ function items(): Item[] {
  * Concepts no challenge test or lab goal exercises yet. Each needs new
  * practical content (#188); remove a concept from here as soon as it has some.
  */
-const AWAITING_PRACTICAL: readonly ConceptId[] = ["C-FG-02", "C-LO-02"];
+const AWAITING_PRACTICAL: readonly ConceptId[] = [];
 
 describe("concept set", () => {
   it("matches the 7.6 competency inventory: IDs, titles and territories", () => {

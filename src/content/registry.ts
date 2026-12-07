@@ -25,10 +25,12 @@ import { taskGroupQuiz } from "./quizzes/taskgroup";
 import { toThreadLesson } from "./lessons/to-thread";
 import { toThreadSimulation } from "./simulations/to-thread";
 import { toThreadQuiz } from "./quizzes/to-thread";
+import { toThreadChallenge } from "./challenges/to-thread";
 
 import { contextVarsLesson } from "./lessons/context-vars";
 import { contextVarsSimulation } from "./simulations/context-vars";
 import { contextVarsQuiz } from "./quizzes/context-vars";
+import { contextVarsChallenge } from "./challenges/context-vars";
 
 import { failureRecoveryLesson } from "./lessons/failure-recovery";
 import { failureRecoverySimulation } from "./simulations/failure-recovery";
@@ -199,11 +201,13 @@ export const learningPath: readonly LearningModule[] = [
     lesson: toThreadLesson,
     simulation: toThreadSimulation,
     quiz: toThreadQuiz,
+    challenge: toThreadChallenge,
   },
   {
     lesson: contextVarsLesson,
     simulation: contextVarsSimulation,
     quiz: contextVarsQuiz,
+    challenge: contextVarsChallenge,
   },
   {
     lesson: failureRecoveryLesson,

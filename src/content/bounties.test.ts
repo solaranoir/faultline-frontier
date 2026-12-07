@@ -19,6 +19,7 @@ import { learningModules, learningPath } from "./registry";
 const CATALOG_FINGERPRINTS: Record<number, string> = {
   1: "edb506d6",
   2: "ce47de95",
+  3: "260cca61",
 };
 
 function fingerprint(): string {
