@@ -1,0 +1,41 @@
+[project]
+name = "faultline-log"
+version = "0.1.0"
+description = "Faultline Frontier learner persistence API: optional sync for the Marshal's Log (ADR 0004)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.1",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
+    "pydantic-settings>=2.16.4",
+    "uvicorn>=0.55.0",
+]
+
+[project.scripts]
+faultline-log = "faultline_log.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.17.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]

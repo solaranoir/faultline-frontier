@@ -163,10 +163,32 @@ from evidence. No percentages, points or XP, and mastery never locks content (7.
   ledger v1), once and idempotently.
 
 ### Database (PostgreSQL)
-Tables: `learners` (id, secret hash, created), `attempts` (learner, client id, kind,
-activity, version, outcome, detail JSONB, completed), `lab_runs`, `completions`,
-`bounty_assignments` (the ADR 0003 §7 row shape), `sync_cursors`. Migrations with
-Alembic, run forward only. Unique keys on (learner, client id) enforce idempotency.
+*As built in #169* (the proposal had a table per record kind and Alembic):
+
+- Two tables. `learners` (id, SHA-256 of the secret, created) and `records`
+  (learner, kind, record key, JSONB body, `seq`). The primary key
+  (learner, kind, record key) makes every write idempotent. The key is the client
+  `id` for attempts and lab runs, `slug|lesson` or `slug|simulation` for completions,
+  `localDate` for bounty rows, and `seed` for the learner seed. Deleting a learner
+  cascades to their records.
+- `seq` comes from one sequence and is bumped whenever a merge changes a row, so the
+  pull cursor is simply the last `seq` seen. No `sync_cursors` table is needed: the
+  device keeps its own cursor.
+- One table with a JSONB body, rather than a table per kind, because the server never
+  queries inside records; it stores, merges and returns them. Bodies keep the
+  browser's own strings (timestamps included) so records round-trip exactly; merges
+  compare parsed instants.
+- Migrations are numbered SQL files in the package, applied forward only at start-up
+  under a lock. That avoids Alembic for two tables; adopt it if the schema grows.
+- Validation: Pydantic models that mirror the Zod schemas and forbid unknown fields,
+  so nothing else (source code above all) can be stored. The parity test against the
+  Zod schemas lands with the client in #170, where records are built.
+
+API: `PUT /v1/learners/{id}` registers (idempotent for the same secret),
+`POST …/records` pushes, `GET …/changes?since=` pulls (also the server-side
+export), `DELETE /v1/learners/{id}` hard-deletes. Unknown learners and wrong secrets
+get the same 401. Rate limit: 120 requests a minute per learner, in memory.
+Network: the database sits on an internal network that only the log service joins.
 
 ## 8. Budgets *(new)*
 

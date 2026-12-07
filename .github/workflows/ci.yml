@@ -47,6 +47,35 @@ jobs:
       - run: uv run ruff format --check
       - run: uv run pytest
 
+  log:
+    name: Learner log API (ruff, pytest, PostgreSQL)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/log
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: dev
+        ports: ["127.0.0.1:55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7" # keep in sync with mise.toml
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pytest
+        env:
+          LOG_TEST_DATABASE_URL: postgresql://postgres:dev@127.0.0.1:55432/postgres
+
   sandbox:
     name: Sandbox isolation (${{ matrix.runtime }})
     runs-on: ubuntu-latest
@@ -131,6 +160,7 @@ jobs:
         run: |
           export DOCKER_SOCKET_GID="$(stat -c %g /var/run/docker.sock)"
           export FAULTLINE_BROKER_TOKEN="$(openssl rand -hex 16)"
+          export FAULTLINE_LOG_DB_PASSWORD="$(openssl rand -hex 16)"
           docker compose up --detach --wait --wait-timeout 120
         env:
           FAULTLINE_SANDBOX_RUNTIME: ${{ matrix.runtime == 'runsc' && 'runsc' || '' }}
@@ -145,6 +175,17 @@ jobs:
           # which of the broker's ports are actually bound to the host.
           published="$(docker inspect -f '{{range $p, $b := .NetworkSettings.Ports}}{{if $b}}{{$p}} {{end}}{{end}}' "$(docker compose ps -q sandbox-broker)")"
           test -z "$published" || { echo "broker publishes: $published"; exit 1; }
+      - name: The learner log works, and only it can reach the database
+        run: |
+          set -euo pipefail
+          python3 deploy/smoke_test_log.py
+          probe="import socket; socket.create_connection(('log-db', 5432), 3)"
+          ! docker compose exec -T api python -c "$probe"
+          ! docker compose exec -T sandbox-broker python -c "$probe"
+          docker compose exec -T log python -c "$probe"
+          published="$(docker inspect -f '{{range $p, $b := .NetworkSettings.Ports}}{{if $b}}{{$p}} {{end}}{{end}}' "$(docker compose ps -q log-db)")"
+          test -z "$published" || { echo "database publishes: $published"; exit 1; }
+          ! docker compose exec -T api env | grep -i -E 'LOG_DATABASE|POSTGRES'
       - name: Logs
         if: ${{ failure() }}
         run: docker compose logs --no-color
