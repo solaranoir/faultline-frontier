@@ -136,6 +136,15 @@ from evidence. No percentages, points or XP, and mastery never locks content (7.
 | Demonstrated | A correct quiz item **and** a practical pass (a passed challenge test or a met lab goal) for the concept, both since its last unresolved mistake |
 | Needs review | A mistake recorded after the concept was demonstrated, not yet resolved |
 
+*Rules as built (#167, `src/mastery/`).* Evidence is item-level and comes only from
+attempts with detail (§4). A challenge test counts when it passed, failed or errored
+(skipped tests say nothing); a lab goal counts when met or not met, and only from runs
+that completed. Each concept's evidence is read in time order: a miss clears
+everything noted so far, so "demonstrated" always means a correct quiz answer and a
+correct practical result **both after the latest miss**. Evidence stamped after `now`
+is ignored. States order as not started < practising < needs review < demonstrated,
+and property tests show adding a correct result, at any time, never lowers one.
+
 - **Mistakes** are missed quiz questions, failed challenge tests and unmet lab goals.
   A later correct attempt on the same item resolves one; resolved mistakes stay in
   history. Outcome-only (v1) attempts never create mistakes.
