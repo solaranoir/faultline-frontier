@@ -267,3 +267,75 @@ The runner is not done until an automated suite proves the boundaries:
 | Submission retention | How long to keep source and output | The 2.2 API keeps graded results in memory and discards source after grading. Revisit with PostgreSQL. |
 
 Record each decision as a short ADR in `docs/adr/` when it is made.
+
+---
+
+## 8. Expedition runs *(proposed in ADR 0005; not implemented until it is accepted)*
+
+Frontier Expeditions (roadmap Phase 6) are multi-stage projects of several files.
+They use their own endpoint and a second sandbox image; challenges are unchanged.
+
+### 8.1 `POST /v1/expedition-runs`
+
+```json
+{
+  "expeditionId": "expedition-land-office",
+  "stageId": "stage-2-ledger",
+  "files": {
+    "app/api.py": "from fastapi import FastAPI\n...",
+    "app/store.py": "import sqlite3\n..."
+  }
+}
+```
+
+- The body contains **only** these three fields; unknown fields are rejected.
+- `files` holds **only the stage's editable files**, by their exact paths from the
+  definition. Any other path (including `..`, absolute paths, read-only files and new
+  files) is rejected with `422` before any container starts, as are non-UTF-8
+  content, more than 12 files, a file over 64 KiB, or more than 200 KiB in all.
+- Read-only files (fixtures, `conftest.py`, the `faults` module) and every test come
+  from the server's definition, never from the request.
+- `202` with `{ "runId": "...", "status": "queued" }`; `429` over 6 runs a minute.
+
+### 8.2 `GET /v1/expedition-runs/{runId}`
+
+Polled exactly like submissions (§2.2). The completed body has the same shape as a
+submission's, with the expedition and stage in place of `challengeId`, and each test
+naming the stage that introduced it:
+
+```json
+{
+  "runId": "1b6f…",
+  "expeditionId": "expedition-land-office",
+  "stageId": "stage-2-ledger",
+  "expeditionVersion": 1,
+  "status": "completed",
+  "verdict": "rejected",
+  "tests": [
+    { "testId": "office_files_a_claim", "stageId": "stage-1-office", "visibility": "public", "outcome": "passed" },
+    { "testId": "ledger_one_owner_per_plot", "stageId": "stage-2-ledger", "visibility": "public", "outcome": "failed" }
+  ],
+  "output": { "stdout": "", "stderr": "", "truncated": false },
+  "limits": { "timeLimitSeconds": 20, "memoryLimitMb": 256 }
+}
+```
+
+- A run of stage N reports every test of stages 1 to N. `verdict` is `accepted` only
+  if all of them pass.
+- Expedition tests carry no points; stages are passed or not.
+
+### 8.3 Sandbox for expedition runs
+
+| | Challenges (§4) | Expedition runs |
+|---|---|---|
+| Image | `python` (pytest only) | `project` (adds FastAPI, httpx, anyio, pinned with hashes) |
+| Chosen by | the definition | the definition; the broker allowlists only these two |
+| Wall clock / memory | 5 s / 128 MiB | 20 s / 256 MiB |
+| `/tmp` | 16 MiB | 32 MiB (holds the workspace and the run's SQLite file) |
+| Everything else | unchanged: no network, read-only root, no capabilities, pids 64, no secrets, runsc in production |
+
+The harness writes every file under `/tmp/work`, puts the tests' directory first on
+`sys.path` so learner files can't shadow them, and runs the cumulative test modules.
+The FastAPI app is exercised in process (`httpx.ASGITransport`); no test opens a port.
+The accepted risk in §5 applies unchanged: an expedition's grade is a learning
+signal for that learner only.
