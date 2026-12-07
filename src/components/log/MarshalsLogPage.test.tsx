@@ -150,3 +150,33 @@ describe("Marshal's Log", () => {
     expect(document.body.textContent).not.toMatch(/\b(XP|streak|points?|level up|leaderboard)\b/i);
   });
 });
+
+describe("Marshal's Log: hidden tests", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("never names a hidden challenge test", () => {
+    save({
+      version: 1,
+      lessons: {
+        "last-item": {
+          quizAttempts: [],
+          challengeAttempts: [
+            {
+              id: "00000000-0000-4000-8000-000000000009",
+              score: 25,
+              passed: false,
+              verdict: "rejected",
+              completedAt: at(1),
+              tests: { last_item_out_of_stock: "failed", last_item_concurrent_retries_and_releases: "failed" },
+            },
+          ],
+        },
+      },
+    });
+    renderLog();
+    const mistakes = region("Mistakes to practise");
+    expect(mistakes).toHaveTextContent("Out of stock");
+    expect(mistakes).toHaveTextContent("A hidden test");
+    expect(document.body.textContent).not.toContain("Concurrent retries and releases");
+  });
+});
