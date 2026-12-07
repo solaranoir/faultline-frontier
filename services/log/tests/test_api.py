@@ -4,7 +4,7 @@ import uuid
 import pytest
 
 from tests.conftest import OTHER_SECRET, SECRET, auth
-from tests.factories import assignment, challenge, completion, lab_run, quiz
+from tests.factories import assignment, challenge, completion, expedition_run, lab_run, quiz
 
 
 def push(client, learner, *records, secret=SECRET):
@@ -71,9 +71,10 @@ class TestPushAndPull:
             completion("2027-03-01T00:00:00Z"),
             assignment(),
             {"kind": "bounty-seed", "body": {"learnerSeed": 123456}},
+            expedition_run(),
         ]
         assert push(client, learner, *records).json() == {
-            "created": 6,
+            "created": 7,
             "changed": 0,
             "unchanged": 0,
         }
@@ -86,6 +87,12 @@ class TestPushAndPull:
         assert got["lab-run"]["body"]["goals"] == records[2]["body"]["goals"]
         assert got["bounty-assignment"]["body"]["snapshot"] == records[4]["body"]["snapshot"]
         assert got["bounty-seed"]["body"] == {"learnerSeed": 123456}
+        assert got["expedition-run"] == records[6]
+
+    def test_expedition_runs_never_carry_files(self, client, learner):
+        response = push(client, learner, expedition_run(files={"app/main.py": "print(1)"}))
+        assert response.status_code == 422
+        assert pull(client, learner)["records"] == []
 
     def test_outcome_only_attempts_without_detail_are_accepted(self, client, learner):
         old = quiz()

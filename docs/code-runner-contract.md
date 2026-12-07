@@ -267,3 +267,91 @@ The runner is not done until an automated suite proves the boundaries:
 | Submission retention | How long to keep source and output | The 2.2 API keeps graded results in memory and discards source after grading. Revisit with PostgreSQL. |
 
 Record each decision as a short ADR in `docs/adr/` when it is made.
+
+---
+
+## 8. Expedition runs *(ADR 0005; implemented in #176)*
+
+Frontier Expeditions (roadmap Phase 6) are multi-stage projects of several files.
+They use their own endpoint and a second sandbox image; challenges are unchanged.
+
+### 8.1 `POST /v1/expedition-runs`
+
+```json
+{
+  "expeditionId": "expedition-land-office",
+  "stageId": "stage-2-ledger",
+  "files": {
+    "app/api.py": "from fastapi import FastAPI\n...",
+    "app/store.py": "import sqlite3\n..."
+  }
+}
+```
+
+- The body contains **only** these three fields; unknown fields are rejected.
+- `files` holds **only the stage's editable files**, by their exact paths from the
+  definition. Any other path (including `..`, absolute paths, read-only files and new
+  files) is rejected with `422` (`invalid-workspace`) before anything is queued, as
+  are an unknown expedition or stage, non-UTF-8 content, more than 12 files, a file
+  over 64 KiB, or more than 200 KiB in all. A body that isn't JSON, or has unknown
+  fields, is `400` (`invalid-request`) as for submissions.
+- Editable files left out keep their starter content.
+- Read-only files (fixtures, `conftest.py`, the `faults` module) and every test come
+  from the server's definition, never from the request.
+- `202` with the pending run (`runId`, `expeditionId`, `stageId`, `expeditionVersion`,
+  `createdAt`, `status: "queued"`) and a `Location` header; `429` over 6 runs a
+  minute, or while the learner already has a run in flight. Expedition runs and
+  submissions have separate budgets.
+
+### 8.2 `GET /v1/expedition-runs/{runId}`
+
+Polled exactly like submissions (§2.2). The completed body has the same shape as a
+submission's, with the expedition and stage in place of `challengeId`, and each test
+naming the stage that introduced it:
+
+```json
+{
+  "runId": "1b6f…",
+  "expeditionId": "expedition-land-office",
+  "stageId": "stage-2-ledger",
+  "expeditionVersion": 1,
+  "status": "completed",
+  "verdict": "rejected",
+  "tests": [
+    { "testId": "office_files_a_claim", "stageId": "stage-1-office", "visibility": "public", "outcome": "passed" },
+    { "testId": "ledger_one_owner_per_plot", "stageId": "stage-2-ledger", "visibility": "public", "outcome": "failed" }
+  ],
+  "output": { "stdout": "", "stderr": "", "truncated": false },
+  "limits": { "timeLimitSeconds": 20, "memoryLimitMb": 256 }
+}
+```
+
+- A run of stage N reports every test of stages 1 to N. `verdict` is `accepted` only
+  if all of them pass.
+- Expedition tests carry no points; stages are passed or not.
+
+### 8.3 Sandbox for expedition runs
+
+| | Challenges (§4) | Expedition runs |
+|---|---|---|
+| Image | `python` (pytest only) | `project` (adds FastAPI, httpx, anyio, pinned with hashes) |
+| Chosen by | the definition | the definition; the broker allowlists only these two |
+| Wall clock / memory | 5 s / 128 MiB | 20 s / 256 MiB |
+| `/tmp` | 16 MiB | 32 MiB (holds the workspace and the run's SQLite file) |
+| Everything else | unchanged: no network, read-only root, no capabilities, pids 64, no secrets, runsc in production |
+
+The harness writes every file under `/tmp/work` and the tests under `/tmp/tests`,
+checking each path again itself, puts the tests' directory first on `sys.path` so
+learner files can't shadow them, and runs the cumulative test modules. The FastAPI
+app is exercised in process (Starlette's `TestClient`, over httpx2); no test opens a
+port. Tracebacks show paths relative to those directories (`app/main.py`).
+
+Each run also carries the expedition's fixed scenario seed (`FRONTIER_SEED` in the
+sandbox), so verifying again replays the same faults and interleavings (ADR 0005 §8).
+Tests may import the expedition's read-only `support_*.py` modules.
+
+In a container deployment the API sends `{expeditionId, stageId, files}` to the
+broker's `POST /v1/project-runs`; the broker validates the workspace again against
+its own copy of the definition, which also chooses the image.
+The accepted risk in §5 applies unchanged: an expedition's grade is a learning
+signal for that learner only.

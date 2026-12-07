@@ -1,0 +1,138 @@
+{
+  "expedition-land-office": {
+    "fingerprint": "16c468445aeb9039c2d276775c544eb5865d35689a68ddcdeeba132bc80191f1",
+    "image": "project",
+    "memoryLimitMb": 256,
+    "stages": [
+      {
+        "files": [
+          {
+            "content": "\"\"\"The Land Office: a small service for filing claims on plots of land.\"\"\"\n",
+            "editable": false,
+            "path": "app/__init__.py"
+          },
+          {
+            "content": "\"\"\"Request and response shapes for the Land Office.\n\nStage 1: describe a filing (who is claiming which plot) and a claim as the office\nrecords it. Validate what comes in: plot numbers are positive, names aren't empty.\n\"\"\"\n\nfrom pydantic import BaseModel\n\n\nclass Filing(BaseModel):\n    # TODO: the prospector's name and the plot they want.\n    pass\n\n\nclass Claim(BaseModel):\n    # TODO: what the office records and returns for a claim.\n    pass\n",
+            "editable": true,
+            "path": "app/models.py"
+          },
+          {
+            "content": "\"\"\"The Land Office's HTTP API.\n\nStage 1: file a claim (POST /claims) and look one up (GET /claims/{plot}).\nAnswer with honest status codes: 201 for a new claim, 404 for an unclaimed plot,\n422 for a filing that doesn't make sense.\n\"\"\"\n\nfrom fastapi import FastAPI\n\napp = FastAPI(title=\"The Land Office\")\n\n# TODO: the routes.\n",
+            "editable": true,
+            "path": "app/main.py"
+          }
+        ],
+        "id": "stage-1-office",
+        "tests": [
+          {
+            "testId": "office_files_a_claim",
+            "visibility": "public"
+          },
+          {
+            "testId": "office_looks_up_a_claim",
+            "visibility": "public"
+          },
+          {
+            "testId": "office_rejects_a_bad_filing",
+            "visibility": "public"
+          },
+          {
+            "testId": "office_unknown_plot_is_404",
+            "visibility": "hidden"
+          }
+        ]
+      },
+      {
+        "files": [
+          {
+            "content": "\"\"\"Database connections for the Land Office. Read-only: supplied by the expedition.\n\nEach test gets a fresh SQLite file. Every connection enforces foreign keys and\nwaits up to ten seconds for a lock rather than failing at once: in a rush,\nfilers queue for the write lock.\n\"\"\"\n\nimport os\nimport sqlite3\n\nfrom . import faults\n\nDEFAULT_PATH = \"/tmp/work/land_office.db\"  # inside the sandbox: a fresh tmpfs per run\n\n\nclass Connection(sqlite3.Connection):\n    \"\"\"A normal sqlite3 connection that reports each statement to app.faults,\n    so the tests can replay a rush in the same order every time.\"\"\"\n\n    def execute(self, sql, parameters=(), /):\n        faults.statement(sql)\n        return super().execute(sql, parameters)\n\n    def executemany(self, sql, parameters, /):\n        faults.statement(sql)\n        return super().executemany(sql, parameters)\n\n    def executescript(self, sql_script, /):\n        faults.statement(sql_script)\n        return super().executescript(sql_script)\n\n\ndef connect(path: str | None = None) -> Connection:\n    \"\"\"A new connection. Use one per thread or task; never share one.\"\"\"\n    conn = sqlite3.connect(\n        path or os.environ.get(\"LAND_OFFICE_DB\", DEFAULT_PATH),\n        timeout=10.0,\n        isolation_level=None,  # autocommit: you begin and end transactions yourself\n        check_same_thread=True,\n        factory=Connection,\n    )\n    conn.execute(\"PRAGMA foreign_keys = ON\")\n    conn.row_factory = sqlite3.Row\n    return conn\n",
+            "editable": false,
+            "path": "app/db.py"
+          },
+          {
+            "content": "\"\"\"Fault points for The Land Office. Read-only: supplied by the expedition.\n\nCall point(\"name\") at the places a stage's instructions name. Normally it does\nnothing. The tests arm a point to make it raise, so you can see what your\nservice does when it fails there.\n\nThe tests can also watch every SQL statement (app/db.py reports each one), to\nmake filings meet in the worst order on purpose: the same rush every time.\n\"\"\"\n\nfrom collections.abc import Callable, Iterator\nfrom contextlib import contextmanager\nfrom dataclasses import dataclass\n\n\nclass InjectedFault(Exception):\n    \"\"\"Raised at an armed fault point.\"\"\"\n\n\n@dataclass\nclass Armed:\n    \"\"\"What happened at an armed point: how many times it fired.\"\"\"\n\n    name: str\n    remaining: int\n    fired: int = 0\n\n\n_armed: dict[str, Armed] = {}\n_statement_hook: Callable[[str], None] | None = None\n\n\ndef point(name: str) -> None:\n    \"\"\"A place where a test may inject a failure.\"\"\"\n    state = _armed.get(name)\n    if state is not None and state.remaining:\n        state.remaining -= 1\n        state.fired += 1\n        raise InjectedFault(name)\n\n\n@contextmanager\ndef armed(name: str, times: int = 1) -> Iterator[Armed]:\n    \"\"\"Make point(name) raise the next `times` times it is reached (tests only).\"\"\"\n    state = _armed[name] = Armed(name, times)\n    try:\n        yield state\n    finally:\n        _armed.pop(name, None)\n\n\ndef statement(sql: str) -> None:\n    \"\"\"Called by app/db.py before every SQL statement.\"\"\"\n    hook = _statement_hook\n    if hook is not None:\n        hook(sql)\n\n\n@contextmanager\ndef watching_statements(hook: Callable[[str], None]) -> Iterator[None]:\n    \"\"\"Call hook(sql) before every statement while active (tests only).\"\"\"\n    global _statement_hook\n    _statement_hook = hook\n    try:\n        yield\n    finally:\n        _statement_hook = None\n",
+            "editable": false,
+            "path": "app/faults.py"
+          },
+          {
+            "content": "\"\"\"The claims ledger.\n\nStage 2: keep claims in SQLite, in a table named claims with (at least) a plot\ncolumn and a prospector column. One owner per plot, enforced by the database, not\nonly by your code. Every filing carries an idempotency key: the same filing\nretried gets the same answer and never a second claim.\n\nStage 3: many filings arrive at once. Make sure exactly one wins each plot.\n\nStage 4: a filing also pays its fee at the bank (app/bank.py).\n\"\"\"\n\nfrom dataclasses import dataclass\n\nfrom . import db\n\n\n@dataclass(frozen=True)\nclass StoredClaim:\n    prospector: str\n    plot: int\n    filed_at: str  # ISO 8601, recorded when the claim was filed\n\n\nclass PlotTaken(Exception):\n    \"\"\"Another prospector holds the plot. The office answers 409.\"\"\"\n\n\nclass KeyReused(Exception):\n    \"\"\"The idempotency key was already used for a different filing. The office answers 409.\"\"\"\n\n\nclass ClaimStore:\n    \"\"\"The office's ledger. Calls arrive from many threads at once: open a new\n    connection (db.connect()) for each call, never share one.\"\"\"\n\n    def create_schema(self) -> None:\n        \"\"\"Create the tables and constraints. Runs at every startup, so make it safe to repeat.\"\"\"\n        # TODO\n        raise NotImplementedError\n\n    def file_claim(self, prospector: str, plot: int, idempotency_key: str) -> StoredClaim:\n        \"\"\"File a claim and return it. A retried key returns the original claim.\n\n        Raise PlotTaken if someone else holds the plot, KeyReused if the key was\n        used for a different filing.\n        \"\"\"\n        # TODO\n        raise NotImplementedError\n\n    def get_claim(self, plot: int) -> StoredClaim | None:\n        \"\"\"The claim on a plot, or None if nobody holds it.\"\"\"\n        # TODO\n        raise NotImplementedError\n\n\n__all__ = [\"ClaimStore\", \"KeyReused\", \"PlotTaken\", \"StoredClaim\", \"db\"]\n",
+            "editable": true,
+            "path": "app/store.py"
+          }
+        ],
+        "id": "stage-2-ledger",
+        "tests": [
+          {
+            "testId": "ledger_keeps_claims",
+            "visibility": "public"
+          },
+          {
+            "testId": "ledger_one_owner_per_plot",
+            "visibility": "public"
+          },
+          {
+            "testId": "ledger_retry_is_idempotent",
+            "visibility": "public"
+          },
+          {
+            "testId": "ledger_key_reused_for_another_plot",
+            "visibility": "hidden"
+          }
+        ]
+      },
+      {
+        "files": [],
+        "id": "stage-3-rush",
+        "tests": [
+          {
+            "testId": "rush_threads_one_winner",
+            "visibility": "public"
+          },
+          {
+            "testId": "rush_async_one_winner",
+            "visibility": "public"
+          },
+          {
+            "testId": "rush_no_lost_or_double_claims",
+            "visibility": "hidden"
+          }
+        ]
+      },
+      {
+        "files": [
+          {
+            "content": "\"\"\"The Territorial Bank, where filing fees are paid. Read-only: supplied by the expedition.\n\nThe bank keeps its own books in its own database. Nothing you write to the Land\nOffice's ledger can share a transaction with a charge: if the office fails between\nthe two, one happens without the other.\n\nCharges are idempotent by reference: charging a reference that was already charged\ntakes no more money. Give each filing a reference that a retry of it will repeat.\n\"\"\"\n\nimport os\nimport sqlite3\nfrom dataclasses import dataclass\n\nFILING_FEE = 10  # dollars, per claim\n\nDEFAULT_PATH = \"/tmp/work/bank.db\"\n\n\n@dataclass(frozen=True)\nclass Charge:\n    reference: str\n    prospector: str\n    amount: int\n    refunded: bool\n\n\ndef _connect() -> sqlite3.Connection:\n    conn = sqlite3.connect(\n        os.environ.get(\"LAND_OFFICE_BANK\", DEFAULT_PATH), timeout=5.0, isolation_level=None\n    )\n    conn.execute(\n        \"CREATE TABLE IF NOT EXISTS charges (reference TEXT PRIMARY KEY, prospector TEXT NOT NULL,\"\n        \" amount INTEGER NOT NULL, refunded INTEGER NOT NULL DEFAULT 0)\"\n    )\n    return conn\n\n\ndef charge(reference: str, prospector: str, amount: int = FILING_FEE) -> None:\n    \"\"\"Take `amount` from the prospector, once per reference.\"\"\"\n    conn = _connect()\n    try:\n        conn.execute(\"BEGIN IMMEDIATE\")\n        row = conn.execute(\n            \"SELECT prospector, amount FROM charges WHERE reference = ?\", (reference,)\n        ).fetchone()\n        if row is None:\n            conn.execute(\n                \"INSERT INTO charges (reference, prospector, amount) VALUES (?, ?, ?)\",\n                (reference, prospector, amount),\n            )\n        elif tuple(row) != (prospector, amount):\n            conn.execute(\"ROLLBACK\")\n            raise ValueError(f\"reference {reference!r} was already used for a different charge\")\n        conn.execute(\"COMMIT\")\n    finally:\n        conn.close()\n\n\ndef refund(reference: str) -> None:\n    \"\"\"Give a charge back. Refunding twice, or a reference never charged, does nothing.\"\"\"\n    conn = _connect()\n    try:\n        conn.execute(\"UPDATE charges SET refunded = 1 WHERE reference = ?\", (reference,))\n    finally:\n        conn.close()\n\n\ndef charged(reference: str) -> bool:\n    \"\"\"Whether the reference holds a charge that hasn't been refunded.\"\"\"\n    conn = _connect()\n    try:\n        row = conn.execute(\n            \"SELECT 1 FROM charges WHERE reference = ? AND refunded = 0\", (reference,)\n        ).fetchone()\n        return row is not None\n    finally:\n        conn.close()\n\n\ndef charges() -> list[Charge]:\n    \"\"\"Every charge, oldest first.\"\"\"\n    conn = _connect()\n    try:\n        rows = conn.execute(\n            \"SELECT reference, prospector, amount, refunded FROM charges ORDER BY rowid\"\n        ).fetchall()\n        return [Charge(r[0], r[1], r[2], bool(r[3])) for r in rows]\n    finally:\n        conn.close()\n",
+            "editable": false,
+            "path": "app/bank.py"
+          },
+          {
+            "content": "\"\"\"Recovery after a failure.\n\nStage 4: filing a claim charges a fee at the bank and records the claim. A crash\ncan land between the two. Make sure nobody ends up charged without a claim, or\nholding a claim they didn't pay for, and that running recovery again changes\nnothing more.\n\"\"\"\n\nfrom . import bank\nfrom .store import ClaimStore\n\n\ndef reconcile(store: ClaimStore) -> int:\n    \"\"\"Repair what a crash left half done. Return how many filings it repaired.\"\"\"\n    # TODO\n    raise NotImplementedError\n\n\n__all__ = [\"bank\", \"reconcile\"]\n",
+            "editable": true,
+            "path": "app/recovery.py"
+          }
+        ],
+        "id": "stage-4-fire",
+        "tests": [
+          {
+            "testId": "fire_crash_after_fee",
+            "visibility": "public"
+          },
+          {
+            "testId": "fire_timeout_after_commit",
+            "visibility": "public"
+          },
+          {
+            "testId": "fire_retry_after_crash",
+            "visibility": "public"
+          },
+          {
+            "testId": "fire_reconcile_is_idempotent",
+            "visibility": "hidden"
+          }
+        ]
+      }
+    ],
+    "timeLimitSeconds": 20,
+    "version": 1
+  }
+}

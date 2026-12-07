@@ -6,10 +6,13 @@ from collections.abc import Callable
 from datetime import datetime
 
 from .challenges import get_challenge
+from .expeditions import get_expedition
 from .grading import grade
 from .rate_limit import RateLimiter
-from .sandbox import Sandbox, SandboxRequest, SandboxResult
-from .store import SubmissionRecord, SubmissionStore
+from .sandbox import ProjectRequest, Sandbox, SandboxRequest, SandboxResult
+from .store import ExpeditionRunRecord, SubmissionRecord, SubmissionStore
+
+Job = SubmissionRecord | ExpeditionRunRecord
 
 log = logging.getLogger(__name__)
 
@@ -21,6 +24,7 @@ class SubmissionQueue:
         sandbox: Sandbox,
         store: SubmissionStore,
         limiter: RateLimiter,
+        expedition_limiter: RateLimiter | None = None,
         depth: int,
         workers: int,
         now: Callable[[], datetime],
@@ -28,7 +32,8 @@ class SubmissionQueue:
         self._sandbox = sandbox
         self._store = store
         self._limiter = limiter
-        self._queue: asyncio.Queue[SubmissionRecord] = asyncio.Queue(maxsize=depth)
+        self._expedition_limiter = expedition_limiter or limiter
+        self._queue: asyncio.Queue[Job] = asyncio.Queue(maxsize=depth)
         self._worker_count = workers
         self._workers: list[asyncio.Task[None]] = []
         self._now = now
@@ -44,7 +49,7 @@ class SubmissionQueue:
             worker.cancel()
         await asyncio.gather(*self._workers, return_exceptions=True)
 
-    def enqueue(self, record: SubmissionRecord) -> None:
+    def enqueue(self, record: Job) -> None:
         """Raises asyncio.QueueFull when the queue is at capacity."""
         self._queue.put_nowait(record)
 
@@ -55,10 +60,35 @@ class SubmissionQueue:
         while True:
             record = await self._queue.get()
             try:
-                await self._process(record)
+                if isinstance(record, ExpeditionRunRecord):
+                    await self._process_run(record)
+                else:
+                    await self._process(record)
             finally:
-                self._limiter.release(record.client_key)
+                limiter = (
+                    self._expedition_limiter
+                    if isinstance(record, ExpeditionRunRecord)
+                    else self._limiter
+                )
+                limiter.release(record.client_key)
                 self._queue.task_done()
+
+    async def _process_run(self, record: ExpeditionRunRecord) -> None:
+        expedition = get_expedition(record.expedition_id)
+        if expedition is None:  # validated before enqueue; defensive
+            raise RuntimeError(f"unknown expedition {record.expedition_id}")
+        record.status = "running"
+        request = ProjectRequest(expedition, record.stage_id, record.files)
+        try:
+            result = await self._sandbox.run(request)
+        except Exception:
+            log.exception("sandbox failed for expedition run %s", record.run_id)
+            result = SandboxResult("failed_to_start", None, None, b"", b"")
+
+        record.graded = grade(request.as_challenge(), result)
+        record.completed_at = self._now()
+        record.status = "completed"
+        record.files = {}  # the runner keeps no learner files after a run
 
     async def _process(self, record: SubmissionRecord) -> None:
         challenge = get_challenge(record.challenge_id)

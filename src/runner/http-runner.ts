@@ -9,19 +9,17 @@ import {
 } from "../schemas/code-runner";
 import { RunnerError, type CodeRunner } from "./runner";
 
-type FetchLike = typeof fetch;
+export type FetchLike = typeof fetch;
 
-/** Talks to the runner API described in docs/code-runner-contract.md. */
-export function createHttpRunner(
-  baseUrl: string,
-  fetchImpl: FetchLike = (...args) => fetch(...args)
-): CodeRunner {
+/**
+ * A JSON request to the runner API: problem bodies become RunnerError("problem"),
+ * anything unreadable RunnerError("invalid-response"), and every success is
+ * validated against its schema. Shared by submissions and expedition runs.
+ */
+export function createJsonRequest(baseUrl: string, fetchImpl: FetchLike = (...args) => fetch(...args)) {
   const root = baseUrl.replace(/\/+$/, "");
 
-  async function request(
-    path: string,
-    init: RequestInit
-  ): Promise<Submission> {
+  return async function request<T>(schema: z.ZodType<T>, path: string, init: RequestInit): Promise<T> {
     let response: Response;
 
     try {
@@ -50,13 +48,21 @@ export function createHttpRunner(
       );
     }
 
-    return parseOrThrow(SubmissionSchema, body);
-  }
+    return parseOrThrow(schema, body);
+  };
+}
+
+/** Talks to the runner API described in docs/code-runner-contract.md. */
+export function createHttpRunner(
+  baseUrl: string,
+  fetchImpl: FetchLike = (...args) => fetch(...args)
+): CodeRunner {
+  const request = createJsonRequest(baseUrl, fetchImpl);
 
   return {
-    submit(submission: SubmissionRequest, signal?: AbortSignal) {
+    submit(submission: SubmissionRequest, signal?: AbortSignal): Promise<Submission> {
       const payload = SubmissionRequestSchema.parse(submission);
-      return request("/v1/submissions", {
+      return request(SubmissionSchema, "/v1/submissions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -64,8 +70,9 @@ export function createHttpRunner(
       });
     },
 
-    get(submissionId: string, signal?: AbortSignal) {
+    get(submissionId: string, signal?: AbortSignal): Promise<Submission> {
       return request(
+        SubmissionSchema,
         `/v1/submissions/${encodeURIComponent(submissionId)}`,
         { method: "GET", signal }
       );

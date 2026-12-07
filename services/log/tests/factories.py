@@ -53,6 +53,23 @@ def lab_run(slug="breaker-ridge", **body):
     }
 
 
+def expedition_run(slug="land-office", **body):
+    return {
+        "kind": "expedition-run",
+        "slug": slug,
+        "body": {
+            "id": str(uuid.uuid4()),
+            "stageId": "stage-2-ledger",
+            "version": "a" * 64,
+            "passed": False,
+            "verdict": "rejected",
+            "completedAt": "2027-03-01T00:04:00.000Z",
+            "tests": {"office_files_a_claim": "passed", "ledger_keeps_claims": "failed"},
+            **body,
+        },
+    }
+
+
 def completion(at, slug="stale-marshal", which="lesson"):
     return {"kind": "completion", "slug": slug, "body": {"which": which, "at": at}}
 

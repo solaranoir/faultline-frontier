@@ -80,6 +80,20 @@ class LabRun(Strict):
     completedAt: IsoTime
 
 
+class ExpeditionRun(Strict):
+    """A graded expedition stage (ADR 0005 §9): outcomes only, never the learner's files."""
+
+    id: UUID
+    stageId: Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,63}$")]
+    version: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+    passed: bool
+    verdict: Annotated[str, StringConstraints(min_length=1, max_length=40)]
+    completedAt: IsoTime
+    tests: dict[ItemId, Literal["passed", "failed", "error", "skipped"]] | None = Field(
+        default=None, max_length=200
+    )
+
+
 class Completion(Strict):
     which: Literal["lesson", "simulation"]
     at: IsoTime
@@ -145,6 +159,12 @@ class LabRunRecord(Strict):
     body: LabRun
 
 
+class ExpeditionRunRecord(Strict):
+    kind: Literal["expedition-run"]
+    slug: Slug  # the expedition's
+    body: ExpeditionRun
+
+
 class CompletionRecord(Strict):
     kind: Literal["completion"]
     slug: Slug
@@ -165,6 +185,7 @@ Record = Annotated[
     QuizAttemptRecord
     | ChallengeAttemptRecord
     | LabRunRecord
+    | ExpeditionRunRecord
     | CompletionRecord
     | BountyAssignmentRecord
     | BountySeedRecord,

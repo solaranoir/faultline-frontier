@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { AssignmentSchema, LedgerSchema, type Assignment, type Ledger } from "../bounties/ledger-schema";
-import type { LessonProgress, Progress } from "../progress/progress-schema";
+import { MAX_EXPEDITION_RUNS, type ExpeditionProgress, type LessonProgress, type Progress } from "../progress/progress-schema";
 
 /**
  * Local progress and bounty history as sync records, and the merge rules
@@ -61,6 +61,19 @@ const LabRunBody = z
   })
   .strict();
 
+/** A graded expedition stage (ADR 0005 §9, #180): outcomes only, never the learner's files. */
+const ExpeditionRunBody = z
+  .object({
+    id: Id,
+    stageId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
+    version: z.string().regex(/^[0-9a-f]{64}$/),
+    passed: z.boolean(),
+    verdict: z.string().min(1).max(40),
+    completedAt: IsoTime,
+    tests: record(z.enum(["passed", "failed", "error", "skipped"]), 200).optional(),
+  })
+  .strict();
+
 const AssignmentBody = z
   .object({
     localDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -88,6 +101,8 @@ export const SyncRecordSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("quiz-attempt"), slug: Slug, body: QuizAttemptBody }).strict(),
   z.object({ kind: z.literal("challenge-attempt"), slug: Slug, body: ChallengeAttemptBody }).strict(),
   z.object({ kind: z.literal("lab-run"), slug: Slug, body: LabRunBody }).strict(),
+  // Slug: the expedition's, not a lesson's.
+  z.object({ kind: z.literal("expedition-run"), slug: Slug, body: ExpeditionRunBody }).strict(),
   z
     .object({
       kind: z.literal("completion"),
@@ -175,7 +190,22 @@ export function withIds(progress: Progress): Progress {
       ...(lesson.labRuns ? { labRuns: fill(lesson.labRuns, "lab") } : {}),
     };
   }
-  return changed ? { ...progress, lessons } : progress;
+  let expeditions = progress.expeditions;
+  if (expeditions) {
+    expeditions = Object.fromEntries(
+      Object.entries(expeditions).map(([slug, expedition]) => [
+        slug,
+        {
+          runs: expedition.runs.map((run, index) => {
+            if (run.id) return run;
+            changed = true;
+            return { ...run, id: derivedId(slug, "expedition", run.completedAt, String(index)) };
+          }),
+        },
+      ])
+    );
+  }
+  return changed ? { ...progress, lessons, ...(expeditions ? { expeditions } : {}) } : progress;
 }
 
 /**
@@ -198,6 +228,9 @@ export function candidateRecords(progress: Progress, ledger: Ledger | null): Syn
     if (lesson.lessonCompletedAt) records.push({ kind: "completion", slug, body: { which: "lesson", at: lesson.lessonCompletedAt } });
     if (lesson.simulationCompletedAt)
       records.push({ kind: "completion", slug, body: { which: "simulation", at: lesson.simulationCompletedAt } });
+  }
+  for (const [slug, expedition] of Object.entries(progress.expeditions ?? {})) {
+    for (const body of expedition.runs) if (body.id) records.push({ kind: "expedition-run", slug, body: body as never });
   }
   if (ledger) {
     for (const body of ledger.assignments) records.push({ kind: "bounty-assignment", body });
@@ -233,7 +266,8 @@ const earliest = (a: string | undefined, b: string | undefined) =>
 
 /** Folds records into progress: attempts by union of IDs, completions earliest first. */
 export function applyToProgress(progress: Progress, records: SyncRecord[]): Progress {
-  const slugs = new Set(records.flatMap((r) => ("slug" in r ? [r.slug] : [])));
+  progress = applyExpeditionRuns(progress, ofKind(records, "expedition-run"));
+  const slugs = new Set(records.flatMap((r) => ("slug" in r && r.kind !== "expedition-run" ? [r.slug] : [])));
   if (slugs.size === 0) return progress;
   const lessons = { ...progress.lessons };
   for (const slug of slugs) {
@@ -252,6 +286,17 @@ export function applyToProgress(progress: Progress, records: SyncRecord[]): Prog
     };
   }
   return { ...progress, lessons };
+}
+
+/** Expedition runs by union of IDs, keeping the most recent MAX_EXPEDITION_RUNS, as recording does. */
+function applyExpeditionRuns(progress: Progress, records: Extract<SyncRecord, { kind: "expedition-run" }>[]): Progress {
+  if (records.length === 0) return progress;
+  const expeditions: Record<string, ExpeditionProgress> = { ...progress.expeditions };
+  for (const slug of new Set(records.map((r) => r.slug))) {
+    const remote = records.filter((r) => r.slug === slug).map((r) => r.body);
+    expeditions[slug] = { runs: union(expeditions[slug]?.runs, remote).slice(-MAX_EXPEDITION_RUNS) };
+  }
+  return { ...progress, expeditions };
 }
 
 const withOptional = <K extends string>(key: K, value: string | undefined) =>
