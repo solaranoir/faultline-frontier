@@ -1,0 +1,84 @@
+"""The Land Office Rush (ADR 0005 §6): prospectors file claims on plots through a
+small FastAPI service. Four stages: the office, the ledger, the rush, the fire.
+
+Starter and read-only files live in files/. Test code arrives with 6.5 (#178);
+the IDs here are the contract it fills in.
+"""
+
+from pathlib import Path
+
+from .. import ExpeditionDefinition, ExpeditionFile, ExpeditionTest, Stage
+
+FILES = Path(__file__).parent / "files"
+
+
+def _file(path: str, *, editable: bool) -> ExpeditionFile:
+    return ExpeditionFile(path, editable, (FILES / path).read_text(encoding="utf-8"))
+
+
+def _public(test_id: str) -> ExpeditionTest:
+    return ExpeditionTest(test_id, "public")
+
+
+def _hidden(test_id: str) -> ExpeditionTest:
+    return ExpeditionTest(test_id, "hidden")
+
+
+LAND_OFFICE = ExpeditionDefinition(
+    id="expedition-land-office",
+    version=1,
+    image="project",
+    time_limit_seconds=20,
+    memory_limit_mb=256,
+    stages=(
+        Stage(
+            id="stage-1-office",
+            files=(
+                _file("app/__init__.py", editable=False),
+                _file("app/models.py", editable=True),
+                _file("app/main.py", editable=True),
+            ),
+            tests=(
+                _public("office_files_a_claim"),
+                _public("office_looks_up_a_claim"),
+                _public("office_rejects_a_bad_filing"),
+                _hidden("office_unknown_plot_is_404"),
+            ),
+        ),
+        Stage(
+            id="stage-2-ledger",
+            files=(
+                _file("app/db.py", editable=False),
+                _file("app/store.py", editable=True),
+            ),
+            tests=(
+                _public("ledger_keeps_claims"),
+                _public("ledger_one_owner_per_plot"),
+                _public("ledger_retry_is_idempotent"),
+                _hidden("ledger_key_reused_for_another_plot"),
+            ),
+        ),
+        Stage(
+            id="stage-3-rush",
+            files=(),
+            tests=(
+                _public("rush_threads_one_winner"),
+                _public("rush_async_one_winner"),
+                _hidden("rush_no_lost_or_double_claims"),
+            ),
+        ),
+        Stage(
+            id="stage-4-fire",
+            files=(
+                _file("app/faults.py", editable=False),
+                _file("app/recovery.py", editable=True),
+            ),
+            tests=(
+                _public("fire_crash_after_fee"),
+                _public("fire_timeout_after_commit"),
+                _public("fire_retry_after_crash"),
+                _hidden("fire_reconcile_is_idempotent"),
+            ),
+        ),
+    ),
+)

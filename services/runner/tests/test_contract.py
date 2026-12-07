@@ -1,4 +1,10 @@
-from faultline_runner.contract import CONTRACT_DIR, build_fixtures, render
+from faultline_runner.contract import (
+    CONTRACT_DIR,
+    WEB_EXPEDITIONS,
+    build_fixtures,
+    expedition_manifest,
+    render,
+)
 
 
 def test_committed_contract_fixtures_are_current():
@@ -7,3 +13,11 @@ def test_committed_contract_fixtures_are_current():
         assert committed == render(data), (
             f"contract/{name} is stale; run: uv run python -m faultline_runner.contract"
         )
+
+
+def test_the_web_apps_expedition_manifest_is_current():
+    committed = WEB_EXPEDITIONS.read_text(encoding="utf-8")
+    assert committed == render(expedition_manifest()), (
+        "src/content/expeditions/generated/expeditions.json is stale; "
+        "run: uv run python -m faultline_runner.contract"
+    )
