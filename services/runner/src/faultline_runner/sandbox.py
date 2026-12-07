@@ -30,11 +30,14 @@ class ProjectRequest:
     expedition: ExpeditionDefinition
     stage_id: str
     files: Mapping[str, str]
+    # None: the definition's fixed seed. Only the flakiness gate sets one.
+    seed: int | None = None
 
     def payload(self) -> dict[str, object]:
         return {
             "files": workspace_files(self.expedition, self.stage_id, dict(self.files)),
             "tests": self.expedition.test_files_through(self.stage_id),
+            "seed": self.expedition.seed if self.seed is None else self.seed,
         }
 
     def as_challenge(self) -> ChallengeDefinition:

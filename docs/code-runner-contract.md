@@ -346,6 +346,10 @@ learner files can't shadow them, and runs the cumulative test modules. The FastA
 app is exercised in process (Starlette's `TestClient`, over httpx2); no test opens a
 port. Tracebacks show paths relative to those directories (`app/main.py`).
 
+Each run also carries the expedition's fixed scenario seed (`FRONTIER_SEED` in the
+sandbox), so verifying again replays the same faults and interleavings (ADR 0005 §8).
+Tests may import the expedition's read-only `support_*.py` modules.
+
 In a container deployment the API sends `{expeditionId, stageId, files}` to the
 broker's `POST /v1/project-runs`; the broker validates the workspace again against
 its own copy of the definition, which also chooses the image.

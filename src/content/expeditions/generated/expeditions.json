@@ -1,6 +1,6 @@
 {
   "expedition-land-office": {
-    "fingerprint": "91e3d4262f52d229080f8c04440f05083fda809ef83801b34f9554b2a74407f6",
+    "fingerprint": "1c173820d65cc806c74932668d94f42eb2b754c6329c238c2e98dd06545ffaee",
     "image": "project",
     "memoryLimitMb": 256,
     "stages": [
@@ -45,9 +45,14 @@
       {
         "files": [
           {
-            "content": "\"\"\"Database connections for the Land Office. Read-only: supplied by the expedition.\n\nEach test run gets a fresh SQLite file. Every connection enforces foreign keys and\nwaits up to two seconds for a lock rather than failing at once.\n\"\"\"\n\nimport os\nimport sqlite3\n\nDEFAULT_PATH = \"/tmp/work/land_office.db\"  # inside the sandbox: a fresh tmpfs per run\n\n\ndef connect(path: str | None = None) -> sqlite3.Connection:\n    \"\"\"A new connection. Use one per thread or task; never share one.\"\"\"\n    conn = sqlite3.connect(\n        path or os.environ.get(\"LAND_OFFICE_DB\", DEFAULT_PATH),\n        timeout=2.0,\n        isolation_level=None,  # autocommit: you begin and end transactions yourself\n        check_same_thread=True,\n    )\n    conn.execute(\"PRAGMA foreign_keys = ON\")\n    conn.row_factory = sqlite3.Row\n    return conn\n",
+            "content": "\"\"\"Database connections for the Land Office. Read-only: supplied by the expedition.\n\nEach test gets a fresh SQLite file. Every connection enforces foreign keys and\nwaits up to two seconds for a lock rather than failing at once.\n\"\"\"\n\nimport os\nimport sqlite3\n\nfrom . import faults\n\nDEFAULT_PATH = \"/tmp/work/land_office.db\"  # inside the sandbox: a fresh tmpfs per run\n\n\nclass Connection(sqlite3.Connection):\n    \"\"\"A normal sqlite3 connection that reports each statement to app.faults,\n    so the tests can replay a rush in the same order every time.\"\"\"\n\n    def execute(self, sql, parameters=(), /):\n        faults.statement(sql)\n        return super().execute(sql, parameters)\n\n    def executemany(self, sql, parameters, /):\n        faults.statement(sql)\n        return super().executemany(sql, parameters)\n\n    def executescript(self, sql_script, /):\n        faults.statement(sql_script)\n        return super().executescript(sql_script)\n\n\ndef connect(path: str | None = None) -> Connection:\n    \"\"\"A new connection. Use one per thread or task; never share one.\"\"\"\n    conn = sqlite3.connect(\n        path or os.environ.get(\"LAND_OFFICE_DB\", DEFAULT_PATH),\n        timeout=2.0,\n        isolation_level=None,  # autocommit: you begin and end transactions yourself\n        check_same_thread=True,\n        factory=Connection,\n    )\n    conn.execute(\"PRAGMA foreign_keys = ON\")\n    conn.row_factory = sqlite3.Row\n    return conn\n",
             "editable": false,
             "path": "app/db.py"
+          },
+          {
+            "content": "\"\"\"Fault points for The Land Office. Read-only: supplied by the expedition.\n\nCall point(\"name\") at the places a stage's instructions name. Normally it does\nnothing. The tests arm a point to make it raise, so you can see what your\nservice does when it fails there.\n\nThe tests can also watch every SQL statement (app/db.py reports each one), to\nmake filings meet in the worst order on purpose: the same rush every time.\n\"\"\"\n\nfrom collections.abc import Callable, Iterator\nfrom contextlib import contextmanager\n\n\nclass InjectedFault(Exception):\n    \"\"\"Raised at an armed fault point.\"\"\"\n\n\n_armed: dict[str, int] = {}\n_statement_hook: Callable[[str], None] | None = None\n\n\ndef point(name: str) -> None:\n    \"\"\"A place where a test may inject a failure.\"\"\"\n    remaining = _armed.get(name, 0)\n    if remaining:\n        _armed[name] = remaining - 1\n        raise InjectedFault(name)\n\n\n@contextmanager\ndef armed(name: str, times: int = 1) -> Iterator[None]:\n    \"\"\"Make point(name) raise the next `times` times it is reached (tests only).\"\"\"\n    _armed[name] = times\n    try:\n        yield\n    finally:\n        _armed.pop(name, None)\n\n\ndef statement(sql: str) -> None:\n    \"\"\"Called by app/db.py before every SQL statement.\"\"\"\n    hook = _statement_hook\n    if hook is not None:\n        hook(sql)\n\n\n@contextmanager\ndef watching_statements(hook: Callable[[str], None]) -> Iterator[None]:\n    \"\"\"Call hook(sql) before every statement while active (tests only).\"\"\"\n    global _statement_hook\n    _statement_hook = hook\n    try:\n        yield\n    finally:\n        _statement_hook = None\n",
+            "editable": false,
+            "path": "app/faults.py"
           },
           {
             "content": "\"\"\"The claims ledger.\n\nStage 2: keep claims in SQLite. One owner per plot, enforced by the database, not\nonly by your code. A filing carries an idempotency key: the same filing retried\ngets the same answer and never a second claim.\n\nStage 3: many filings arrive at once. Make sure exactly one wins each plot.\n\"\"\"\n\nfrom . import db\n\n\nclass ClaimStore:\n    def __init__(self, path: str | None = None) -> None:\n        self.path = path\n\n    def create_schema(self) -> None:\n        # TODO: tables and constraints.\n        raise NotImplementedError\n\n    def file_claim(self, prospector: str, plot: int, idempotency_key: str):\n        # TODO\n        raise NotImplementedError\n\n    def get_claim(self, plot: int):\n        # TODO\n        raise NotImplementedError\n\n\n__all__ = [\"ClaimStore\", \"db\"]\n",
@@ -95,11 +100,6 @@
       },
       {
         "files": [
-          {
-            "content": "\"\"\"Fault points for stage 4. Read-only: supplied by the expedition.\n\nCall point(\"name\") at the places named in the stage's instructions. Normally it does\nnothing. The tests arm a point to make it raise, so you can see what your service\ndoes when it fails there.\n\"\"\"\n\nfrom contextlib import contextmanager\n\n\nclass InjectedFault(Exception):\n    \"\"\"Raised at an armed fault point.\"\"\"\n\n\n_armed: dict[str, int] = {}\n\n\ndef point(name: str) -> None:\n    \"\"\"A place where a test may inject a failure.\"\"\"\n    remaining = _armed.get(name, 0)\n    if remaining:\n        _armed[name] = remaining - 1\n        raise InjectedFault(name)\n\n\n@contextmanager\ndef armed(name: str, times: int = 1):\n    \"\"\"Make point(name) raise the next `times` times it is reached (tests only).\"\"\"\n    _armed[name] = times\n    try:\n        yield\n    finally:\n        _armed.pop(name, None)\n",
-            "editable": false,
-            "path": "app/faults.py"
-          },
           {
             "content": "\"\"\"Recovery after a failure.\n\nStage 4: filing a claim charges a fee and records the claim. A crash can land\nbetween the two. Make sure a prospector is never charged without a claim, or given\na claim without paying, and that running recovery twice changes nothing more.\n\"\"\"\n\nfrom .store import ClaimStore\n\n\ndef reconcile(store: ClaimStore) -> int:\n    \"\"\"Repair what a crash left half done. Returns how many filings it repaired.\"\"\"\n    # TODO\n    raise NotImplementedError\n",
             "editable": true,

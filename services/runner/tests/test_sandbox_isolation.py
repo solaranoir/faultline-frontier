@@ -416,4 +416,5 @@ def test_project_environment_is_allowlisted(project_sandbox):
         "PYTHONUNBUFFERED",
         "PYTEST_VERSION",
         "LAND_OFFICE_DB",
+        "FRONTIER_SEED",
     }

@@ -86,7 +86,12 @@ def test_read_only_files_always_come_from_the_definition():
 
 def test_tests_come_from_the_server_and_accumulate():
     tests = LAND.test_files_through("stage-2-ledger")
-    assert list(tests) == ["conftest.py", "tests_stage_1_office.py", "tests_stage_2_ledger.py"]
+    assert list(tests) == [
+        "conftest.py",
+        "support_frontier.py",
+        "tests_stage_1_office.py",
+        "tests_stage_2_ledger.py",
+    ]
     payload = ProjectRequest(LAND, "stage-2-ledger", {}).payload()
     assert payload["tests"] == tests
 

@@ -47,4 +47,5 @@ select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
 "src/faultline_runner/harness/**" = ["S101"]
 # Expedition files (starters, fixtures, tests) run inside the project sandbox.
 "src/faultline_runner/expeditions/*/files/**" = ["S108"]
-"src/faultline_runner/expeditions/*/tests/**" = ["S101"]
+# Tests use seeded, deliberately non-cryptographic randomness (S311).
+"src/faultline_runner/expeditions/*/tests/**" = ["S101", "S311"]
