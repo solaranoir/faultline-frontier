@@ -124,9 +124,18 @@ function MistakeEntry({ mistake }: { mistake: Mistake }) {
   );
 }
 
+/** Open mistakes shown at first; a heavy year can have hundreds (#172). */
+const MISTAKES_SHOWN = 10;
+
 function Mistakes({ mistakes }: { mistakes: Mistake[] }) {
-  const open = mistakes.filter(isOpen).sort((a, b) => (a.missedAt < b.missedAt ? 1 : -1));
-  const resolved = mistakes.filter((m) => !isOpen(m)).sort((a, b) => (a.resolvedAt! < b.resolvedAt! ? 1 : -1));
+  const open = useMemo(() => mistakes.filter(isOpen).sort((a, b) => (a.missedAt < b.missedAt ? 1 : -1)), [mistakes]);
+  const resolved = useMemo(
+    () => mistakes.filter((m) => !isOpen(m)).sort((a, b) => (a.resolvedAt! < b.resolvedAt! ? 1 : -1)),
+    [mistakes]
+  );
+  const [shown, setShown] = useState(MISTAKES_SHOWN);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyShown, setHistoryShown] = useState(MISTAKES_SHOWN);
   return (
     <section aria-labelledby="mistakes-heading" className={panel}>
       <h2 id="mistakes-heading" className="text-2xl font-bold">
@@ -137,22 +146,46 @@ function Mistakes({ mistakes }: { mistakes: Mistake[] }) {
       ) : open.length === 0 ? (
         <p>Everything you've missed so far has been put right.</p>
       ) : (
-        <ul className="space-y-3">
-          {open.map((mistake) => (
-            <MistakeEntry key={`${mistake.key}|${mistake.missedAt}`} mistake={mistake} />
-          ))}
-        </ul>
-      )}
-      {resolved.length > 0 && (
-        <details className="space-y-3">
-          <summary className={`min-h-11 cursor-pointer py-2 font-semibold ${focusRing}`}>
-            Put right ({resolved.length})
-          </summary>
-          <ul className="mt-3 space-y-3">
-            {resolved.map((mistake) => (
+        <>
+          <p className="text-sm text-frontier-text/80">
+            {open.length === 1 ? "1 to practise" : `${open.length} to practise`}, most recent first.
+          </p>
+          <ul className="space-y-3">
+            {open.slice(0, shown).map((mistake) => (
               <MistakeEntry key={`${mistake.key}|${mistake.missedAt}`} mistake={mistake} />
             ))}
           </ul>
+          {open.length > shown && (
+            <button type="button" onClick={() => setShown(shown + MISTAKES_SHOWN)} className={secondaryButton}>
+              Show {Math.min(MISTAKES_SHOWN, open.length - shown)} more
+            </button>
+          )}
+        </>
+      )}
+      {resolved.length > 0 && (
+        <details className="space-y-3" onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
+          <summary className={`min-h-11 cursor-pointer py-2 font-semibold ${focusRing}`}>
+            Put right ({resolved.length})
+          </summary>
+          {/* Rendered only once opened: the history can be long. */}
+          {historyOpen && (
+            <>
+              <ul className="mt-3 space-y-3">
+                {resolved.slice(0, historyShown).map((mistake) => (
+                  <MistakeEntry key={`${mistake.key}|${mistake.missedAt}`} mistake={mistake} />
+                ))}
+              </ul>
+              {resolved.length > historyShown && (
+                <button
+                  type="button"
+                  onClick={() => setHistoryShown(historyShown + MISTAKES_SHOWN)}
+                  className={`mt-3 ${secondaryButton}`}
+                >
+                  Show {Math.min(MISTAKES_SHOWN, resolved.length - historyShown)} more put right
+                </button>
+              )}
+            </>
+          )}
         </details>
       )}
     </section>

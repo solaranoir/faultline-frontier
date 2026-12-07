@@ -180,3 +180,29 @@ describe("Marshal's Log: hidden tests", () => {
     expect(document.body.textContent).not.toContain("Concurrent retries and releases");
   });
 });
+
+describe("Marshal's Log: long histories", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("shows the ten most recent open mistakes, with more on request", async () => {
+    const tests = Object.fromEntries(
+      ["last_item_one_winner", "last_item_out_of_stock", "last_item_idempotent_retry", "last_item_failure_before_commit", "last_item_release_once"].map((t) => [t, "failed" as const])
+    );
+    const answers = Object.fromEntries(["barrier", "aba", "skew", "skew-fixes", "duplicate", "lock", "gather"].map((q) => [q, { chosen: ["x"], correct: false }]));
+    save({
+      version: 1,
+      lessons: {
+        "last-item": {
+          quizAttempts: [{ id: "00000000-0000-4000-8000-000000000011", score: 0, passed: false, completedAt: at(1), answers }],
+          challengeAttempts: [{ id: "00000000-0000-4000-8000-000000000012", score: 0, passed: false, verdict: "rejected", completedAt: at(2), tests }],
+        },
+      },
+    });
+    renderLog();
+    const mistakes = region("Mistakes to practise");
+    expect(mistakes).toHaveTextContent("12 to practise, most recent first.");
+    expect(within(mistakes).getAllByRole("listitem")).toHaveLength(10);
+    await userEvent.click(within(mistakes).getByRole("button", { name: "Show 2 more" }));
+    expect(within(mistakes).getAllByRole("listitem")).toHaveLength(12);
+  });
+});
