@@ -11,6 +11,7 @@ import { deriveMastery, type ConceptMastery, type MasteryState } from "../../mas
 import { deriveMistakes, isOpen, type Mistake } from "../../mastery/mistakes";
 import { activityConcepts, activityFor, recommendPractice, type ActivityKind, type Practice } from "../../mastery/practice";
 import { useProgress } from "../../progress/ProgressProvider";
+import { useSync } from "../../sync/SyncProvider";
 import type { Progress } from "../../progress/progress-schema";
 import {
   ACTIVITY_NAMES,
@@ -25,6 +26,7 @@ import {
   practiceWhy,
   STATE_NAMES,
 } from "./log-copy";
+import { SyncPanel } from "./SyncPanel";
 
 /**
  * The Marshal's Log (#171): attempts, mastery, mistakes and recommended
@@ -312,6 +314,7 @@ function Attempts({ progress }: { progress: Progress }) {
 }
 
 function DataControls({ progress, onDeleted }: { progress: Progress; onDeleted: () => void }) {
+  const syncing = useSync().status.phase !== "off";
   const [confirming, setConfirming] = useState(false);
   const [done, setDone] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -376,6 +379,12 @@ function DataControls({ progress, onDeleted }: { progress: Progress; onDeleted: 
             This clears every finished lesson, attempt and lab run, and your bounty history and rank. It can't be undone,
             so export first if you want a copy.
           </p>
+          {syncing && (
+            <p>
+              Sync will be turned off on this device. Your synced copy on the server isn't touched; to remove it, use
+              "Delete my synced data" first.
+            </p>
+          )}
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
@@ -402,6 +411,7 @@ function DataControls({ progress, onDeleted }: { progress: Progress; onDeleted: 
 
 export function MarshalsLogPage({ now = () => new Date() }: { now?: () => Date }) {
   const { progress, resetProgress } = useProgress();
+  const sync = useSync();
   const derived = useMemo(() => {
     const evidence = collectEvidence(progress);
     const mastery = deriveMastery(evidence, conceptMap, now());
@@ -425,9 +435,12 @@ export function MarshalsLogPage({ now = () => new Date() }: { now?: () => Date }
       <Mistakes mistakes={derived.mistakes} />
       <Mastery mastery={derived.mastery} />
       <Attempts progress={progress} />
+      <SyncPanel now={now} />
       <DataControls
         progress={progress}
         onDeleted={() => {
+          // Otherwise the next sync would bring everything straight back.
+          if (sync.status.phase !== "off") sync.signOut(false);
           resetProgress();
           resetLedger(localStorage);
           window.dispatchEvent(new StorageEvent("storage", { key: LEDGER_STORAGE_KEY }));

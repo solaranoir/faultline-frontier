@@ -28,6 +28,7 @@ services:
     environment:
       FAULTLINE_RUNNER: http
       FAULTLINE_RUNNER_URL: ${FAULTLINE_RUNNER_URL:-http://localhost:8000}
+      FAULTLINE_LOG_URL: ${FAULTLINE_LOG_URL:-http://localhost:8200}
     tmpfs: [/tmp, /var/cache/nginx]
     networks: [edge]
 
