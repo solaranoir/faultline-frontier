@@ -10,8 +10,15 @@ Two modes:
         never reach the results channel; they are reported as an "output" event.
 
     python run.py --solution S --tests T --results R
+    python run.py --project PAYLOAD.json --root DIR --results R
         Writes results to file R; learner output goes to this process's stdout.
         Used by tests that run the harness directly on trusted reference code.
+
+Expedition runs (ADR 0005) send {"files": {path: text}, "tests": {name: text}}
+instead. Files are written under $TMPDIR/work and tests under $TMPDIR/tests, each
+path checked again here (the API has already validated them against the
+definition); the tests' directory comes first on sys.path so no file of the
+learner's can shadow a test module or conftest.py.
 
 Results are JSON Lines, one event per line, flushed as they happen so a killed
 run still reports the tests that finished:
@@ -31,6 +38,7 @@ learner's own score and is an accepted risk (contract, section 5).
 import argparse
 import json
 import os
+import re
 import sys
 import tempfile
 from collections.abc import Callable
@@ -43,7 +51,11 @@ Emit = Callable[[dict[str, Any]], None]
 
 MAX_MESSAGE_CHARS = 16 * 1024
 MAX_OUTPUT_CHARS = 16 * 1024
-MAX_INPUT_CHARS = 1024 * 1024
+MAX_INPUT_CHARS = 2 * 1024 * 1024
+
+# Mirrors faultline_runner.expeditions.SAFE_PATH: relative, lower-case, no dot segments.
+SAFE_PATH = re.compile(r"^[a-z_][a-z0-9_]*(/[a-z_][a-z0-9_]*)*\.(py|sql|md)$")
+TEST_FILE = re.compile(r"^(conftest|tests_[a-z0-9_]+)\.py$")
 
 # Contract section 4: learner code sees only these environment variables
 # (plus PYTEST_VERSION, which pytest sets itself once it starts).
@@ -93,16 +105,18 @@ class ResultsPlugin:
             )
 
 
-def _format_syntax_error(error: SyntaxError | ValueError) -> tuple[str, int | None]:
+def _format_syntax_error(
+    error: SyntaxError | ValueError, filename: str = "solution.py"
+) -> tuple[str, int | None]:
     if isinstance(error, SyntaxError):
-        lines = [f'File "solution.py", line {error.lineno}']
+        lines = [f'File "{filename}", line {error.lineno}']
         if error.text:
             lines.append("    " + error.text.rstrip("\n"))
             if error.offset:
                 lines.append("    " + " " * (error.offset - 1) + "^")
         lines.append(f"{type(error).__name__}: {error.msg}")
         return "\n".join(lines), error.lineno
-    return f"ValueError: {error}", None
+    return f"ValueError in {filename}: {error}", None
 
 
 def _run_tests(solution: Path, tests: Path, emit: Emit) -> int | None:
@@ -137,6 +151,73 @@ def _run_tests(solution: Path, tests: Path, emit: Emit) -> int | None:
     )
 
 
+def _pytest(tests: Path, emit: Emit) -> int:
+    return int(
+        pytest.main(
+            [
+                str(tests),
+                "-s",
+                "-p",
+                "no:terminal",
+                "-p",
+                "no:cacheprovider",
+                "--rootdir",
+                str(tests),
+                "--confcutdir",
+                str(tests),
+                "-o",
+                "python_files=tests_*.py",
+            ],
+            plugins=[ResultsPlugin(emit)],
+        )
+    )
+
+
+def _write_tree(base: Path, files: dict[str, str], pattern: re.Pattern[str]) -> None:
+    """Write each file under base. Refuses any path the pattern doesn't allow, and
+    anything that would resolve outside base."""
+    base.mkdir(parents=True, exist_ok=True)
+    root = base.resolve()
+    for path, content in files.items():
+        if not isinstance(path, str) or not pattern.match(path) or not isinstance(content, str):
+            raise ValueError(f"refused file {path!r}")
+        target = root / path
+        if not target.resolve().is_relative_to(root):
+            raise ValueError(f"refused file {path!r}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("x", encoding="utf-8") as handle:
+            handle.write(content)
+
+
+def run_project(payload: dict[str, Any], root: Path, emit: Emit) -> int | None:
+    """Write the workspace and its tests under root, then run the tests.
+
+    Emits start, then a syntax error naming the file, or per-test results.
+    None if no tests ran.
+    """
+    files, tests = payload.get("files"), payload.get("tests")
+    if not isinstance(files, dict) or not isinstance(tests, dict) or not tests:
+        raise ValueError("a project run needs files and tests")
+    work, tests_dir = root / "work", root / "tests"
+    _write_tree(work, files, SAFE_PATH)
+    _write_tree(tests_dir, tests, TEST_FILE)
+
+    emit({"event": "start"})
+    for path in sorted(files):
+        if not path.endswith(".py"):
+            continue
+        try:
+            compile(files[path], path, "exec")
+        except (SyntaxError, ValueError) as error:
+            message, line = _format_syntax_error(error, path)
+            emit({"event": "syntax_error", "message": message, "line": line, "path": path})
+            return None
+
+    # Tests first, then the workspace: nothing the learner writes shadows a test module.
+    sys.path[:0] = [str(tests_dir), str(work)]
+    return _pytest(tests_dir, emit)
+
+
 def _emitter(stream: Any) -> Emit:
     def emit(event: dict[str, Any]) -> None:
         stream.write(json.dumps(event) + "\n")
@@ -166,25 +247,31 @@ def run_stdio() -> int:
             del os.environ[key]
 
     payload = json.loads(sys.stdin.read(MAX_INPUT_CHARS))
-    tests_name = Path(payload["testsFilename"]).name
-    if not tests_name.startswith("tests_") or not tests_name.endswith(".py"):
-        raise ValueError(f"unexpected tests filename {tests_name!r}")
-
-    root = Path(tempfile.mkdtemp(prefix="run-"))
-    work = root / "work"
-    work.mkdir()
-    solution = work / "solution.py"
-    tests = work / tests_name
-    solution.write_text(payload["solution"], encoding="utf-8")
-    tests.write_text(payload["tests"], encoding="utf-8")
+    project = "files" in payload
+    if project:
+        # Expedition files live at fixed paths: $TMPDIR/work and $TMPDIR/tests.
+        root = Path(tempfile.gettempdir())
+        outputs = Path(tempfile.mkdtemp(prefix="run-"))
+        solution = tests = root  # unused in a project run
+    else:
+        tests_name = Path(payload["testsFilename"]).name
+        if not tests_name.startswith("tests_") or not tests_name.endswith(".py"):
+            raise ValueError(f"unexpected tests filename {tests_name!r}")
+        root = outputs = Path(tempfile.mkdtemp(prefix="run-"))
+        work = root / "work"
+        work.mkdir()
+        solution = work / "solution.py"
+        tests = work / tests_name
+        solution.write_text(payload["solution"], encoding="utf-8")
+        tests.write_text(payload["tests"], encoding="utf-8")
 
     # Keep the real stdout as the results channel, then point fds 1 and 2 at
     # files so nothing the learner prints can land in it.
     results = os.fdopen(os.dup(1), "w", encoding="utf-8")
     emit = _emitter(results)
 
-    learner_out = root / "stdout.txt"
-    learner_err = root / "stderr.txt"
+    learner_out = outputs / "stdout.txt"
+    learner_err = outputs / "stderr.txt"
     sys.stdout.flush()
     sys.stderr.flush()
     for fd, path in ((1, learner_out), (2, learner_err)):
@@ -192,7 +279,7 @@ def run_stdio() -> int:
         os.dup2(target, fd)
         os.close(target)
 
-    exit_status = _run_tests(solution, tests, emit)
+    exit_status = run_project(payload, root, emit) if project else _run_tests(solution, tests, emit)
 
     sys.stdout.flush()
     sys.stderr.flush()
@@ -217,10 +304,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--solution", type=Path)
     parser.add_argument("--tests", type=Path)
     parser.add_argument("--results", type=Path)
+    parser.add_argument("--project", type=Path)
+    parser.add_argument("--root", type=Path)
     args = parser.parse_args(argv)
 
     if args.stdio:
         return run_stdio()
+    if args.project:
+        if not (args.root and args.results):
+            parser.error("--root and --results are required with --project")
+        payload = json.loads(args.project.read_text(encoding="utf-8"))
+        with args.results.open("a", encoding="utf-8") as out:
+            emit = _emitter(out)
+            exit_status = run_project(payload, args.root, emit)
+            if exit_status is not None:
+                emit({"event": "end", "exitStatus": exit_status})
+        return 0
     if not (args.solution and args.tests and args.results):
         parser.error("--solution, --tests and --results are required without --stdio")
     return run_files(args.solution, args.tests, args.results)

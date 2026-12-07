@@ -78,12 +78,54 @@ jobs:
           sudo systemctl restart docker
           runsc --version
       - run: docker build -f sandbox/Dockerfile -t faultline-runner-sandbox:py3.12 .
+      - run: docker build -f sandbox-project/Dockerfile -t faultline-runner-sandbox-project:py3.12 .
       - run: uv sync --locked
-      - name: Run isolation suite
-        run: uv run pytest -m docker -v
+      - name: Run isolation suite (both images)
+        run: uv run pytest -m docker -v -s
         env:
           RUNNER_REQUIRE_SANDBOX: "1"
           RUNNER_DOCKER_RUNTIME: ${{ matrix.runtime == 'runsc' && 'runsc' || '' }}
+      - name: Project image size and cold start (ADR 0005 §10)
+        env:
+          RUNTIME: ${{ matrix.runtime == 'runsc' && 'runsc' || 'runc' }}
+        run: |
+          set -euo pipefail
+          image=faultline-runner-sandbox-project:py3.12
+          bytes="$(docker image inspect --format '{{.Size}}' "$image")"
+          # Cold start: a fresh, fully isolated container to its first Python statement.
+          start="$(date +%s.%N)"
+          docker run --rm --runtime "$RUNTIME" --network none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --user 10001:10001 --entrypoint python "$image" \
+            -c 'import fastapi, httpx2, starlette.testclient'
+          end="$(date +%s.%N)"
+          {
+            echo "### Project image ($RUNTIME)"
+            echo "- Size: $((bytes / 1024 / 1024)) MiB (budget: under 250 MB)"
+            echo "- Cold start to imports loaded: $(python3 -c "print(round($end - $start, 2))") s (budget: under 3 s)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  sandbox-project-scan:
+    name: Project image audit and scan
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/runner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7" # keep in sync with mise.toml
+          python-version: "3.12"
+      - name: Audit the lock file (pip-audit)
+        run: uvx pip-audit==2.9.0 --requirement sandbox-project/requirements.txt --require-hashes --disable-pip --strict
+      - run: docker build -f sandbox-project/Dockerfile -t faultline-runner-sandbox-project:py3.12 .
+      - name: Scan the image (fails on fixable high or critical findings)
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: faultline-runner-sandbox-project:py3.12
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
 
   e2e:
     name: Playwright smoke and accessibility

@@ -7,7 +7,7 @@ waits up to two seconds for a lock rather than failing at once.
 import os
 import sqlite3
 
-DEFAULT_PATH = "/tmp/work/land_office.db"  # noqa: S108 (inside the sandbox, a fresh tmpfs per run)
+DEFAULT_PATH = "/tmp/work/land_office.db"  # inside the sandbox: a fresh tmpfs per run
 
 
 def connect(path: str | None = None) -> sqlite3.Connection:

@@ -90,7 +90,8 @@ expedition's read-only fixtures.
 - Same digest-pinned `python:3.12-slim` base, same non-root user (10001), entrypoint
   and harness as the current image. Adds FastAPI (with Starlette and Pydantic), httpx
   and anyio, installed from a lock file with hashes (`pip install --require-hashes
-  --no-deps`). Nothing else.
+  --no-deps`). Nothing else. *(#176: the httpx is httpx2, which Starlette's
+  `TestClient` uses, at the runner's own locked versions.)*
 - Run with exactly the same isolation flags (`--network none`, read-only root, all
   capabilities dropped, `no-new-privileges`, pids, memory, CPU and file-size limits)
   and runsc in production.

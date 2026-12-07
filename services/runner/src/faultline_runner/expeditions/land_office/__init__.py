@@ -1,8 +1,9 @@
 """The Land Office Rush (ADR 0005 §6): prospectors file claims on plots through a
 small FastAPI service. Four stages: the office, the ledger, the rush, the fire.
 
-Starter and read-only files live in files/. Test code arrives with 6.5 (#178);
-the IDs here are the contract it fills in.
+Starter and read-only files live in files/, tests in tests/ (never sent to the
+browser). Stage 1's tests are written; 6.5 (#178) writes stages 2 to 4, whose
+tests skip until then.
 """
 
 from pathlib import Path
@@ -10,6 +11,7 @@ from pathlib import Path
 from .. import ExpeditionDefinition, ExpeditionFile, ExpeditionTest, Stage
 
 FILES = Path(__file__).parent / "files"
+TESTS = Path(__file__).parent / "tests"
 
 
 def _file(path: str, *, editable: bool) -> ExpeditionFile:
@@ -30,9 +32,11 @@ LAND_OFFICE = ExpeditionDefinition(
     image="project",
     time_limit_seconds=20,
     memory_limit_mb=256,
+    tests_dir=TESTS,
     stages=(
         Stage(
             id="stage-1-office",
+            test_module="tests_stage_1_office.py",
             files=(
                 _file("app/__init__.py", editable=False),
                 _file("app/models.py", editable=True),
@@ -47,6 +51,7 @@ LAND_OFFICE = ExpeditionDefinition(
         ),
         Stage(
             id="stage-2-ledger",
+            test_module="tests_stage_2_ledger.py",
             files=(
                 _file("app/db.py", editable=False),
                 _file("app/store.py", editable=True),
@@ -60,6 +65,7 @@ LAND_OFFICE = ExpeditionDefinition(
         ),
         Stage(
             id="stage-3-rush",
+            test_module="tests_stage_3_rush.py",
             files=(),
             tests=(
                 _public("rush_threads_one_winner"),
@@ -69,6 +75,7 @@ LAND_OFFICE = ExpeditionDefinition(
         ),
         Stage(
             id="stage-4-fire",
+            test_module="tests_stage_4_fire.py",
             files=(
                 _file("app/faults.py", editable=False),
                 _file("app/recovery.py", editable=True),
