@@ -55,7 +55,7 @@ MAX_INPUT_CHARS = 2 * 1024 * 1024
 
 # Mirrors faultline_runner.expeditions.SAFE_PATH: relative, lower-case, no dot segments.
 SAFE_PATH = re.compile(r"^[a-z_][a-z0-9_]*(/[a-z_][a-z0-9_]*)*\.(py|sql|md)$")
-TEST_FILE = re.compile(r"^(conftest|tests_[a-z0-9_]+)\.py$")
+TEST_FILE = re.compile(r"^(conftest|tests_[a-z0-9_]+|support_[a-z0-9_]+)\.py$")
 
 # Contract section 4: learner code sees only these environment variables
 # (plus PYTEST_VERSION, which pytest sets itself once it starts).
@@ -67,6 +67,8 @@ ALLOWED_ENV = {
     "PYTHONHASHSEED",
     "PYTHONDONTWRITEBYTECODE",
     "PYTHONUNBUFFERED",
+    # Expedition runs: the scenario seed (ADR 0005 §8), set from the payload.
+    "FRONTIER_SEED",
 }
 
 
@@ -198,6 +200,11 @@ def run_project(payload: dict[str, Any], root: Path, emit: Emit) -> int | None:
     files, tests = payload.get("files"), payload.get("tests")
     if not isinstance(files, dict) or not isinstance(tests, dict) or not tests:
         raise ValueError("a project run needs files and tests")
+    seed = payload.get("seed")
+    if seed is not None:
+        if not isinstance(seed, int) or isinstance(seed, bool):
+            raise ValueError("the seed must be an integer")
+        os.environ["FRONTIER_SEED"] = str(seed)
     work, tests_dir = root / "work", root / "tests"
     _write_tree(work, files, SAFE_PATH)
     _write_tree(tests_dir, tests, TEST_FILE)

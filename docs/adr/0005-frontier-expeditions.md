@@ -173,6 +173,10 @@ The release gate needs verification that doesn't flake.
 - Every test runs 20 times in CI against the reference solution with different
   seeds and must pass every time, and against the starter it must fail the same way
   every time.
+- *Implemented in #179:*
+  - **The seed.** It travels in the run payload. A learner's verification always uses the definition's fixed seed, so verifying again replays the same scenarios; only the CI gate varies it (25 seeds). Requests can't set it.
+  - **The rush is deterministic.** Read-only `app/db.py` reports every SQL statement to `app/faults.py`. The support module can then hold each filer at its first write until every filer has read, which reproduces the Last Item lab's check-then-write race on every run. A store that takes its write lock first is unaffected; the hold just times out.
+  - **Wire faults.** A seeded httpx2 transport over the app's ASGI interface injects them against a fake clock: dropped connections, 503s, timeouts after the app ran, and slow replies. Nothing sleeps.
 
 ## 9. Progress and drafts *(ADR 0004; #180)*
 

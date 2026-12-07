@@ -24,8 +24,8 @@ MAX_WORKSPACE_BYTES = 200 * 1024
 SAFE_PATH = re.compile(r"^[a-z_][a-z0-9_]*(/[a-z_][a-z0-9_]*)*\.(py|sql|md)$")
 SAFE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 SAFE_TEST_ID = re.compile(r"^[a-z][a-z0-9_]{0,99}$")
-# Test modules and the expedition's conftest.py; mirrored in harness/run.py.
-TEST_FILE = re.compile(r"^(conftest|tests_[a-z0-9_]+)\.py$")
+# Test modules, conftest.py and support modules; mirrored in harness/run.py.
+TEST_FILE = re.compile(r"^(conftest|tests_[a-z0-9_]+|support_[a-z0-9_]+)\.py$")
 
 Image = Literal["python", "project"]
 
@@ -63,6 +63,9 @@ class ExpeditionDefinition:
     # Server-side only: test modules and support files such as conftest.py.
     tests_dir: Path
     support_files: tuple[str, ...] = ("conftest.py",)
+    # What a learner's verification runs with, so verifying again replays the same
+    # scenarios (ADR 0005 §8). The CI gate varies it; a request can't choose it.
+    seed: int = 1849
 
     def stage_index(self, stage_id: str) -> int | None:
         for index, stage in enumerate(self.stages):

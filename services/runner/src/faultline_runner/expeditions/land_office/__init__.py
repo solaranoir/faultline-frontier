@@ -33,6 +33,7 @@ LAND_OFFICE = ExpeditionDefinition(
     time_limit_seconds=20,
     memory_limit_mb=256,
     tests_dir=TESTS,
+    support_files=("conftest.py", "support_frontier.py"),
     stages=(
         Stage(
             id="stage-1-office",
@@ -54,6 +55,8 @@ LAND_OFFICE = ExpeditionDefinition(
             test_module="tests_stage_2_ledger.py",
             files=(
                 _file("app/db.py", editable=False),
+                # db.py reports each statement to faults, so both arrive together.
+                _file("app/faults.py", editable=False),
                 _file("app/store.py", editable=True),
             ),
             tests=(
@@ -76,10 +79,7 @@ LAND_OFFICE = ExpeditionDefinition(
         Stage(
             id="stage-4-fire",
             test_module="tests_stage_4_fire.py",
-            files=(
-                _file("app/faults.py", editable=False),
-                _file("app/recovery.py", editable=True),
-            ),
+            files=(_file("app/recovery.py", editable=True),),
             tests=(
                 _public("fire_crash_after_fee"),
                 _public("fire_timeout_after_commit"),
