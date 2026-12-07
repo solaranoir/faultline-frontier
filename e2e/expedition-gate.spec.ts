@@ -169,12 +169,17 @@ for (const viewport of [null, { width: 320, height: 640 }]) {
   test.describe(`Phase 6 gate: workspace states${viewport ? " at 320px" : ""}`, () => {
     if (viewport) test.use({ viewport });
     for (const state of STATES) {
-      test(`${state.name}: passes axe${viewport ? " and reflows" : ""}`, async ({ page, context }) => {
+      test(`${state.name}: passes axe${viewport ? " and reflows" : ""}`, async ({ page, context }, info) => {
         if (state.grader) await withGrader(context, state.grader);
         await open(page);
         await state.reach(page);
         await expectNoAxeViolations(page);
         if (viewport) await expectNoHorizontalScroll(page);
+        // For the gate report: QA_SCREENSHOTS=1 npx playwright test e2e/expedition-gate.spec.ts
+        if (process.env.QA_SCREENSHOTS && !viewport) {
+          const name = state.name.replace(/\s+/g, "-");
+          await page.screenshot({ path: `docs/qa/phase-6/workspace-${name}-${info.project.name}.jpg`, fullPage: true, type: "jpeg", quality: 70, scale: "css" });
+        }
       });
     }
   });
