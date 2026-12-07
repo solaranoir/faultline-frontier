@@ -1,0 +1,133 @@
+{
+  "expedition-land-office": {
+    "fingerprint": "f89010474641e131628fc6dab598bf37356fb4586085e9762c60e5994cd39d19",
+    "image": "project",
+    "memoryLimitMb": 256,
+    "stages": [
+      {
+        "files": [
+          {
+            "content": "\"\"\"The Land Office: a small service for filing claims on plots of land.\"\"\"\n",
+            "editable": false,
+            "path": "app/__init__.py"
+          },
+          {
+            "content": "\"\"\"Request and response shapes for the Land Office.\n\nStage 1: describe a filing (who is claiming which plot) and a claim as the office\nrecords it. Validate what comes in: plot numbers are positive, names aren't empty.\n\"\"\"\n\nfrom pydantic import BaseModel\n\n\nclass Filing(BaseModel):\n    # TODO: the prospector's name and the plot they want.\n    pass\n\n\nclass Claim(BaseModel):\n    # TODO: what the office records and returns for a claim.\n    pass\n",
+            "editable": true,
+            "path": "app/models.py"
+          },
+          {
+            "content": "\"\"\"The Land Office's HTTP API.\n\nStage 1: file a claim (POST /claims) and look one up (GET /claims/{plot}).\nAnswer with honest status codes: 201 for a new claim, 404 for an unclaimed plot,\n422 for a filing that doesn't make sense.\n\"\"\"\n\nfrom fastapi import FastAPI\n\napp = FastAPI(title=\"The Land Office\")\n\n# TODO: the routes.\n",
+            "editable": true,
+            "path": "app/main.py"
+          }
+        ],
+        "id": "stage-1-office",
+        "tests": [
+          {
+            "testId": "office_files_a_claim",
+            "visibility": "public"
+          },
+          {
+            "testId": "office_looks_up_a_claim",
+            "visibility": "public"
+          },
+          {
+            "testId": "office_rejects_a_bad_filing",
+            "visibility": "public"
+          },
+          {
+            "testId": "office_unknown_plot_is_404",
+            "visibility": "hidden"
+          }
+        ]
+      },
+      {
+        "files": [
+          {
+            "content": "\"\"\"Database connections for the Land Office. Read-only: supplied by the expedition.\n\nEach test run gets a fresh SQLite file. Every connection enforces foreign keys and\nwaits up to two seconds for a lock rather than failing at once.\n\"\"\"\n\nimport os\nimport sqlite3\n\nDEFAULT_PATH = \"/tmp/work/land_office.db\"  # noqa: S108 (inside the sandbox, a fresh tmpfs per run)\n\n\ndef connect(path: str | None = None) -> sqlite3.Connection:\n    \"\"\"A new connection. Use one per thread or task; never share one.\"\"\"\n    conn = sqlite3.connect(\n        path or os.environ.get(\"LAND_OFFICE_DB\", DEFAULT_PATH),\n        timeout=2.0,\n        isolation_level=None,  # autocommit: you begin and end transactions yourself\n        check_same_thread=True,\n    )\n    conn.execute(\"PRAGMA foreign_keys = ON\")\n    conn.row_factory = sqlite3.Row\n    return conn\n",
+            "editable": false,
+            "path": "app/db.py"
+          },
+          {
+            "content": "\"\"\"The claims ledger.\n\nStage 2: keep claims in SQLite. One owner per plot, enforced by the database, not\nonly by your code. A filing carries an idempotency key: the same filing retried\ngets the same answer and never a second claim.\n\nStage 3: many filings arrive at once. Make sure exactly one wins each plot.\n\"\"\"\n\nfrom . import db\n\n\nclass ClaimStore:\n    def __init__(self, path: str | None = None) -> None:\n        self.path = path\n\n    def create_schema(self) -> None:\n        # TODO: tables and constraints.\n        raise NotImplementedError\n\n    def file_claim(self, prospector: str, plot: int, idempotency_key: str):\n        # TODO\n        raise NotImplementedError\n\n    def get_claim(self, plot: int):\n        # TODO\n        raise NotImplementedError\n\n\n__all__ = [\"ClaimStore\", \"db\"]\n",
+            "editable": true,
+            "path": "app/store.py"
+          }
+        ],
+        "id": "stage-2-ledger",
+        "tests": [
+          {
+            "testId": "ledger_keeps_claims",
+            "visibility": "public"
+          },
+          {
+            "testId": "ledger_one_owner_per_plot",
+            "visibility": "public"
+          },
+          {
+            "testId": "ledger_retry_is_idempotent",
+            "visibility": "public"
+          },
+          {
+            "testId": "ledger_key_reused_for_another_plot",
+            "visibility": "hidden"
+          }
+        ]
+      },
+      {
+        "files": [],
+        "id": "stage-3-rush",
+        "tests": [
+          {
+            "testId": "rush_threads_one_winner",
+            "visibility": "public"
+          },
+          {
+            "testId": "rush_async_one_winner",
+            "visibility": "public"
+          },
+          {
+            "testId": "rush_no_lost_or_double_claims",
+            "visibility": "hidden"
+          }
+        ]
+      },
+      {
+        "files": [
+          {
+            "content": "\"\"\"Fault points for stage 4. Read-only: supplied by the expedition.\n\nCall point(\"name\") at the places named in the stage's instructions. Normally it does\nnothing. The tests arm a point to make it raise, so you can see what your service\ndoes when it fails there.\n\"\"\"\n\nfrom contextlib import contextmanager\n\n\nclass InjectedFault(Exception):\n    \"\"\"Raised at an armed fault point.\"\"\"\n\n\n_armed: dict[str, int] = {}\n\n\ndef point(name: str) -> None:\n    \"\"\"A place where a test may inject a failure.\"\"\"\n    remaining = _armed.get(name, 0)\n    if remaining:\n        _armed[name] = remaining - 1\n        raise InjectedFault(name)\n\n\n@contextmanager\ndef armed(name: str, times: int = 1):\n    \"\"\"Make point(name) raise the next `times` times it is reached (tests only).\"\"\"\n    _armed[name] = times\n    try:\n        yield\n    finally:\n        _armed.pop(name, None)\n",
+            "editable": false,
+            "path": "app/faults.py"
+          },
+          {
+            "content": "\"\"\"Recovery after a failure.\n\nStage 4: filing a claim charges a fee and records the claim. A crash can land\nbetween the two. Make sure a prospector is never charged without a claim, or given\na claim without paying, and that running recovery twice changes nothing more.\n\"\"\"\n\nfrom .store import ClaimStore\n\n\ndef reconcile(store: ClaimStore) -> int:\n    \"\"\"Repair what a crash left half done. Returns how many filings it repaired.\"\"\"\n    # TODO\n    raise NotImplementedError\n",
+            "editable": true,
+            "path": "app/recovery.py"
+          }
+        ],
+        "id": "stage-4-fire",
+        "tests": [
+          {
+            "testId": "fire_crash_after_fee",
+            "visibility": "public"
+          },
+          {
+            "testId": "fire_timeout_after_commit",
+            "visibility": "public"
+          },
+          {
+            "testId": "fire_retry_after_crash",
+            "visibility": "public"
+          },
+          {
+            "testId": "fire_reconcile_is_idempotent",
+            "visibility": "hidden"
+          }
+        ]
+      }
+    ],
+    "timeLimitSeconds": 20,
+    "version": 1
+  }
+}
