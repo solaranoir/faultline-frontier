@@ -2,6 +2,7 @@ import { buildExpedition, type Expedition } from "../../schemas/expedition";
 import { learningPath } from "../registry";
 import manifests from "./generated/expeditions.json";
 import { landOfficeContent } from "./land-office";
+import { registerExpeditions } from "./lazy";
 
 /**
  * Frontier Expeditions (ADR 0005). Each joins its display content to the
@@ -13,6 +14,8 @@ const lessonSlugs = new Set(learningPath.map((m) => m.lesson.slug));
 export const expeditions: readonly Expedition[] = [landOfficeContent].map((content) =>
   buildExpedition((manifests as Record<string, unknown>)[content.id], content, lessonSlugs)
 );
+
+registerExpeditions(expeditions);
 
 export function getExpedition(id: string): Expedition | undefined {
   return expeditions.find((e) => e.id === id);
