@@ -9,7 +9,7 @@ import type { ConceptMastery, MasteryState } from "../../mastery/mastery";
 import type { ActivityKind, Practice } from "../../mastery/practice";
 
 /**
- * Wording for the Marshal's Log (#171). Plain and factual: mistakes are
+ * Wording for the Marshal's Log (issue 171). Plain and factual: mistakes are
  * framed as practice, and there are no scores, streaks or guilt (7.6).
  */
 

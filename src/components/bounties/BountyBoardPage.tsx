@@ -1,5 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { buttonClasses } from "../ui/Button";
+import { Breadcrumb } from "../ui/Breadcrumb";
+import { PageMain } from "../ui/layout";
+import { useDocumentTitle } from "../ui/use-document-title";
 
 import { getClaimsByRank, getTotalPoints, type Today } from "../../bounties/ledger";
 import { BOUNTY_RANKS } from "../../schemas/bounty";
@@ -27,21 +31,19 @@ import {
 } from "./bounty-copy";
 
 /** Visible focus and 44 px targets for every control on the board. */
-const focusRing =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-frontier-amber";
-const primaryButton = `inline-flex min-h-11 items-center justify-center rounded-lg bg-frontier-amber px-4 py-2 font-semibold text-black hover:bg-amber-300 ${focusRing}`;
-const secondaryButton = `inline-flex min-h-11 items-center justify-center rounded-lg border border-white/20 px-4 py-2 font-semibold hover:border-frontier-amber ${focusRing}`;
-const panel = "space-y-4 rounded-xl border border-white/10 bg-frontier-panel p-5";
+const primaryButton = `${buttonClasses({ variant: "primary" })}`;
+const secondaryButton = `${buttonClasses({ variant: "secondary" })}`;
+const panel = "min-w-0 space-y-4 rounded-panel border border-ff-border bg-ff-surface p-4 sm:p-6";
 
 const ANNOUNCED_KEY = "faultline-frontier:bounty-board:announced";
 
 function StatusBadge({ status }: { status: AssignmentStatus }) {
   const tone =
     status === "claimed" || status === "claimed-late"
-      ? "border-emerald-400/60 text-emerald-300"
+      ? "border-ff-success text-ff-success"
       : status === "expired"
-        ? "border-white/30 text-frontier-text/80"
-        : "border-frontier-amber/60 text-frontier-amber";
+        ? "border-ff-border text-ff-muted"
+        : "border-ff-heading text-ff-heading";
   return (
     <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tone}`}>
       {STATUS_NAMES[status]}
@@ -54,18 +56,18 @@ function Notices({ today, recovered, saved }: { today: Today; recovered: boolean
   return (
     <div className="space-y-3">
       {recovered && (
-        <p role="status" className="rounded-lg border border-frontier-amber/60 bg-black/30 p-4">
+        <p role="status" className="rounded-control border border-ff-heading bg-ff-code-surface p-4">
           Your saved bounty history couldn't be read, so it was set aside and a new history started. A copy of the
           old data was kept in this browser.
         </p>
       )}
       {!saved && (
-        <p role="status" className="rounded-lg border border-frontier-amber/60 bg-black/30 p-4">
+        <p role="status" className="rounded-control border border-ff-heading bg-ff-code-surface p-4">
           This browser isn't letting the board save right now, so today's bounty may change if you reload.
         </p>
       )}
       {today.kind === "clock-behind" && (
-        <p role="status" className="rounded-lg border border-frontier-amber/60 bg-black/30 p-4">
+        <p role="status" className="rounded-control border border-ff-heading bg-ff-code-surface p-4">
           Your device's date ({formatDay(today.localDate)}) is earlier than your latest bounty (
           {formatDay(today.assignment.localDate)}), so that bounty is shown and no new one is assigned until the date
           catches up.
@@ -133,7 +135,7 @@ function AssignmentDetails({
   const view = viewRow(row);
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 text-sm text-frontier-teal">
+      <div className="flex flex-wrap items-center gap-2 text-sm text-ff-accent">
         <span>{KIND_NAMES[view.kind]}</span>
         <span aria-hidden="true">·</span>
         <span>{RANK_NAMES[view.rank]} bounty</span>
@@ -142,9 +144,9 @@ function AssignmentDetails({
         <StatusBadge status={row.status} />
       </div>
 
-      <h3 className="text-3xl font-bold break-words text-frontier-amber">{view.title}</h3>
+      <h3 className="text-3xl font-bold break-words text-ff-heading">{view.title}</h3>
       {row.reason && isLowerRankReason(row.reason.code) && !claimed && <UnlockNote rank={row.reason.rank} />}
-      {view.brief && <p className="text-frontier-text/90">{view.brief}</p>}
+      {view.brief && <p className="text-ff-text">{view.brief}</p>}
       <p className="text-sm">
         <span className="font-semibold">Lesson: </span>
         {view.lessonTitle}
@@ -155,8 +157,8 @@ function AssignmentDetails({
       </p>
 
       {claimed && (
-        <div className="rounded-lg border border-emerald-400/50 bg-emerald-950/30 p-4">
-          <p className="font-semibold text-emerald-300">
+        <div className="rounded-control border border-ff-success bg-ff-elevated p-4">
+          <p className="font-semibold text-ff-success">
             {row.status === "claimed-late" ? "Claimed late" : "Claimed"}: you earned “{view.rewardTitle}”.
           </p>
           {promotedTo && <p className="mt-1">You're now a {promotedTo}.</p>}
@@ -170,8 +172,8 @@ function AssignmentDetails({
       </p>
 
       {row.reason && (
-        <details className="rounded-lg border border-white/10 p-4">
-          <summary className={`min-h-11 cursor-pointer py-2 font-semibold ${focusRing}`}>Why this bounty?</summary>
+        <details className="rounded-control border border-ff-border p-4">
+          <summary className={`min-h-11 cursor-pointer py-2 font-semibold`}>Why this bounty?</summary>
           <div className="mt-2 space-y-2 text-sm">
             <p>{reasonText(row.reason.code, row.reason.rank)}</p>
             <p>
@@ -206,7 +208,7 @@ function LessonLink({ slug, primary }: { slug: string; primary: boolean }) {
 function UnlockNote({ rank }: { rank: BountyRank }) {
   const hint = useUnlockHint(rank);
   return (
-    <div className="space-y-3 rounded-lg border border-frontier-teal/50 p-4">
+    <div className="space-y-3 rounded-control border border-ff-accent p-4">
       <p>
         No {RANK_NAMES[rank]} bounty is available to you today, so this one is from an earlier rank.{" "}
         {unlockText(rank, hint)}
@@ -225,7 +227,7 @@ function NoBounty({ rank }: { rank: BountyRank }) {
   return (
     <div className="space-y-3">
       <p>There's no bounty for you today.</p>
-      <p className="text-frontier-text/85">{unlockText(rank, hint)}</p>
+      <p className="text-ff-text">{unlockText(rank, hint)}</p>
       <p>
         {hint ? (
           <LessonLink slug={hint.slug} primary />
@@ -252,7 +254,7 @@ function RankPanel({ ledger }: { ledger: Ledger }) {
             aria-label={`Claims toward ${RANK_NAMES[progress.next]}`}
             value={progress.claimsAtRank}
             max={progress.claimsNeeded}
-            className="h-2 w-full accent-amber-400"
+            className="h-2 w-full accent-ff-accent"
           />
           <p>
             {progress.claimsAtRank} of {progress.claimsNeeded} {RANK_NAMES[progress.rank]} bounties claimed toward{" "}
@@ -264,12 +266,12 @@ function RankPanel({ ledger }: { ledger: Ledger }) {
       )}
       <dl className="grid gap-3 sm:grid-cols-3">
         {BOUNTY_RANKS.map((rank) => (
-          <div key={rank} className="rounded-lg border border-white/10 p-3">
-            <dt className="font-semibold text-frontier-amber">
+          <div key={rank} className="rounded-control border border-ff-border p-3">
+            <dt className="font-semibold text-ff-heading">
               {RANK_NAMES[rank]}
               {rank === progress.rank && <span className="sr-only"> (your rank)</span>}
             </dt>
-            <dd className="mt-1 text-sm text-frontier-text/85">{RANK_MEANINGS[rank]}</dd>
+            <dd className="mt-1 text-sm text-ff-text">{RANK_MEANINGS[rank]}</dd>
           </div>
         ))}
       </dl>
@@ -326,7 +328,7 @@ function History({ ledger, todayDate }: { ledger: Ledger; todayDate: string }) {
             type="button"
             aria-pressed={filter === id}
             onClick={() => setFilter(id)}
-            className={`${secondaryButton} ${filter === id ? "border-frontier-amber bg-frontier-amber/15" : ""}`}
+            className={`${secondaryButton} ${filter === id ? "border-ff-heading bg-ff-selected" : ""}`}
           >
             {label}
           </button>
@@ -334,16 +336,16 @@ function History({ ledger, todayDate }: { ledger: Ledger; todayDate: string }) {
       </div>
 
       {weeks.length === 0 ? (
-        <p className="text-frontier-text/85">
+        <p className="text-ff-text">
           {ledger.assignments.length === 0 ? "No bounties yet." : "No bounties match this filter."}
         </p>
       ) : (
         weeks.map((week) => (
           <section key={week.start} aria-label={formatWeek(week.start)} className="space-y-2">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-frontier-teal">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-ff-accent">
               {formatWeek(week.start)}
             </h3>
-            <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
+            <ul className="divide-y divide-ff-border rounded-control border border-ff-border">
               {week.rows.map((row) => {
                 const view = viewRow(row);
                 const claimed = row.status === "claimed" || row.status === "claimed-late";
@@ -351,16 +353,16 @@ function History({ ledger, todayDate }: { ledger: Ledger; todayDate: string }) {
                 return (
                   <li key={row.localDate} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 p-3">
                     <div className="min-w-0 space-y-1">
-                      <p className="text-sm text-frontier-text/80">{formatDay(row.localDate)}</p>
+                      <p className="text-sm text-ff-muted">{formatDay(row.localDate)}</p>
                       <p className="font-semibold break-words">
                         <Link
                           to={view.path}
-                          className={`inline-flex min-h-11 items-center hover:text-frontier-amber hover:underline ${focusRing}`}
+                          className={`inline-flex min-h-11 items-center hover:decoration-2 hover:underline`}
                         >
                           {view.title}
                         </Link>
                       </p>
-                      <p className="text-sm text-frontier-text/80">
+                      <p className="text-sm text-ff-muted">
                         {KIND_NAMES[view.kind]} · {RANK_NAMES[view.rank]} · {view.rewardTitle}
                         {claimed && ` · ${view.points} points`}
                       </p>
@@ -376,7 +378,7 @@ function History({ ledger, todayDate }: { ledger: Ledger; todayDate: string }) {
       )}
 
       {archived > 0 && filter === "all" && (
-        <p className="text-sm text-frontier-text/80">
+        <p className="text-sm text-ff-muted">
           {archived} older bount{archived === 1 ? "y is" : "ies are"} kept as totals; they still count toward your
           rank and points.
         </p>
@@ -420,7 +422,7 @@ function Settings({
       <h2 id="settings-heading" className="text-2xl font-bold">
         Your bounty history
       </h2>
-      <p className="text-frontier-text/85">
+      <p className="text-ff-text">
         Your history is stored only in this browser. Export it to keep a copy.
       </p>
       <div className="flex flex-wrap gap-3">
@@ -440,8 +442,8 @@ function Settings({
       </div>
 
       {confirming && (
-        <div id="reset-confirm" className="space-y-3 rounded-lg border border-frontier-amber/60 p-4">
-          <h3 ref={confirmHeading} tabIndex={-1} className={`text-lg font-semibold ${focusRing}`}>
+        <div id="reset-confirm" className="space-y-3 rounded-control border border-ff-heading p-4">
+          <h3 ref={confirmHeading} tabIndex={-1} className={`text-lg font-semibold`}>
             Reset bounty history?
           </h3>
           <p>
@@ -475,21 +477,15 @@ function Settings({
 
 export function BountyBoardPage({ clock }: { clock?: LedgerClock }) {
   const { ledger, today, recovered, saved, reset, exportFile } = useBountyLedger({ clock });
+  useDocumentTitle("Bounty Board");
 
   return (
-    <main className="min-h-screen bg-frontier-bg px-4 py-10 text-frontier-text sm:px-8">
-      <div className="mx-auto max-w-4xl space-y-8">
+    <PageMain>
+      <div className="space-y-8">
+        <Breadcrumb items={[{ label: "Trail", to: "/" }, { label: "Bounty Board" }]} />
         <header className="space-y-3">
-          <p>
-            <Link
-              to="/"
-              className={`inline-flex min-h-11 items-center text-frontier-teal underline hover:text-frontier-amber ${focusRing}`}
-            >
-              ← Back to the trail
-            </Link>
-          </p>
-          <h1 className="text-4xl font-bold text-frontier-amber">Bounty Board</h1>
-          <p className="max-w-2xl text-frontier-text/85">
+          <h1 className="font-display text-lesson-title font-bold text-ff-heading">Bounty Board</h1>
+          <p className="max-w-2xl text-ff-text">
             One bounty a day, picked for you from work you can already do. Complete it to claim its reward; if a day
             slips by, you can still claim it within a week.
           </p>
@@ -501,6 +497,6 @@ export function BountyBoardPage({ clock }: { clock?: LedgerClock }) {
         <History ledger={ledger} todayDate={today.localDate} />
         <Settings exportFile={exportFile} reset={reset} />
       </div>
-    </main>
+    </PageMain>
   );
 }

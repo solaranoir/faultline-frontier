@@ -61,7 +61,7 @@ export function LessonCatalogPage() {
           <p>
             <Link
               to="/reference"
-              className="text-ff-accent underline hover:decoration-2"
+              className="inline-flex min-h-11 items-center text-ff-accent underline hover:decoration-2"
             >
               Field Reference: patterns, snippets and testing tips
             </Link>
@@ -74,22 +74,22 @@ export function LessonCatalogPage() {
           <h2 id="expeditions-heading" className="text-2xl font-bold">
             Frontier Expeditions
           </h2>
-          <p className="text-frontier-text/80">
+          <p className="text-ff-muted">
             A multi-stage project that puts the trail's lessons to work: build a real service, then keep it correct
             under load and through failures.
           </p>
           <ul className="space-y-3">
             {expeditionLinks.map((link) => (
-              <li key={link.id} className="rounded-xl border border-frontier-amber/50 bg-frontier-panel p-5">
+              <li key={link.id} className="rounded-panel border border-ff-heading bg-ff-surface p-5">
                 <h3 className="text-lg font-semibold">
                   <Link
                     to={getExpeditionPath(link)}
-                    className="inline-flex min-h-11 items-center hover:text-frontier-amber hover:underline"
+                    className="inline-flex min-h-11 items-center hover:decoration-2 hover:underline"
                   >
                     {link.title}
                   </Link>
                 </h3>
-                <p className="text-sm text-frontier-text/80">{link.summary}</p>
+                <p className="text-sm text-ff-muted">{link.summary}</p>
                 <ExpeditionStatus passed={passedStages(progress, link.slug).length} total={expeditionStages(link.slug).length} />
               </li>
             ))}
@@ -166,7 +166,7 @@ export function LessonCatalogPage() {
 function ExpeditionStatus({ passed, total }: { passed: number; total: number }) {
   if (total === 0 || passed === 0) return null;
   return (
-    <p className="mt-2 text-sm font-semibold text-frontier-amber">
+    <p className="mt-2 text-sm font-semibold text-ff-heading">
       {passed === total ? `All ${total} stages passed` : `${passed} of ${total} stages passed`}
     </p>
   );

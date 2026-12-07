@@ -277,9 +277,7 @@ describe("the trail's teaser", () => {
         </ProgressProvider>
       </MemoryRouter>
     );
-    expect(screen.getByRole("navigation", { name: "Main" })).toContainElement(
-      screen.getByRole("link", { name: "Bounty Board" })
-    );
+    // The site header's primary nav links the board too (SiteHeader.test.tsx).
     expect(screen.getByRole("link", { name: "See today's bounty" })).toHaveAttribute("href", "/bounties");
     expect(localStorage.getItem(LEDGER_STORAGE_KEY)).toBeNull();
   });

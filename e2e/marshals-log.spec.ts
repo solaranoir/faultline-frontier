@@ -29,7 +29,10 @@ async function takeQuiz(page: Page, missFirst: boolean) {
 
 test("a missed question becomes a mistake and the first practice, survives a reload, and is put right", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Marshal's Log" }).click();
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  const menu = nav.getByRole("button", { name: "Menu" });
+  if (await menu.isVisible()) await menu.click();
+  await nav.getByRole("link", { name: "Marshal's Log" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Marshal's Log" })).toBeVisible();
   await expect(region(page, "Attempts")).toContainText("Nothing logged yet.");
 

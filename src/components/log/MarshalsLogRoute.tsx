@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
  * The Marshal's Log stays out of the main bundle (ADR 0004 §8) but is
  * fetched once the app is idle, and rendered directly once it has loaded.
  * A visit before then shows a short fallback; React keeps a fallback up for
- * about 300 ms, which is why it shouldn't be the usual path (#172).
+ * about 300 ms, which is why it shouldn't be the usual path (issue 172).
  */
 type LogModule = typeof import("./MarshalsLogPage");
 

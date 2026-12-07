@@ -1,6 +1,6 @@
 import type { SyncStatus } from "../../sync/SyncProvider";
 
-/** The sync status line (#170): plain, never alarming. */
+/** The sync status line (issue 170): plain, never alarming. */
 
 function ago(iso: string, now: Date): string {
   const minutes = Math.round((now.getTime() - Date.parse(iso)) / 60000);

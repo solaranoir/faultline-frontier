@@ -3,18 +3,18 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { formatCode, lastGroup, newSecret, parseCode } from "../../sync/recovery-code";
 import { useSync } from "../../sync/SyncProvider";
 import { statusText } from "./sync-copy";
+import { buttonClasses } from "../ui/Button";
 
 /**
- * Sync across devices (#170): turn on with a recovery code, restore on
+ * Sync across devices (issue 170): turn on with a recovery code, restore on
  * another device, see status, sign out or delete the synced copy. Plain
  * copy, no alarm: progress in this browser is always safe.
  */
 
-const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-frontier-amber";
-const primaryButton = `inline-flex min-h-11 items-center justify-center rounded-lg bg-frontier-amber px-4 py-2 font-semibold text-black hover:bg-amber-300 disabled:opacity-60 ${focusRing}`;
-const secondaryButton = `inline-flex min-h-11 items-center justify-center rounded-lg border border-white/20 px-4 py-2 font-semibold hover:border-frontier-amber disabled:opacity-60 ${focusRing}`;
-const panel = "space-y-4 rounded-xl border border-white/10 bg-frontier-panel p-5";
-const input = `min-h-11 w-full max-w-sm rounded-lg border border-white/30 bg-black/30 px-3 font-mono tracking-wider ${focusRing}`;
+const primaryButton = `${buttonClasses({ variant: "primary" })} disabled:cursor-not-allowed disabled:opacity-55`;
+const secondaryButton = `${buttonClasses({ variant: "secondary" })} disabled:cursor-not-allowed disabled:opacity-55`;
+const panel = "min-w-0 space-y-4 rounded-panel border border-ff-border bg-ff-surface p-4 sm:p-6";
+const input = `min-h-11 w-full max-w-sm rounded-control border border-ff-border bg-ff-code-surface px-3 font-mono tracking-wider`;
 
 /** Moves focus to a heading when it appears, for steps that replace the panel's content. */
 function useFocusOnMount<T extends HTMLElement>() {
@@ -36,7 +36,7 @@ function Off() {
         Your progress is saved in this browser. Turn on sync to keep a copy on the Faultline Frontier server and carry it
         to your other devices. There's no account or email: you get a recovery code instead.
       </p>
-      <p className="text-sm text-frontier-text/80">
+      <p className="text-sm text-ff-muted">
         Synced: attempts, results, lab runs, finished lessons and bounty history. Never your code.
       </p>
       <div className="flex flex-wrap gap-3">
@@ -80,11 +80,11 @@ function NewCode({ onCancel }: { onCancel: () => void }) {
 
   return (
     <div className="space-y-4">
-      <h3 ref={heading} tabIndex={-1} className={`text-lg font-semibold ${focusRing}`}>
+      <h3 ref={heading} tabIndex={-1} className={`text-lg font-semibold`}>
         Your recovery code
       </h3>
       <p
-        className="break-all rounded-lg border border-frontier-amber/60 bg-black/30 p-4 font-mono text-xl tracking-wider"
+        className="break-all rounded-control border border-ff-heading bg-ff-code-surface p-4 font-mono text-xl tracking-wider"
         aria-label={`Recovery code: ${code.split("").join(" ")}`}
       >
         {code}
@@ -124,7 +124,7 @@ function NewCode({ onCancel }: { onCancel: () => void }) {
           aria-invalid={problem ? true : undefined}
           aria-describedby={problem ? `${confirmId}-problem` : undefined}
         />
-        <p id={`${confirmId}-problem`} role="alert" className="text-frontier-amber">
+        <p id={`${confirmId}-problem`} role="alert" className="text-ff-heading">
           {problem}
         </p>
         <div className="flex flex-wrap gap-3">
@@ -170,7 +170,7 @@ function Restore({ onCancel }: { onCancel: () => void }) {
 
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
-      <h3 ref={heading} tabIndex={-1} className={`text-lg font-semibold ${focusRing}`}>
+      <h3 ref={heading} tabIndex={-1} className={`text-lg font-semibold`}>
         Use a code from another device
       </h3>
       <p>History from the code is added to what's already in this browser. Nothing here is replaced.</p>
@@ -187,7 +187,7 @@ function Restore({ onCancel }: { onCancel: () => void }) {
         aria-invalid={problem ? true : undefined}
         aria-describedby={problem ? `${codeId}-problem` : undefined}
       />
-      <p id={`${codeId}-problem`} role="alert" className="text-frontier-amber">
+      <p id={`${codeId}-problem`} role="alert" className="text-ff-heading">
         {problem}
       </p>
       <div className="flex flex-wrap gap-3">
@@ -229,7 +229,7 @@ function On({ now }: { now: () => Date }) {
         {statusText(status, now())}
       </p>
       {status.skipped > 0 && (
-        <p className="text-sm text-frontier-text/80">
+        <p className="text-sm text-ff-muted">
           {status.skipped} synced {status.skipped === 1 ? "record was" : "records were"} from a newer version of the app
           and {status.skipped === 1 ? "wasn't" : "weren't"} added here.
         </p>
@@ -260,13 +260,13 @@ function On({ now }: { now: () => Date }) {
         </button>
       </div>
       <details>
-        <summary className={`min-h-11 cursor-pointer py-2 font-semibold ${focusRing}`}>Show my recovery code</summary>
+        <summary className={`min-h-11 cursor-pointer py-2 font-semibold`}>Show my recovery code</summary>
         <p className="mt-2 break-all font-mono text-lg tracking-wider">{sync.secret ? formatCode(sync.secret) : ""}</p>
       </details>
 
       {confirming === "sign-out" && (
-        <div id="sync-confirm" className="space-y-3 rounded-lg border border-frontier-amber/60 p-4">
-          <h3 ref={confirmHeading} tabIndex={-1} className={`text-lg font-semibold ${focusRing}`}>
+        <div id="sync-confirm" className="space-y-3 rounded-control border border-ff-heading p-4">
+          <h3 ref={confirmHeading} tabIndex={-1} className={`text-lg font-semibold`}>
             Sign out of sync on this device?
           </h3>
           <p>
@@ -287,15 +287,15 @@ function On({ now }: { now: () => Date }) {
         </div>
       )}
       {confirming === "delete" && (
-        <div id="sync-confirm" className="space-y-3 rounded-lg border border-frontier-amber/60 p-4">
-          <h3 ref={confirmHeading} tabIndex={-1} className={`text-lg font-semibold ${focusRing}`}>
+        <div id="sync-confirm" className="space-y-3 rounded-control border border-ff-heading p-4">
+          <h3 ref={confirmHeading} tabIndex={-1} className={`text-lg font-semibold`}>
             Delete your synced data from the server?
           </h3>
           <p>
             This permanently deletes the server's copy of your history and turns sync off here. Progress in this browser
             stays. Other devices using this code will stop syncing. It can't be undone.
           </p>
-          <p role="alert" className="text-frontier-amber">
+          <p role="alert" className="text-ff-heading">
             {problem}
           </p>
           <div className="flex flex-wrap gap-3">

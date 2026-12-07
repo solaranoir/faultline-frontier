@@ -45,7 +45,7 @@ export function LessonPage() {
             <p key={link.id}>
               <Link
                 to={getExpeditionPath(link)}
-                className="inline-flex min-h-11 items-center text-frontier-teal hover:underline"
+                className="inline-flex min-h-11 items-center text-ff-accent hover:underline"
               >
                 Put this lesson to work: {link.title} (Frontier Expedition) →
               </Link>

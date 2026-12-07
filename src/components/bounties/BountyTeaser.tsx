@@ -18,19 +18,19 @@ export function BountyTeaser() {
   return (
     <section
       aria-labelledby="bounty-teaser-heading"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-frontier-amber/40 bg-frontier-panel p-5"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-ff-heading bg-ff-surface p-5"
     >
       <div className="min-w-0 space-y-1">
-        <h2 id="bounty-teaser-heading" className="text-lg font-semibold text-frontier-amber">
+        <h2 id="bounty-teaser-heading" className="text-lg font-semibold text-ff-heading">
           Today's bounty
         </h2>
-        <p className="break-words text-frontier-text/85">
+        <p className="break-words text-ff-text">
           {row ? `${row.snapshot.title} (${STATUS_NAMES[row.status]})` : "A bounty is waiting on the board."}
         </p>
       </div>
       <Link
         to="/bounties"
-        className="inline-flex min-h-11 items-center rounded-lg bg-frontier-amber px-4 py-2 font-semibold text-black hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-frontier-amber"
+        className="inline-flex min-h-11 items-center rounded-control bg-ff-accent px-4 py-2 font-semibold text-ff-accent-foreground hover:shadow-[inset_0_0_0_2px_currentColor]"
       >
         {row ? "Open the Bounty Board" : "See today's bounty"}
       </Link>

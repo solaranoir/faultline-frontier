@@ -12,7 +12,8 @@ const VISUAL = Boolean(process.env.VISUAL_REGRESSION);
 
 export default defineConfig({
   testDir: "./e2e",
-  // e2e/stack runs against the containers (playwright.stack.config.ts).
+  // e2e/stack runs against the containers (playwright.stack.config.ts); a
+  // project's own testIgnore replaces this one, so each repeats it.
   testIgnore: "stack/**",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
@@ -40,12 +41,12 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
-      testIgnore: "visual.spec.ts",
+      testIgnore: ["stack/**", "visual.spec.ts"],
       use: { ...devices["Desktop Chrome"], colorScheme: "light" },
     },
     {
       name: "mobile",
-      testIgnore: ["visual.spec.ts", "quality.spec.ts"],
+      testIgnore: ["stack/**", "visual.spec.ts", "quality.spec.ts"],
       use: { ...devices["Pixel 7"], colorScheme: "light" },
     },
     {

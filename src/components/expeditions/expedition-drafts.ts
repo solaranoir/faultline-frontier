@@ -192,7 +192,7 @@ export function stageStatus(draft: ExpeditionDraft, stageId: string): StageStatu
   return "not-started";
 }
 
-/** Every saved expedition draft, by expedition ID, for the Marshal's Log's export (#180). Unreadable ones are left out. */
+/** Every saved expedition draft, by expedition ID, for the Marshal's Log's export (issue 180). Unreadable ones are left out. */
 export function exportExpeditionDrafts(storage: Pick<Storage, "length" | "key" | "getItem">): Record<string, unknown> {
   const drafts: Record<string, unknown> = {};
   try {
@@ -208,7 +208,7 @@ export function exportExpeditionDrafts(storage: Pick<Storage, "length" | "key" |
   return drafts;
 }
 
-/** Deletes every saved expedition draft (the Marshal's Log's delete, #180). */
+/** Deletes every saved expedition draft (the Marshal's Log's delete, issue 180). */
 export function resetExpeditionDrafts(storage: Pick<Storage, "length" | "key" | "removeItem">): void {
   try {
     const keys: string[] = [];
