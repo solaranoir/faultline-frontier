@@ -102,7 +102,7 @@ jobs:
             echo "### Project image ($RUNTIME)"
             echo "- Size: $((bytes / 1024 / 1024)) MiB (budget: under 250 MB)"
             echo "- Cold start to imports loaded: $(python3 -c "print(round($end - $start, 2))") s (budget: under 3 s)"
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   sandbox-project-scan:
     name: Project image audit and scan
@@ -117,10 +117,10 @@ jobs:
           version: "0.13.7" # keep in sync with mise.toml
           python-version: "3.12"
       - name: Audit the lock file (pip-audit)
-        run: uvx pip-audit==2.9.0 --requirement sandbox-project/requirements.txt --require-hashes --disable-pip --strict
+        run: uvx pip-audit==2.10.1 --requirement sandbox-project/requirements.txt --require-hashes --disable-pip --strict
       - run: docker build -f sandbox-project/Dockerfile -t faultline-runner-sandbox-project:py3.12 .
       - name: Scan the image (fails on fixable high or critical findings)
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: faultline-runner-sandbox-project:py3.12
           severity: HIGH,CRITICAL
