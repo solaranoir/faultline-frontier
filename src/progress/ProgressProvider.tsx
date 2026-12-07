@@ -18,6 +18,8 @@ import {
   type QuizAttempt,
   type ChallengeAttempt,
   type LabRun,
+  type ExpeditionRun,
+  MAX_EXPEDITION_RUNS,
   MAX_LAB_RUNS,
   EMPTY_PROGRESS,
 } from "./progress-schema";
@@ -42,6 +44,8 @@ type ProgressContextValue = {
     attempt: ChallengeAttempt
   ) => void;
   recordLabRun: (slug: string, run: LabRun) => void;
+  /** A graded expedition stage verification (#180), by expedition slug. */
+  recordExpeditionRun: (slug: string, run: ExpeditionRun) => void;
   /** Clears all progress in this browser (the Marshal's Log's delete, ADR 0004 §9). */
   resetProgress: () => void;
   /**
@@ -159,6 +163,19 @@ export function ProgressProvider({
     [updateProgress]
   );
 
+  const recordExpeditionRun = useCallback((slug: string, run: ExpeditionRun) => {
+    setProgress((previous) => {
+      const runs = previous.expeditions?.[slug]?.runs ?? [];
+      return {
+        ...previous,
+        expeditions: {
+          ...previous.expeditions,
+          [slug]: { runs: [...runs, { id: newAttemptId(), ...run }].slice(-MAX_EXPEDITION_RUNS) },
+        },
+      };
+    });
+  }, []);
+
   const resetProgress = useCallback(() => setProgress({ ...EMPTY_PROGRESS, lessons: {} }), []);
 
   const mergeProgress = useCallback((update: (progress: Progress) => Progress) => {
@@ -185,6 +202,7 @@ export function ProgressProvider({
       recordQuizAttempt,
       recordChallengeAttempt,
       recordLabRun,
+      recordExpeditionRun,
       resetProgress,
       mergeProgress,
     }),
@@ -196,6 +214,7 @@ export function ProgressProvider({
       recordQuizAttempt,
       recordChallengeAttempt,
       recordLabRun,
+      recordExpeditionRun,
       resetProgress,
       mergeProgress,
     ]
