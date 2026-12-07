@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -18,10 +19,12 @@ import {
   type ChallengeAttempt,
   type LabRun,
   MAX_LAB_RUNS,
+  EMPTY_PROGRESS,
 } from "./progress-schema";
 
 import {
   loadProgress,
+  PROGRESS_STORAGE_KEY,
   saveProgress,
 } from "./progress-storage";
 
@@ -39,6 +42,13 @@ type ProgressContextValue = {
     attempt: ChallengeAttempt
   ) => void;
   recordLabRun: (slug: string, run: LabRun) => void;
+  /** Clears all progress in this browser (the Marshal's Log's delete, ADR 0004 §9). */
+  resetProgress: () => void;
+  /**
+   * Applies a whole-progress update and saves it at once (sync, #170). The
+   * update must be pure: it runs on the saved copy and again on React state.
+   */
+  mergeProgress: (update: (progress: Progress) => Progress) => Progress;
 };
 
 const ProgressContext =
@@ -56,6 +66,20 @@ export function ProgressProvider({
   useEffect(() => {
     saveProgress(progress);
   }, [progress]);
+
+  const latest = useRef(progress);
+  useEffect(() => {
+    latest.current = progress;
+  }, [progress]);
+
+  // Another tab saved (sync, or learning there): adopt its copy.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === PROGRESS_STORAGE_KEY) setProgress(loadProgress());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   const updateProgress = useCallback(
     (
@@ -135,6 +159,18 @@ export function ProgressProvider({
     [updateProgress]
   );
 
+  const resetProgress = useCallback(() => setProgress({ ...EMPTY_PROGRESS, lessons: {} }), []);
+
+  const mergeProgress = useCallback((update: (progress: Progress) => Progress) => {
+    const next = update(latest.current);
+    if (next !== latest.current) {
+      latest.current = next;
+      saveProgress(next);
+      setProgress(update);
+    }
+    return next;
+  }, []);
+
   const getLessonProgress = useCallback(
     (slug: string) => progress.lessons[slug],
     [progress]
@@ -149,6 +185,8 @@ export function ProgressProvider({
       recordQuizAttempt,
       recordChallengeAttempt,
       recordLabRun,
+      resetProgress,
+      mergeProgress,
     }),
     [
       progress,
@@ -158,6 +196,8 @@ export function ProgressProvider({
       recordQuizAttempt,
       recordChallengeAttempt,
       recordLabRun,
+      resetProgress,
+      mergeProgress,
     ]
   );
 
