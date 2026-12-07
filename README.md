@@ -9,11 +9,12 @@ Faultline Frontier is an interactive academy for Python backend engineering: dis
 | Area | What the learner gets |
 |---|---|
 | **Lessons** | 34 modules on a single learning path (`src/content/registry.ts`), each with a lesson, a guided simulation and a quiz. Lessons come from the original six-lesson tutorial and the Daily Engineering Brief editions. |
-| **The Proving Grounds** | 15 graded Python challenges, plus 3 optional beginner warm-ups, in a Monaco editor. The runner API evaluates them with pytest (including hidden tests) inside a disposable, network-less sandbox. |
+| **The Proving Grounds** | 17 graded Python challenges, plus 3 optional beginner warm-ups, in a Monaco editor. The runner API evaluates them with pytest (including hidden tests) inside a disposable, network-less sandbox. |
 | **The Failure Range** | 5 deterministic fault-injection labs on a seeded virtual-time engine: timeouts and retries, lease expiry and fencing, checkpoint crashes, circuit-breaker recovery, and the last-item race. The same seed and settings always give the same run. |
 | **Bounty Board** | One bounty a day (`/bounties`), chosen deterministically from 57 quizzes, challenges and labs the learner can already take on. Three ranks (Greenhorn, Deputy, Marshal), late claims within a week, and an exportable history. No streaks, countdowns or currency. |
 | **Field Reference** | A glossary and pattern reference that links back into the lessons (`/reference`). |
-| **Progress** | Lesson, simulation, quiz, challenge and lab progress, and bounty history, saved in the browser. |
+| **Marshal's Log** | Every attempt with its per-question and per-test detail, mastery of 24 concepts (states, not scores), open mistakes and up to five recommended next steps, each with its reason (`/log`). Export and delete are on the same page. |
+| **Progress and sync** | Progress and bounty history are saved in the browser, which stays the source the app reads. Sync is optional: an anonymous recovery code carries the history to another device through the learner log service. It never stores source code. |
 
 ## Roadmap
 
@@ -25,7 +26,7 @@ From [`docs/Faultline_Frontier_Feature_Roadmap.pdf`](docs/Faultline_Frontier_Fea
 | 2 | The Proving Grounds: secure, graded coding challenges | ✅ Done |
 | 3 | The Failure Range: five repeatable fault-injection labs | ✅ Done (#126) |
 | 4 | Bounty Board: daily challenges, prerequisites, progression, rewards, history | ✅ Done (#132) |
-| 5 | Marshal's Log: attempts, mastery and recommendations that survive sessions | Planned (#173) |
+| 5 | Marshal's Log: attempts, mastery and recommendations that survive sessions | ✅ Done (#173) |
 | 6 | Frontier Expeditions: a multi-stage project with automated verification | Planned (#182) |
 
 A separate visual and experience redesign (Phase 7, #81) is planned from the design kits in [`docs/design`](docs/design/README.md). The kits' folder numbers (`phase1`–`phase6`) are redesign sub-phases 7.1–7.6, not roadmap phases.
@@ -34,6 +35,7 @@ A separate visual and experience redesign (Phase 7, #81) is planned from the des
 
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS 4, React Router, Monaco Editor, Zod
 - **Runner API:** Python 3.12, FastAPI and uv ([`services/runner`](services/runner)), grading with pytest in Docker sandboxes (gVisor in production)
+- **Learner log API:** Python 3.12, FastAPI and PostgreSQL 17 ([`services/log`](services/log)), for optional sync
 - **Quality:** Vitest and React Testing Library, Playwright with axe-core (desktop and mobile), ESLint, ruff and pytest, plus GitHub Actions CI
 - **Tooling:** mise pins Node 22, Python 3.12 and uv (`mise.toml`)
 
@@ -74,24 +76,28 @@ VITE_RUNNER=http VITE_RUNNER_URL=http://localhost:8000 npm run dev
 
 ### Run the full stack in containers
 
-`compose.yaml` runs the web app, the runner API and the sandbox broker, the only service with Docker access (see [ADR 0001](docs/adr/0001-sandbox-isolation.md#deployment-the-sandbox-broker)):
+`compose.yaml` runs the web app, the runner API, the sandbox broker (the only service with Docker access), and the learner log with its database (see [ADR 0001](docs/adr/0001-sandbox-isolation.md#deployment-the-sandbox-broker)):
 
 ```bash
 docker compose up --build --wait
 open http://localhost:8080
-python3 deploy/smoke_test.py   # grades a reference solution end to end
+python3 deploy/smoke_test.py       # grades a reference solution end to end
+python3 deploy/smoke_test_log.py   # pushes and pulls a record through the learner log
+npx playwright test -c playwright.stack.config.ts   # syncs two browsers through the real log
 docker compose down
 ```
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `FAULTLINE_RUNNER_URL` | `http://localhost:8000` | The runner API's URL as the browser sees it. Set at container start; no rebuild needed. |
-| `FAULTLINE_WEB_ORIGIN` | `http://localhost:8080` | The web app's origin, allowed by the API's CORS. |
+| `FAULTLINE_WEB_ORIGIN` | `http://localhost:8080` | The web app's origin, allowed by the API's and the log's CORS. |
 | `FAULTLINE_BROKER_TOKEN` | unset | Shared token between the API and broker. Set one outside local development. |
 | `FAULTLINE_SANDBOX_RUNTIME` | unset (runc) | `runsc` in production, with gVisor installed on the host. |
+| `FAULTLINE_LOG_URL` | `http://localhost:8200` | The learner log's URL as the browser sees it. Empty: no sync is offered. |
+| `FAULTLINE_LOG_DB_PASSWORD` | `dev-only-password` | The log database's password. Set one outside local development. |
 | `DOCKER_SOCKET_GID` | `0` | The Docker socket's group on Linux hosts (`stat -c %g /var/run/docker.sock`). |
 
-Both ports bind to `127.0.0.1`. In production, put TLS in front of the web app and API.
+The web app, API and log ports bind to `127.0.0.1`; the database and broker publish none. In production, put TLS in front of the web app and API.
 
 ## Checks
 
@@ -107,9 +113,12 @@ npm run test:e2e                    # learner journeys, labs, axe and 320px refl
 cd services/runner
 uv run ruff check && uv run ruff format --check
 uv run pytest                       # includes the Docker isolation suite when the image is built
+
+cd services/log                     # needs PostgreSQL: see services/log/README.md
+uv run ruff check && uv run pytest
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of these, plus the sandbox isolation suite under runc and gVisor.
+CI (`.github/workflows/ci.yml`) runs all of these, plus the sandbox isolation suite under runc and gVisor, and the full stack in containers.
 
 ## Project structure
 
@@ -118,11 +127,14 @@ src/
 ├── components/   # UI: lessons, simulations, labs, quizzes, challenges, learning pages
 ├── content/      # Lessons, quizzes, simulations, challenges, labs, reference; registry.ts defines the path
 ├── engine/       # Deterministic simulation engine and lab models (the Failure Range)
+├── mastery/      # Evidence, concept mastery, mistakes and recommended practice (pure)
 ├── progress/     # Learner progress schema and local persistence
 ├── runner/       # Code-runner client: HTTP, simulated grader, polling
-└── schemas/      # Zod schemas and TypeScript types
+├── schemas/      # Zod schemas and TypeScript types
+└── sync/         # Optional sync: records, merge rules, the log client
 e2e/              # Playwright journeys and accessibility tests
 services/runner/  # Runner API (FastAPI): grading, harness, sandbox image, challenge tests
+services/log/     # Learner log API (FastAPI, PostgreSQL): optional sync
 docs/
 ├── adr/          # Architecture decision records
 ├── design/       # Design playbook and the Phase 7.1–7.6 kits
@@ -137,12 +149,13 @@ docs/
 
 ## Security
 
-Learner code never runs inside the application or API process. Each submission runs in a fresh Docker container that has no network, a read-only root filesystem and a non-root user. It has CPU, memory, process and time limits, and no secrets or database access. Production uses gVisor. See the [code-runner contract](docs/code-runner-contract.md) and [ADR 0001](docs/adr/0001-sandbox-isolation.md).
+Learner code never runs inside the application or API process. Each submission runs in a fresh Docker container that has no network, a read-only root filesystem and a non-root user. It has CPU, memory, process and time limits, and no secrets or database access. Production uses gVisor. The learner log is the only service that can reach its database, and stores no source code, IP addresses or user agents. See the [code-runner contract](docs/code-runner-contract.md) and [ADR 0001](docs/adr/0001-sandbox-isolation.md).
 
 ## Decisions
 
 - [ADR 0001: Sandbox isolation](docs/adr/0001-sandbox-isolation.md)
 - [ADR 0002: Interactive simulations](docs/adr/0002-interactive-simulations.md)
 - [ADR 0003: Bounty Board](docs/adr/0003-bounty-board.md)
+- [ADR 0004: Marshal's Log](docs/adr/0004-marshals-log.md)
 
 Part of the Noir Forge project ecosystem.

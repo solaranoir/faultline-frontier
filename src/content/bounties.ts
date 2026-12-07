@@ -28,9 +28,10 @@ import {
  * the Greenhorn quizzes they require nothing. Requirements only decide what
  * can be assigned; they never lock content.
  *
- * Version history: 1, the 4.2 catalog; 2, adds the three warm-ups (#136).
+ * Version history: 1, the 4.2 catalog; 2, adds the three warm-ups (#136);
+ * 3, adds the to_thread and ContextVars challenges (#188).
  */
-export const BOUNTY_CATALOG_VERSION = 2;
+export const BOUNTY_CATALOG_VERSION = 3;
 
 const quiz = (ref: string, rank: BountyRank, reward: string, requires: string[]): BountyInput => ({
   id: `bounty.quiz.${ref}`,
@@ -83,8 +84,10 @@ export const bountyInputs: readonly BountyInput[] = [
   quiz("taskgroup", "greenhorn", "Posse Organizer", []),
   // to_thread
   quiz("to-thread", "greenhorn", "Trail Clearer", []),
+  challenge("to-thread", "deputy", "Trail Keeper", []),
   // ContextVars
   quiz("context-vars", "greenhorn", "Outlaw Tracer", []),
+  challenge("context-vars", "deputy", "Trail Tracer", []),
   // When Everything Works Until It Doesn't
   quiz("distributed-systems-failure-recovery-01", "greenhorn", "First Responder", []),
   warmup("distributed-systems-failure-recovery-01", "Patient Rider"),

@@ -1,4 +1,4 @@
-# The full stack (#141): web app, runner API, sandbox broker.
+# The full stack (#141, #169): web app, runner API, sandbox broker, learner log and its database.
 #   docker compose up --build --wait
 #   open http://localhost:8080
 # Security layout (ADR 0001, "Deployment: the sandbox broker"):
@@ -7,8 +7,10 @@
 #   challenges.
 # - The API has no socket and no Docker CLI. Learner code never runs in it.
 # - Sandbox containers are siblings started on the host's Docker with --network none.
+# - The learner log owns the database (ADR 0004 §2). The database sits on its own internal
+#   network that only the log joins: the runner API and the sandbox can't reach it.
 # Production: set FAULTLINE_SANDBOX_RUNTIME=runsc (gVisor installed on the host) and a
-# FAULTLINE_BROKER_TOKEN, and put TLS in front of web and api.
+# FAULTLINE_BROKER_TOKEN and FAULTLINE_LOG_DB_PASSWORD, and put TLS in front of web, api and log.
 
 name: faultline-frontier
 
@@ -28,6 +30,7 @@ services:
     environment:
       FAULTLINE_RUNNER: http
       FAULTLINE_RUNNER_URL: ${FAULTLINE_RUNNER_URL:-http://localhost:8000}
+      FAULTLINE_LOG_URL: ${FAULTLINE_LOG_URL:-http://localhost:8200}
     tmpfs: [/tmp, /var/cache/nginx]
     networks: [edge]
 
@@ -78,8 +81,47 @@ services:
     read_only: true
     cap_drop: [ALL]
 
+  log:
+    <<: *hardened
+    build:
+      context: services/log
+      dockerfile: deploy/Dockerfile
+    ports: ["127.0.0.1:8200:8200"]
+    environment:
+      LOG_DATABASE_URL: postgresql://faultline:${FAULTLINE_LOG_DB_PASSWORD:-dev-only-password}@log-db:5432/faultline
+      LOG_CORS_ORIGINS: '["${FAULTLINE_WEB_ORIGIN:-http://localhost:8080}"]'
+    tmpfs: [/tmp]
+    networks: [edge, log-data]
+    depends_on:
+      log-db: { condition: service_healthy }
+
+  log-db:
+    image: postgres:17-alpine
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: faultline
+      POSTGRES_DB: faultline
+      POSTGRES_PASSWORD: ${FAULTLINE_LOG_DB_PASSWORD:-dev-only-password}
+    volumes:
+      - log-data:/var/lib/postgresql/data
+    tmpfs: [/tmp, /var/run/postgresql]
+    networks: [log-data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "faultline", "-d", "faultline"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 networks:
   edge: {}
   # No route out, and no published ports: only the API reaches the broker.
   sandbox-control:
     internal: true
+  # No route out, and no published ports: only the log reaches the database.
+  log-data:
+    internal: true
+
+volumes:
+  log-data: {}

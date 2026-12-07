@@ -283,6 +283,38 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("two_version"),
             starter_code=_starter("two_version"),
         ),
+        # Practical work for the runtime and tracing concepts (#188).
+        ChallengeDefinition(
+            id="challenge-to-thread",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("to_thread_returns_result", "public", 15),
+                ChallengeTest("to_thread_loop_stays_responsive", "public", 25),
+                ChallengeTest("to_thread_errors_propagate", "public", 15),
+                ChallengeTest("to_thread_runs_in_parallel_within_limit", "public", 20),
+                ChallengeTest("to_thread_cancel_keeps_the_bound", "hidden", 25),
+            ),
+            test_module=_module("to_thread"),
+            starter_code=_starter("to_thread"),
+        ),
+        ChallengeDefinition(
+            id="challenge-context-vars",
+            python_version="3.12",
+            time_limit_seconds=5,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("context_vars_logs_carry_request_id", "public", 15),
+                ChallengeTest("context_vars_generates_id_when_missing", "public", 10),
+                ChallengeTest("context_vars_concurrent_requests_isolated", "public", 25),
+                ChallengeTest("context_vars_reset_after_request", "public", 10),
+                ChallengeTest("context_vars_outgoing_headers", "public", 15),
+                ChallengeTest("context_vars_queue_hop", "hidden", 25),
+            ),
+            test_module=_module("context_vars"),
+            starter_code=_starter("context_vars"),
+        ),
         # Greenhorn warm-ups (#136): about ten minutes each.
         ChallengeDefinition(
             id="challenge-warmup-timeout",

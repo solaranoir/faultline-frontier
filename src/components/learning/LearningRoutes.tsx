@@ -10,8 +10,10 @@ import { LessonCatalogPage } from "./LessonCatalogPage";
 import { ReferencePage } from "./ReferencePage";
 import { LabPage } from "./LabPage";
 import { BountyBoardPage } from "../bounties/BountyBoardPage";
+import { MarshalsLogRoute, usePrefetchMarshalsLog } from "../log/MarshalsLogRoute";
 
 export function LearningRoutes() {
+  usePrefetchMarshalsLog();
   return (
     <Routes>
       <Route
@@ -22,6 +24,7 @@ export function LearningRoutes() {
       <Route path="/reference" element={<ReferencePage />} />
 
       <Route path="/bounties" element={<BountyBoardPage />} />
+      <Route path="/log" element={<MarshalsLogRoute />} />
 
       <Route
         path="/lessons/:slug"
