@@ -19,7 +19,7 @@ from faultline_runner.expeditions.land_office import LAND_OFFICE
 # Changed content needs a new version and a new entry here; never edit an entry
 # once that version has shipped. Version 1 is unreleased until #181 signs it off.
 FINGERPRINTS = {
-    ("expedition-land-office", 1): "f89010474641",
+    ("expedition-land-office", 1): "91e3d4262f52",
 }
 
 

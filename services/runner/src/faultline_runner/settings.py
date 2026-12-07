@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     broker_url: str = "http://sandbox-broker:8100"
     broker_token: SecretStr | None = None
     sandbox_image: str = "faultline-runner-sandbox:py3.12"
+    # Expeditions' image (ADR 0005 §5). Chosen per definition, never by a request.
+    sandbox_project_image: str = "faultline-runner-sandbox-project:py3.12"
     # Set to "runsc" in production to run containers under gVisor.
     docker_runtime: str | None = None
     docker_binary: str = "docker"

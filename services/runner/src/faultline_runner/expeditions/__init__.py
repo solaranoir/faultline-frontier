@@ -24,6 +24,8 @@ MAX_WORKSPACE_BYTES = 200 * 1024
 SAFE_PATH = re.compile(r"^[a-z_][a-z0-9_]*(/[a-z_][a-z0-9_]*)*\.(py|sql|md)$")
 SAFE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 SAFE_TEST_ID = re.compile(r"^[a-z][a-z0-9_]{0,99}$")
+# Test modules and the expedition's conftest.py; mirrored in harness/run.py.
+TEST_FILE = re.compile(r"^(conftest|tests_[a-z0-9_]+)\.py$")
 
 Image = Literal["python", "project"]
 
@@ -46,6 +48,8 @@ class Stage:
     id: str
     files: tuple[ExpeditionFile, ...]
     tests: tuple[ExpeditionTest, ...]
+    # The stage's test module in the expedition's tests directory. Never sent to the browser.
+    test_module: str
 
 
 @dataclass(frozen=True)
@@ -56,6 +60,9 @@ class ExpeditionDefinition:
     time_limit_seconds: int
     memory_limit_mb: int
     stages: tuple[Stage, ...]
+    # Server-side only: test modules and support files such as conftest.py.
+    tests_dir: Path
+    support_files: tuple[str, ...] = ("conftest.py",)
 
     def stage_index(self, stage_id: str) -> int | None:
         for index, stage in enumerate(self.stages):
@@ -79,6 +86,14 @@ class ExpeditionDefinition:
         if index is None:
             raise KeyError(stage_id)
         return tuple((stage.id, t) for stage in self.stages[: index + 1] for t in stage.tests)
+
+    def test_files_through(self, stage_id: str) -> dict[str, str]:
+        """The support files and the test modules of stages 1 to N, by file name."""
+        index = self.stage_index(stage_id)
+        if index is None:
+            raise KeyError(stage_id)
+        names = [*self.support_files, *(s.test_module for s in self.stages[: index + 1])]
+        return {name: (self.tests_dir / name).read_text(encoding="utf-8") for name in names}
 
     def manifest(self) -> dict:
         """What the browser may know: no test code. Its fingerprint versions drafts and results."""
@@ -143,18 +158,86 @@ def validate(expedition: ExpeditionDefinition) -> list[str]:
             problems.append(f"{stage.id} has no tests")
         elif not any(t.visibility == "public" for t in stage.tests):
             problems.append(f"{stage.id} has no public test")
+        module = _read_test_module(expedition, stage.test_module)
+        if module is None:
+            problems.append(f"{stage.id}: test module {stage.test_module!r} is missing")
         for t in stage.tests:
+            if module is not None and not re.search(rf"^def test_{t.test_id}\(", module, re.M):
+                problems.append(f"{stage.id}: {stage.test_module} has no test_{t.test_id}")
             if not SAFE_TEST_ID.match(t.test_id):
                 problems.append(f"{stage.id}: test id {t.test_id!r} is not a safe id")
             if t.test_id in test_ids:
                 problems.append(f"test {t.test_id} appears twice")
             test_ids.add(t.test_id)
 
+    for name in expedition.support_files:
+        if _read_test_module(expedition, name) is None:
+            problems.append(f"support file {name!r} is missing")
     if editable > MAX_EDITABLE_FILES:
         problems.append(f"{editable} editable files; at most {MAX_EDITABLE_FILES}")
     if total > MAX_WORKSPACE_BYTES:
         problems.append(f"the workspace starts at {total} bytes; at most {MAX_WORKSPACE_BYTES}")
     return problems
+
+
+def _read_test_module(expedition: ExpeditionDefinition, name: str) -> str | None:
+    if not TEST_FILE.match(name):
+        return None
+    path = expedition.tests_dir / name
+    return path.read_text(encoding="utf-8") if path.is_file() else None
+
+
+def validate_workspace(
+    expedition: ExpeditionDefinition, stage_id: object, files: object
+) -> list[str]:
+    """Problems with a learner's workspace for a run; empty if it may run (ADR 0005 §3).
+
+    Only the stage's editable paths are accepted, as UTF-8 text within the caps.
+    Called by the API before queueing and again by the broker before any container.
+    """
+    if not isinstance(stage_id, str) or expedition.stage_index(stage_id) is None:
+        return ["unknown stage"]
+    if not isinstance(files, dict):
+        return ["files must be an object of path to text"]
+    if len(files) > MAX_EDITABLE_FILES:
+        return [f"at most {MAX_EDITABLE_FILES} files"]
+    editable = expedition.editable_paths(stage_id)
+    problems: list[str] = []
+    total = 0
+    for path, content in files.items():
+        shown = path[:80] if isinstance(path, str) else "?"
+        if path not in editable:
+            problems.append(f"{shown!r} is not an editable file of this stage")
+            continue
+        if not isinstance(content, str):
+            problems.append(f"{shown} must be text")
+            continue
+        try:
+            size = len(content.encode("utf-8"))
+        except UnicodeEncodeError:
+            problems.append(f"{shown} is not valid UTF-8")
+            continue
+        if size > MAX_FILE_BYTES:
+            problems.append(f"{shown} is over {MAX_FILE_BYTES} bytes")
+        total += size
+    if total > MAX_WORKSPACE_BYTES:
+        problems.append(f"the workspace is over {MAX_WORKSPACE_BYTES} bytes")
+    return problems
+
+
+def workspace_files(
+    expedition: ExpeditionDefinition, stage_id: str, files: dict[str, str]
+) -> dict[str, str]:
+    """Every file for the run: the definition's, with the learner's editable ones in place.
+
+    Read-only files always come from the definition. Editable files the learner
+    didn't send keep their starter content. Call validate_workspace first.
+    """
+    editable = expedition.editable_paths(stage_id)
+    return {
+        path: files[path] if path in editable and path in files else f.content
+        for path, f in expedition.files_through(stage_id).items()
+    }
 
 
 def _load() -> dict[str, ExpeditionDefinition]:

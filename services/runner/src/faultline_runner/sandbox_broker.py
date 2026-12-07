@@ -17,11 +17,14 @@ from typing import Any
 
 import httpx2
 
-from .sandbox import ExitReason, SandboxRequest, SandboxResult
+from .sandbox import AnyRequest, ExitReason, ProjectRequest, SandboxResult
 
 log = logging.getLogger(__name__)
 
 RUNS_PATH = "/v1/runs"
+# Expedition runs (ADR 0005): the broker re-validates the workspace against its own
+# copy of the definition, which also picks the image.
+PROJECT_RUNS_PATH = "/v1/project-runs"
 # Results are capped at 1 MiB and stderr at 64 KiB by the supervisor; base64 and
 # JSON add a third. Anything larger is not a well-behaved broker.
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
@@ -92,14 +95,22 @@ class BrokerSandbox:
             base_url=config.url, headers=headers, transport=transport, follow_redirects=False
         )
 
-    async def run(self, request: SandboxRequest) -> SandboxResult:
-        challenge = request.challenge
-        timeout = challenge.time_limit_seconds + self.config.overhead_seconds
+    async def run(self, request: AnyRequest) -> SandboxResult:
+        if isinstance(request, ProjectRequest):
+            path = PROJECT_RUNS_PATH
+            body: dict[str, object] = {
+                "expeditionId": request.expedition.id,
+                "stageId": request.stage_id,
+                "files": dict(request.files),
+            }
+            limit = request.expedition.time_limit_seconds
+        else:
+            path = RUNS_PATH
+            body = {"challengeId": request.challenge.id, "source": request.source}
+            limit = request.challenge.time_limit_seconds
         try:
             response = await self._client.post(
-                RUNS_PATH,
-                json={"challengeId": challenge.id, "source": request.source},
-                timeout=timeout,
+                path, json=body, timeout=limit + self.config.overhead_seconds
             )
         except httpx2.HTTPError:
             log.exception("sandbox broker unreachable")

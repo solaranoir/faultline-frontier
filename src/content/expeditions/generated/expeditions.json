@@ -1,6 +1,6 @@
 {
   "expedition-land-office": {
-    "fingerprint": "f89010474641e131628fc6dab598bf37356fb4586085e9762c60e5994cd39d19",
+    "fingerprint": "91e3d4262f52d229080f8c04440f05083fda809ef83801b34f9554b2a74407f6",
     "image": "project",
     "memoryLimitMb": 256,
     "stages": [
@@ -45,7 +45,7 @@
       {
         "files": [
           {
-            "content": "\"\"\"Database connections for the Land Office. Read-only: supplied by the expedition.\n\nEach test run gets a fresh SQLite file. Every connection enforces foreign keys and\nwaits up to two seconds for a lock rather than failing at once.\n\"\"\"\n\nimport os\nimport sqlite3\n\nDEFAULT_PATH = \"/tmp/work/land_office.db\"  # noqa: S108 (inside the sandbox, a fresh tmpfs per run)\n\n\ndef connect(path: str | None = None) -> sqlite3.Connection:\n    \"\"\"A new connection. Use one per thread or task; never share one.\"\"\"\n    conn = sqlite3.connect(\n        path or os.environ.get(\"LAND_OFFICE_DB\", DEFAULT_PATH),\n        timeout=2.0,\n        isolation_level=None,  # autocommit: you begin and end transactions yourself\n        check_same_thread=True,\n    )\n    conn.execute(\"PRAGMA foreign_keys = ON\")\n    conn.row_factory = sqlite3.Row\n    return conn\n",
+            "content": "\"\"\"Database connections for the Land Office. Read-only: supplied by the expedition.\n\nEach test run gets a fresh SQLite file. Every connection enforces foreign keys and\nwaits up to two seconds for a lock rather than failing at once.\n\"\"\"\n\nimport os\nimport sqlite3\n\nDEFAULT_PATH = \"/tmp/work/land_office.db\"  # inside the sandbox: a fresh tmpfs per run\n\n\ndef connect(path: str | None = None) -> sqlite3.Connection:\n    \"\"\"A new connection. Use one per thread or task; never share one.\"\"\"\n    conn = sqlite3.connect(\n        path or os.environ.get(\"LAND_OFFICE_DB\", DEFAULT_PATH),\n        timeout=2.0,\n        isolation_level=None,  # autocommit: you begin and end transactions yourself\n        check_same_thread=True,\n    )\n    conn.execute(\"PRAGMA foreign_keys = ON\")\n    conn.row_factory = sqlite3.Row\n    return conn\n",
             "editable": false,
             "path": "app/db.py"
           },
