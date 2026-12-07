@@ -1,13 +1,7 @@
 import { z } from "zod";
 
 import { AssignmentSchema, LedgerSchema, type Assignment, type Ledger } from "../bounties/ledger-schema";
-import {
-  ChallengeAttemptSchema,
-  LabRunSchema,
-  QuizAttemptSchema,
-  type LessonProgress,
-  type Progress,
-} from "../progress/progress-schema";
+import type { LessonProgress, Progress } from "../progress/progress-schema";
 
 /**
  * Local progress and bounty history as sync records, and the merge rules
@@ -15,19 +9,96 @@ import {
  * rules (services/log/src/faultline_log/store.py), so devices converge.
  */
 
+/*
+ * The wire shapes: a mirror of the server's models
+ * (services/log/src/faultline_log/models.py), with the same limits and no
+ * unknown fields. The server refuses a whole batch if one record breaks them,
+ * so a record that doesn't fit is never sent (recordsFrom). Both sides check
+ * the shared fixtures in services/log/contract/records.json.
+ */
 const Slug = z.string().regex(/^[a-z0-9-]{1,100}$/);
+const ItemId = z.string().min(1).max(100);
+const IsoTime = z.string().max(40).datetime();
+const Id = z.string().uuid();
+const Rank = z.enum(["greenhorn", "deputy", "marshal"]);
+const record = <V extends z.ZodTypeAny>(value: V, max: number) =>
+  z.record(ItemId, value).refine((r) => Object.keys(r).length <= max, `at most ${max} entries`);
 
-const SyncRecordSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("quiz-attempt"), slug: Slug, body: QuizAttemptSchema.extend({ id: z.string().uuid() }) }),
-  z.object({ kind: z.literal("challenge-attempt"), slug: Slug, body: ChallengeAttemptSchema.extend({ id: z.string().uuid() }) }),
-  z.object({ kind: z.literal("lab-run"), slug: Slug, body: LabRunSchema.extend({ id: z.string().uuid() }) }),
-  z.object({
-    kind: z.literal("completion"),
-    slug: Slug,
-    body: z.object({ which: z.enum(["lesson", "simulation"]), at: z.string().datetime() }).strict(),
-  }),
-  z.object({ kind: z.literal("bounty-assignment"), body: AssignmentSchema }),
-  z.object({ kind: z.literal("bounty-seed"), body: z.object({ learnerSeed: z.number().int().min(0).max(0xffffffff) }).strict() }),
+const QuizAttemptBody = z
+  .object({
+    id: Id,
+    score: z.number().min(0).max(100),
+    passed: z.boolean(),
+    completedAt: IsoTime,
+    answers: record(z.object({ chosen: z.array(z.string().max(100)).max(20), correct: z.boolean() }).strict(), 100).optional(),
+  })
+  .strict();
+
+const ChallengeAttemptBody = z
+  .object({
+    id: Id,
+    score: z.number().int().min(0).max(100),
+    passed: z.boolean(),
+    verdict: z.string().min(1).max(40),
+    completedAt: IsoTime,
+    tests: record(z.enum(["passed", "failed", "error", "skipped"]), 200).optional(),
+  })
+  .strict();
+
+const LabRunBody = z
+  .object({
+    id: Id,
+    labId: z.string().min(1).max(100),
+    model: z.object({ id: z.string().min(1).max(100), version: z.number().int().positive() }).strict(),
+    seed: z.number().int(),
+    controls: z
+      .record(z.string().max(100), z.union([z.number(), z.string().max(100)]))
+      .refine((r) => Object.keys(r).length <= 50, "at most 50 controls"),
+    status: z.enum(["completed", "budget-exhausted", "error"]),
+    goals: record(z.enum(["met", "not-met", "no-data", "not-evaluated"]), 50),
+    traceHash: z.string().regex(/^[0-9a-f]{8}$/),
+    completedAt: IsoTime,
+  })
+  .strict();
+
+const AssignmentBody = z
+  .object({
+    localDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    timeZone: z.string().min(1).max(64),
+    catalogVersion: z.number().int().positive(),
+    assignedAt: IsoTime,
+    snapshot: z
+      .object({
+        title: z.string().min(1).max(200),
+        kind: z.enum(["quiz", "challenge", "lab"]),
+        ref: Slug,
+        rank: Rank,
+        reward: z.object({ title: z.string().min(1).max(200), points: z.number().int().nonnegative() }).strict(),
+      })
+      .strict(),
+    reason: z.object({ code: z.string().min(1).max(40), rank: Rank, tierSize: z.number().int().nonnegative() }).strict().optional(),
+    status: z.enum(["assigned", "expired", "claimed", "claimed-late"]),
+    evidenceRef: z.object({ completedAt: IsoTime }).strict().optional(),
+  })
+  .strict()
+  // And what this device's ledger can hold (known reason codes, for one), so merging never throws.
+  .pipe(AssignmentSchema);
+
+export const SyncRecordSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("quiz-attempt"), slug: Slug, body: QuizAttemptBody }).strict(),
+  z.object({ kind: z.literal("challenge-attempt"), slug: Slug, body: ChallengeAttemptBody }).strict(),
+  z.object({ kind: z.literal("lab-run"), slug: Slug, body: LabRunBody }).strict(),
+  z
+    .object({
+      kind: z.literal("completion"),
+      slug: Slug,
+      body: z.object({ which: z.enum(["lesson", "simulation"]), at: IsoTime }).strict(),
+    })
+    .strict(),
+  z.object({ kind: z.literal("bounty-assignment"), body: AssignmentBody }).strict(),
+  z
+    .object({ kind: z.literal("bounty-seed"), body: z.object({ learnerSeed: z.number().int().min(0).max(0xffffffff) }).strict() })
+    .strict(),
 ]);
 export type SyncRecord = z.infer<typeof SyncRecordSchema>;
 type Kind = SyncRecord["kind"];
@@ -107,8 +178,17 @@ export function withIds(progress: Progress): Progress {
   return changed ? { ...progress, lessons } : progress;
 }
 
-/** Every record for this device's history. Attempts without an ID are skipped (run withIds first). */
+/**
+ * Every record for this device's history that the server will take. Attempts
+ * without an ID are skipped (run withIds first), and so is any record outside
+ * the server's limits, so one can never stop the rest from syncing.
+ */
 export function recordsFrom(progress: Progress, ledger: Ledger | null): SyncRecord[] {
+  return candidateRecords(progress, ledger).filter((record) => SyncRecordSchema.safeParse(record).success);
+}
+
+/** Every record for this device's history, before the server's limits are checked. */
+export function candidateRecords(progress: Progress, ledger: Ledger | null): SyncRecord[] {
   const records: SyncRecord[] = [];
   for (const [slug, lesson] of Object.entries(progress.lessons)) {
     if (!Slug.safeParse(slug).success) continue;
