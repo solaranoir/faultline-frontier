@@ -80,7 +80,7 @@ export function getHistory(ledger: Ledger): AssignmentSummary[] {
   return ledger.assignments.map((row) => ({ localDate: row.localDate, bountyId: bountyIdOf(row), status: row.status }));
 }
 
-function snapshotOf(bounty: Bounty): AssignmentSnapshot {
+export function snapshotOf(bounty: Bounty): AssignmentSnapshot {
   return {
     title: describeBounty(bounty)?.title ?? bounty.reward.title,
     kind: bounty.kind,
