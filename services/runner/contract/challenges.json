@@ -103,6 +103,44 @@
     ],
     "timeLimitSeconds": 5
   },
+  "challenge-context-vars": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio\nimport uuid\nfrom collections.abc import Awaitable, Callable\nfrom contextvars import ContextVar\nfrom typing import Any\n\n# The logger reads this to stamp every line with the request's ID.\n# Keep its name and default: the tests read it the same way.\nrequest_id: ContextVar[str | None] = ContextVar(\"request_id\", default=None)\n\n\nasync def handle_request(\n    headers: dict[str, str], handler: Callable[[], Awaitable[Any]]\n) -> Any:\n    \"\"\"Run handler() as one request, with request_id set for everything it does.\n\n    Use the X-Request-ID header if there is one; otherwise make a new ID\n    (uuid.uuid4().hex). Return the handler's result, or let its error reach\n    the caller. Either way, request_id is back to what it was afterwards.\n    \"\"\"\n    pass\n\n\ndef outgoing_headers() -> dict[str, str]:\n    \"\"\"Headers for a call to another service, carrying the current request's ID.\n\n    Outside any request, return no headers.\n    \"\"\"\n    pass\n\n\ndef enqueue(queue: asyncio.Queue, payload: Any) -> None:\n    \"\"\"Put payload on the queue for a worker to process later.\"\"\"\n    pass\n\n\nasync def consume_one(\n    queue: asyncio.Queue, process: Callable[[Any], Awaitable[None]]\n) -> None:\n    \"\"\"Take one item from the queue and await process(payload).\n\n    The worker runs outside any request, so everything process() logs must\n    carry the ID of the request that enqueued the payload.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "context_vars_logs_carry_request_id",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "context_vars_generates_id_when_missing",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "context_vars_concurrent_requests_isolated",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "context_vars_reset_after_request",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "context_vars_outgoing_headers",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "context_vars_queue_hop",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
   "challenge-expiring-claim": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -487,6 +525,39 @@
       }
     ],
     "timeLimitSeconds": 5
+  },
+  "challenge-to-thread": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio\nfrom collections.abc import Callable\n\n\nclass TrailGateway:\n    \"\"\"Calls a blocking lookup from async code without stalling the event loop.\n\n    lookup(key) is ordinary synchronous code (a legacy driver): it blocks\n    while it works. At most max_threads lookups may run at the same time.\n    \"\"\"\n\n    def __init__(self, lookup: Callable[[str], str], max_threads: int) -> None:\n        self._lookup = lookup\n        self._max_threads = max_threads\n\n    async def fetch(self, key: str) -> str:\n        \"\"\"Return lookup(key), keeping the event loop free while it runs.\n\n        Errors from lookup reach the caller. A cancelled caller stops waiting,\n        but its lookup keeps running in its thread until it returns, and it\n        still counts against max_threads until then.\n        \"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "to_thread_returns_result",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "to_thread_loop_stays_responsive",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "to_thread_errors_propagate",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "to_thread_runs_in_parallel_within_limit",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "to_thread_cancel_keeps_the_bound",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
   },
   "challenge-two-version": {
     "memoryLimitMb": 128,

@@ -1,0 +1,331 @@
+{
+  "accepted": {
+    "completedAt": "2026-12-03T18:00:02Z",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "expeditionId": "expedition-land-office",
+    "expeditionVersion": 1,
+    "limits": {
+      "memoryLimitMb": 256,
+      "timeLimitSeconds": 20.0
+    },
+    "output": {
+      "stderr": "",
+      "stdout": "[simulated sandbox] code was not executed\n",
+      "truncated": false
+    },
+    "runId": "00000000-0000-4000-9000-000000000001",
+    "stageId": "stage-2-ledger",
+    "status": "completed",
+    "tests": [
+      {
+        "durationMs": 1.0,
+        "outcome": "passed",
+        "stageId": "stage-1-office",
+        "testId": "office_files_a_claim",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "outcome": "passed",
+        "stageId": "stage-1-office",
+        "testId": "office_looks_up_a_claim",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "outcome": "passed",
+        "stageId": "stage-1-office",
+        "testId": "office_rejects_a_bad_filing",
+        "visibility": "public"
+      },
+      {
+        "outcome": "passed",
+        "stageId": "stage-1-office",
+        "testId": "office_unknown_plot_is_404",
+        "visibility": "hidden"
+      },
+      {
+        "durationMs": 1.0,
+        "outcome": "passed",
+        "stageId": "stage-2-ledger",
+        "testId": "ledger_keeps_claims",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "outcome": "passed",
+        "stageId": "stage-2-ledger",
+        "testId": "ledger_one_owner_per_plot",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "outcome": "passed",
+        "stageId": "stage-2-ledger",
+        "testId": "ledger_retry_is_idempotent",
+        "visibility": "public"
+      },
+      {
+        "outcome": "passed",
+        "stageId": "stage-2-ledger",
+        "testId": "ledger_key_reused_for_another_plot",
+        "visibility": "hidden"
+      }
+    ],
+    "verdict": "accepted"
+  },
+  "internal_error": {
+    "completedAt": "2026-12-03T18:00:02Z",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "expeditionId": "expedition-land-office",
+    "expeditionVersion": 1,
+    "limits": {
+      "memoryLimitMb": 256,
+      "timeLimitSeconds": 20.0
+    },
+    "output": {
+      "stderr": "",
+      "stdout": "",
+      "truncated": false
+    },
+    "runId": "00000000-0000-4000-9000-000000000007",
+    "stageId": "stage-2-ledger",
+    "status": "completed",
+    "tests": [],
+    "verdict": "internal_error"
+  },
+  "memory_limit": {
+    "completedAt": "2026-12-03T18:00:02Z",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "expeditionId": "expedition-land-office",
+    "expeditionVersion": 1,
+    "limits": {
+      "memoryLimitMb": 256,
+      "timeLimitSeconds": 20.0
+    },
+    "message": "Memory limit of 256 MB exceeded.",
+    "output": {
+      "stderr": "",
+      "stdout": "[simulated sandbox] code was not executed\n",
+      "truncated": false
+    },
+    "runId": "00000000-0000-4000-9000-000000000005",
+    "stageId": "stage-2-ledger",
+    "status": "completed",
+    "tests": [
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: office_files_a_claim failed (simulated)",
+        "outcome": "failed",
+        "stageId": "stage-1-office",
+        "testId": "office_files_a_claim",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: office_looks_up_a_claim failed (simulated)",
+        "outcome": "failed",
+        "stageId": "stage-1-office",
+        "testId": "office_looks_up_a_claim",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: office_rejects_a_bad_filing failed (simulated)",
+        "outcome": "failed",
+        "stageId": "stage-1-office",
+        "testId": "office_rejects_a_bad_filing",
+        "visibility": "public"
+      },
+      {
+        "outcome": "failed",
+        "stageId": "stage-1-office",
+        "testId": "office_unknown_plot_is_404",
+        "visibility": "hidden"
+      }
+    ],
+    "verdict": "memory_limit"
+  },
+  "queued": {
+    "createdAt": "2026-12-03T18:00:00Z",
+    "expeditionId": "expedition-land-office",
+    "expeditionVersion": 1,
+    "runId": "00000000-0000-4000-9000-000000000000",
+    "stageId": "stage-2-ledger",
+    "status": "queued"
+  },
+  "rejected": {
+    "completedAt": "2026-12-03T18:00:02Z",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "expeditionId": "expedition-land-office",
+    "expeditionVersion": 1,
+    "limits": {
+      "memoryLimitMb": 256,
+      "timeLimitSeconds": 20.0
+    },
+    "output": {
+      "stderr": "",
+      "stdout": "[simulated sandbox] code was not executed\n",
+      "truncated": false
+    },
+    "runId": "00000000-0000-4000-9000-000000000002",
+    "stageId": "stage-2-ledger",
+    "status": "completed",
+    "tests": [
+      {
+        "durationMs": 1.0,
+        "outcome": "passed",
+        "stageId": "stage-1-office",
+        "testId": "office_files_a_claim",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: office_looks_up_a_claim failed (simulated)",
+        "outcome": "failed",
+        "stageId": "stage-1-office",
+        "testId": "office_looks_up_a_claim",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: office_rejects_a_bad_filing failed (simulated)",
+        "outcome": "failed",
+        "stageId": "stage-1-office",
+        "testId": "office_rejects_a_bad_filing",
+        "visibility": "public"
+      },
+      {
+        "outcome": "failed",
+        "stageId": "stage-1-office",
+        "testId": "office_unknown_plot_is_404",
+        "visibility": "hidden"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: ledger_keeps_claims failed (simulated)",
+        "outcome": "failed",
+        "stageId": "stage-2-ledger",
+        "testId": "ledger_keeps_claims",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: ledger_one_owner_per_plot failed (simulated)",
+        "outcome": "failed",
+        "stageId": "stage-2-ledger",
+        "testId": "ledger_one_owner_per_plot",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: ledger_retry_is_idempotent failed (simulated)",
+        "outcome": "failed",
+        "stageId": "stage-2-ledger",
+        "testId": "ledger_retry_is_idempotent",
+        "visibility": "public"
+      },
+      {
+        "outcome": "failed",
+        "stageId": "stage-2-ledger",
+        "testId": "ledger_key_reused_for_another_plot",
+        "visibility": "hidden"
+      }
+    ],
+    "verdict": "rejected"
+  },
+  "runtime_error": {
+    "completedAt": "2026-12-03T18:00:02Z",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "expeditionId": "expedition-land-office",
+    "expeditionVersion": 1,
+    "limits": {
+      "memoryLimitMb": 256,
+      "timeLimitSeconds": 20.0
+    },
+    "message": "RuntimeError: boom (simulated)",
+    "output": {
+      "stderr": "",
+      "stdout": "[simulated sandbox] code was not executed\n",
+      "truncated": false
+    },
+    "runId": "00000000-0000-4000-9000-000000000006",
+    "stageId": "stage-2-ledger",
+    "status": "completed",
+    "tests": [],
+    "verdict": "runtime_error"
+  },
+  "syntax_error": {
+    "completedAt": "2026-12-03T18:00:02Z",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "expeditionId": "expedition-land-office",
+    "expeditionVersion": 1,
+    "limits": {
+      "memoryLimitMb": 256,
+      "timeLimitSeconds": 20.0
+    },
+    "message": "File \"solution.py\", line 1\nSyntaxError: invalid syntax (simulated)",
+    "output": {
+      "stderr": "",
+      "stdout": "[simulated sandbox] code was not executed\n",
+      "truncated": false
+    },
+    "runId": "00000000-0000-4000-9000-000000000003",
+    "stageId": "stage-2-ledger",
+    "status": "completed",
+    "tests": [],
+    "verdict": "syntax_error"
+  },
+  "timeout": {
+    "completedAt": "2026-12-03T18:00:02Z",
+    "createdAt": "2026-12-03T18:00:00Z",
+    "expeditionId": "expedition-land-office",
+    "expeditionVersion": 1,
+    "limits": {
+      "memoryLimitMb": 256,
+      "timeLimitSeconds": 20.0
+    },
+    "message": "Time limit of 20s exceeded.",
+    "output": {
+      "stderr": "",
+      "stdout": "[simulated sandbox] code was not executed\n",
+      "truncated": false
+    },
+    "runId": "00000000-0000-4000-9000-000000000004",
+    "stageId": "stage-2-ledger",
+    "status": "completed",
+    "tests": [
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: office_files_a_claim failed (simulated)",
+        "outcome": "failed",
+        "stageId": "stage-1-office",
+        "testId": "office_files_a_claim",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: office_looks_up_a_claim failed (simulated)",
+        "outcome": "failed",
+        "stageId": "stage-1-office",
+        "testId": "office_looks_up_a_claim",
+        "visibility": "public"
+      },
+      {
+        "durationMs": 1.0,
+        "message": "AssertionError: office_rejects_a_bad_filing failed (simulated)",
+        "outcome": "failed",
+        "stageId": "stage-1-office",
+        "testId": "office_rejects_a_bad_filing",
+        "visibility": "public"
+      },
+      {
+        "outcome": "failed",
+        "stageId": "stage-1-office",
+        "testId": "office_unknown_plot_is_404",
+        "visibility": "hidden"
+      }
+    ],
+    "verdict": "timeout"
+  }
+}

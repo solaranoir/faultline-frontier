@@ -23,6 +23,7 @@ ProblemType = Literal[
     "rate-limited",
     "not-found",
     "service-unavailable",
+    "invalid-workspace",
 ]
 
 
@@ -99,6 +100,66 @@ class CompletedSubmission(WireModel):
 
 
 Submission = PendingSubmission | CompletedSubmission
+
+
+# Expedition runs (contract §8) -----------------------------------------------
+
+
+class ExpeditionRunRequest(WireModel):
+    expedition_id: Annotated[str, Field(min_length=1, max_length=128)]
+    stage_id: Annotated[str, Field(min_length=1, max_length=128)]
+    # Paths, contents and sizes are checked against the definition by validate_workspace.
+    files: dict[str, str]
+
+
+class ExpeditionPublicTestResult(WireModel):
+    test_id: str
+    stage_id: str
+    visibility: Literal["public"] = "public"
+    outcome: TestOutcome
+    duration_ms: float
+    message: str | None = None
+
+
+class ExpeditionHiddenTestResult(WireModel):
+    """Outcome only: hidden tests never carry a message."""
+
+    test_id: str
+    stage_id: str
+    visibility: Literal["hidden"] = "hidden"
+    outcome: TestOutcome
+
+
+ExpeditionTestResult = Annotated[
+    ExpeditionPublicTestResult | ExpeditionHiddenTestResult, Field(discriminator="visibility")
+]
+
+
+class PendingExpeditionRun(WireModel):
+    run_id: str
+    expedition_id: str
+    stage_id: str
+    expedition_version: int
+    created_at: datetime
+    status: Literal["queued", "running"]
+
+
+class CompletedExpeditionRun(WireModel):
+    run_id: str
+    expedition_id: str
+    stage_id: str
+    expedition_version: int
+    created_at: datetime
+    status: Literal["completed"] = "completed"
+    completed_at: datetime
+    verdict: Verdict
+    tests: list[ExpeditionTestResult]
+    output: Output
+    message: str | None = None
+    limits: Limits
+
+
+ExpeditionRun = PendingExpeditionRun | CompletedExpeditionRun
 
 
 class Problem(WireModel):

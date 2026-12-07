@@ -1,0 +1,9 @@
+# The project sandbox image's packages (ADR 0005 §5). Pinned to the runner's
+# uv.lock versions; regenerate requirements.txt with the command in its header.
+pytest==9.2.0
+fastapi==0.165.1
+starlette==1.10.0
+pydantic==2.14.4
+anyio==4.16.0
+# Starlette's TestClient uses httpx2 (falling back to httpx).
+httpx2==2.17.1

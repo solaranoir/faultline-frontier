@@ -90,7 +90,8 @@ expedition's read-only fixtures.
 - Same digest-pinned `python:3.12-slim` base, same non-root user (10001), entrypoint
   and harness as the current image. Adds FastAPI (with Starlette and Pydantic), httpx
   and anyio, installed from a lock file with hashes (`pip install --require-hashes
-  --no-deps`). Nothing else.
+  --no-deps`). Nothing else. *(#176: the httpx is httpx2, which Starlette's
+  `TestClient` uses, at the runner's own locked versions.)*
 - Run with exactly the same isolation flags (`--network none`, read-only root, all
   capabilities dropped, `no-new-privileges`, pids, memory, CPU and file-size limits)
   and runsc in production.
@@ -137,6 +138,15 @@ Prospectors file claims on plots of land through a small HTTP service.
 | 3. The rush | Many filings at once, from threads and from async tasks | Contention, `BEGIN IMMEDIATE`, bounded concurrency, no lost or double claims |
 | 4. After the fire | Faults injected between steps: a crash after the debit, a timeout after commit, a retried request | Recovery, an outbox or journal, reconciliation, honest status codes |
 
+*As built (#178):*
+- **Stage 4's fee.** It's paid at a read-only "Territorial Bank" (`app/bank.py`) that keeps its own books in a separate SQLite file. The fee can therefore never share the claim's transaction, the same as with a real payment provider, and the stage has to be solved with idempotent references, a journal and `reconcile()`. A single transaction isn't enough.
+- **Stage 3's rush** uses #179's read-before-write barrier. A ledger whose transaction starts with a plain `BEGIN` therefore fails with "database is locked" on every run, and `BEGIN IMMEDIATE` passes on every run.
+- **Stage 2's one-owner rule** is checked by reading the schema (`PRAGMA index_list`), so it has to hold in the database itself, not just in code.
+- **The CI gate** (`tests/test_expedition_gate.py`) proves the design:
+  - each stage's starting point fails exactly that stage's new tests;
+  - seven deliberately buggy variants each fail exactly the tests for their mistake;
+  - the full reference passes with 25 seeds.
+
 ## 7. Limits *(new; decision 6)*
 
 **Decision (#174)**, for the project image only (challenges keep theirs):
@@ -172,6 +182,10 @@ The release gate needs verification that doesn't flake.
 - Every test runs 20 times in CI against the reference solution with different
   seeds and must pass every time, and against the starter it must fail the same way
   every time.
+- *Implemented in #179:*
+  - **The seed.** It travels in the run payload. A learner's verification always uses the definition's fixed seed, so verifying again replays the same scenarios; only the CI gate varies it (25 seeds). Requests can't set it.
+  - **The rush is deterministic.** Read-only `app/db.py` reports every SQL statement to `app/faults.py`. The support module can then hold each filer at its first write until every filer has read, which reproduces the Last Item lab's check-then-write race on every run. A store that takes its write lock first is unaffected; the hold just times out.
+  - **Wire faults.** A seeded httpx2 transport over the app's ASGI interface injects them against a fake clock: dropped connections, 503s, timeouts after the app ran, and slow replies. Nothing sleeps.
 
 ## 9. Progress and drafts *(ADR 0004; #180)*
 

@@ -10,23 +10,27 @@ The code-runner service for The Proving Grounds. It implements
 
 ## Develop
 
-Build the sandbox image once (and again after changing `harness/run.py`):
+Build the sandbox images once (and again after changing `harness/run.py`). The
+second runs Frontier Expeditions (ADR 0005) and adds FastAPI, Starlette, Pydantic,
+anyio and httpx2 from a hash-pinned lock (`sandbox-project/requirements.txt`):
 
 ```bash
 cd services/runner
 docker build -f sandbox/Dockerfile -t faultline-runner-sandbox:py3.12 .
+docker build -f sandbox-project/Dockerfile -t faultline-runner-sandbox-project:py3.12 .
 uv sync
 uv run uvicorn faultline_runner.main:app --reload --port 8000
 ```
 
-`GET /readyz` returns 503 until Docker and the image are available. To run without
+`GET /readyz` returns 503 until Docker and both images are available. To run without
 Docker (no code is executed; every submission gets a canned result), set
 `RUNNER_SANDBOX=fake`.
 
 | Setting | Default | Purpose |
 |---|---|---|
 | `RUNNER_SANDBOX` | `docker` | `docker` or `fake` |
-| `RUNNER_SANDBOX_IMAGE` | `faultline-runner-sandbox:py3.12` | Sandbox image |
+| `RUNNER_SANDBOX_IMAGE` | `faultline-runner-sandbox:py3.12` | Sandbox image for challenges |
+| `RUNNER_SANDBOX_PROJECT_IMAGE` | `faultline-runner-sandbox-project:py3.12` | Sandbox image for expedition runs |
 | `RUNNER_DOCKER_RUNTIME` | unset (runc) | `runsc` for gVisor |
 | `RUNNER_DOCKER_BINARY` | `docker` | Docker CLI path |
 | `RUNNER_SANDBOX_CPUS` | `1.0` | CPUs per container |

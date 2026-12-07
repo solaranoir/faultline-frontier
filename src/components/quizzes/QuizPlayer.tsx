@@ -12,7 +12,7 @@ import {
 
 type Props = {
   quiz: Quiz;
-  onSubmit?: (result: QuizResult) => void;
+  onSubmit?: (result: QuizResult, answers: Answers) => void;
 };
 
 export function QuizPlayer({ quiz, onSubmit }: Props) {
@@ -52,7 +52,7 @@ export function QuizPlayer({ quiz, onSubmit }: Props) {
 
     const graded = gradeQuiz(quiz, answers);
     setResult(graded);
-    onSubmit?.(graded);
+    onSubmit?.(graded, answers);
   };
 
   const retry = () => {
