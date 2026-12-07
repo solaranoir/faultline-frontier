@@ -228,6 +228,16 @@ jobs:
           published="$(docker inspect -f '{{range $p, $b := .NetworkSettings.Ports}}{{if $b}}{{$p}} {{end}}{{end}}' "$(docker compose ps -q log-db)")"
           test -z "$published" || { echo "database publishes: $published"; exit 1; }
           ! docker compose exec -T api env | grep -i -E 'LOG_DATABASE|POSTGRES'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22" # keep in sync with mise.toml
+          cache: npm
+      - name: Sync between two browsers through the real learner log
+        run: |
+          set -euo pipefail
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test -c playwright.stack.config.ts
       - name: Logs
         if: ${{ failure() }}
         run: docker compose logs --no-color

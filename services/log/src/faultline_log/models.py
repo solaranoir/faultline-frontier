@@ -30,7 +30,8 @@ ItemId = Annotated[str, StringConstraints(min_length=1, max_length=100)]
 
 
 class Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    # Strict: no coercion (no "50" for 50, no "true" for true), as in the browser.
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
 
 class Answer(Strict):
