@@ -16,15 +16,22 @@ from fastapi.testclient import TestClient
 def db_path(tmp_path, monkeypatch):
     path = tmp_path / "land_office.db"
     monkeypatch.setenv("LAND_OFFICE_DB", str(path))
+    # Stage 4: the bank keeps its own books, in its own file.
+    monkeypatch.setenv("LAND_OFFICE_BANK", str(tmp_path / "bank.db"))
     return path
 
 
 @pytest.fixture
-def client(db_path) -> Iterator[TestClient]:
+def land_office(db_path):
+    """The app module, freshly imported for this test's database."""
     import app.main
 
-    main = importlib.reload(app.main)
-    with TestClient(main.app) as test_client:
+    return importlib.reload(app.main)
+
+
+@pytest.fixture
+def client(land_office) -> Iterator[TestClient]:
+    with TestClient(land_office.app) as test_client:
         yield test_client
 
 

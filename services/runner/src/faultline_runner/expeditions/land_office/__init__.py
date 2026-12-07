@@ -2,8 +2,8 @@
 small FastAPI service. Four stages: the office, the ledger, the rush, the fire.
 
 Starter and read-only files live in files/, tests in tests/ (never sent to the
-browser). Stage 1's tests are written; 6.5 (#178) writes stages 2 to 4, whose
-tests skip until then.
+browser). Reference solutions and deliberately buggy variants live with the
+runner's tests (tests/reference_solutions/land_office), never here.
 """
 
 from pathlib import Path
@@ -79,7 +79,11 @@ LAND_OFFICE = ExpeditionDefinition(
         Stage(
             id="stage-4-fire",
             test_module="tests_stage_4_fire.py",
-            files=(_file("app/recovery.py", editable=True),),
+            files=(
+                # The bank keeps its own books: a charge can't share the claim's transaction.
+                _file("app/bank.py", editable=False),
+                _file("app/recovery.py", editable=True),
+            ),
             tests=(
                 _public("fire_crash_after_fee"),
                 _public("fire_timeout_after_commit"),

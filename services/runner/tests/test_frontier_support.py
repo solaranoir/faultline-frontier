@@ -156,6 +156,20 @@ def write_lock_first(i: int) -> str:
         conn.close()
 
 
+def check_then_lock(i: int) -> str:
+    """Reads outside the lock, then locks and writes without checking again: still a race."""
+    conn = db.connect()
+    try:
+        if conn.execute("SELECT 1 FROM claims WHERE plot = 7").fetchone():
+            return "taken"
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute("INSERT INTO claims VALUES (7, ?)", (f"filer {i}",))
+        conn.execute("COMMIT")
+        return "won"
+    finally:
+        conn.close()
+
+
 def owners() -> int:
     conn = db.connect()
     try:
@@ -185,6 +199,15 @@ def test_the_rush_breaks_check_then_write_even_with_a_unique_key(run_seed, monke
 
 
 @pytest.mark.parametrize("run_seed", SEEDS)
+def test_locking_after_the_check_still_loses_every_time(run_seed, monkeypatch):
+    """Only a lock taken before the first read exempts a filer from the hold."""
+    monkeypatch.setenv("FRONTIER_SEED", str(run_seed))
+    with sf.everyone_reads_first(8):
+        results = sf.rush(8, check_then_lock)
+    assert results.count("won") == 8
+
+
+@pytest.mark.parametrize("run_seed", SEEDS)
 def test_a_write_lock_wins_the_rush_every_time(run_seed, monkeypatch):
     monkeypatch.setenv("FRONTIER_SEED", str(run_seed))
     started = time.monotonic()
@@ -192,7 +215,7 @@ def test_a_write_lock_wins_the_rush_every_time(run_seed, monkeypatch):
         results = sf.rush(8, write_lock_first)
     assert results.count("won") == 1 and results.count("taken") == 7
     assert owners() == 1
-    assert time.monotonic() - started < 3
+    assert time.monotonic() - started < 1  # a lock-first filer is never held
 
 
 def test_the_async_rush_keeps_results_in_filer_order(monkeypatch):

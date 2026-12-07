@@ -139,7 +139,16 @@ def test_later_stages_run_earlier_stages_tests(tmp_path):
     graded = grade(request.as_challenge(), run_harness(tmp_path, request))
     outcomes = {t.test_id: t.outcome for t in graded.tests}
     assert outcomes["office_files_a_claim"] == "passed"
-    assert outcomes["ledger_keeps_claims"] == "skipped"  # until 6.5 writes it
+    assert outcomes["ledger_keeps_claims"] == "failed"  # stage 1's work has no ledger yet
+
+
+@pytest.mark.parametrize("stage", [s.id for s in LAND.stages])
+def test_each_reference_passes_its_stage_on_the_host(tmp_path, stage):
+    """A quick check outside the sandbox; the Docker gate runs it for real, 25 times."""
+    request = ProjectRequest(LAND, stage, reference(f"stage_{LAND.stage_index(stage) + 1}"))
+    graded = grade(request.as_challenge(), run_harness(tmp_path, request))
+    failing = {t.test_id: t.outcome for t in graded.tests if t.outcome != "passed"}
+    assert graded.verdict == "accepted", failing
 
 
 def test_a_syntax_error_names_the_file(tmp_path):
