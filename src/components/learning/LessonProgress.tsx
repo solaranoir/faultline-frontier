@@ -45,7 +45,7 @@ export function LessonProgress({
       className="space-y-4 rounded-xl border border-slate-700 bg-slate-800 p-5 text-slate-100"
     >
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold">Marshal's Log</h2>
+        <h2 className="text-xl font-bold">Mission Manifest</h2>
         <span className="font-semibold text-amber-400">
           {percentage}%
         </span>
