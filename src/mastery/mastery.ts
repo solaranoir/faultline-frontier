@@ -1,4 +1,5 @@
 import type { ModuleConcepts } from "../content/concept-map";
+import { expeditionTestConcepts } from "../content/expeditions/concepts";
 import { concepts, type ConceptId } from "../content/concepts";
 import { byTime, isPractical, type ItemEvidence } from "./evidence";
 
@@ -9,7 +10,7 @@ import { byTime, isPractical, type ItemEvidence } from "./evidence";
  *
  * Walking a concept's evidence in time order:
  * - a correct quiz answer or a correct practical result (a passed challenge
- *   test or a met lab goal) is noted;
+ *   or expedition test, or a met lab goal) is noted;
  * - a miss clears both notes: only evidence after the latest miss counts;
  * - with both noted, the concept is demonstrated.
  *
@@ -48,6 +49,7 @@ export type ConceptMastery = {
 type ConceptMap = Readonly<Record<string, ModuleConcepts>>;
 
 function conceptsFor(map: ConceptMap, item: ItemEvidence): readonly ConceptId[] {
+  if (item.kind === "expedition") return expeditionTestConcepts(item.slug, item.itemId);
   const module = map[item.slug];
   if (!module) return [];
   const table = item.kind === "quiz" ? module.quiz : item.kind === "test" ? module.tests : module.goals;

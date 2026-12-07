@@ -1,4 +1,11 @@
 import type { ExpeditionContent } from "../../schemas/expedition";
+import { expeditionTests } from "./concepts";
+
+/** A test's name and concepts, kept with the Marshal's Log's summary of it. */
+const test = (testId: string) => {
+  const { name, concepts } = expeditionTests["land-office"][testId];
+  return { name, concepts: [...concepts] };
+};
 
 /**
  * The Land Office Rush (ADR 0005 §6): display content. The runner's definition
@@ -38,10 +45,10 @@ export const landOfficeContent: ExpeditionContent = {
         "Honest status codes are a contract. A client can retry on a 5xx, give up on a 4xx, and trust a 201; get them wrong and every caller has to guess.",
       ],
       tests: {
-        office_files_a_claim: { name: "Filing a claim", description: "A valid filing answers 201 with the recorded claim.", concepts: ["C-FG-03", "C-XT-02"] },
-        office_looks_up_a_claim: { name: "Looking up a claim", description: "A filed plot can be read back with its owner.", concepts: ["C-FG-03"] },
-        office_rejects_a_bad_filing: { name: "Bad filings", description: "A missing name or a plot below 1 answers 422 and records nothing.", concepts: ["C-XT-02"] },
-        office_unknown_plot_is_404: { name: "Unclaimed plots", description: "Looking up a plot nobody holds answers 404.", concepts: ["C-FG-03"] },
+        office_files_a_claim: { ...test("office_files_a_claim"), description: "A valid filing answers 201 with the recorded claim." },
+        office_looks_up_a_claim: { ...test("office_looks_up_a_claim"), description: "A filed plot can be read back with its owner." },
+        office_rejects_a_bad_filing: { ...test("office_rejects_a_bad_filing"), description: "A missing name or a plot below 1 answers 422 and records nothing." },
+        office_unknown_plot_is_404: { ...test("office_unknown_plot_is_404"), description: "Looking up a plot nobody holds answers 404." },
       },
     },
     {
@@ -65,10 +72,10 @@ export const landOfficeContent: ExpeditionContent = {
         "This version opens its transaction with a plain BEGIN. That's fine one filing at a time. The next stage shows what happens when twenty arrive at once.",
       ],
       tests: {
-        ledger_keeps_claims: { name: "Claims are kept", description: "A claim is still there after the office reopens: it lives in the ledger's claims table, not in memory.", concepts: ["C-PF-02"] },
-        ledger_one_owner_per_plot: { name: "One owner per plot", description: "A second filing for a taken plot answers 409, and the database's own schema refuses a second owner.", concepts: ["C-PF-03", "C-XT-02"] },
-        ledger_retry_is_idempotent: { name: "Retries are safe", description: "The same filing retried with its key answers 201 with the original claim, and files nothing new.", concepts: ["C-PF-01"] },
-        ledger_key_reused_for_another_plot: { name: "Reused keys", description: "A key sent again for a different plot is refused with 409, and that plot stays unclaimed.", concepts: ["C-PF-01"] },
+        ledger_keeps_claims: { ...test("ledger_keeps_claims"), description: "A claim is still there after the office reopens: it lives in the ledger's claims table, not in memory." },
+        ledger_one_owner_per_plot: { ...test("ledger_one_owner_per_plot"), description: "A second filing for a taken plot answers 409, and the database's own schema refuses a second owner." },
+        ledger_retry_is_idempotent: { ...test("ledger_retry_is_idempotent"), description: "The same filing retried with its key answers 201 with the original claim, and files nothing new." },
+        ledger_key_reused_for_another_plot: { ...test("ledger_key_reused_for_another_plot"), description: "A key sent again for a different plot is refused with 409, and that plot stays unclaimed." },
       },
     },
     {
@@ -91,9 +98,9 @@ export const landOfficeContent: ExpeditionContent = {
         "SQLite has no SELECT \u2026 FOR UPDATE and no row locks; a server database would let filings for different plots go ahead in parallel. The shape of the fix is the same.",
       ],
       tests: {
-        rush_threads_one_winner: { name: "Threads racing", description: "Twenty threads file for one plot, each reading before any writes: exactly one wins, the rest hear it's taken.", concepts: ["C-DC-03"] },
-        rush_async_one_winner: { name: "Requests racing", description: "Twenty concurrent requests for one plot: one 201 and nineteen 409s, never an error.", concepts: ["C-DC-03", "C-FG-01"] },
-        rush_no_lost_or_double_claims: { name: "Nothing lost, nothing doubled", description: "Filings for several plots at once, some sent twice: every plot gets one owner, winners are told the truth, and a filing sent twice gets the same answer twice.", concepts: ["C-DC-03", "C-XT-02"] },
+        rush_threads_one_winner: { ...test("rush_threads_one_winner"), description: "Twenty threads file for one plot, each reading before any writes: exactly one wins, the rest hear it's taken." },
+        rush_async_one_winner: { ...test("rush_async_one_winner"), description: "Twenty concurrent requests for one plot: one 201 and nineteen 409s, never an error." },
+        rush_no_lost_or_double_claims: { ...test("rush_no_lost_or_double_claims"), description: "Filings for several plots at once, some sent twice: every plot gets one owner, winners are told the truth, and a filing sent twice gets the same answer twice." },
       },
     },
     {
@@ -116,10 +123,10 @@ export const landOfficeContent: ExpeditionContent = {
         "This is the outbox pattern from the inside. When two systems can't share a transaction, write your intent where you can commit it, make every step idempotent, and have a reconciler that finishes or undoes what was left. Running it again is always safe, because each step checks before it acts.",
       ],
       tests: {
-        fire_crash_after_fee: { name: "Crash after the fee", description: "The office fails between the charge and the claim; after reconcile(), nobody is charged without a claim.", concepts: ["C-PF-02", "C-XT-01"] },
-        fire_timeout_after_commit: { name: "Reply lost after commit", description: "A filing commits but its reply is lost; the retry answers 201 and the fee is charged once.", concepts: ["C-PF-01", "C-SB-02"] },
-        fire_retry_after_crash: { name: "Retry after a crash", description: "Retrying a filing that failed after the fee finishes it, and charges once.", concepts: ["C-PF-01", "C-BR-03"] },
-        fire_reconcile_is_idempotent: { name: "Reconcile twice", description: "After three crashes, reconcile() balances the books; running it again repairs nothing and changes nothing.", concepts: ["C-BR-03", "C-PF-01", "C-SB-03"] },
+        fire_crash_after_fee: { ...test("fire_crash_after_fee"), description: "The office fails between the charge and the claim; after reconcile(), nobody is charged without a claim." },
+        fire_timeout_after_commit: { ...test("fire_timeout_after_commit"), description: "A filing commits but its reply is lost; the retry answers 201 and the fee is charged once." },
+        fire_retry_after_crash: { ...test("fire_retry_after_crash"), description: "Retrying a filing that failed after the fee finishes it, and charges once." },
+        fire_reconcile_is_idempotent: { ...test("fire_reconcile_is_idempotent"), description: "After three crashes, reconcile() balances the books; running it again repairs nothing and changes nothing." },
       },
     },
   ],

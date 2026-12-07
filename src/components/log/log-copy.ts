@@ -1,5 +1,7 @@
 import { conceptMap } from "../../content/concept-map";
 import { conceptsById, type ConceptId } from "../../content/concepts";
+import { expeditionLinks } from "../../content/expeditions/catalog";
+import { expeditionTests } from "../../content/expeditions/concepts";
 import { labsByLesson } from "../../content/labs";
 import { getLearningModule } from "../../content/registry";
 import type { ItemEvidence, ItemKind } from "../../mastery/evidence";
@@ -23,6 +25,7 @@ export const ACTIVITY_NAMES: Record<ActivityKind, string> = {
   challenge: "Coding challenge",
   lab: "Lab",
   lesson: "Lesson",
+  expedition: "Expedition",
 };
 
 const ACTIONS: Record<ActivityKind, string> = {
@@ -30,11 +33,14 @@ const ACTIONS: Record<ActivityKind, string> = {
   challenge: "Open the challenge",
   lab: "Run the lab",
   lesson: "Go to the lesson",
+  expedition: "Open the expedition",
 };
 
-export const ITEM_KIND_ACTIVITY: Record<ItemKind, ActivityKind> = { quiz: "quiz", test: "challenge", goal: "lab" };
+export const ITEM_KIND_ACTIVITY: Record<ItemKind, ActivityKind> = { quiz: "quiz", test: "challenge", goal: "lab", expedition: "expedition" };
 
-export const lessonTitle = (slug: string) => getLearningModule(slug)?.lesson.title ?? slug;
+/** The title of what an activity belongs to: its lesson, or for an expedition, the expedition. */
+export const lessonTitle = (slug: string, kind?: ActivityKind | ItemKind) =>
+  (kind === "expedition" ? expeditionLinks.find((l) => l.slug === slug)?.title : getLearningModule(slug)?.lesson.title) ?? slug;
 export const conceptTitle = (id: ConceptId) => conceptsById.get(id)?.title ?? id;
 
 /** A short, recognisable name for one quiz question, challenge test or lab goal. */
@@ -48,6 +54,10 @@ export function itemTitle(slug: string, kind: ItemKind, itemId: string): string 
     title = test?.visibility === "hidden" ? "A hidden test" : test?.name;
   }
   if (kind === "goal") title = labsByLesson[slug]?.goals.find((g) => g.id === itemId)?.description;
+  if (kind === "expedition") {
+    const test = expeditionTests[slug]?.[itemId];
+    title = test?.hidden ? "A hidden test" : test?.name;
+  }
   if (!title) return itemId;
   return title.length > 110 ? `${title.slice(0, 107).trimEnd()}…` : title;
 }
@@ -60,7 +70,7 @@ export function formatWhen(iso: string): string {
 
 /** The link to an activity, named so it makes sense out of context. */
 export function actionLabel(slug: string, kind: ActivityKind): string {
-  return `${ACTIONS[kind]}: ${lessonTitle(slug)}`;
+  return `${ACTIONS[kind]}: ${lessonTitle(slug, kind)}`;
 }
 
 /** Why a concept is in its state, from the evidence behind it. */
@@ -74,8 +84,8 @@ export function masteryWhy({ state, because }: ConceptMastery): string {
     case "needs-review":
       return `Shown on ${formatWhen(demonstratedAt!)}, then missed “${titleOf(miss!)}” on ${formatWhen(miss!.at)}.`;
     case "practising":
-      if (quiz) return "Answered correctly in a quiz. Not yet shown in a challenge or lab.";
-      if (practical) return "Shown in a challenge or lab. Not yet answered correctly in a quiz.";
+      if (quiz) return "Answered correctly in a quiz. Not yet shown in a challenge, lab or expedition.";
+      if (practical) return "Shown in a challenge, lab or expedition. Not yet answered correctly in a quiz.";
       return `Last result: missed “${titleOf(miss!)}” on ${formatWhen(miss!.at)}.`;
   }
 }
@@ -105,6 +115,7 @@ export function practiceWhy({ activity, reason }: Practice): string {
 export function practiceConcepts({ activity, reason }: Practice): ConceptId[] {
   if (reason.code === "review-foundation" || reason.code === "apply-concept") return [reason.conceptId];
   if (reason.code === "revisit-mistake") {
+    if (reason.mistake.kind === "expedition") return [...(expeditionTests[activity.slug]?.[reason.mistake.itemId]?.concepts ?? [])];
     const module = conceptMap[activity.slug];
     const table = reason.mistake.kind === "quiz" ? module?.quiz : reason.mistake.kind === "test" ? module?.tests : module?.goals;
     return [...(table?.[reason.mistake.itemId] ?? [])];

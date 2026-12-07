@@ -132,7 +132,7 @@ describe("properties", () => {
       for (const { activity, reason } of list) {
         const module = practiceCatalog.find((m) => m.slug === activity.slug)!;
         expect(module, activity.slug).toBeDefined();
-        const exists = { lesson: true, quiz: module.hasQuiz, challenge: module.hasChallenge, lab: module.hasLab }[activity.kind];
+        const exists = { lesson: true, quiz: module.hasQuiz, challenge: module.hasChallenge, lab: module.hasLab, expedition: false }[activity.kind];
         expect(exists, activity.path).toBe(true);
         if (reason.code === "revisit-mistake") expect(reason.mistake.itemId).toBeTruthy();
         if (reason.code === "review-foundation" || reason.code === "apply-concept") {

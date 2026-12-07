@@ -1,5 +1,6 @@
 import type { ModuleConcepts } from "../content/concept-map";
 import type { ConceptId } from "../content/concepts";
+import { expeditionTests } from "../content/expeditions/concepts";
 import type { Progress } from "../progress/progress-schema";
 import type { ItemKind } from "./evidence";
 import type { ConceptMastery } from "./mastery";
@@ -26,7 +27,7 @@ export const PRACTICE_REASONS = [
 ] as const;
 export type PracticeReasonCode = (typeof PRACTICE_REASONS)[number];
 
-export type ActivityKind = "quiz" | "challenge" | "lab" | "lesson";
+export type ActivityKind = "quiz" | "challenge" | "lab" | "lesson" | "expedition";
 
 export type PracticeActivity = { slug: string; kind: ActivityKind; path: string };
 
@@ -54,10 +55,12 @@ export type PracticeCatalog = ReadonlyArray<{
 
 export const MAX_PRACTICE = 5;
 
-const ACTIVITY_OF: Record<ItemKind, ActivityKind> = { quiz: "quiz", test: "challenge", goal: "lab" };
+const ACTIVITY_OF: Record<ItemKind, ActivityKind> = { quiz: "quiz", test: "challenge", goal: "lab", expedition: "expedition" };
 
 export function activityFor(slug: string, kind: ActivityKind): PracticeActivity {
-  return { slug, kind, path: kind === "lesson" ? `/lessons/${slug}` : `/lessons/${slug}/${kind}` };
+  const path =
+    kind === "expedition" ? `/expeditions/${slug}` : kind === "lesson" ? `/lessons/${slug}` : `/lessons/${slug}/${kind}`;
+  return { slug, kind, path };
 }
 
 /** Every concept an activity assesses (for "today's bounty covers this too"). */
@@ -66,6 +69,7 @@ export function activityConcepts(
   slug: string,
   kind: ActivityKind
 ): ConceptId[] {
+  if (kind === "expedition") return [...new Set(Object.values(expeditionTests[slug] ?? {}).flatMap((t) => t.concepts))].sort();
   const module = conceptMap[slug];
   if (!module) return [];
   const lists =

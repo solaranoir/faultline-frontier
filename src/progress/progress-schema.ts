@@ -75,6 +75,32 @@ export const LabRunSchema = z.object({
   completedAt: z.string().datetime(),
 });
 
+/** Most recent verifications kept per expedition; the latest MAX_DETAILED_ATTEMPTS keep per-test detail. */
+export const MAX_EXPEDITION_RUNS = 30;
+
+/**
+ * A graded verification of one expedition stage (ADR 0005 §9, #180). It runs
+ * that stage's tests and every earlier stage's. Never the learner's files:
+ * those stay in the expedition's local draft.
+ */
+export const ExpeditionRunSchema = z.object({
+  id: AttemptIdSchema.optional(),
+  stageId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
+  /** The content version (fingerprint) the run was graded against. */
+  version: z.string().regex(/^[0-9a-f]{64}$/),
+  passed: z.boolean(),
+  verdict: z.string().min(1),
+  completedAt: z.string().datetime(),
+  /** Outcome by test ID, as the runner reported it. */
+  tests: z.record(z.string(), TestOutcomeSchema).optional(),
+});
+
+export const ExpeditionProgressSchema = z.object({
+  runs: z
+    .array(ExpeditionRunSchema)
+    .transform((runs) => keepRecentDetail(runs.slice(-MAX_EXPEDITION_RUNS), "tests")),
+});
+
 export const LessonProgressSchema = z.object({
   lessonCompletedAt: z.string().datetime().optional(),
   simulationCompletedAt: z.string().datetime().optional(),
@@ -102,11 +128,15 @@ export const ProgressSchema = z.object({
     z.string(),
     LessonProgressSchema
   ),
+  // Added in Phase 6.7, by expedition slug. Optional, so earlier saves load unchanged.
+  expeditions: z.record(z.string(), ExpeditionProgressSchema).optional(),
 });
 
 export type QuizAttempt = z.infer<typeof QuizAttemptSchema>;
 export type ChallengeAttempt = z.infer<typeof ChallengeAttemptSchema>;
 export type LabRun = z.infer<typeof LabRunSchema>;
+export type ExpeditionRun = z.infer<typeof ExpeditionRunSchema>;
+export type ExpeditionProgress = z.infer<typeof ExpeditionProgressSchema>;
 export type LessonProgress = z.infer<typeof LessonProgressSchema>;
 export type Progress = z.infer<typeof ProgressSchema>;
 

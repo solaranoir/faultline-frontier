@@ -191,3 +191,33 @@ export function stageStatus(draft: ExpeditionDraft, stageId: string): StageStatu
   if (draft.attempted.includes(stageId) || draft.stageStarts[stageId]) return "in-progress";
   return "not-started";
 }
+
+/** Every saved expedition draft, by expedition ID, for the Marshal's Log's export (#180). Unreadable ones are left out. */
+export function exportExpeditionDrafts(storage: Pick<Storage, "length" | "key" | "getItem">): Record<string, unknown> {
+  const drafts: Record<string, unknown> = {};
+  try {
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (!key?.startsWith(PREFIX)) continue;
+      const value = safeJson(storage.getItem(key) ?? "");
+      if (value !== null) drafts[key.slice(PREFIX.length)] = value;
+    }
+  } catch {
+    // Storage blocked: nothing to export.
+  }
+  return drafts;
+}
+
+/** Deletes every saved expedition draft (the Marshal's Log's delete, #180). */
+export function resetExpeditionDrafts(storage: Pick<Storage, "length" | "key" | "removeItem">): void {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (key?.startsWith(PREFIX)) keys.push(key);
+    }
+    for (const key of keys) storage.removeItem(key);
+  } catch {
+    // Storage blocked: there is nothing stored to delete.
+  }
+}

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BOUNTY_CATALOG_VERSION, bounties } from "../../content/bounties";
 import { localDateIn } from "../../bounties/ledger";
@@ -204,5 +204,65 @@ describe("Marshal's Log: long histories", () => {
     expect(within(mistakes).getAllByRole("listitem")).toHaveLength(10);
     await userEvent.click(within(mistakes).getByRole("button", { name: "Show 2 more" }));
     expect(within(mistakes).getAllByRole("listitem")).toHaveLength(12);
+  });
+});
+
+describe("Marshal's Log: expeditions", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  const DRAFT_KEY = "faultline-frontier:expedition:v1:expedition-land-office";
+  const withExpedition = (): Progress => ({
+    version: 1,
+    lessons: {},
+    expeditions: {
+      "land-office": {
+        runs: [
+          { id: "00000000-0000-4000-8000-000000000011", stageId: "stage-1-office", version: "a".repeat(64), passed: true, verdict: "accepted", completedAt: at(1), tests: { office_files_a_claim: "passed", office_unknown_plot_is_404: "passed" } },
+          { id: "00000000-0000-4000-8000-000000000012", stageId: "stage-2-ledger", version: "a".repeat(64), passed: false, verdict: "rejected", completedAt: at(2), tests: { office_files_a_claim: "passed", ledger_key_reused_for_another_plot: "failed", ledger_keeps_claims: "skipped" } },
+        ],
+      },
+    },
+  });
+
+  it("logs each stage verification, with a link back to the expedition", async () => {
+    save(withExpedition());
+    renderLog();
+    const attempts = region("Attempts");
+    expect(attempts).toHaveTextContent("2 attempts");
+    expect(attempts).toHaveTextContent("Expedition · The Land Office Rush");
+    expect(attempts).toHaveTextContent("Stage 1 passed");
+    expect(attempts).toHaveTextContent("Stage 2 not passed yet, 1 of 2 tests passed");
+    await userEvent.click(within(attempts).getByRole("button", { name: "Expeditions" }));
+    expect(attempts).toHaveTextContent("2 attempts");
+    expect(within(attempts).getAllByRole("link", { name: "Open the expedition: The Land Office Rush" })[0]).toHaveAttribute("href", "/expeditions/land-office");
+    // The failed hidden test is a mistake, unnamed.
+    expect(region("Mistakes to practise")).toHaveTextContent("A hidden test");
+  });
+
+  it("exports expedition workspaces with everything else, and deletes them too", async () => {
+    save(withExpedition());
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ version: "a".repeat(64), stageId: "stage-2-ledger", files: { "app/store.py": "# mine" } }));
+    let exported: Blob | undefined;
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      exported = blob;
+      return "blob:log";
+    });
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    renderLog();
+    const data = region("Your data");
+    await userEvent.click(within(data).getByRole("button", { name: "Export everything (JSON)" }));
+    const json = JSON.parse(await exported!.text());
+    expect(json.progress.expeditions["land-office"].runs).toHaveLength(2);
+    expect(json.expeditionDrafts["expedition-land-office"].files["app/store.py"]).toBe("# mine");
+
+    await userEvent.click(within(data).getByRole("button", { name: "Delete my progress…" }));
+    await userEvent.click(within(data).getByRole("button", { name: "Delete everything" }));
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+    expect(JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY)!)).toEqual({ version: 1, lessons: {} });
   });
 });

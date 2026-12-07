@@ -7,12 +7,13 @@ import {
   getModuleActivities,
   learningPath,
 } from "../../content/registry";
+import { expeditionStages, passedStages } from "../../progress/expedition-progress";
 import { useProgress } from "../../progress/ProgressProvider";
 import { BountyTeaser } from "../bounties/BountyTeaser";
 import { getLessonCompletion } from "../../progress/progress-schema";
 
 export function LessonCatalogPage() {
-  const { getLessonProgress } = useProgress();
+  const { getLessonProgress, progress } = useProgress();
 
   const entries = learningPath.map((module) => ({
     module,
@@ -105,6 +106,7 @@ export function LessonCatalogPage() {
                   </Link>
                 </h3>
                 <p className="text-sm text-frontier-text/80">{link.summary}</p>
+                <ExpeditionStatus passed={passedStages(progress, link.slug).length} total={expeditionStages(link.slug).length} />
               </li>
             ))}
           </ul>
@@ -168,5 +170,15 @@ export function LessonCatalogPage() {
         </section>
       </div>
     </main>
+  );
+}
+
+/** Where the learner stands in an expedition: plain counts, no streaks or scores (7.6). */
+function ExpeditionStatus({ passed, total }: { passed: number; total: number }) {
+  if (total === 0 || passed === 0) return null;
+  return (
+    <p className="mt-2 text-sm font-semibold text-frontier-amber">
+      {passed === total ? `All ${total} stages passed` : `${passed} of ${total} stages passed`}
+    </p>
   );
 }

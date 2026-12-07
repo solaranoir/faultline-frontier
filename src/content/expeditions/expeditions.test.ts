@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import { buildExpedition, ExpeditionManifestSchema, filesThrough, HINTS_PER_STAGE, MAX_EDITABLE_FILES, MAX_FILE_BYTES } from "../../schemas/expedition";
 import { learningPath } from "../registry";
+import { expeditionLinks } from "./catalog";
+import { expeditionTests } from "./concepts";
 import manifests from "./generated/expeditions.json";
 import { expeditions, getExpedition } from "./index";
 import { landOfficeContent } from "./land-office";
@@ -111,5 +113,19 @@ describe("Frontier Expeditions", () => {
       expect(refused((m) => (m.fingerprint = "abc"))).toBe(true);
       expect(refused((m) => Object.assign(m, { testCode: "def test_x(): pass" }))).toBe(true);
     });
+  });
+});
+
+describe("the Marshal's Log's summary of expedition tests", () => {
+  it("names every test of every expedition, with its stage and visibility from the runner", () => {
+    for (const expedition of expeditions) {
+      const link = expeditionLinks.find((l) => l.id === expedition.id)!;
+      const summary = expeditionTests[link.slug];
+      const fromRunner = expedition.stages.flatMap((stage) =>
+        stage.tests.map((t) => [t.testId, { stageId: stage.id, hidden: t.visibility === "hidden", name: t.name, concepts: t.concepts }] as const)
+      );
+      expect(Object.keys(summary).sort()).toEqual(fromRunner.map(([id]) => id).sort());
+      for (const [testId, expected] of fromRunner) expect(summary[testId], testId).toEqual(expected);
+    }
   });
 });

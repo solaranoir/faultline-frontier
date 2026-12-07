@@ -6,8 +6,9 @@ their history to another device with a recovery code.
 
 - **Identity:** an anonymous learner ID and a 128-bit secret, both generated in the
   browser. The server stores the ID and SHA-256 of the secret only.
-- **Records:** quiz attempts, challenge attempts, lab runs, lesson and simulation
-  completions, and bounty assignments. Every write is idempotent.
+- **Records:** quiz attempts, challenge attempts, lab runs, expedition stage results
+  (outcomes only), lesson and simulation completions, and bounty assignments. Every
+  write is idempotent. The browser checks the same rules: `contract/records.json`.
 - **Never stored:** learner source code, IP addresses, user agents.
 - **Security:** this service owns the database. The runner API and the sandbox never
   get database access or credentials.
