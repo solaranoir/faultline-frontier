@@ -144,5 +144,6 @@ Learner code never runs inside the application or API process. Each submission r
 - [ADR 0001: Sandbox isolation](docs/adr/0001-sandbox-isolation.md)
 - [ADR 0002: Interactive simulations](docs/adr/0002-interactive-simulations.md)
 - [ADR 0003: Bounty Board](docs/adr/0003-bounty-board.md)
+- [ADR 0004: Marshal's Log](docs/adr/0004-marshals-log.md)
 
 Part of the Noir Forge project ecosystem.

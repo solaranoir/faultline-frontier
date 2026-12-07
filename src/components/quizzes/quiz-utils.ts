@@ -20,6 +20,21 @@ export type QuizResult = {
   questions: QuestionResult[];
 };
 
+/** What was chosen for each question, with whether it was correct (ADR 0004 §4). */
+export function answerDetail(
+  result: QuizResult,
+  answers: Answers
+): Record<string, { chosen: string[]; correct: boolean }> {
+  const chosen = (answer: Answer | undefined): string[] =>
+    answer === undefined ? [] : Array.isArray(answer) ? [...answer] : [String(answer)];
+  return Object.fromEntries(
+    result.questions.map((question) => [
+      question.questionId,
+      { chosen: chosen(answers[question.questionId]), correct: question.correct },
+    ])
+  );
+}
+
 export function gradeQuiz(
   quiz: Quiz,
   answers: Answers

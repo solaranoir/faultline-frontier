@@ -8,6 +8,7 @@ export const toThreadLesson = LessonSchema.parse({
     "Keep the event loop responsive by moving blocking synchronous calls into worker threads, and know what cancellation can't stop.",
   category: "python",
   difficulty: "intermediate",
+  codingChallengeId: "challenge-to-thread",
   estimatedMinutes: 20,
   learningObjectives: [
     "Recognize blocking calls that stall an asyncio event loop",

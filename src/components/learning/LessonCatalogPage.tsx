@@ -65,6 +65,14 @@ export function LessonCatalogPage() {
               </li>
               <li>
                 <Link
+                  to="/log"
+                  className="inline-flex min-h-11 items-center text-frontier-teal underline hover:text-frontier-amber"
+                >
+                  Marshal's Log
+                </Link>
+              </li>
+              <li>
+                <Link
                   to="/reference"
                   className="inline-flex min-h-11 items-center text-frontier-teal underline hover:text-frontier-amber"
                 >
