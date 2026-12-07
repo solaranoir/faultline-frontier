@@ -8,6 +8,7 @@ export const contextVarsLesson = LessonSchema.parse({
     "Carry request-scoped data like trace IDs through concurrent async code without passing it through every function.",
   category: "python",
   difficulty: "intermediate",
+  codingChallengeId: "challenge-context-vars",
   estimatedMinutes: 20,
   learningObjectives: [
     "Isolate request-scoped values across concurrent asyncio tasks",

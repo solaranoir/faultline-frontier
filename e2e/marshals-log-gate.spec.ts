@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import { conceptMap } from "../src/content/concept-map";
+import { concepts } from "../src/content/concepts";
 import { labsByLesson } from "../src/content/labs";
 import { getLearningModule } from "../src/content/registry";
 import type { Progress } from "../src/progress/progress-schema";
@@ -254,8 +255,8 @@ test.describe("every dashboard state passes axe and reflows at 320 px", () => {
       await openLog(page);
       await expect(page.getByRole("main")).toContainText(state.expect);
       if (state.name === "all-demonstrated") {
-        // C-FG-02 and C-LO-02 have no practical item yet (#188), so they stay practising.
-        await expect(region(page, "Concepts").getByText("Demonstrated", { exact: true })).toHaveCount(22);
+        // Every concept has practical work (#188), so all of them can be demonstrated.
+        await expect(region(page, "Concepts").getByText("Demonstrated", { exact: true })).toHaveCount(concepts.length);
       }
       await expectNoAxeViolations(page);
       if (process.env.QA_SCREENSHOTS) {
