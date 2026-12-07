@@ -12,8 +12,9 @@ Faultline Frontier is an interactive academy for Python backend engineering: dis
 | **The Proving Grounds** | 17 graded Python challenges, plus 3 optional beginner warm-ups, in a Monaco editor. The runner API evaluates them with pytest (including hidden tests) inside a disposable, network-less sandbox. |
 | **The Failure Range** | 5 deterministic fault-injection labs on a seeded virtual-time engine: timeouts and retries, lease expiry and fencing, checkpoint crashes, circuit-breaker recovery, and the last-item race. The same seed and settings always give the same run. |
 | **Bounty Board** | One bounty a day (`/bounties`), chosen deterministically from 57 quizzes, challenges and labs the learner can already take on. Three ranks (Greenhorn, Deputy, Marshal), late claims within a week, and an exportable history. No streaks, countdowns or currency. |
+| **Frontier Expeditions** | The Land Office Rush (`/expeditions/land-office`): a four-stage project that builds a land-claims service with FastAPI and SQLite, then keeps it correct through a concurrent rush and injected faults. Each verification runs that stage's tests and every earlier stage's in a project sandbox, with hidden tests, a fixed seed, three hints a stage and a walkthrough once it passes. Drafts are saved in the browser, and results feed the Marshal's Log. |
 | **Field Reference** | A glossary and pattern reference that links back into the lessons (`/reference`). |
-| **Marshal's Log** | Every attempt with its per-question and per-test detail, mastery of 24 concepts (states, not scores), open mistakes and up to five recommended next steps, each with its reason (`/log`). Export and delete are on the same page. |
+| **Marshal's Log** | Every attempt with its per-question and per-test detail (expedition stages included), mastery of 24 concepts (states, not scores), open mistakes and up to five recommended next steps, each with its reason (`/log`). Export and delete are on the same page. |
 | **Progress and sync** | Progress and bounty history are saved in the browser, which stays the source the app reads. Sync is optional: an anonymous recovery code carries the history to another device through the learner log service. It never stores source code. |
 
 ## Roadmap
@@ -27,7 +28,7 @@ From [`docs/Faultline_Frontier_Feature_Roadmap.pdf`](docs/Faultline_Frontier_Fea
 | 3 | The Failure Range: five repeatable fault-injection labs | ✅ Done (#126) |
 | 4 | Bounty Board: daily challenges, prerequisites, progression, rewards, history | ✅ Done (#132) |
 | 5 | Marshal's Log: attempts, mastery and recommendations that survive sessions | ✅ Done (#173) |
-| 6 | Frontier Expeditions: a multi-stage project with automated verification | Planned (#182) |
+| 6 | Frontier Expeditions: a multi-stage project with automated verification | ✅ Done (#182) |
 
 A separate visual and experience redesign (Phase 7, #81) is planned from the design kits in [`docs/design`](docs/design/README.md). The kits' folder numbers (`phase1`–`phase6`) are redesign sub-phases 7.1–7.6, not roadmap phases.
 
@@ -68,6 +69,7 @@ To grade for real, build the sandbox image and start the runner API (see [`servi
 ```bash
 cd services/runner
 docker build -f sandbox/Dockerfile -t faultline-runner-sandbox:py3.12 .
+docker build -f sandbox-project/Dockerfile -t faultline-runner-sandbox-project:py3.12 .   # for expeditions
 uv sync
 uv run uvicorn faultline_runner.main:app --reload --port 8000
 # in another terminal, from the repository root:
@@ -76,12 +78,12 @@ VITE_RUNNER=http VITE_RUNNER_URL=http://localhost:8000 npm run dev
 
 ### Run the full stack in containers
 
-`compose.yaml` runs the web app, the runner API, the sandbox broker (the only service with Docker access), and the learner log with its database (see [ADR 0001](docs/adr/0001-sandbox-isolation.md#deployment-the-sandbox-broker)):
+`compose.yaml` builds both sandbox images and runs the web app, the runner API, the sandbox broker (the only service with Docker access), and the learner log with its database (see [ADR 0001](docs/adr/0001-sandbox-isolation.md#deployment-the-sandbox-broker)):
 
 ```bash
 docker compose up --build --wait
 open http://localhost:8080
-python3 deploy/smoke_test.py       # grades a reference solution end to end
+python3 deploy/smoke_test.py       # grades a challenge and expedition stage 1 end to end
 python3 deploy/smoke_test_log.py   # pushes and pulls a record through the learner log
 npx playwright test -c playwright.stack.config.ts   # syncs two browsers through the real log
 docker compose down
@@ -118,14 +120,14 @@ cd services/log                     # needs PostgreSQL: see services/log/README.
 uv run ruff check && uv run pytest
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of these, plus the sandbox isolation suite under runc and gVisor, and the full stack in containers.
+CI (`.github/workflows/ci.yml`) runs all of these, plus the sandbox isolation suite and the expedition gate (every stage's reference, starting point and deliberately buggy variant, across seeds) under runc and gVisor, a dependency audit and image scan of the project image, and the full stack in containers.
 
 ## Project structure
 
 ```text
 src/
 ├── components/   # UI: lessons, simulations, labs, quizzes, challenges, learning pages
-├── content/      # Lessons, quizzes, simulations, challenges, labs, reference; registry.ts defines the path
+├── content/      # Lessons, quizzes, simulations, challenges, labs, expeditions, reference; registry.ts defines the path
 ├── engine/       # Deterministic simulation engine and lab models (the Failure Range)
 ├── mastery/      # Evidence, concept mastery, mistakes and recommended practice (pure)
 ├── progress/     # Learner progress schema and local persistence
@@ -133,7 +135,7 @@ src/
 ├── schemas/      # Zod schemas and TypeScript types
 └── sync/         # Optional sync: records, merge rules, the log client
 e2e/              # Playwright journeys and accessibility tests
-services/runner/  # Runner API (FastAPI): grading, harness, sandbox image, challenge tests
+services/runner/  # Runner API (FastAPI): grading, harness, sandbox images, challenge and expedition definitions and tests
 services/log/     # Learner log API (FastAPI, PostgreSQL): optional sync
 docs/
 ├── adr/          # Architecture decision records
@@ -145,11 +147,11 @@ docs/
 
 - `main` is the stable integration branch. Each roadmap phase has an integration branch (`phase_N/N.0`), and features are developed on `phase_N/N.x-short-name` branches.
 - Every change goes through a pull request. Phase work is tracked on a GitHub tracking issue (for example #132 for Phase 4).
-- Lab models and graded challenges ship with tests that pin their documented outcomes.
+- Lab models, graded challenges and expedition stages ship with tests that pin their documented outcomes.
 
 ## Security
 
-Learner code never runs inside the application or API process. Each submission runs in a fresh Docker container that has no network, a read-only root filesystem and a non-root user. It has CPU, memory, process and time limits, and no secrets or database access. Production uses gVisor. The learner log is the only service that can reach its database, and stores no source code, IP addresses or user agents. See the [code-runner contract](docs/code-runner-contract.md) and [ADR 0001](docs/adr/0001-sandbox-isolation.md).
+Learner code never runs inside the application or API process. Each submission or expedition verification runs in a fresh Docker container that has no network, a read-only root filesystem and a non-root user. It has CPU, memory, process and time limits, and no secrets or database access. Production uses gVisor. Expeditions use a second image with FastAPI and SQLite (hash-pinned and scanned in CI) under the same isolation; the API and the broker each check a workspace against the expedition's definition, and the definition, not the request, picks the image, tests and seed. The learner log is the only service that can reach its database, and stores no source code, IP addresses or user agents. See the [code-runner contract](docs/code-runner-contract.md) and [ADR 0001](docs/adr/0001-sandbox-isolation.md).
 
 ## Decisions
 
@@ -157,5 +159,6 @@ Learner code never runs inside the application or API process. Each submission r
 - [ADR 0002: Interactive simulations](docs/adr/0002-interactive-simulations.md)
 - [ADR 0003: Bounty Board](docs/adr/0003-bounty-board.md)
 - [ADR 0004: Marshal's Log](docs/adr/0004-marshals-log.md)
+- [ADR 0005: Frontier Expeditions](docs/adr/0005-frontier-expeditions.md)
 
 Part of the Noir Forge project ecosystem.
