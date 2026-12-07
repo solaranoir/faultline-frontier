@@ -7,6 +7,8 @@ import { conceptMap } from "../../content/concept-map";
 import { concepts, CONCEPT_SET_STATUS, TERRITORIES, type ConceptId, type Territory } from "../../content/concepts";
 import { practiceCatalog } from "../../mastery/catalog";
 import { collectEvidence } from "../../mastery/evidence";
+import { exportExpeditionDrafts, resetExpeditionDrafts } from "../expeditions/expedition-drafts";
+import { expeditionTests } from "../../content/expeditions/concepts";
 import { deriveMastery, type ConceptMastery, type MasteryState } from "../../mastery/mastery";
 import { deriveMistakes, isOpen, type Mistake } from "../../mastery/mistakes";
 import { activityConcepts, activityFor, recommendPractice, type ActivityKind, type Practice } from "../../mastery/practice";
@@ -86,7 +88,7 @@ function PracticeList({ practice }: { practice: Practice[] }) {
             return (
               <li key={item.activity.path} className="space-y-2 rounded-lg border border-white/10 p-4">
                 <p className="text-sm font-semibold uppercase tracking-wide text-frontier-text/70">
-                  {ACTIVITY_NAMES[item.activity.kind]} · {lessonTitle(item.activity.slug)}
+                  {ACTIVITY_NAMES[item.activity.kind]} · {lessonTitle(item.activity.slug, item.activity.kind)}
                 </p>
                 <p>{practiceWhy(item)}</p>
                 {shared.length > 0 && bounty && (
@@ -113,13 +115,13 @@ function MistakeEntry({ mistake }: { mistake: Mistake }) {
     <li className="space-y-1 rounded-lg border border-white/10 p-4">
       <p className="font-semibold">{itemTitle(mistake.slug, mistake.kind, mistake.itemId)}</p>
       <p className="text-sm text-frontier-text/80">
-        {ACTIVITY_NAMES[kind]} · {lessonTitle(mistake.slug)} · missed {formatWhen(mistake.missedAt)}
+        {ACTIVITY_NAMES[kind]} · {lessonTitle(mistake.slug, kind)} · missed {formatWhen(mistake.missedAt)}
         {mistake.misses > 1 ? ` (${mistake.misses} times)` : ""}
         {mistake.resolvedAt ? ` · put right ${formatWhen(mistake.resolvedAt)}` : ""}
       </p>
       {!mistake.resolvedAt && (
         <Link to={activityFor(mistake.slug, kind).path} className={textLink}>
-          Practise this: {lessonTitle(mistake.slug)}
+          Practise this: {lessonTitle(mistake.slug, kind)}
         </Link>
       )}
     </li>
@@ -252,6 +254,23 @@ function timeline(progress: Progress): Entry[] {
       entries.push({ id: run.id ?? `${slug}-l${i}`, at: run.completedAt, slug, kind: "lab", outcome, concepts: activityConcepts(conceptMap, slug, "lab") });
     });
   }
+  for (const [slug, expedition] of Object.entries(progress.expeditions ?? {})) {
+    const tests = expeditionTests[slug] ?? {};
+    const stages = [...new Set(Object.values(tests).map((t) => t.stageId))];
+    expedition.runs.forEach((run, i) => {
+      const stage = stages.indexOf(run.stageId) + 1;
+      const name = stage > 0 ? `Stage ${stage}` : "A stage";
+      const results = Object.values(run.tests ?? {}).filter((o) => o !== "skipped");
+      const passed = results.filter((o) => o === "passed").length;
+      const outcome = run.passed
+        ? `${name} passed`
+        : results.length
+          ? `${name} not passed yet, ${passed} of ${results.length} tests passed`
+          : `${name} not passed yet (${run.verdict.replace(/_/g, " ")})`;
+      const concepts = [...new Set(Object.keys(run.tests ?? {}).flatMap((id) => tests[id]?.concepts ?? []))].sort();
+      entries.push({ id: run.id ?? `${slug}-x${i}`, at: run.completedAt, slug, kind: "expedition", outcome, concepts });
+    });
+  }
   return entries.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.id < b.id ? -1 : 1));
 }
 
@@ -261,6 +280,7 @@ const KIND_FILTERS = [
   ["quiz", "Quizzes"],
   ["challenge", "Challenges"],
   ["lab", "Labs"],
+  ["expedition", "Expeditions"],
 ] as const;
 
 function Attempts({ progress }: { progress: Progress }) {
@@ -275,7 +295,7 @@ function Attempts({ progress }: { progress: Progress }) {
         Attempts
       </h2>
       {all.length === 0 ? (
-        <p>Nothing logged yet. Your first quiz, coding challenge or lab run will appear here.</p>
+        <p>Nothing logged yet. Your first quiz, coding challenge, lab run or expedition stage will appear here.</p>
       ) : (
         <>
           <div className="flex flex-wrap items-end gap-3">
@@ -322,7 +342,7 @@ function Attempts({ progress }: { progress: Progress }) {
               <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 p-3">
                 <div>
                   <p className="font-semibold">
-                    {ACTIVITY_NAMES[entry.kind]} · {lessonTitle(entry.slug)}
+                    {ACTIVITY_NAMES[entry.kind]} · {lessonTitle(entry.slug, entry.kind)}
                   </p>
                   <p className="text-sm text-frontier-text/80">
                     {entry.outcome} · {formatWhen(entry.at)}
@@ -360,7 +380,13 @@ function DataControls({ progress, onDeleted }: { progress: Progress; onDeleted: 
   const download = () => {
     const ledger = peekLedger(localStorage);
     const json = JSON.stringify(
-      { exportedAt: new Date().toISOString(), progress, bountyLedger: ledger ? JSON.parse(exportLedger(ledger).json) : null },
+      {
+        exportedAt: new Date().toISOString(),
+        progress,
+        bountyLedger: ledger ? JSON.parse(exportLedger(ledger).json) : null,
+        // Your expedition workspaces, code included. Export only: they are never synced.
+        expeditionDrafts: exportExpeditionDrafts(localStorage),
+      },
       null,
       2
     );
@@ -411,7 +437,8 @@ function DataControls({ progress, onDeleted }: { progress: Progress; onDeleted: 
             Delete all progress in this browser?
           </h3>
           <p>
-            This clears every finished lesson, attempt and lab run, and your bounty history and rank. It can't be undone,
+            This clears every finished lesson, attempt and lab run, your expedition results and workspaces, and your
+            bounty history and rank. It can't be undone,
             so export first if you want a copy.
           </p>
           {syncing && (
@@ -478,6 +505,7 @@ export function MarshalsLogPage({ now = () => new Date() }: { now?: () => Date }
           if (sync.status.phase !== "off") sync.signOut(false);
           resetProgress();
           resetLedger(localStorage);
+          resetExpeditionDrafts(localStorage);
           window.dispatchEvent(new StorageEvent("storage", { key: LEDGER_STORAGE_KEY }));
         }}
       />

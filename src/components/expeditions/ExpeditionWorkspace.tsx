@@ -25,8 +25,10 @@ import { useExpeditionRun } from "./useExpeditionRun";
 type Props = {
   expedition: Expedition;
   runnerConfig: RunnerConfig;
-  /** Called once for each run that finishes grading (6.7 records it in the Marshal's Log). */
+  /** Called once for each run that finishes grading; the page records it in progress (#180). */
   onGraded?: (run: CompletedExpeditionRun) => void;
+  /** Stages passed in progress for this content version, which may come from another device by sync. */
+  recordedPasses?: readonly string[];
 };
 
 const STATUS_TEXT: Record<StageStatus, string> = {
@@ -41,9 +43,12 @@ const STATUS_MARK: Record<StageStatus, string> = {
   passed: "✓",
 };
 
-export function ExpeditionWorkspace({ expedition, runnerConfig, onGraded }: Props) {
+export function ExpeditionWorkspace({ expedition, runnerConfig, onGraded, recordedPasses = [] }: Props) {
   const [{ draft: initial, updated }] = useState(() => loadExpeditionDraft(expedition));
-  const [draft, setDraft] = useState<ExpeditionDraft>(() => enterStage(expedition, initial, initial.stageId));
+  const [ownDraft, setDraft] = useState<ExpeditionDraft>(() => enterStage(expedition, initial, initial.stageId));
+  // A stage passed in progress counts as passed here too.
+  const missing = recordedPasses.filter((id) => !ownDraft.passed.includes(id));
+  const draft = missing.length ? { ...ownDraft, passed: [...ownDraft.passed, ...missing] } : ownDraft;
   const [passedBefore, setPassedBefore] = useState<readonly string[]>([]);
 
   // Record each completed run: the stage was attempted, and passed if accepted.
@@ -74,8 +79,8 @@ export function ExpeditionWorkspace({ expedition, runnerConfig, onGraded }: Prop
   const active = files.find((f) => f.path === activePath);
 
   useEffect(() => {
-    saveExpeditionDraft(expedition, draft);
-  }, [expedition, draft]);
+    saveExpeditionDraft(expedition, ownDraft);
+  }, [expedition, ownDraft]);
 
   const busy = state.phase === "submitting" || state.phase === "pending";
   const canRun = Boolean(runnerConfig.expeditions) && !busy;

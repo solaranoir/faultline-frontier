@@ -47,7 +47,7 @@
         "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
         "score": 75,
         "passed": false,
-        "verdict": "wrong_answer",
+        "verdict": "rejected",
         "completedAt": "2026-12-07T09:30:00.000Z",
         "tests": {
           "test_commit_once": "passed",
@@ -185,6 +185,36 @@
       "body": {
         "learnerSeed": 4294967295
       }
+    },
+    "expedition run": {
+      "kind": "expedition-run",
+      "slug": "land-office",
+      "body": {
+        "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "stageId": "stage-3-rush",
+        "version": "16c468445aeb9039c2d276775c544eb5865d35689a68ddcdeeba132bc80191f1",
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "office_files_a_claim": "passed",
+          "ledger_keeps_claims": "passed",
+          "rush_threads_one_winner": "failed",
+          "rush_no_lost_or_double_claims": "skipped"
+        }
+      }
+    },
+    "expedition run, outcome only": {
+      "kind": "expedition-run",
+      "slug": "land-office",
+      "body": {
+        "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "stageId": "stage-3-rush",
+        "version": "16c468445aeb9039c2d276775c544eb5865d35689a68ddcdeeba132bc80191f1",
+        "passed": true,
+        "verdict": "accepted",
+        "completedAt": "2026-12-07T09:30:00.000Z"
+      }
     }
   },
   "rejected": {
@@ -232,7 +262,7 @@
         "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
         "score": 75,
         "passed": false,
-        "verdict": "wrong_answer",
+        "verdict": "rejected",
         "completedAt": "2026-12-07T09:30:00.000Z",
         "tests": {
           "test_commit_once": "passed",
@@ -530,7 +560,7 @@
         "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
         "score": 75.5,
         "passed": false,
-        "verdict": "wrong_answer",
+        "verdict": "rejected",
         "completedAt": "2026-12-07T09:30:00.000Z",
         "tests": {
           "test_commit_once": "passed",
@@ -564,7 +594,7 @@
         "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
         "score": 75,
         "passed": false,
-        "verdict": "wrong_answer",
+        "verdict": "rejected",
         "completedAt": "2026-12-07T09:30:00.000Z",
         "tests": {
           "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt": "passed"
@@ -578,7 +608,7 @@
         "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
         "score": 75,
         "passed": false,
-        "verdict": "wrong_answer",
+        "verdict": "rejected",
         "completedAt": "2026-12-07T09:30:00.000Z",
         "tests": {
           "test_commit_once": "flaky",
@@ -595,7 +625,7 @@
         "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
         "score": 75,
         "passed": false,
-        "verdict": "wrong_answer",
+        "verdict": "rejected",
         "completedAt": "2026-12-07T09:30:00",
         "tests": {
           "test_commit_once": "passed",
@@ -612,7 +642,7 @@
         "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
         "score": 75,
         "passed": false,
-        "verdict": "wrong_answer",
+        "verdict": "rejected",
         "completedAt": "yesterday",
         "tests": {
           "test_commit_once": "passed",
@@ -1047,6 +1077,81 @@
       "kind": "bounty-seed",
       "body": {
         "learnerSeed": -1
+      }
+    },
+    "expedition run with the learner's files": {
+      "kind": "expedition-run",
+      "slug": "land-office",
+      "body": {
+        "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "stageId": "stage-3-rush",
+        "version": "16c468445aeb9039c2d276775c544eb5865d35689a68ddcdeeba132bc80191f1",
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "office_files_a_claim": "passed",
+          "ledger_keeps_claims": "passed",
+          "rush_threads_one_winner": "failed",
+          "rush_no_lost_or_double_claims": "skipped"
+        },
+        "files": {
+          "app/main.py": "print('hi')"
+        }
+      }
+    },
+    "expedition stage ID with capitals": {
+      "kind": "expedition-run",
+      "slug": "land-office",
+      "body": {
+        "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "stageId": "Stage-3",
+        "version": "16c468445aeb9039c2d276775c544eb5865d35689a68ddcdeeba132bc80191f1",
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "office_files_a_claim": "passed",
+          "ledger_keeps_claims": "passed",
+          "rush_threads_one_winner": "failed",
+          "rush_no_lost_or_double_claims": "skipped"
+        }
+      }
+    },
+    "expedition version that isn't a fingerprint": {
+      "kind": "expedition-run",
+      "slug": "land-office",
+      "body": {
+        "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "stageId": "stage-3-rush",
+        "version": "3",
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "office_files_a_claim": "passed",
+          "ledger_keeps_claims": "passed",
+          "rush_threads_one_winner": "failed",
+          "rush_no_lost_or_double_claims": "skipped"
+        }
+      }
+    },
+    "expedition test with an unknown outcome": {
+      "kind": "expedition-run",
+      "slug": "land-office",
+      "body": {
+        "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "stageId": "stage-3-rush",
+        "version": "16c468445aeb9039c2d276775c544eb5865d35689a68ddcdeeba132bc80191f1",
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "office_files_a_claim": "passed",
+          "ledger_keeps_claims": "passed",
+          "rush_threads_one_winner": "flaky",
+          "rush_no_lost_or_double_claims": "skipped"
+        }
       }
     }
   }

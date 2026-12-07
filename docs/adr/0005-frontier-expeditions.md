@@ -199,6 +199,17 @@ The release gate needs verification that doesn't flake.
 - **Versioning**: the definition has a version and fingerprint, like the bounty
   catalog; drafts and results name the version they were made against.
 
+*As built (#180):*
+- **Where results live.** Each graded run is kept in progress under `expeditions.<slug>.runs`: the stage, the content fingerprint, the verdict, the time, and the outcome of each test it ran, including every earlier stage's tests. The last 30 runs are kept, and the latest 10 of those keep their per-test detail. Saves from before this load unchanged. A run that failed because of the platform (`internal_error`) isn't recorded.
+- **Feeding the log.** A passed or failed test is practical evidence for its concepts, and a skipped test counts for nothing, as with challenges. A hidden test stays unnamed in the log.
+- **The light module.** Test names, stages, visibility and concepts live in `src/content/expeditions/concepts.ts`, so the trail page and the Marshal's Log never load the expedition chunk. A test checks it against the runner's manifest.
+- **Sync.** `expedition-run` is a sync record. The log's model and migration 0002 add the kind, and the shared contract fixtures cover it. The record refuses a `files` field, so code can't travel.
+- **Where it shows.**
+  - The trail page shows "N of 4 stages passed".
+  - A stage passed on another device counts as passed in the workspace for the same content version.
+- **Drafts** are included in the log's export, since they're the learner's own work. Delete removes them. They are never synced.
+- **No expedition bounties.** The Bounty Board stays on short daily work (ADR 0003): an expedition stage is too long for a daily bounty, and an expedition can't be claimed late in a week.
+
 ## 10. Budgets *(new)*
 
 | Budget | Limit | Measured in |

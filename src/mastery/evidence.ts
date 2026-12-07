@@ -8,7 +8,8 @@ import type { Progress } from "../progress/progress-schema";
  * which item was right or wrong, so it is never counted either way.
  */
 
-export type ItemKind = "quiz" | "test" | "goal";
+/** A quiz question, challenge test, lab goal, or expedition test (#180; its slug is the expedition's). */
+export type ItemKind = "quiz" | "test" | "goal" | "expedition";
 
 export type ItemEvidence = {
   /** `${slug}/${kind}/${itemId}`: one quiz question, challenge test or lab goal. */
@@ -62,6 +63,14 @@ export function collectEvidence(progress: Progress): ItemEvidence[] {
       for (const [goalId, result] of Object.entries(run.goals)) {
         if (result !== "met" && result !== "not-met") continue;
         push(slug, "goal", goalId, result === "met", run.completedAt, run.id);
+      }
+    }
+  }
+  for (const [slug, expedition] of Object.entries(progress.expeditions ?? {})) {
+    for (const run of expedition.runs) {
+      for (const [testId, outcome] of Object.entries(run.tests ?? {})) {
+        if (outcome === "skipped") continue;
+        push(slug, "expedition", testId, outcome === "passed", run.completedAt, run.id);
       }
     }
   }

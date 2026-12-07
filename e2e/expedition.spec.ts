@@ -121,3 +121,24 @@ test.describe("Frontier Expedition at 320px", () => {
     await expectNoAxeViolations(page);
   });
 });
+
+test.describe("Expedition results in progress (#180)", () => {
+  test("a passed stage shows on the trail and in the Marshal's Log after a reload", async ({ page }) => {
+    await open(page);
+    await replaceCode(page, "from pydantic import BaseModel\n\nclass Filing(BaseModel):\n    prospector: str\n");
+    await verify(page, 1);
+    await expect(page.getByRole("heading", { name: /Stage 1 passed/ })).toBeVisible();
+
+    await page.goto("/");
+    await page.reload();
+    const expeditions = page.getByRole("region", { name: "Frontier Expeditions" });
+    await expect(expeditions).toContainText("1 of 4 stages passed");
+    await expectNoAxeViolations(page);
+
+    await page.goto("/log");
+    const attempts = page.getByRole("region", { name: "Attempts", exact: true });
+    await expect(attempts).toContainText("Expedition · The Land Office Rush");
+    await expect(attempts).toContainText("Stage 1 passed");
+    await expectNoAxeViolations(page);
+  });
+});
