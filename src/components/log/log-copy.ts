@@ -42,7 +42,11 @@ export function itemTitle(slug: string, kind: ItemKind, itemId: string): string 
   const module = getLearningModule(slug);
   let title: string | undefined;
   if (kind === "quiz") title = module?.quiz?.questions.find((q) => q.id === itemId)?.prompt;
-  if (kind === "test") title = module?.challenge?.tests.find((t) => t.testId === itemId)?.name;
+  if (kind === "test") {
+    const test = module?.challenge?.tests.find((t) => t.testId === itemId);
+    // Hidden tests stay unnamed here too, as on the challenge's results (SubmissionResults).
+    title = test?.visibility === "hidden" ? "A hidden test" : test?.name;
+  }
   if (kind === "goal") title = labsByLesson[slug]?.goals.find((g) => g.id === itemId)?.description;
   if (!title) return itemId;
   return title.length > 110 ? `${title.slice(0, 107).trimEnd()}…` : title;
