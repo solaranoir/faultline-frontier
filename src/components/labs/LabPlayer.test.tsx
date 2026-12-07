@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { getLab } from "../../content/labs";
-import { LabPlayer } from "./LabPlayer";
+import { LabPlayer, type FinishedLabRun } from "./LabPlayer";
 
 const lab = getLab("overloaded-outpost")!;
 
@@ -61,5 +61,30 @@ describe("LabPlayer", () => {
 
     await user.click(screen.getByRole("button", { name: /Reset to the lab's starting settings/ }));
     expect(screen.getByRole("slider", { name: /Workers/ })).toHaveValue("6");
+  });
+
+  it("reports each finished run exactly once, with its goals and settings", async () => {
+    const user = userEvent.setup();
+    const onRunFinished = vi.fn<(run: FinishedLabRun) => void>();
+    const { rerender } = render(<LabPlayer lab={lab} onRunFinished={onRunFinished} />);
+
+    await user.click(screen.getByRole("button", { name: "Step 1 s" }));
+    expect(onRunFinished).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Skip to end" }));
+    rerender(<LabPlayer lab={lab} onRunFinished={onRunFinished} />);
+    expect(onRunFinished).toHaveBeenCalledTimes(1);
+    const first = onRunFinished.mock.calls[0][0];
+    expect(first.record.status).toBe("completed");
+    expect(Object.keys(first.goals).sort()).toEqual(lab.goals.map((goal) => goal.id).sort());
+    expect(Object.values(first.goals)).toContain("not-met");
+
+    fireEvent.change(screen.getByRole("slider", { name: /Workers/ }), { target: { value: "9" } });
+    await user.click(screen.getByRole("button", { name: "Restart with these settings" }));
+    await user.click(screen.getByRole("button", { name: "Skip to end" }));
+    expect(onRunFinished).toHaveBeenCalledTimes(2);
+    const second = onRunFinished.mock.calls[1][0];
+    expect(second.controls.workers).toBe(9);
+    expect(Object.values(second.goals).every((outcome) => outcome === "met")).toBe(true);
   });
 });

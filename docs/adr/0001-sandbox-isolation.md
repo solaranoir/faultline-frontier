@@ -89,9 +89,48 @@ The wall-clock deadline is the challenge time limit plus a startup grace period
   OOM kill loses it. Tests that finished before the kill are still reported.
 - **Latency:** about 0.4–1 s per submission with runc on a laptop. gVisor adds
   startup cost; measure before launch, and consider pre-warmed containers if needed.
-- **Operations:** the API host needs Docker access. Docker access is root-equivalent,
-  so the runner API must run on a dedicated host or VM with no other secrets, and
-  must never run inside a container that has the Docker socket mounted alongside
-  application credentials.
+- **Operations:** whatever starts sandboxes needs Docker access, which is
+  root-equivalent. In a container deployment that is the sandbox broker only (below);
+  its host or VM must hold no other secrets.
 - **Supply chain:** the image is pinned by digest and contains only Python, pytest
   (pinned to `uv.lock`), and the harness.
+
+## Deployment: the sandbox broker
+
+- **Amended:** 2026-12-06 (#141, containerized deployment). Decided on #141.
+
+When the API runs in a container it can no longer start sandboxes itself, and giving
+it the Docker socket would hand a root-equivalent capability to the process that
+parses untrusted HTTP. So the supervisor moves into its own service.
+
+- **Sandbox broker** (`faultline_runner/broker.py`, `faultline-sandbox-broker`): the
+  only container with the Docker socket. It accepts exactly `{challengeId, source}`
+  on `POST /v1/runs`, looks the challenge up in **its own** definitions, and runs the
+  unchanged `DockerSandbox` command above. Image, flags, runtime, limits and tests
+  come from the broker's configuration, never from the request; unknown fields,
+  unknown challenges and oversized source are refused before any container starts.
+  No OpenAPI or docs routes.
+- **API** (`RUNNER_SANDBOX=broker`, `sandbox_broker.py`): no Docker CLI, no socket.
+  It forwards runs and treats the broker's answer as untrusted: anything malformed,
+  oversized (over 4 MiB) or unreachable becomes `failed_to_start` →
+  `internal_error`, exactly as a Docker failure did before.
+- **Network:** the broker sits on an `internal` network with no route out and no
+  published port; only the API joins it. An optional shared token
+  (`FAULTLINE_BROKER_TOKEN`) is checked in constant time. Sandbox containers are
+  siblings on the host's Docker and keep `--network none`.
+- **Hardening:** all services run read-only, with every capability dropped,
+  `no-new-privileges` and non-root users (the broker gets only the socket's group).
+
+| Option | Why not |
+|---|---|
+| Socket proxy that allows only container endpoints | It cannot check the *flags* a container is created with, so a compromised API could still start a privileged container: host root. |
+| Rootless Docker sidecar | The sidecar itself needs relaxed security settings, and running gVisor inside it is awkward. |
+| Socket mounted in the API | The API parses untrusted input; one bug would be host root. |
+
+**Consequences.** A compromised API can make the broker run learner-style code
+against known challenges, which it could already do through its public endpoint, and
+nothing else. A compromised broker is still root-equivalent on its host, so the host
+holds nothing else of value. Verified by `tests/test_broker.py` and by the CI job
+"Full stack in containers" (runc and runsc), which grades the `stale-marshal`
+reference solution through the whole stack and checks the API has no Docker access
+and the broker is unpublished.

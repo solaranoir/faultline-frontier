@@ -1,0 +1,114 @@
+import type { Expedition } from "../../schemas/expedition";
+import type { CompletedExpeditionRun } from "../../schemas/expedition-run";
+import { outcomeIcon, verdictCopy } from "../challenges/result-copy";
+import { Icon } from "../ui/Icon";
+
+type Props = {
+  run: CompletedExpeditionRun;
+  expedition: Expedition;
+  /** Stages the learner had passed before this run, to call regressions out. */
+  passedBefore: readonly string[];
+};
+
+/** A verification's results, grouped by the stage each test belongs to (ADR 0005 §3). */
+export function ExpeditionResults({ run, expedition, passedBefore }: Props) {
+  const copy = verdictCopy[run.verdict];
+  const verified = expedition.stages.findIndex((s) => s.id === run.stageId);
+  const stages = expedition.stages.slice(0, verified + 1);
+  const failing = (stageId: string) =>
+    run.tests.filter((t) => t.stageId === stageId && t.outcome !== "passed");
+  const regressions = stages.slice(0, verified).filter((s) => failing(s.id).length > 0);
+  const hasOutput = run.output.stdout.length > 0 || run.output.stderr.length > 0;
+
+  return (
+    <section
+      aria-labelledby="run-results-heading"
+      className={`space-y-5 rounded-xl border-l-4 bg-frontier-panel p-5 ${copy.tone}`}
+    >
+      <h2 id="run-results-heading" className="flex items-start gap-2 text-xl font-bold">
+        <Icon name={copy.icon} className={`mt-[0.2em] ${copy.iconTone}`} />
+        <span>
+          {run.verdict === "accepted"
+            ? `Stage ${verified + 1} passed: every test of stages 1 to ${verified + 1} passed`
+            : copy.title}
+        </span>
+      </h2>
+
+      {regressions.length > 0 && (
+        <div role="note" className="rounded-lg border border-red-400/70 p-3">
+          <p className="font-semibold">Earlier work broke</p>
+          <ul className="mt-1 list-disc pl-5 text-sm">
+            {regressions.map((stage) => {
+              const index = expedition.stages.indexOf(stage) + 1;
+              const count = failing(stage.id).length;
+              return (
+                <li key={stage.id}>
+                  Stage {index}, {stage.title}: {count} {count === 1 ? "test fails" : "tests fail"}
+                  {passedBefore.includes(stage.id) ? " that passed before." : "."}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {run.message && (
+        <pre tabIndex={0} className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-black/40 p-3 text-sm">
+          {run.message}
+        </pre>
+      )}
+
+      {run.tests.length > 0 &&
+        stages.map((stage, index) => {
+          const tests = run.tests.filter((t) => t.stageId === stage.id);
+          if (tests.length === 0) return null;
+          const passed = tests.filter((t) => t.outcome === "passed").length;
+          const headingId = `run-stage-${stage.id}`;
+          return (
+            <section key={stage.id} aria-labelledby={headingId} className="space-y-2">
+              <h3 id={headingId} className="font-semibold">
+                Stage {index + 1}: {stage.title}{" "}
+                <span className="font-normal text-frontier-text/80">
+                  ({passed} of {tests.length} passed)
+                </span>
+              </h3>
+              <ul aria-label={`Stage ${index + 1} test results`} className="space-y-2">
+                {tests.map((test) => {
+                  const described = stage.tests.find((t) => t.testId === test.testId);
+                  return (
+                    <li key={test.testId} className="rounded-lg border border-white/10 p-3">
+                      <p className="font-semibold">
+                        <Icon name={outcomeIcon[test.outcome].name} className={`mr-2 ${outcomeIcon[test.outcome].tone}`} />
+                        {test.visibility === "hidden" ? "A hidden test" : (described?.name ?? test.testId)}
+                        <span className="sr-only">: {test.outcome}</span>
+                      </p>
+                      {test.visibility === "public" && test.message && (
+                        <pre
+                          tabIndex={0}
+                          className="mt-2 overflow-x-auto whitespace-pre-wrap rounded bg-black/40 p-2 text-sm"
+                        >
+                          {test.message}
+                        </pre>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+
+      {hasOutput && (
+        <details>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+            Program output{run.output.truncated ? " (truncated)" : ""}
+          </summary>
+          <pre tabIndex={0} className="mt-2 max-h-64 overflow-auto rounded-lg bg-black/40 p-3 text-sm">
+            {run.output.stdout}
+            {run.output.stderr}
+          </pre>
+        </details>
+      )}
+    </section>
+  );
+}

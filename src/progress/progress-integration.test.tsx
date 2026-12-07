@@ -29,12 +29,14 @@ describe("learner progress integration", () => {
     localStorage.clear();
   });
 
-  it("shows an empty Marshal's Log on a fresh lesson", () => {
+  it("shows an empty Mission Manifest on a fresh lesson", () => {
     renderAt(lessonPath);
 
     const log = screen.getByRole("region", {
       name: "Lesson progress",
     });
+
+    expect(within(log).getByRole("heading", { name: "Mission Manifest" })).toBeInTheDocument();
 
     expect(within(log).getByText("0%")).toBeInTheDocument();
     expect(

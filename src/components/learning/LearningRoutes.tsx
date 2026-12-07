@@ -1,4 +1,5 @@
 
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 
 import { LessonPage } from "./LessonPage";
@@ -10,8 +11,14 @@ import { LessonCatalogPage } from "./LessonCatalogPage";
 import { ReferencePage } from "./ReferencePage";
 import { LabPage } from "./LabPage";
 import { SiteLayout } from "../ui/SiteLayout";
+import { BountyBoardPage } from "../bounties/BountyBoardPage";
+import { MarshalsLogRoute, usePrefetchMarshalsLog } from "../log/MarshalsLogRoute";
+
+// The workspace and expedition content load only on this route (ADR 0005 §10).
+const ExpeditionPage = lazy(() => import("../expeditions/ExpeditionPage"));
 
 export function LearningRoutes() {
+  usePrefetchMarshalsLog();
   return (
     <Routes>
       {/* Every page, not-found included, renders under the site header. */}
@@ -22,6 +29,9 @@ export function LearningRoutes() {
         />
 
         <Route path="/reference" element={<ReferencePage />} />
+
+        <Route path="/bounties" element={<BountyBoardPage />} />
+        <Route path="/log" element={<MarshalsLogRoute />} />
 
         <Route
           path="/lessons/:slug"
@@ -46,6 +56,21 @@ export function LearningRoutes() {
         <Route
           path="/lessons/:slug/challenge"
           element={<ChallengePage />}
+        />
+
+        <Route
+          path="/expeditions/:slug"
+          element={
+            <Suspense
+              fallback={
+                <p role="status" className="p-8 text-ff-muted">
+                  Loading the expedition…
+                </p>
+              }
+            >
+              <ExpeditionPage />
+            </Suspense>
+          }
         />
 
         <Route path="*" element={<NotFoundPage />} />

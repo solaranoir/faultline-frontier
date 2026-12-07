@@ -1,6 +1,7 @@
 
 import { useParams } from "react-router-dom";
 import { QuizPlayer } from "../quizzes/QuizPlayer";
+import { answerDetail } from "../quizzes/quiz-utils";
 import {
   getLearningModule,
   getLessonPath,
@@ -36,11 +37,12 @@ export function QuizPage() {
       <QuizPlayer
         key={module.quiz.id}
         quiz={module.quiz}
-        onSubmit={(result) =>
+        onSubmit={(result, answers) =>
           recordQuizAttempt(module.lesson.slug, {
             score: result.score,
             passed: result.passed,
             completedAt: new Date().toISOString(),
+            answers: answerDetail(result, answers),
           })
         }
       />
