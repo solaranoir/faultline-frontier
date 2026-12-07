@@ -13,9 +13,10 @@ export const landOfficeContent: ExpeditionContent = {
   briefing: [
     "Word has come down the valley: the new survey opens at dawn, and every prospector for a hundred miles will be at the Land Office door. The office needs a service that files claims on plots, and it has to be right. Two owners for one plot means a gunfight; a lost filing means a lawsuit.",
     "You'll build it in four stages, each adding to the last. Verifying a stage runs its tests and every earlier stage's, so you'll know at once if a change breaks something that worked.",
-    "The ledger is SQLite, inside the sandbox. It models transactions, constraints and locking honestly, but not everything a server database does: it has no MVCC isolation levels and no SELECT … FOR UPDATE. The lessons in each stage say where that matters.",
+    "The ledger is SQLite, inside the sandbox. It models transactions, constraints and locking honestly, but it isn't a server database: it allows one writer at a time, every transaction is serializable, and there are no row locks and no SELECT … FOR UPDATE. Each stage's walkthrough says where that matters.",
   ],
-  recommendedLessons: ["last-item", "stale-marshal", "phantom-commit"],
+  // In stage order: idempotent retries, the rush, then crash recovery.
+  recommendedLessons: ["duplicate-writes", "last-item", "stale-marshal", "phantom-commit", "outbox-and-replay-safety"],
   stages: [
     {
       id: "stage-1-office",
@@ -73,7 +74,7 @@ export const landOfficeContent: ExpeditionContent = {
     {
       id: "stage-3-rush",
       title: "The rush",
-      goal: "Many filings at once, from threads and from async tasks: exactly one winner per plot, nothing lost.",
+      goal: "Many filings at once, from threads and from concurrent requests: exactly one winner per plot, nothing lost.",
       instructions: [
         "The tests now file for one plot from twenty threads at once, calling ClaimStore.file_claim directly, and again from twenty concurrent HTTP requests. Exactly one may win; the rest must get PlotTaken (409), never an error.",
         "The rush is arranged to be as unlucky as possible, every time: each filer reads the ledger before any of them writes. If your store can be beaten between its check and its insert, it will be.",
@@ -85,7 +86,7 @@ export const landOfficeContent: ExpeditionContent = {
         "Leaning only on the UNIQUE constraint stops double owners, but a filing sent twice at once then loses to itself and is told the plot is taken. Take the lock before reading, and the second send finds the first's key and returns its claim.",
       ],
       walkthrough: [
-        "The reference changes one line from stage 2: BEGIN becomes BEGIN IMMEDIATE. Now the first filer holds the write lock from the moment it starts, and everyone else queues at BEGIN instead of failing half way through.",
+        "The reference changes one line from stage 2: BEGIN becomes BEGIN IMMEDIATE. Now the first filer holds the write lock from the moment it starts, and everyone else queues at BEGIN instead of failing halfway through.",
         "This is the Last Item problem in a database. A read under a shared lock tells you what was true, not what will be true when you write. Either take the write lock before you read, or let a constraint refuse the loser and turn that refusal into a clear answer. The reference does both: the lock for correct answers, the constraint as the last line of defence.",
         "SQLite has no SELECT \u2026 FOR UPDATE and no row locks; a server database would let filings for different plots go ahead in parallel. The shape of the fix is the same.",
       ],
@@ -118,7 +119,7 @@ export const landOfficeContent: ExpeditionContent = {
         fire_crash_after_fee: { name: "Crash after the fee", description: "The office fails between the charge and the claim; after reconcile(), nobody is charged without a claim.", concepts: ["C-PF-02", "C-XT-01"] },
         fire_timeout_after_commit: { name: "Reply lost after commit", description: "A filing commits but its reply is lost; the retry answers 201 and the fee is charged once.", concepts: ["C-PF-01", "C-SB-02"] },
         fire_retry_after_crash: { name: "Retry after a crash", description: "Retrying a filing that failed after the fee finishes it, and charges once.", concepts: ["C-PF-01", "C-BR-03"] },
-        fire_reconcile_is_idempotent: { name: "Reconcile twice", description: "After three crashes, reconcile() balances the books; running it again repairs nothing and changes nothing.", concepts: ["C-BR-03", "C-PF-01"] },
+        fire_reconcile_is_idempotent: { name: "Reconcile twice", description: "After three crashes, reconcile() balances the books; running it again repairs nothing and changes nothing.", concepts: ["C-BR-03", "C-PF-01", "C-SB-03"] },
       },
     },
   ],
