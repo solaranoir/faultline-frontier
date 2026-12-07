@@ -146,6 +146,7 @@ describe("Sync across devices", () => {
     await waitFor(() => expect(within(panel()).getByRole("status")).toHaveTextContent("Synced"));
     const data = screen.getByRole("region", { name: "Your data" });
     await userEvent.click(within(data).getByRole("button", { name: "Delete my progress…" }));
+    expect(data).toHaveTextContent("stored in this browser and synced as set out above");
     expect(data).toHaveTextContent("Sync will be turned off on this device.");
     await userEvent.click(within(data).getByRole("button", { name: "Delete everything" }));
     expect(localStorage.getItem(SYNC_STORAGE_KEY)).toBeNull();

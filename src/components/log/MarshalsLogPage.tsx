@@ -383,7 +383,9 @@ function DataControls({ progress, onDeleted }: { progress: Progress; onDeleted: 
         Your data
       </h2>
       <p className="text-frontier-text/85">
-        Everything here is stored only in this browser. Export it to keep a copy.
+        {syncing
+          ? "Everything here is stored in this browser and synced as set out above. Export it to keep a copy."
+          : "Everything here is stored only in this browser. Export it to keep a copy."}
       </p>
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={download} className={secondaryButton}>
