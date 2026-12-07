@@ -1,7 +1,8 @@
 """Database connections for the Land Office. Read-only: supplied by the expedition.
 
 Each test gets a fresh SQLite file. Every connection enforces foreign keys and
-waits up to two seconds for a lock rather than failing at once.
+waits up to ten seconds for a lock rather than failing at once: in a rush,
+filers queue for the write lock.
 """
 
 import os
@@ -33,7 +34,7 @@ def connect(path: str | None = None) -> Connection:
     """A new connection. Use one per thread or task; never share one."""
     conn = sqlite3.connect(
         path or os.environ.get("LAND_OFFICE_DB", DEFAULT_PATH),
-        timeout=2.0,
+        timeout=10.0,
         isolation_level=None,  # autocommit: you begin and end transactions yourself
         check_same_thread=True,
         factory=Connection,

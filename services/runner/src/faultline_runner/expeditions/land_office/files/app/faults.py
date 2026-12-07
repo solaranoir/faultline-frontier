@@ -10,30 +10,41 @@ make filings meet in the worst order on purpose: the same rush every time.
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 
 
 class InjectedFault(Exception):
     """Raised at an armed fault point."""
 
 
-_armed: dict[str, int] = {}
+@dataclass
+class Armed:
+    """What happened at an armed point: how many times it fired."""
+
+    name: str
+    remaining: int
+    fired: int = 0
+
+
+_armed: dict[str, Armed] = {}
 _statement_hook: Callable[[str], None] | None = None
 
 
 def point(name: str) -> None:
     """A place where a test may inject a failure."""
-    remaining = _armed.get(name, 0)
-    if remaining:
-        _armed[name] = remaining - 1
+    state = _armed.get(name)
+    if state is not None and state.remaining:
+        state.remaining -= 1
+        state.fired += 1
         raise InjectedFault(name)
 
 
 @contextmanager
-def armed(name: str, times: int = 1) -> Iterator[None]:
+def armed(name: str, times: int = 1) -> Iterator[Armed]:
     """Make point(name) raise the next `times` times it is reached (tests only)."""
-    _armed[name] = times
+    state = _armed[name] = Armed(name, times)
     try:
-        yield
+        yield state
     finally:
         _armed.pop(name, None)
 

@@ -138,6 +138,15 @@ Prospectors file claims on plots of land through a small HTTP service.
 | 3. The rush | Many filings at once, from threads and from async tasks | Contention, `BEGIN IMMEDIATE`, bounded concurrency, no lost or double claims |
 | 4. After the fire | Faults injected between steps: a crash after the debit, a timeout after commit, a retried request | Recovery, an outbox or journal, reconciliation, honest status codes |
 
+*As built (#178):*
+- **Stage 4's fee.** It's paid at a read-only "Territorial Bank" (`app/bank.py`) that keeps its own books in a separate SQLite file. The fee can therefore never share the claim's transaction, the same as with a real payment provider, and the stage has to be solved with idempotent references, a journal and `reconcile()`. A single transaction isn't enough.
+- **Stage 3's rush** uses #179's read-before-write barrier. A ledger whose transaction starts with a plain `BEGIN` therefore fails with "database is locked" on every run, and `BEGIN IMMEDIATE` passes on every run.
+- **Stage 2's one-owner rule** is checked by reading the schema (`PRAGMA index_list`), so it has to hold in the database itself, not just in code.
+- **The CI gate** (`tests/test_expedition_gate.py`) proves the design:
+  - each stage's starting point fails exactly that stage's new tests;
+  - seven deliberately buggy variants each fail exactly the tests for their mistake;
+  - the full reference passes with 25 seeds.
+
 ## 7. Limits *(new; decision 6)*
 
 **Decision (#174)**, for the project image only (challenges keep theirs):

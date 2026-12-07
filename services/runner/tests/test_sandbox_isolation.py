@@ -403,7 +403,8 @@ def test_project_environment_is_allowlisted(project_sandbox):
         project_sandbox, "import json, os\nprint(json.dumps(sorted(os.environ)))"
     )
     keys = set(json.loads(stdout.strip().splitlines()[-1]))
-    # Set inside the sandbox per test: LAND_OFFICE_DB by the expedition's conftest,
+    # Set inside the sandbox per test: LAND_OFFICE_DB and LAND_OFFICE_BANK by the
+    # expedition's conftest,
     # PYTEST_CURRENT_TEST (the test's own name) by pytest. This probe runs during a test.
     assert keys <= {
         "PYTEST_CURRENT_TEST",
@@ -416,5 +417,6 @@ def test_project_environment_is_allowlisted(project_sandbox):
         "PYTHONUNBUFFERED",
         "PYTEST_VERSION",
         "LAND_OFFICE_DB",
+        "LAND_OFFICE_BANK",
         "FRONTIER_SEED",
     }

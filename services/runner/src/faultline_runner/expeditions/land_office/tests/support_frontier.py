@@ -19,6 +19,7 @@ again replays exactly the same scenarios. Failures name the seed and scenario.
 import asyncio
 import os
 import random
+import sqlite3
 import threading
 from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from contextlib import asynccontextmanager, contextmanager, suppress
@@ -138,6 +139,7 @@ async def app_client(
 
 _READS = ("SELECT", "WITH")
 _WRITES = ("INSERT", "UPDATE", "DELETE", "REPLACE")
+_LOCK_FIRST = ("BEGIN IMMEDIATE", "BEGIN EXCLUSIVE")
 
 
 @contextmanager
@@ -145,27 +147,31 @@ def everyone_reads_first(filers: int, patience: float = 0.25) -> Iterator[None]:
     """Hold each filer at its first write, once it has read, until every filer has read.
 
     A store that checks then writes outside a write lock lets every filer see the
-    plot free: all of them then try to claim it. A store that takes its write lock
-    first (BEGIN IMMEDIATE) makes the others wait at BEGIN instead, so they can't
-    all read; the hold then gives up after `patience` seconds and the run goes on.
-    Either way the outcome is the same on every run; only the duration changes.
+    plot free: all of them then try to claim it, on every run. A filer whose
+    transaction takes the write lock before its first read (BEGIN IMMEDIATE) can't
+    race that way, so it is never held: the others simply queue for the lock.
+    If some filers never read (they're queued), the hold gives up after `patience`
+    seconds. Either way the outcome is the same on every run; only the duration changes.
     """
     barrier = threading.Barrier(filers)
     has_read: set[int] = set()
+    locked_first: set[int] = set()
     held: set[int] = set()
     lock = threading.Lock()
 
     def hook(sql: str) -> None:
-        verb = sql.lstrip().upper()
+        verb = " ".join(sql.split()[:2]).upper()
         me = threading.get_ident()
-        if verb.startswith(_READS):
-            with lock:
-                has_read.add(me)
-            return
-        if not verb.startswith(_WRITES):
-            return
         with lock:
-            if me not in has_read or me in held:
+            if verb.startswith(_LOCK_FIRST) and me not in has_read:
+                locked_first.add(me)
+                return
+            if verb.startswith(_READS):
+                has_read.add(me)
+                return
+            if not verb.startswith(_WRITES) or me not in has_read:
+                return
+            if me in held or me in locked_first:
                 return
             held.add(me)
         with suppress(threading.BrokenBarrierError):
@@ -211,3 +217,48 @@ async def rush_async(tasks: Sequence[Callable[[], Any]]) -> list[Any]:
     for position, i in enumerate(order):
         results[i] = gathered[position]
     return results
+
+
+# The ledger, read directly ---------------------------------------------------------
+
+
+def plot_is_unique(path: Any) -> bool:
+    """Whether the database itself allows only one row per plot in `claims`:
+    plot is the sole primary key, or has a full (not partial) unique index of its own."""
+    conn = sqlite3.connect(path)
+    try:
+        columns = {row[1]: row[5] for row in conn.execute("PRAGMA table_info(claims)")}
+        if "plot" not in columns:
+            return False
+        if columns["plot"] and sum(1 for pk in columns.values() if pk) == 1:
+            return True
+        for _, name, unique, _, partial in conn.execute("PRAGMA index_list(claims)"):
+            if unique and not partial:
+                quoted = name.replace("'", "''")
+                if [r[2] for r in conn.execute(f"PRAGMA index_info('{quoted}')")] == ["plot"]:
+                    return True
+        return False
+    finally:
+        conn.close()
+
+
+def claim_rows(path: Any, plot: int) -> list[str]:
+    """The prospectors the claims table holds for a plot (it should be at most one)."""
+    conn = sqlite3.connect(path)
+    try:
+        return [r[0] for r in conn.execute("SELECT prospector FROM claims WHERE plot = ?", (plot,))]
+    except sqlite3.OperationalError as error:
+        raise AssertionError(
+            f"The ledger has no claims table with plot and prospector columns ({error})."
+        ) from None
+    finally:
+        conn.close()
+
+
+def is_answer(result: Any) -> bool:
+    """A filing's result that isn't an error."""
+    return not isinstance(result, BaseException)
+
+
+def describe(error: BaseException) -> str:
+    return f"{type(error).__name__}: {error}" if str(error) else type(error).__name__
