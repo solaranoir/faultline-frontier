@@ -1,4 +1,10 @@
 import { getChallenge } from "../content/registry";
+import { getExpeditionLazily } from "../content/expeditions/lazy";
+import {
+  createFakeExpeditionRunner,
+  createHttpExpeditionRunner,
+  type ExpeditionRunner,
+} from "./expedition-runner";
 import { createFakeRunner } from "./fake-runner";
 import { createHttpRunner } from "./http-runner";
 import type { CodeRunner } from "./runner";
@@ -8,6 +14,8 @@ export type RunnerMode = "http" | "fake" | "disabled";
 export type RunnerConfig = {
   mode: RunnerMode;
   runner: CodeRunner | null;
+  /** Expedition runs (contract §8); same server and mode as submissions. */
+  expeditions?: ExpeditionRunner | null;
 };
 
 type RunnerEnv = Pick<ImportMetaEnv, "VITE_RUNNER" | "VITE_RUNNER_URL">;
@@ -35,12 +43,20 @@ export function runnerConfigFromEnv(
   env: RunnerEnv = { ...import.meta.env, ...runtimeEnv() },
 ): RunnerConfig {
   if (env.VITE_RUNNER === "http" && env.VITE_RUNNER_URL) {
-    return { mode: "http", runner: createHttpRunner(env.VITE_RUNNER_URL) };
+    return {
+      mode: "http",
+      runner: createHttpRunner(env.VITE_RUNNER_URL),
+      expeditions: createHttpExpeditionRunner(env.VITE_RUNNER_URL),
+    };
   }
 
   if (env.VITE_RUNNER === "fake") {
-    return { mode: "fake", runner: createFakeRunner(getChallenge) };
+    return {
+      mode: "fake",
+      runner: createFakeRunner(getChallenge),
+      expeditions: createFakeExpeditionRunner(getExpeditionLazily),
+    };
   }
 
-  return { mode: "disabled", runner: null };
+  return { mode: "disabled", runner: null, expeditions: null };
 }

@@ -1,4 +1,5 @@
 
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 
 import { LessonPage } from "./LessonPage";
@@ -10,6 +11,9 @@ import { LessonCatalogPage } from "./LessonCatalogPage";
 import { ReferencePage } from "./ReferencePage";
 import { LabPage } from "./LabPage";
 import { BountyBoardPage } from "../bounties/BountyBoardPage";
+
+// The workspace and expedition content load only on this route (ADR 0005 §10).
+const ExpeditionPage = lazy(() => import("../expeditions/ExpeditionPage"));
 
 export function LearningRoutes() {
   return (
@@ -46,6 +50,21 @@ export function LearningRoutes() {
       <Route
         path="/lessons/:slug/challenge"
         element={<ChallengePage />}
+      />
+
+      <Route
+        path="/expeditions/:slug"
+        element={
+          <Suspense
+            fallback={
+              <p role="status" className="p-8 text-frontier-text/80">
+                Loading the expedition…
+              </p>
+            }
+          >
+            <ExpeditionPage />
+          </Suspense>
+        }
       />
 
       <Route path="*" element={<NotFoundPage />} />
