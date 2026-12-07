@@ -270,7 +270,7 @@ Record each decision as a short ADR in `docs/adr/` when it is made.
 
 ---
 
-## 8. Expedition runs *(ADR 0005; implemented from #176)*
+## 8. Expedition runs *(ADR 0005; implemented in #176)*
 
 Frontier Expeditions (roadmap Phase 6) are multi-stage projects of several files.
 They use their own endpoint and a second sandbox image; challenges are unchanged.
@@ -291,12 +291,17 @@ They use their own endpoint and a second sandbox image; challenges are unchanged
 - The body contains **only** these three fields; unknown fields are rejected.
 - `files` holds **only the stage's editable files**, by their exact paths from the
   definition. Any other path (including `..`, absolute paths, read-only files and new
-  files) is rejected with `422` before any container starts, as are non-UTF-8
-  content, more than 12 files, a file over 64 KiB, or more than 200 KiB in all.
+  files) is rejected with `422` (`invalid-workspace`) before anything is queued, as
+  are an unknown expedition or stage, non-UTF-8 content, more than 12 files, a file
+  over 64 KiB, or more than 200 KiB in all. A body that isn't JSON, or has unknown
+  fields, is `400` (`invalid-request`) as for submissions.
+- Editable files left out keep their starter content.
 - Read-only files (fixtures, `conftest.py`, the `faults` module) and every test come
   from the server's definition, never from the request.
-- `202` with `{ "runId": "...", "status": "queued" }`; `429` over 6 runs a minute, or
-  while the learner already has a run in flight.
+- `202` with the pending run (`runId`, `expeditionId`, `stageId`, `expeditionVersion`,
+  `createdAt`, `status: "queued"`) and a `Location` header; `429` over 6 runs a
+  minute, or while the learner already has a run in flight. Expedition runs and
+  submissions have separate budgets.
 
 ### 8.2 `GET /v1/expedition-runs/{runId}`
 
@@ -335,8 +340,18 @@ naming the stage that introduced it:
 | `/tmp` | 16 MiB | 32 MiB (holds the workspace and the run's SQLite file) |
 | Everything else | unchanged: no network, read-only root, no capabilities, pids 64, no secrets, runsc in production |
 
-The harness writes every file under `/tmp/work`, puts the tests' directory first on
-`sys.path` so learner files can't shadow them, and runs the cumulative test modules.
-The FastAPI app is exercised in process (`httpx.ASGITransport`); no test opens a port.
+The harness writes every file under `/tmp/work` and the tests under `/tmp/tests`,
+checking each path again itself, puts the tests' directory first on `sys.path` so
+learner files can't shadow them, and runs the cumulative test modules. The FastAPI
+app is exercised in process (Starlette's `TestClient`, over httpx2); no test opens a
+port. Tracebacks show paths relative to those directories (`app/main.py`).
+
+Each run also carries the expedition's fixed scenario seed (`FRONTIER_SEED` in the
+sandbox), so verifying again replays the same faults and interleavings (ADR 0005 §8).
+Tests may import the expedition's read-only `support_*.py` modules.
+
+In a container deployment the API sends `{expeditionId, stageId, files}` to the
+broker's `POST /v1/project-runs`; the broker validates the workspace again against
+its own copy of the definition, which also chooses the image.
 The accepted risk in §5 applies unchanged: an expedition's grade is a learning
 signal for that learner only.

@@ -7,10 +7,12 @@
 import { describe, expect, it } from "vitest";
 
 import challenges from "../../services/runner/contract/challenges.json";
+import expeditionRuns from "../../services/runner/contract/expedition-runs.json";
 import problems from "../../services/runner/contract/problems.json";
 import submissions from "../../services/runner/contract/submissions.json";
 import { getChallenge, learningPath } from "../content/registry";
 import { ProblemSchema, SubmissionSchema } from "./code-runner";
+import { ExpeditionRunSchema } from "./expedition-run";
 
 describe("runner contract fixtures", () => {
   it.each(Object.entries(submissions))("accepts the %s submission", (_name, body) => {
@@ -27,6 +29,17 @@ describe("runner contract fixtures", () => {
 
   it.each(Object.entries(problems))("accepts the %s problem", (_name, body) => {
     expect(ProblemSchema.safeParse(body).success).toBe(true);
+  });
+
+  it.each(Object.entries(expeditionRuns))("accepts the %s expedition run", (_name, body) => {
+    const result = ExpeditionRunSchema.safeParse(body);
+    expect(result.error?.issues ?? []).toEqual([]);
+  });
+
+  it("expedition runs name each test's stage and carry no points", () => {
+    const rejected = expeditionRuns.rejected;
+    expect(new Set(rejected.tests.map((t) => t.stageId))).toEqual(new Set(["stage-1-office", "stage-2-ledger"]));
+    expect(JSON.stringify(expeditionRuns)).not.toContain("points");
   });
 });
 

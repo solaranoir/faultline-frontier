@@ -50,6 +50,22 @@ def grade(api: str, source: str) -> dict:
     raise AssertionError("submission did not complete in 90 s")
 
 
+def run_expedition(api: str, files: dict[str, str]) -> dict:
+    status, body = request(
+        "POST",
+        f"{api}/v1/expedition-runs",
+        {"expeditionId": "expedition-land-office", "stageId": "stage-1-office", "files": files},
+    )
+    assert status == 202, (status, body)
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline:
+        _, current = request("GET", f"{api}/v1/expedition-runs/{body['runId']}")
+        if current["status"] == "completed":
+            return current
+        time.sleep(0.5)
+    raise AssertionError("expedition run did not complete in 120 s")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--api", default="http://localhost:8000")
@@ -74,6 +90,24 @@ def main() -> int:
     rejected = grade(args.api, starter)
     assert rejected["verdict"] != "accepted", rejected
     print(f"unchanged starter: {rejected['verdict']}")
+
+    # Expedition runs go through the broker to the project image (ADR 0005).
+    stage_1 = ROOT / "services/runner/tests/reference_solutions/land_office/stage_1"
+    files = {p.relative_to(stage_1).as_posix(): p.read_text() for p in stage_1.rglob("*.py")}
+    expedition = run_expedition(args.api, files)
+    assert expedition["verdict"] == "accepted", expedition
+    print(f"expedition stage 1 reference: {expedition['verdict']}")
+    status, refused = request(
+        "POST",
+        f"{args.api}/v1/expedition-runs",
+        {
+            "expeditionId": "expedition-land-office",
+            "stageId": "stage-1-office",
+            "files": {"../app/main.py": "x"},
+        },
+    )
+    assert status == 422, (status, refused)
+    print("crafted expedition path: refused (422)")
     return 0
 
 

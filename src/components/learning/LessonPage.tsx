@@ -1,5 +1,6 @@
 
 import { Link, useParams } from "react-router-dom";
+import { expeditionsForLesson, getExpeditionPath } from "../../content/expeditions/catalog";
 import { LessonViewer } from "../lessons/LessonViewer";
 import {
   getLearningModule,
@@ -35,7 +36,17 @@ export function LessonPage() {
       activities={buildLessonActivities(module, completion)}
       progress={<LessonProgress slug={module.lesson.slug} {...has} />}
       footer={
-        <nav aria-label="Lesson navigation">
+        <nav aria-label="Lesson navigation" className="space-y-2">
+          {expeditionsForLesson(module.lesson.slug).map((link) => (
+            <p key={link.id}>
+              <Link
+                to={getExpeditionPath(link)}
+                className="inline-flex min-h-11 items-center text-frontier-teal hover:underline"
+              >
+                Put this lesson to work: {link.title} (Frontier Expedition) →
+              </Link>
+            </p>
+          ))}
           {next ? (
             <Link
               to={getLessonPath(next.lesson.slug)}

@@ -14,11 +14,16 @@ from pathlib import Path
 from typing import Any
 
 from .challenges import CHALLENGES, get_challenge
+from .expeditions import EXPEDITIONS, get_expedition
 from .grading import grade
-from .models import CompletedSubmission, Limits, PendingSubmission, Problem
-from .sandbox import FakeSandbox, SandboxRequest
+from .models import CompletedSubmission, Limits, PendingExpeditionRun, PendingSubmission, Problem
+from .sandbox import FakeSandbox, ProjectRequest, SandboxRequest
 
 CONTRACT_DIR = Path(__file__).resolve().parents[2] / "contract"
+# The web app's copy of the expedition manifest, so its build needs nothing outside src/.
+WEB_EXPEDITIONS = (
+    Path(__file__).resolve().parents[4] / "src/content/expeditions/generated/expeditions.json"
+)
 
 _CREATED = datetime(2026, 12, 3, 18, 0, 0, tzinfo=UTC)
 _COMPLETED = datetime(2026, 12, 3, 18, 0, 2, tzinfo=UTC)
@@ -109,7 +114,51 @@ def build_fixtures() -> dict[str, Any]:
         "submissions.json": submissions,
         "problems.json": problems,
         "challenges.json": manifest,
+        "expeditions.json": expedition_manifest(),
+        "expedition-runs.json": expedition_run_fixtures(),
     }
+
+
+def expedition_run_fixtures() -> dict[str, Any]:
+    """Wire bodies for expedition runs (contract §8.2): queued, then every verdict."""
+    from .main import _run_to_wire  # the API's own serialiser
+    from .store import ExpeditionRunRecord
+
+    expedition = get_expedition("expedition-land-office")
+    if expedition is None:
+        raise RuntimeError("fixture expedition missing")
+    stage = "stage-2-ledger"
+    runs: dict[str, Any] = {
+        "queued": _dump(
+            PendingExpeditionRun(
+                run_id="00000000-0000-4000-9000-000000000000",
+                expedition_id=expedition.id,
+                stage_id=stage,
+                expedition_version=expedition.version,
+                created_at=_CREATED,
+                status="queued",
+            )
+        )
+    }
+    for index, verdict in enumerate(_VERDICTS, start=1):
+        request = ProjectRequest(expedition, stage, {"app/main.py": f"# fake-verdict: {verdict}\n"})
+        record = ExpeditionRunRecord(
+            run_id=f"00000000-0000-4000-9000-{index:012d}",
+            expedition_id=expedition.id,
+            stage_id=stage,
+            client_key="fixture",
+            created_at=_CREATED,
+            status="completed",
+            completed_at=_COMPLETED,
+            graded=grade(request.as_challenge(), asyncio.run(FakeSandbox().run(request))),
+        )
+        runs[verdict] = _dump(_run_to_wire(record))
+    return runs
+
+
+def expedition_manifest() -> dict[str, Any]:
+    """Every expedition as the browser may see it: files and test IDs, never test code."""
+    return {expedition.id: expedition.manifest() for expedition in EXPEDITIONS.values()}
 
 
 def render(data: Any) -> str:
@@ -121,6 +170,9 @@ def main() -> None:
     for name, data in build_fixtures().items():
         (CONTRACT_DIR / name).write_text(render(data), encoding="utf-8")
         print(f"wrote contract/{name}")
+    WEB_EXPEDITIONS.parent.mkdir(parents=True, exist_ok=True)
+    WEB_EXPEDITIONS.write_text(render(expedition_manifest()), encoding="utf-8")
+    print(f"wrote {WEB_EXPEDITIONS.relative_to(WEB_EXPEDITIONS.parents[4])}")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 
+import { expeditionLinks, getExpeditionPath } from "../../content/expeditions/catalog";
+
 import {
   getLessonPath,
   getModuleActivities,
@@ -74,6 +76,31 @@ export function LessonCatalogPage() {
         </header>
 
         <BountyTeaser />
+
+        <section aria-labelledby="expeditions-heading" className="space-y-4">
+          <h2 id="expeditions-heading" className="text-2xl font-bold">
+            Frontier Expeditions
+          </h2>
+          <p className="text-frontier-text/80">
+            A multi-stage project that puts the trail's lessons to work: build a real service, then keep it correct
+            under load and through failures.
+          </p>
+          <ul className="space-y-3">
+            {expeditionLinks.map((link) => (
+              <li key={link.id} className="rounded-xl border border-frontier-amber/50 bg-frontier-panel p-5">
+                <h3 className="text-lg font-semibold">
+                  <Link
+                    to={getExpeditionPath(link)}
+                    className="inline-flex min-h-11 items-center hover:text-frontier-amber hover:underline"
+                  >
+                    {link.title}
+                  </Link>
+                </h3>
+                <p className="text-sm text-frontier-text/80">{link.summary}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <section aria-labelledby="trail-heading" className="space-y-4">
           <h2

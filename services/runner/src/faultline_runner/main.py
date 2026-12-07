@@ -16,11 +16,21 @@ from pydantic import ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .challenges import get_challenge
+from .expeditions import ExpeditionDefinition, get_expedition, validate_workspace
+from .grading import GradedResult
 from .jobs import SubmissionQueue
 from .limits import MAX_REQUEST_BYTES, MAX_SOURCE_BYTES
 from .models import (
+    CompletedExpeditionRun,
     CompletedSubmission,
+    ExpeditionHiddenTestResult,
+    ExpeditionPublicTestResult,
+    ExpeditionRun,
+    ExpeditionRunRequest,
+    ExpeditionTestResult,
+    HiddenTestResult,
     Limits,
+    PendingExpeditionRun,
     PendingSubmission,
     Problem,
     ProblemError,
@@ -32,7 +42,7 @@ from .sandbox import FakeSandbox, Sandbox
 from .sandbox_broker import BrokerSandbox, BrokerSandboxConfig
 from .sandbox_docker import DockerSandbox, DockerSandboxConfig
 from .settings import Settings
-from .store import SubmissionRecord, SubmissionStore
+from .store import ExpeditionRunRecord, ExpeditionRunStore, SubmissionRecord, SubmissionStore
 
 PROBLEM_JSON = "application/problem+json"
 
@@ -87,7 +97,65 @@ def _to_wire(record: SubmissionRecord) -> Submission:
     )
 
 
-def _wire_json(submission: Submission, status_code: int, headers: dict[str, str] | None = None):
+def _run_tests(expedition: ExpeditionDefinition, stage_id: str, graded: GradedResult):
+    """Each graded test with the stage that introduced it; no points (contract §8.2)."""
+    stages = {t.test_id: stage for stage, t in expedition.tests_through(stage_id)}
+    tests: list[ExpeditionTestResult] = []
+    for t in graded.tests:
+        if isinstance(t, HiddenTestResult):
+            tests.append(
+                ExpeditionHiddenTestResult(
+                    test_id=t.test_id, stage_id=stages[t.test_id], outcome=t.outcome
+                )
+            )
+        else:
+            tests.append(
+                ExpeditionPublicTestResult(
+                    test_id=t.test_id,
+                    stage_id=stages[t.test_id],
+                    outcome=t.outcome,
+                    duration_ms=t.duration_ms,
+                    message=t.message,
+                )
+            )
+    return tests
+
+
+def _run_to_wire(record: ExpeditionRunRecord) -> ExpeditionRun:
+    expedition = get_expedition(record.expedition_id)
+    if expedition is None:
+        raise RuntimeError(f"unknown expedition {record.expedition_id}")
+    common = {
+        "run_id": record.run_id,
+        "expedition_id": record.expedition_id,
+        "stage_id": record.stage_id,
+        "expedition_version": expedition.version,
+        "created_at": record.created_at,
+    }
+    if record.status != "completed":
+        return PendingExpeditionRun(**common, status=record.status)
+    graded = record.graded
+    if graded is None or record.completed_at is None:
+        raise RuntimeError(f"incomplete run {record.run_id}")
+    return CompletedExpeditionRun(
+        **common,
+        completed_at=record.completed_at,
+        verdict=graded.verdict,
+        tests=_run_tests(expedition, record.stage_id, graded),
+        output=graded.output,
+        message=graded.message,
+        limits=Limits(
+            time_limit_seconds=expedition.time_limit_seconds,
+            memory_limit_mb=expedition.memory_limit_mb,
+        ),
+    )
+
+
+def _wire_json(
+    submission: Submission | ExpeditionRun,
+    status_code: int,
+    headers: dict[str, str] | None = None,
+):
     return Response(
         submission.model_dump_json(by_alias=True, exclude_none=True),
         status_code=status_code,
@@ -109,13 +177,41 @@ async def _read_limited_body(request: Request) -> bytes:
     return bytes(body)
 
 
-def _too_large() -> ProblemError:
+def _too_large(detail: str = f"Source must be at most {MAX_SOURCE_BYTES} bytes of UTF-8."):
+    return ProblemError(
+        Problem(type="source-too-large", title="Source too large", status=413, detail=detail)
+    )
+
+
+def _invalid_workspace(problems: list[str]) -> ProblemError:
     return ProblemError(
         Problem(
-            type="source-too-large",
-            title="Source too large",
-            status=413,
-            detail=f"Source must be at most {MAX_SOURCE_BYTES} bytes of UTF-8.",
+            type="invalid-workspace",
+            title="Invalid workspace",
+            status=422,
+            detail="; ".join(problems[:5]),
+        )
+    )
+
+
+def _rate_limited(retry_after: int) -> ProblemError:
+    return ProblemError(
+        Problem(
+            type="rate-limited",
+            title="Too many submissions",
+            status=429,
+            retry_after_seconds=retry_after,
+        )
+    )
+
+
+def _busy() -> ProblemError:
+    return ProblemError(
+        Problem(
+            type="service-unavailable",
+            title="Grader is busy",
+            status=503,
+            retry_after_seconds=10,
         )
     )
 
@@ -129,6 +225,7 @@ def build_sandbox(settings: Settings) -> Sandbox:
     return DockerSandbox(
         DockerSandboxConfig(
             image=settings.sandbox_image,
+            project_image=settings.sandbox_project_image,
             docker=settings.docker_binary,
             runtime=settings.docker_runtime,
             cpus=settings.sandbox_cpus,
@@ -148,7 +245,12 @@ def create_app(
     sandbox = sandbox or build_sandbox(settings)
 
     store = SubmissionStore(settings.max_stored_submissions)
+    runs = ExpeditionRunStore(settings.max_stored_submissions)
     limiter = RateLimiter(
+        settings.rate_limit_per_minute, settings.max_in_flight_per_client, monotonic
+    )
+    # Expedition runs have their own budget (ADR 0005 §7): 6 a minute, one in flight.
+    run_limiter = RateLimiter(
         settings.rate_limit_per_minute, settings.max_in_flight_per_client, monotonic
     )
 
@@ -158,6 +260,7 @@ def create_app(
             sandbox=sandbox,
             store=store,
             limiter=limiter,
+            expedition_limiter=run_limiter,
             depth=settings.queue_depth,
             workers=settings.workers,
             now=now,
@@ -175,6 +278,7 @@ def create_app(
 
     app = FastAPI(title="Faultline Frontier Runner", version="1", lifespan=lifespan)
     app.state.store = store
+    app.state.runs = runs
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -221,14 +325,7 @@ def create_app(
         client = request.client.host if request.client else "unknown"
         retry_after = limiter.check(client)
         if retry_after is not None:
-            raise ProblemError(
-                Problem(
-                    type="rate-limited",
-                    title="Too many submissions",
-                    status=429,
-                    retry_after_seconds=retry_after,
-                )
-            )
+            raise _rate_limited(retry_after)
 
         record = SubmissionRecord(
             submission_id=new_id(),
@@ -241,14 +338,7 @@ def create_app(
             request.app.state.jobs.enqueue(record)
         except asyncio.QueueFull as error:
             limiter.release(client)
-            raise ProblemError(
-                Problem(
-                    type="service-unavailable",
-                    title="Grader is busy",
-                    status=503,
-                    retry_after_seconds=10,
-                )
-            ) from error
+            raise _busy() from error
 
         store.add(record)
         return _wire_json(
@@ -263,6 +353,57 @@ def create_app(
         if record is None:
             raise ProblemError(Problem(type="not-found", title="Submission not found", status=404))
         return _wire_json(_to_wire(record), 200)
+
+    @app.post("/v1/expedition-runs", status_code=202)
+    async def create_expedition_run(request: Request) -> Response:
+        """Contract §8.1. Everything is checked here, before anything is queued."""
+        raw = await _read_limited_body(request)
+        try:
+            payload = ExpeditionRunRequest.model_validate(json.loads(raw))
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            raise _invalid("Body must be JSON.") from error
+        except ValidationError as error:
+            raise _invalid(str(error.errors(include_url=False)[:3])) from error
+
+        expedition = get_expedition(payload.expedition_id)
+        if expedition is None:
+            raise _invalid_workspace(["unknown expedition"])
+        problems = validate_workspace(expedition, payload.stage_id, payload.files)
+        if problems:
+            raise _invalid_workspace(problems)
+
+        client = request.client.host if request.client else "unknown"
+        retry_after = run_limiter.check(client)
+        if retry_after is not None:
+            raise _rate_limited(retry_after)
+
+        record = ExpeditionRunRecord(
+            run_id=new_id(),
+            expedition_id=expedition.id,
+            stage_id=payload.stage_id,
+            client_key=client,
+            created_at=now(),
+            files=dict(payload.files),
+        )
+        try:
+            request.app.state.jobs.enqueue(record)
+        except asyncio.QueueFull as error:
+            run_limiter.release(client)
+            raise _busy() from error
+
+        runs.add(record)
+        return _wire_json(
+            _run_to_wire(record),
+            202,
+            headers={"Location": f"/v1/expedition-runs/{record.run_id}"},
+        )
+
+    @app.get("/v1/expedition-runs/{run_id}")
+    async def read_expedition_run(run_id: str) -> Response:
+        record = runs.get(run_id)
+        if record is None:
+            raise ProblemError(Problem(type="not-found", title="Run not found", status=404))
+        return _wire_json(_run_to_wire(record), 200)
 
     @app.get("/healthz")
     async def health() -> dict[str, str]:

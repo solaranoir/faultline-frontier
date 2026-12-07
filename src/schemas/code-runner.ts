@@ -190,6 +190,8 @@ export const ProblemTypeSchema = z.enum([
   "rate-limited",
   "not-found",
   "service-unavailable",
+  // Expedition runs (contract §8): a workspace that doesn't fit its stage.
+  "invalid-workspace",
 ]);
 
 export const ProblemSchema = z.object({

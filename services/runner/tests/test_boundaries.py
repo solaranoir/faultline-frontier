@@ -14,16 +14,28 @@ FORBIDDEN_CALLS = {"exec", "eval", "compile", "__import__"}
 FORBIDDEN_MODULES = {"subprocess", "importlib", "pickle", "marshal", "runpy", "code", "ctypes"}
 
 
+# An expedition's starter files, fixtures and tests run in the project sandbox; its
+# definition module (expeditions/<name>/__init__.py) is API side like any other.
+EXPEDITION_SANDBOX_SIDE = {"files", "tests"}
+
+
+def _sandbox_side(parts: tuple[str, ...]) -> bool:
+    if SANDBOX_SIDE.intersection(parts):
+        return True
+    return parts[0] == "expeditions" and bool(EXPEDITION_SANDBOX_SIDE.intersection(parts[2:-1]))
+
+
 def api_modules() -> list[Path]:
     return [
-        path
-        for path in PACKAGE.rglob("*.py")
-        if not SANDBOX_SIDE.intersection(path.relative_to(PACKAGE).parts)
+        path for path in PACKAGE.rglob("*.py") if not _sandbox_side(path.relative_to(PACKAGE).parts)
     ]
 
 
 def test_api_modules_exist():
     assert {p.name for p in api_modules()} >= {"main.py", "grading.py", "jobs.py"}
+    paths = {p.relative_to(PACKAGE).as_posix() for p in api_modules()}
+    assert {"expeditions/__init__.py", "expeditions/land_office/__init__.py"} <= paths
+    assert not any("/files/" in p or "/tests/" in p for p in paths)
 
 
 def test_api_never_calls_exec_eval_or_compile():
