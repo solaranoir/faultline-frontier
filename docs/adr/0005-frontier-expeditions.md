@@ -1,8 +1,10 @@
 # ADR 0005: Frontier Expeditions
 
-- **Status:** Proposed (awaiting the decisions on #174)
+- **Status:** Accepted (2026-12-06, PR #196)
 - **Date:** 2026-12-06
 - **Context:** Roadmap Phase 6, Frontier Expeditions (tracker #182). Story 6.1, the architecture gate (#174).
+- **Decisions confirmed on #174:** 2026-12-06. Decisions 1 to 5 as proposed; 6 and 7 with the
+  amendments marked below.
 
 The roadmap: "Guided multi-stage project combining FastAPI, concurrency, database
 correctness and failure recovery." **Deliverable:** one end-to-end engineering
@@ -30,7 +32,7 @@ word (checked on `phase_7/7.0`), so renaming either side is cheap today.
 
 ## 2. Naming *(roadmap, 7.5; decision 1)*
 
-**Proposal.** "**Frontier Expedition**" names the roadmap's multi-stage project.
+**Decision (#174).** "**Frontier Expedition**" names the roadmap's multi-stage project.
 7.5's lesson routes become "**Trails**": they are already presented by the "Trail
 Guide", and "trail" is what the app calls the lesson path today. 7.6's planned
 "expedition adapter" and seals (#117) become trail ones.
@@ -42,7 +44,7 @@ Guide", and "trail" is what the app calls the lesson path today. 7.6's planned
 
 ## 3. Submission: a workspace of named files *(ADR 0001 + new; decision 2)*
 
-**Proposal.** The learner edits a small workspace. The browser sends only the files
+**Decision (#174).** The learner edits a small workspace. The browser sends only the files
 it may edit; the API fills in the rest from the definition.
 
 ```json
@@ -68,7 +70,7 @@ POST /v1/expedition-runs
 
 ## 4. Database: SQLite in the sandbox *(roadmap security gate; decision 3)*
 
-**Proposal.** "Database correctness" is taught with SQLite from the standard library:
+**Decision (#174).** "Database correctness" is taught with SQLite from the standard library:
 one fresh database file per run, under `/tmp` inside the sandbox, created by the
 expedition's read-only fixtures.
 
@@ -83,7 +85,7 @@ expedition's read-only fixtures.
 
 ## 5. The project image *(ADR 0001 + new; decision 4)*
 
-**Proposal.** A second sandbox image, `faultline-runner-sandbox-project:py3.12`.
+**Decision (#174).** A second sandbox image, `faultline-runner-sandbox-project:py3.12`.
 
 - Same digest-pinned `python:3.12-slim` base, same non-root user (10001), entrypoint
   and harness as the current image. Adds FastAPI (with Starlette and Pydantic), httpx
@@ -112,7 +114,7 @@ expedition's read-only fixtures.
 
 ## 6. Stages *(roadmap + new; decision 5)*
 
-**Proposal.** One expedition of **four stages**, each adding tests. Verifying stage N
+**Decision (#174).** One expedition of **four stages**, each adding tests. Verifying stage N
 runs the tests of stages 1 to N, so a regression in earlier work shows up where it
 happened.
 
@@ -137,7 +139,7 @@ Prospectors file claims on plots of land through a small HTTP service.
 
 ## 7. Limits *(new; decision 6)*
 
-**Proposal**, for the project image only (challenges keep theirs):
+**Decision (#174)**, for the project image only (challenges keep theirs):
 
 | Limit | Value | Today's challenges |
 |---|---|---|
@@ -150,7 +152,13 @@ Prospectors file claims on plots of land through a small HTTP service.
 | Workspace | at most 12 editable files, 64 KiB each, 200 KiB in all | one 64 KiB source |
 | Request | 256 KiB | 256 KiB |
 
-Per-learner rate limit: 6 expedition runs a minute, as for submissions.
+Per-learner rate limit: 6 expedition runs a minute, as for submissions, and
+**one run in flight per learner**: a new run is refused with `429` until the last one
+finishes, so one learner holds at most one sandbox (amended on #174).
+
+Wall clock and memory are **ceilings**: 6.3 (#176) and 6.6 (#179) measure the
+reference solution under runsc and lower them if the measurements allow (amended on
+#174).
 
 ## 8. Deterministic verification *(new; #179)*
 
@@ -190,8 +198,16 @@ The release gate needs verification that doesn't flake.
 
 ## 11. Scope *(roadmap MVP boundaries; decision 7)*
 
-One expedition. No multiplayer, no AI tutor, no grading by a model, no real database
-server and no network access from learner code. Hints are written by hand, per stage.
+**Decision (#174).** One expedition. No multiplayer, no AI tutor, no grading by a
+model, no real database server and no network access from learner code.
+
+To make up for the missing tutor (amended on #174; tasks on #178):
+- **Layered hints:** three per stage, from a nudge to nearly the answer, revealed one
+  at a time.
+- **Plain failure messages:** every test explains its failure in words, naming what
+  it saw (for example, "Two filings for plot 7 both succeeded").
+- **A reference walkthrough** for each stage, shown once that stage has passed.
+- A second expedition is a follow-up on #182, not part of this phase.
 
 ## Consequences
 

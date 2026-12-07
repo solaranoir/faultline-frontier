@@ -270,7 +270,7 @@ Record each decision as a short ADR in `docs/adr/` when it is made.
 
 ---
 
-## 8. Expedition runs *(proposed in ADR 0005; not implemented until it is accepted)*
+## 8. Expedition runs *(ADR 0005; implemented from #176)*
 
 Frontier Expeditions (roadmap Phase 6) are multi-stage projects of several files.
 They use their own endpoint and a second sandbox image; challenges are unchanged.
@@ -295,7 +295,8 @@ They use their own endpoint and a second sandbox image; challenges are unchanged
   content, more than 12 files, a file over 64 KiB, or more than 200 KiB in all.
 - Read-only files (fixtures, `conftest.py`, the `faults` module) and every test come
   from the server's definition, never from the request.
-- `202` with `{ "runId": "...", "status": "queued" }`; `429` over 6 runs a minute.
+- `202` with `{ "runId": "...", "status": "queued" }`; `429` over 6 runs a minute, or
+  while the learner already has a run in flight.
 
 ### 8.2 `GET /v1/expedition-runs/{runId}`
 
