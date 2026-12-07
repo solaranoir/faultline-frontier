@@ -64,6 +64,12 @@ the migration to IndexedDB, if needed, is 7.6's.
 - The secret is shown once as a **recovery code**: 26 base32 characters in groups of
   five (for example `K7Q2M-…`). The learner saves it; entering it on another device
   restores their history. The UI says plainly that a lost code can't be recovered.
+- *Amended in #170:* the secret is 26 random base32 characters (130 bits), grouped
+  5-5-5-5-6, and the learner confirms by typing the last group back. The **learner ID
+  is derived from the secret** (SHA-256 with a fixed prefix, shaped as a version-8
+  UUID) rather than drawn separately, so the code alone restores history. Knowing the
+  ID reveals nothing about the secret. Typed codes ignore case, spaces and dashes, and
+  read 0, 1 and 8 as O, I and B.
 - The server stores the learner ID and **SHA-256 of the secret** only. (The secret is
   high-entropy random data, not a password, so a slow hash adds nothing.) Requests
   authenticate with the secret as a bearer token over TLS.
@@ -136,6 +142,15 @@ from evidence. No percentages, points or XP, and mastery never locks content (7.
 | Demonstrated | A correct quiz item **and** a practical pass (a passed challenge test or a met lab goal) for the concept, both since its last unresolved mistake |
 | Needs review | A mistake recorded after the concept was demonstrated, not yet resolved |
 
+*Rules as built (#167, `src/mastery/`).* Evidence is item-level and comes only from
+attempts with detail (§4). A challenge test counts when it passed, failed or errored
+(skipped tests say nothing); a lab goal counts when met or not met, and only from runs
+that completed. Each concept's evidence is read in time order: a miss clears
+everything noted so far, so "demonstrated" always means a correct quiz answer and a
+correct practical result **both after the latest miss**. Evidence stamped after `now`
+is ignored. States order as not started < practising < needs review < demonstrated,
+and property tests show adding a correct result, at any time, never lowers one.
+
 - **Mistakes** are missed quiz questions, failed challenge tests and unmet lab goals.
   A later correct attempt on the same item resolves one; resolved mistakes stay in
   history. Outcome-only (v1) attempts never create mistakes.
@@ -161,6 +176,22 @@ from evidence. No percentages, points or XP, and mastery never locks content (7.
   (JSON Schema generated from the Zod schemas, with a parity test).
 - **First sync imports** an existing local learner (progress, with or without attempt detail, and bounty
   ledger v1), once and idempotently.
+- *Client, as built in #170 (`src/sync/`):*
+  - A round pulls first, folds records in with the same rules as the server, then
+    pushes records whose fingerprint the server hasn't acknowledged. The cursor and
+    acknowledgements are saved only after the data they cover, so a round cut off
+    anywhere loses nothing and duplicates nothing.
+  - Attempts saved before attempt IDs get an ID derived from their content, so
+    repeated imports give the same ID.
+  - Records this version can't store (an unknown kind, a field it doesn't
+    recognise) are skipped and counted, never applied.
+  - Bounty rows older than a device's own window are skipped once it has archived
+    rows, because its archived totals may already count them. Archived totals stay
+    per device.
+  - Rounds are serialised across tabs with Web Locks where available. Tabs pick up
+    each other's progress through storage events.
+  - Turning sync off, or the dashboard's local delete, forgets the key on this device
+    only. The server copy is deleted only by "Delete my synced data".
 
 ### Database (PostgreSQL)
 *As built in #169* (the proposal had a table per record kind and Alembic):

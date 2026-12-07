@@ -78,7 +78,13 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "good-fit": ["C-FG-01", "C-FG-02"],
       "pool-limit": ["C-FG-02"],
     },
-    tests: {},
+    tests: {
+      "to_thread_returns_result": ["C-FG-02"],
+      "to_thread_loop_stays_responsive": ["C-FG-02"],
+      "to_thread_errors_propagate": ["C-FG-02"],
+      "to_thread_runs_in_parallel_within_limit": ["C-FG-02", "C-XT-04"],
+      "to_thread_cancel_keeps_the_bound": ["C-FG-02", "C-DC-02"],
+    },
     goals: {},
   },
   "context-vars": {
@@ -89,7 +95,14 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "child-to-parent": ["C-FG-01"],
       "safe-usage": ["C-FG-01", "C-LO-02"],
     },
-    tests: {},
+    tests: {
+      "context_vars_logs_carry_request_id": ["C-LO-02"],
+      "context_vars_generates_id_when_missing": ["C-LO-02"],
+      "context_vars_concurrent_requests_isolated": ["C-LO-02", "C-FG-01"],
+      "context_vars_reset_after_request": ["C-LO-02", "C-FG-01"],
+      "context_vars_outgoing_headers": ["C-LO-02"],
+      "context_vars_queue_hop": ["C-LO-02"],
+    },
     goals: {},
   },
   "distributed-systems-failure-recovery-01": {
