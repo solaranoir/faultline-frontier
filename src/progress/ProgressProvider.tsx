@@ -18,6 +18,7 @@ import {
   type ChallengeAttempt,
   type LabRun,
   MAX_LAB_RUNS,
+  EMPTY_PROGRESS,
 } from "./progress-schema";
 
 import {
@@ -39,6 +40,8 @@ type ProgressContextValue = {
     attempt: ChallengeAttempt
   ) => void;
   recordLabRun: (slug: string, run: LabRun) => void;
+  /** Clears all progress in this browser (the Marshal's Log's delete, ADR 0004 §9). */
+  resetProgress: () => void;
 };
 
 const ProgressContext =
@@ -135,6 +138,8 @@ export function ProgressProvider({
     [updateProgress]
   );
 
+  const resetProgress = useCallback(() => setProgress({ ...EMPTY_PROGRESS, lessons: {} }), []);
+
   const getLessonProgress = useCallback(
     (slug: string) => progress.lessons[slug],
     [progress]
@@ -149,6 +154,7 @@ export function ProgressProvider({
       recordQuizAttempt,
       recordChallengeAttempt,
       recordLabRun,
+      resetProgress,
     }),
     [
       progress,
@@ -158,6 +164,7 @@ export function ProgressProvider({
       recordQuizAttempt,
       recordChallengeAttempt,
       recordLabRun,
+      resetProgress,
     ]
   );
 
