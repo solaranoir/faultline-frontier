@@ -3,29 +3,57 @@
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/adaptive-limits.webp",
-    "status": "pending-original-art",
-    "concept": "adjustable relay dial"
+    "status": "approved",
+    "concept": "adjustable relay dial",
+    "mission": "lessons/adaptive-limits.webp",
+    "thumbnail": "lessons/adaptive-limits-300.webp",
+    "composition": "Control box with a limit dial, gauge tubes and a warning beacon",
+    "bytes": {
+      "mission": 153178,
+      "thumbnail": 63122
+    }
   },
   "backpressure-and-failures": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/backpressure-and-failures.webp",
-    "status": "pending-original-art",
-    "concept": "queue at a relay gate"
+    "status": "approved",
+    "concept": "queue at a relay gate",
+    "mission": "lessons/backpressure-and-failures.webp",
+    "thumbnail": "lessons/backpressure-and-failures-300.webp",
+    "composition": "Ore carts queued at a striped gate in a canyon",
+    "bytes": {
+      "mission": 179032,
+      "thumbnail": 72586
+    }
   },
   "cache-creek": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/cache-creek.webp",
-    "status": "pending-original-art",
-    "concept": "crowd at a cache depot"
+    "status": "approved",
+    "concept": "crowd at a cache depot",
+    "mission": "lessons/cache-creek.webp",
+    "thumbnail": "lessons/cache-creek-300.webp",
+    "composition": "A crowd of riders converging on the depot in dust",
+    "bytes": {
+      "mission": 188996,
+      "thumbnail": 75934
+    }
   },
   "circuit-breaker-recovery": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/circuit-breaker-recovery.webp",
-    "status": "pending-original-art",
-    "concept": "electrical cutoff"
+    "status": "approved",
+    "concept": "electrical cutoff",
+    "mission": "lessons/circuit-breaker-recovery.webp",
+    "thumbnail": "lessons/circuit-breaker-recovery-300.webp",
+    "composition": "Sparking breaker switch on a pole, dish and town beyond",
+    "bytes": {
+      "mission": 165646,
+      "thumbnail": 68622
+    }
   },
   "context-vars": {
     "family": "forge",
@@ -38,8 +66,15 @@
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/controlling-downstream-work.webp",
-    "status": "pending-original-art",
-    "concept": "coalescing signal paths"
+    "status": "approved",
+    "concept": "coalescing signal paths",
+    "mission": "lessons/controlling-downstream-work.webp",
+    "thumbnail": "lessons/controlling-downstream-work-300.webp",
+    "composition": "Five lines into a junction box, one clean outlet",
+    "bytes": {
+      "mission": 120236,
+      "thumbnail": 49882
+    }
   },
   "data-distribution-and-repair": {
     "family": "phantom-flats",
@@ -59,8 +94,15 @@
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/distributed-systems-failure-recovery-01.webp",
-    "status": "pending-original-art",
-    "concept": "storm over relay network"
+    "status": "approved",
+    "concept": "storm over relay network",
+    "mission": "lessons/distributed-systems-failure-recovery-01.webp",
+    "thumbnail": "lessons/distributed-systems-failure-recovery-01-300.webp",
+    "composition": "Chain of ridge towers, one struck by lightning",
+    "bytes": {
+      "mission": 154918,
+      "thumbnail": 60202
+    }
   },
   "duplicate-writes": {
     "family": "phantom-flats",
@@ -80,8 +122,15 @@
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/graceful-degradation.webp",
-    "status": "pending-original-art",
-    "concept": "isolated outpost with backup radio"
+    "status": "approved",
+    "concept": "isolated outpost with backup radio",
+    "mission": "lessons/graceful-degradation.webp",
+    "thumbnail": "lessons/graceful-degradation-300.webp",
+    "composition": "Lit outpost with a severed line dangling from its pole",
+    "bytes": {
+      "mission": 130538,
+      "thumbnail": 56700
+    }
   },
   "green-dashboard": {
     "family": "last-outpost",
@@ -101,8 +150,15 @@
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/noisy-neighbor.webp",
-    "status": "pending-original-art",
-    "concept": "crowded shared relay"
+    "status": "approved",
+    "concept": "crowded shared relay",
+    "mission": "lessons/noisy-neighbor.webp",
+    "thumbnail": "lessons/noisy-neighbor-300.webp",
+    "composition": "Two dish huts side by side, one blasting signal",
+    "bytes": {
+      "mission": 179318,
+      "thumbnail": 70078
+    }
   },
   "out-of-order": {
     "family": "signal-basin",
@@ -143,8 +199,15 @@
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/recovery-stampede.webp",
-    "status": "pending-original-art",
-    "concept": "stampede approaching relay"
+    "status": "approved",
+    "concept": "stampede approaching relay",
+    "mission": "lessons/recovery-stampede.webp",
+    "thumbnail": "lessons/recovery-stampede-300.webp",
+    "composition": "Longhorns stampeding toward a half-open relay gate",
+    "bytes": {
+      "mission": 179506,
+      "thumbnail": 67198
+    }
   },
   "replication-and-quorums": {
     "family": "phantom-flats",
@@ -157,8 +220,15 @@
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/retries-and-shutdown.webp",
-    "status": "pending-original-art",
-    "concept": "unanswered radio and shutdown switch"
+    "status": "approved",
+    "concept": "unanswered radio and shutdown switch",
+    "mission": "lessons/retries-and-shutdown.webp",
+    "thumbnail": "lessons/retries-and-shutdown-300.webp",
+    "composition": "Handset off the hook beside a shutdown lever",
+    "bytes": {
+      "mission": 175346,
+      "thumbnail": 63612
+    }
   },
   "sagas-and-clock-skew": {
     "family": "phantom-flats",
@@ -192,8 +262,15 @@
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/tail-latency-and-isolation.webp",
-    "status": "pending-original-art",
-    "concept": "parallel isolated relay paths"
+    "status": "approved",
+    "concept": "parallel isolated relay paths",
+    "mission": "lessons/tail-latency-and-isolation.webp",
+    "thumbnail": "lessons/tail-latency-and-isolation-300.webp",
+    "composition": "Three taut cables and one heavily sagging between towers",
+    "bytes": {
+      "mission": 142788,
+      "thumbnail": 58302
+    }
   },
   "taskgroup": {
     "family": "forge",
