@@ -29,7 +29,7 @@ export function BountyTeaser() {
           {row ? `${row.snapshot.title} (${STATUS_NAMES[row.status]})` : "A bounty is waiting on the board."}
         </p>
       </div>
-      <ButtonLink to="/bounties">
+      <ButtonLink to="/bounties" variant="secondary">
         {row ? "Open the Bounty Board" : "See today's bounty"}
       </ButtonLink>
     </Panel>

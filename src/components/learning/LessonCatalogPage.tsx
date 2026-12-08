@@ -2,30 +2,23 @@ import { Link } from "react-router-dom";
 
 import { expeditionLinks, getExpeditionPath } from "../../content/expeditions/catalog";
 
-import { getModuleActivities, learningPath } from "../../content/registry";
+import { learningPath } from "../../content/registry";
+import { missionState, trailEntries, trailProgress } from "../../home/selectors";
 import { expeditionStages, passedStages } from "../../progress/expedition-progress";
 import { useProgress } from "../../progress/ProgressProvider";
 import { BountyTeaser } from "../bounties/BountyTeaser";
 import { LessonCard } from "../home/LessonCard";
-import { getLessonCompletion } from "../../progress/progress-schema";
+import { MissionControl } from "../home/MissionControl";
 import { useDocumentTitle } from "../ui/use-document-title";
 import { PageMain } from "../ui/layout";
 
 export function LessonCatalogPage() {
-  const { getLessonProgress, progress } = useProgress();
+  const { progress } = useProgress();
   useDocumentTitle();
 
-  const entries = learningPath.map((module) => ({
-    module,
-    completion: getLessonCompletion(
-      getLessonProgress(module.lesson.slug),
-      getModuleActivities(module)
-    ),
-  }));
-
-  const finished = entries.filter(
-    ({ completion }) => completion.percentage === 100
-  ).length;
+  const entries = trailEntries(learningPath, progress);
+  const summary = trailProgress(entries);
+  const mission = missionState(entries, progress);
 
   return (
     <PageMain width="standard">
@@ -42,18 +35,6 @@ export function LessonCatalogPage() {
             Python services alive when the frontier gets rough.
           </p>
 
-          <div className="space-y-2">
-            <progress
-              aria-label="Trail completion"
-              value={finished}
-              max={entries.length}
-              className="w-full"
-            />
-            <p className="text-caption text-ff-muted">
-              {finished} of {entries.length} lessons fully cleared
-            </p>
-          </div>
-
           <p>
             <Link
               to="/reference"
@@ -63,6 +44,8 @@ export function LessonCatalogPage() {
             </Link>
           </p>
         </header>
+
+        <MissionControl state={mission} summary={summary} trailAnchor="trail-heading" />
 
         <BountyTeaser />
 
@@ -95,15 +78,15 @@ export function LessonCatalogPage() {
         <section aria-labelledby="trail-heading" className="space-y-4">
           <h2
             id="trail-heading"
-            className="font-display text-section font-bold text-ff-heading"
+            className="scroll-mt-24 font-display text-section font-bold text-ff-heading"
           >
             The learning trail
           </h2>
 
           <ol className="grid gap-5 lg:grid-cols-2">
-            {entries.map(({ module, completion }, index) => (
+            {entries.map(({ module, trailNumber, completion }) => (
               <li key={module.lesson.slug} className="min-w-0">
-                <LessonCard lesson={module.lesson} trailNumber={index + 1} completion={completion} />
+                <LessonCard lesson={module.lesson} trailNumber={trailNumber} completion={completion} />
               </li>
             ))}
           </ol>
