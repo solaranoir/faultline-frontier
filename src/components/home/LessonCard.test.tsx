@@ -62,13 +62,14 @@ describe("resolveArtwork", () => {
 describe("LessonArtwork", () => {
   const first = learningPath[0].lesson;
 
-  it("is decorative, lazy, and reserves its 3:4 box", () => {
+  it("is decorative, lazy, reserves a 3:4 box and crops to fill the card", () => {
     const { container } = render(<LessonArtwork slug={first.slug} category={first.category} />);
     const img = container.querySelector("img")!;
     expect(img).toHaveAttribute("alt", "");
     expect(img).toHaveAttribute("loading", "lazy");
     expect(img).toHaveAttribute("width", "300");
     expect(img).toHaveAttribute("height", "400");
+    expect(img).toHaveClass("aspect-[3/4]", "object-cover");
   });
 
   it("moves down the chain on each load error and ends on the neutral mark", () => {

@@ -10,10 +10,14 @@ type LessonArtworkProps = {
 };
 
 /**
- * Decorative 3:4 portrait for a lesson card (#76). Tries each resolved
+ * Decorative portrait for a lesson card (#76). Tries each resolved
  * candidate once, moving to the next on a load error, and ends on a neutral
- * mark: the chain is finite, so there is no retry loop. Width and height are
- * reserved by the aspect ratio, so loading never shifts the layout.
+ * mark: the chain is finite, so there is no retry loop.
+ *
+ * The 3:4 ratio is the minimum box. In the card's row layout the art
+ * stretches to the card's full height and `object-cover` crops the sides
+ * (owner decision, issue 260). The box comes from the card's text, not the
+ * image, so loading never shifts the layout.
  */
 export function LessonArtwork({ slug, category, className = "" }: LessonArtworkProps) {
   const candidates = resolveArtwork(slug, category);

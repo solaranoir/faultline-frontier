@@ -88,3 +88,30 @@ describe("LessonCatalog", () => {
     expect(within(cards()[0]).getByText(new RegExp(`^${number} ·`))).toBeInTheDocument();
   });
 });
+
+describe("LessonCatalog at other curriculum sizes (7.2 QA)", () => {
+  it("one lesson: one card, a singular-safe count, and working filters", async () => {
+    const user = userEvent.setup();
+    renderAt("/", entries.slice(0, 1));
+    expect(cards()).toHaveLength(1);
+    expect(status()).toHaveTextContent(/^Showing 1 lesson$/);
+    await user.type(screen.getByLabelText("Search lessons"), "zzz-none");
+    expect(cards()).toHaveLength(0);
+    expect(status()).toHaveTextContent(/^Showing 0 of 1 lesson$/);
+  });
+
+  it("an expanded curriculum of 120 lessons: every card renders and search reaches the new ones", async () => {
+    const user = userEvent.setup();
+    const expanded = Array.from({ length: 120 }, (_, index) => {
+      const base = entries[index % entries.length];
+      const lesson = { ...base.module.lesson, slug: `expanded-${index + 1}`, title: `Expanded mission ${index + 1}` };
+      return { ...base, module: { ...base.module, lesson }, trailNumber: index + 1 };
+    });
+    renderAt("/", expanded);
+    expect(cards()).toHaveLength(120);
+    expect(status()).toHaveTextContent("Showing all 120 lessons");
+    await user.type(screen.getByLabelText("Search lessons"), "mission 117");
+    expect(cards()).toHaveLength(1);
+    expect(within(cards()[0]).getByRole("link", { name: "Expanded mission 117" })).toBeInTheDocument();
+  });
+});
