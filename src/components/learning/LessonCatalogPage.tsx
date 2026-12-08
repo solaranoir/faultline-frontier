@@ -1,21 +1,10 @@
 import { Link } from "react-router-dom";
 
-import {
-  expeditionLinks,
-  getExpeditionPath,
-} from "../../content/expeditions/catalog";
+import { expeditionLinks, getExpeditionPath } from "../../content/expeditions/catalog";
 
 import { learningPath } from "../../content/registry";
-import {
-  isReturningLearner,
-  missionState,
-  trailEntries,
-  trailProgress,
-} from "../../home/selectors";
-import {
-  expeditionStages,
-  passedStages,
-} from "../../progress/expedition-progress";
+import { isReturningLearner, missionState, trailEntries, trailProgress } from "../../home/selectors";
+import { expeditionStages, passedStages } from "../../progress/expedition-progress";
 import { useProgress } from "../../progress/ProgressProvider";
 import { BountyTeaser } from "../bounties/BountyTeaser";
 import { ExpeditionHero } from "../home/ExpeditionHero";
@@ -40,11 +29,7 @@ export function LessonCatalogPage() {
         <div className="space-y-10">
           <ExpeditionHero compact={returning} />
 
-          <MissionControl
-            state={mission}
-            summary={summary}
-            trailAnchor="trail-heading"
-          />
+          <MissionControl state={mission} summary={summary} trailAnchor="trail-heading" />
 
           <BountyTeaser />
 
@@ -53,16 +38,12 @@ export function LessonCatalogPage() {
               Frontier Expeditions
             </h2>
             <p className="text-ff-muted">
-              A multi-stage project that puts the trail's lessons to work: build
-              a real service, then keep it correct under load and through
-              failures.
+              A multi-stage project that puts the trail's lessons to work: build a real service, then keep it correct
+              under load and through failures.
             </p>
             <ul className="space-y-3">
               {expeditionLinks.map((link) => (
-                <li
-                  key={link.id}
-                  className="rounded-panel border border-ff-heading bg-ff-surface p-5"
-                >
+                <li key={link.id} className="rounded-panel border border-ff-heading bg-ff-surface p-5">
                   <h3 className="text-lg font-semibold">
                     <Link
                       to={getExpeditionPath(link)}
@@ -72,10 +53,7 @@ export function LessonCatalogPage() {
                     </Link>
                   </h3>
                   <p className="text-sm text-ff-muted">{link.summary}</p>
-                  <ExpeditionStatus
-                    passed={passedStages(progress, link.slug).length}
-                    total={expeditionStages(link.slug).length}
-                  />
+                  <ExpeditionStatus passed={passedStages(progress, link.slug).length} total={expeditionStages(link.slug).length} />
                 </li>
               ))}
             </ul>
@@ -99,19 +77,11 @@ export function LessonCatalogPage() {
 }
 
 /** Where the learner stands in an expedition: plain counts, no streaks or scores (7.6). */
-function ExpeditionStatus({
-  passed,
-  total,
-}: {
-  passed: number;
-  total: number;
-}) {
+function ExpeditionStatus({ passed, total }: { passed: number; total: number }) {
   if (total === 0 || passed === 0) return null;
   return (
     <p className="mt-2 text-sm font-semibold text-ff-heading">
-      {passed === total
-        ? `All ${total} stages passed`
-        : `${passed} of ${total} stages passed`}
+      {passed === total ? `All ${total} stages passed` : `${passed} of ${total} stages passed`}
     </p>
   );
 }
