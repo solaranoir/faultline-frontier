@@ -546,4 +546,98 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
       ],
     },
   },
+
+  "deadline-budget": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "deadlines-and-concurrency: section 1 (timeouts vs deadlines; three calls with 1 s timeouts can take 3 s against a 2 s deadline) and the timeout_at() code and explanation",
+      "its simulation, steps 1 and 2: Weather 900 ms, Rail 950 ms, Stage 980 ms, response at 2,830 ms after the client gave up at 2,000 ms; with a shared deadline Stage gets the 150 ms left, then 504 and no retry",
+    ],
+    spec: {
+      title: "One 2,000 ms budget across three calls",
+      description:
+        "GET /itinerary has a 2,000 ms deadline and calls Weather, Rail and Stage in turn, each with a 1,000 ms timeout. Weather takes 900 ms and Rail 950 ms. With per-call timeouts only, nothing times out: Stage starts at 1,850 ms and takes 980 ms, so the response is sent at 2,830 ms. The client gave up at 2,000 ms, so nobody receives it. With one shared deadline, the handler knows 1,100 ms is left after Weather and 150 ms after Rail. Stage gets only those 150 ms and is cancelled at 2,000 ms; the handler returns 504 Gateway Timeout and starts no retry, because the budget is spent.",
+      lanes: [
+        { id: "client", label: "Client" },
+        { id: "per-call", label: "Per-call timeouts" },
+        { id: "shared", label: "Shared deadline" },
+      ],
+      moments: ["0 ms", "900 ms", "1,850 ms", "2,000 ms", "2,830 ms"],
+      marks: [
+        { lane: "client", at: 0, label: "Sends request,\ndeadline 2,000 ms", kind: "event" },
+        { lane: "per-call", at: 1, label: "Weather done", kind: "event" },
+        { lane: "shared", at: 1, label: "Weather done:\n1,100 ms left", kind: "observation" },
+        { lane: "per-call", at: 2, label: "Rail done;\nStage starts", kind: "event" },
+        { lane: "shared", at: 2, label: "Rail done:\n150 ms left", kind: "observation" },
+        { lane: "client", at: 3, label: "Gives up", kind: "event" },
+        { lane: "per-call", at: 3, label: "Still waiting on\nStage: no timeout", kind: "observation" },
+        { lane: "shared", at: 3, label: "Stage cancelled;\n504, no retry", kind: "event" },
+        { lane: "per-call", at: 4, label: "Responds;\nnobody is waiting", kind: "event" },
+      ],
+    },
+  },
+
+  "quorum-overlap": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "replication-and-quorums: section 1 (with R + W > N every read group shares a replica with every write group) and the warning that overlap alone is not linearizability",
+      "its simulation, steps 1 and 2: N = 3, W = 2, R = 2; A and B acknowledge kp = 4.3 (v2) while C is 300 ms behind at 3.0 (v1); the reader asks B and C and returns the higher version",
+    ],
+    spec: {
+      title: "Quorums overlap: N = 3, W = 2, R = 2",
+      description:
+        "Three replicas each start with kp = 3.0 at version 1. A writer sends kp = 4.3 at version 2 to all three and needs two acknowledgments. A and B apply it and acknowledge, so the write succeeds; C is 300 ms behind and still holds 3.0 at version 1, so it is stale. A reader then asks two replicas, B and C. B answers version 2 and C answers version 1, and the reader returns the higher version, 4.3. Because R + W = 4 is more than N = 3, any read group shares at least one replica with any write group; here that replica is B.",
+      width: 700,
+      height: 450,
+      nodes: [
+        { id: "writer", label: "Writer: kp = 4.3, v2\nneeds W = 2 acks", kind: "client", x: 350, y: 60, width: 220 },
+        { id: "a", label: "Replica A\n4.3 (v2)", kind: "database", x: 150, y: 220, width: 150 },
+        { id: "b", label: "Replica B\n4.3 (v2)", kind: "database", x: 350, y: 220, width: 150 },
+        { id: "c", label: "Replica C\n3.0 (v1): stale", kind: "database", x: 550, y: 220, width: 150 },
+        { id: "reader", label: "Reader\nasks R = 2", kind: "client", x: 450, y: 390, width: 150 },
+        { id: "result", label: "Returns 4.3:\nhigher version", kind: "outcome", x: 160, y: 390, width: 170 },
+      ],
+      edges: [
+        { from: "writer", to: "a", label: "ack 1", kind: "normal", labelAt: [215, 130] },
+        { from: "writer", to: "b", label: "ack 2", kind: "normal", labelAt: [380, 140] },
+        { from: "writer", to: "c", label: "300 ms behind", kind: "failure", labelAt: [520, 130] },
+        { from: "reader", to: "b", label: "v2", kind: "normal", labelAt: [385, 305] },
+        { from: "reader", to: "c", label: "v1", kind: "normal", labelAt: [520, 305] },
+        { from: "reader", to: "result", label: "B and C answered", kind: "normal", labelAt: [305, 372] },
+      ],
+    },
+  },
+
+  "message-outcomes": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "poison-messages-and-shedding: mission (every operation ends processed, retried within a bound, quarantined, or rejected with a clear status), section 2 (classify; permanent to quarantine with payload and reason; transient gets bounded retries) and section 3 (admit up to 100, 503 for the rest)",
+      "its simulation, steps 3 to 5: validation error quarantined then acknowledged; database blink stored after 2 retries (retry_limit 3); 200 requests, 100 accepted, 100 shed with 503 and Retry-After",
+    ],
+    spec: {
+      title: "Every piece of work ends in a controlled outcome",
+      description:
+        "Work that arrives when 100 requests are already active is rejected at once with 503 Service Unavailable and Retry-After. Admitted work is validated first. An invalid payload is a permanent failure: it is quarantined with its original payload and the reason, then acknowledged, and is never retried. A valid payload is written. If the write succeeds, the work is processed and only then is the offset committed. If it fails with a transient error, such as a dropped database connection, it is retried, up to 3 attempts in all.",
+      width: 760,
+      height: 430,
+      nodes: [
+        { id: "admit", label: "Over the limit?\n100 active", kind: "decision", x: 380, y: 60, width: 190 },
+        { id: "shed", label: "Rejected: 503\n+ Retry-After", kind: "outcome", x: 660, y: 60, width: 170 },
+        { id: "valid", label: "Valid payload?", kind: "decision", x: 380, y: 190, width: 190 },
+        { id: "quarantine", label: "Quarantined with\npayload + reason", kind: "outcome", x: 95, y: 190, width: 170 },
+        { id: "write", label: "Write succeeds?", kind: "decision", x: 380, y: 320, width: 190 },
+        { id: "processed", label: "Processed; then\ncommit offset", kind: "outcome", x: 660, y: 320, width: 170 },
+        { id: "retry", label: "Retried: at most\n3 attempts", kind: "outcome", x: 95, y: 320, width: 170 },
+      ],
+      edges: [
+        { from: "admit", to: "shed", label: "Yes: shed", kind: "failure", labelAt: [525, 44] },
+        { from: "admit", to: "valid", label: "No: admitted", kind: "normal", labelAt: [440, 126] },
+        { from: "valid", to: "quarantine", label: "No: permanent", kind: "failure", labelAt: [232, 174] },
+        { from: "valid", to: "write", label: "Yes", kind: "normal", labelAt: [402, 256] },
+        { from: "write", to: "processed", label: "Yes", kind: "normal", labelAt: [525, 304] },
+        { from: "write", to: "retry", label: "Transient error", kind: "failure", labelAt: [232, 304] },
+        { from: "retry", to: "write", label: "Next attempt", kind: "retry", via: [[95, 400], [380, 400]], labelAt: [240, 416] },
+      ],
+    },
+  },
 };
