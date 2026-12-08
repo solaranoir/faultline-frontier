@@ -7,7 +7,7 @@ Sources: the [7.3 kit](phase3/README.md), [DESIGN-FREEZE](phase3/docs/DESIGN-FRE
 **Status: ready, with open decisions.** Building 7.3 needs:
 - 7.1 signed off (#80);
 - 7.2 merged and signed off (#95), because the mission header reuses 7.2's artwork resolver;
-- answers to **#237** (tabs and the lab), **#238** (presentation metadata) and **#239** (syntax highlighting).
+- answers to **#238** (presentation metadata) and **#239** (syntax highlighting). #237 (tabs and the lab) was decided on 2026-12-08.
 
 ## P3-01-01 Tokens and art
 
@@ -27,7 +27,7 @@ The kit's `lesson-audit.csv` against `learningPath`:
 - **Lessons:** 34 in both, in the **same order**.
 - **Block counts:** all 34 match the parsed schemas. The kit's regex counts were right.
 - **Activities:** two differences. `to-thread` and `context-vars` have **gained a challenge** since the kit was made. Three modules also have an optional **warm-up** challenge (#158) that doesn't count toward completion: `duplicate-writes`, `distributed-systems-failure-recovery-01` and `deadlines-and-concurrency`.
-- **Labs:** five lessons have a Phase 4.3 **Fault Injection Lab** (`/lessons/:slug/lab`). The freeze's four tabs don't include it (#237).
+- **Labs:** five lessons have a Phase 4.3 **Fault Injection Lab** (`/lessons/:slug/lab`). The freeze's four tabs don't include it, so **#237 decided (2026-12-08) to add a fifth tab, "Fault Injection Lab"**, shown only where a lab exists and not counted toward completion.
 - **Block types:** only three exist: `text`, `code` and `callout`. Code is **205 Python and 2 SQL** blocks.
 
 ### Activity matrix
@@ -81,7 +81,7 @@ Blocks are shown as total (text/code/callout). "Warm-up" marks an optional chall
 | `/lessons/:slug/quiz` | `QuizPage` | selected answers before submit; attempts are saved on submit |
 | `/lessons/:slug/challenge` | `ChallengePage` | none lost: the editor draft persists in `localStorage` per challenge |
 
-Switching activities today unmounts the page, so unsubmitted quiz answers and an unfinished simulation run reset. **Tabs as links between these routes (#237, recommended (a)) keep that behaviour exactly**, and keep deep links, titles, the breadcrumb and every Playwright journey. In-page panels would change URLs and need the state to be kept mounted or lifted.
+Switching activities today unmounts the page, so unsubmitted quiz answers and an unfinished simulation run reset. **Tabs are links between these routes (decided in #237, 2026-12-08), which keeps that behaviour exactly**, and keep deep links, titles, the breadcrumb and every Playwright journey. In-page panels would change URLs and need the state to be kept mounted or lifted.
 
 ## P3-01-04 Progress and persistence
 
@@ -124,6 +124,6 @@ Switching activities today unmounts the page, so unsubmitted quiz answers and an
 |---|---|
 | #80 | 7.1 sign-off |
 | #95 | 7.2 sign-off |
-| #237 | Tabs as route links or panels, and where the Fault Injection Lab goes |
+| #237 | Tabs as route links or panels, and where the Fault Injection Lab goes: **decided 2026-12-08: route links with `aria-current="page"`; the lab is a fifth tab where it exists** |
 | #238 | The presentation-metadata contract |
 | #239 | Syntax highlighting: in-house, Monaco or a new dependency |
