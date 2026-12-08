@@ -127,7 +127,8 @@ const calloutShot = (variant: "Tip" | "Important" | "Warning"): ElementShot => (
     return page
       .getByRole("main")
       .locator("aside")
-      .filter({ has: page.locator("p", { hasText: new RegExp(`^${variant}$`) }) })
+      // PRINCIPLE: callouts keep the important styling under a "Takeaway" label (#97).
+      .filter({ has: page.locator("p", { hasText: new RegExp(variant === "Important" ? "^(Important|Takeaway)$" : `^${variant}$`) }) })
       .first();
   },
 });
