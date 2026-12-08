@@ -4,12 +4,15 @@ import { expect, test, type Page } from "@playwright/test";
 import { labsByLesson } from "../src/content/labs";
 import { getLearningModule, learningPath } from "../src/content/registry";
 import {
+  EXPEDITION_URL,
+  FIXED_NOW,
   THEMES,
   WIDTHS,
   answerQuizCorrectly,
   expectNoHorizontalScroll,
   lessonUrl,
   partialProgress,
+  pinBountyBoard,
   seedProgress,
   seedTheme,
   waitForStableRender,
@@ -80,7 +83,30 @@ const SCREENS: Screen[] = [
     },
   },
   { name: "reference", open: async (page) => void (await page.goto("/reference")) },
-  { name: "not found", open: async (page) => void (await page.goto("/nowhere")) },
+  { name: "not found", open: async (page) => void (await page.goto("/nowhere")) },  // Phases 4-6 screens (#81).
+  {
+    name: "bounty board",
+    open: async (page) => {
+      await pinBountyBoard(page);
+      await page.goto("/bounties");
+      await expect(page.getByRole("region", { name: "Today's bounty", exact: true })).toBeVisible();
+    },
+  },
+  {
+    name: "marshal's log",
+    open: async (page) => {
+      await page.clock.setFixedTime(FIXED_NOW);
+      await page.goto("/log");
+      await expect(page.getByRole("heading", { level: 2, name: "Attempts" })).toBeVisible();
+    },
+  },
+  {
+    name: "expedition",
+    open: async (page) => {
+      await page.goto(EXPEDITION_URL);
+      await expect(page.locator(".monaco-editor").first()).toBeVisible();
+    },
+  },
 ];
 
 async function expectNoAxeViolations(page: Page, context: string) {
@@ -190,9 +216,19 @@ test.describe("representative content (P1-33)", () => {
 
 /** Pages for the motion, forced-colour, spacing and keyboard checks. */
 const CORE: Screen[] = SCREENS.filter((screen) =>
-  ["home", "lesson circuit-breaker-recovery", "simulation", "quiz results", "challenge results", "lab", "reference", "not found"].includes(
-    screen.name
-  )
+  [
+    "home",
+    "lesson circuit-breaker-recovery",
+    "simulation",
+    "quiz results",
+    "challenge results",
+    "lab",
+    "reference",
+    "not found",
+    "bounty board",
+    "marshal's log",
+    "expedition",
+  ].includes(screen.name)
 );
 
 test.describe("reduced motion", () => {

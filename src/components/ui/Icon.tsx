@@ -2,7 +2,8 @@
  * Line icons from the 7.1 kit (docs/design/phase1/assets/icon-*.svg):
  * a 24px grid, 1.7 stroke, round caps and joins, drawn in currentColor so
  * they follow the text colour in both themes and in forced-colors mode.
- * `cross` and `minus` were added on the same grid for test outcomes.
+ * `cross` and `minus` were added on the same grid for test outcomes, and
+ * `lock` for read-only files.
  * Provenance: docs/design/assets.md.
  */
 const PATHS = {
@@ -16,6 +17,7 @@ const PATHS = {
   cross: "M6 6l12 12 M18 6 6 18",
   database: "M4 6c0-5 16-5 16 0s-16 5-16 0v12c0 5 16 5 16 0V6 M4 12c0 5 16 5 16 0",
   info: "M12 11v6 M12 7v1 M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20",
+  lock: "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4",
   menu: "M3 6h18 M3 12h18 M3 18h18",
   minus: "M5 12h14",
   moon: "M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11",

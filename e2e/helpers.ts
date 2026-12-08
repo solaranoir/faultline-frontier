@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
+import { createLedger } from "../src/bounties/ledger-schema";
+import { LEDGER_STORAGE_KEY } from "../src/bounties/ledger-storage";
 import type { LearningModule } from "../src/content/registry";
 
 export function lessonUrl(slug: string): string {
@@ -154,3 +156,28 @@ export function partialProgress(first: string, second: string) {
     },
   };
 }
+
+/**
+ * A fixed moment for screens that read the date (the Bounty Board picks a
+ * bounty per local day; the Marshal's Log dates mastery). Midday UTC, so the
+ * local date is the same from UTC-11 to UTC+11.
+ */
+export const FIXED_NOW = new Date("2027-03-10T12:00:00.000Z");
+
+/**
+ * Freeze the page clock and start an empty bounty history with a fixed
+ * learner seed, so the board assigns the same bounty on every run.
+ */
+export async function pinBountyBoard(page: Page, learnerSeed = 7) {
+  await page.clock.setFixedTime(FIXED_NOW);
+  await page.addInitScript(
+    ([key, value]) => {
+      // Only before the first visit: the board then keeps its own history.
+      if (!localStorage.getItem(key)) localStorage.setItem(key, value);
+    },
+    [LEDGER_STORAGE_KEY, JSON.stringify(createLedger(learnerSeed))] as const
+  );
+}
+
+/** The one Frontier Expedition (src/content/expeditions/catalog.ts). */
+export const EXPEDITION_URL = "/expeditions/land-office";
