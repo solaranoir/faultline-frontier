@@ -11,6 +11,7 @@ const PATHS = {
   book: "M3 4h7l2 3 2-3h7v16h-7l-2 2-2-2H3z M12 7v15",
   breaker: "M13 2 5 13h6l-1 9 9-13h-7z",
   check: "m4 12 5 5L20 6",
+  chevron: "m6 9 6 6 6-6",
   clock: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20 M12 6v6l4 2",
   code: "m8 6-6 6 6 6 M16 6l6 6-6 6 M14 3l-4 18",
   copy: "M8 8h12v13H8z M4 16V3h12",

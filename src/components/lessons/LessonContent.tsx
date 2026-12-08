@@ -5,6 +5,8 @@ import { CodeBlock } from "../ui/CodeBlock";
 
 type LessonContentProps = {
   blocks: ContentBlock[];
+  /** Section anchors by block index (the Field Index's targets, #86). */
+  anchors?: ReadonlyMap<number, string>;
 };
 
 function ContentBlockView({
@@ -40,15 +42,24 @@ function ContentBlockView({
 
 export function LessonContent({
   blocks,
+  anchors,
 }: LessonContentProps) {
   return (
     <section
       aria-label="Lesson content"
       className="space-y-6"
     >
-      {blocks.map((block, index) => (
-        <ContentBlockView key={index} block={block} />
-      ))}
+      {blocks.map((block, index) => {
+        const anchor = anchors?.get(index);
+        return anchor ? (
+          // Focusable so the Field Index can move focus here; scroll-margin keeps it off the top edge.
+          <div key={index} id={anchor} tabIndex={-1} className="scroll-mt-6 focus:outline-none">
+            <ContentBlockView block={block} />
+          </div>
+        ) : (
+          <ContentBlockView key={index} block={block} />
+        );
+      })}
     </section>
   );
 }

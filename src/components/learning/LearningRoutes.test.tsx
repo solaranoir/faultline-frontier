@@ -168,7 +168,11 @@ describe("LearningRoutes", () => {
     [`${lessonPath}/quiz`, "Knowledge Check: Circuit Breaker Recovery · Faultline Frontier"],
     [`${lessonPath}/challenge`, "The Proving Grounds: Circuit Breaker Recovery · Faultline Frontier"],
     ["/lessons/last-item/lab", "Fault Injection Lab: The Last Item Problem: Invariants Across Rows and Requests · Faultline Frontier"],
-    [`${lessonPath}/lab`, "Page not found · Faultline Frontier"],
+    // A lesson without the activity, or an unknown activity, falls back to the Field Manual (#86).
+    [`${lessonPath}/lab`, "Circuit Breaker Recovery · Faultline Frontier"],
+    [`${lessonPath}/not-an-activity`, "Circuit Breaker Recovery · Faultline Frontier"],
+    ["/lessons/graceful-degradation/challenge", "Fail Closed or Degrade Gracefully? · Faultline Frontier"],
+    ["/lessons/not-a-lesson/quiz", "Page not found · Faultline Frontier"],
     ["/not-a-real-page", "Page not found · Faultline Frontier"],
   ])("titles %s as %s", (path, title) => {
     renderAt(path);

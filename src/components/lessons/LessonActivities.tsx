@@ -1,5 +1,3 @@
-import { Link } from "react-router-dom";
-
 import { ButtonLink } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import type { LessonActivity } from "./lesson-activities";
@@ -7,40 +5,6 @@ import type { LessonActivity } from "./lesson-activities";
 type Props = {
   activities: LessonActivity[];
 };
-
-/** Compact links shown under the lesson header. */
-export function ActivityStrip({ activities }: Props) {
-  if (activities.length === 0) return null;
-
-  return (
-    <nav aria-label="Lesson activities">
-      <ul className="flex flex-wrap gap-2 text-caption">
-        {activities.map((activity) => (
-          <li key={activity.kind}>
-            <Link
-              to={activity.path}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ff-border bg-ff-surface px-4 py-2 hover:border-ff-accent"
-            >
-              {activity.complete ? (
-                <Icon name="check" className="text-ff-success" />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="inline-block size-[0.875em] shrink-0 rounded-full border-2 border-ff-muted"
-                />
-              )}
-              <span>
-                <span className="font-semibold">{activity.label}:</span>{" "}
-                {activity.title}
-                {activity.complete && <span className="sr-only"> (done)</span>}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
 
 /** Full activity cards at the end of the lesson. */
 export function LessonActivities({ activities }: Props) {
