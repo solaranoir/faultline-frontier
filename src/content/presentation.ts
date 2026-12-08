@@ -82,6 +82,12 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   "out-of-order": {
     diagrams: [{ diagram: "version-guard", blockIndex: 1, blockStart: "1. Arrival order is not event order." }],
   },
+  "sagas-and-clock-skew": {
+    diagrams: [{ diagram: "saga-compensation", blockIndex: 1, blockStart: "1. The saga pattern." }],
+  },
+  "two-version-frontier": {
+    diagrams: [{ diagram: "expand-contract", blockIndex: 1, blockStart: "1. Expand and contract." }],
+  },
 };
 
 const ANCHOR = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
