@@ -112,7 +112,7 @@ Order: Continuity selectors and the artwork manifest type first (others depend o
 
 ## Update, 2026-12-08: state after Phases 4–6 merged
 
-Re-audited against `phase_7/7.0` at `99bfc4a` (after #216 and #218). The sections above are kept as written on 2026-12-06. This records what has changed since.
+Re-audited against `phase_7/7.0` at `bf67a72` (after #216, #218 and the art PRs #220–#223). The sections above are kept as written on 2026-12-06. This records what has changed since.
 
 **P2-01-01, 7.1:** #155 merged. #73, #79 and #84 are closed. #80 has every automated item ticked (120 visual baselines, including the Bounty Board, Marshal's Log and expedition screens). **Still open: the owner's sign-off and a screen-reader session** (#80; a VoiceOver script is posted there). The gate stays blocked on that one item.
 
@@ -128,7 +128,7 @@ Their placement on the 7.2 page is **#227**. The header nav has four items (Trai
 
 Both are timestamped activity for the returning-learner and Resume options. Phase 4's warm-up challenges are **optional** (#158), so completion totals didn't change when Phase 4 merged. Still nothing records visits.
 
-**P2-01-04, registry:** still 34 lessons. The kit inventory matches `learningPath` exactly: slugs, titles, categories, difficulty and minutes, differing only in order (the CSV is alphabetical; the catalog keeps registry order). `registry-baseline.json` was regenerated with approval for the five lessons that gained challenges (#216). **Mission art:** all 34 lessons have approved art in #220–#223, and `src/content/artwork-manifest.test.ts` checks that every lesson resolves to an existing file.
+**P2-01-04, registry:** still 34 lessons. The kit inventory matches `learningPath` exactly: slugs, titles, categories, difficulty and minutes, differing only in order (the CSV is alphabetical; the catalog keeps registry order). `registry-baseline.json` was regenerated with approval for the five lessons that gained challenges (#216). **Mission art:** all 34 lessons have approved art, merged in #220–#223, and `src/content/artwork-manifest.test.ts` checks that every lesson resolves to an existing file.
 
 **P2-01-05, baseline:** 120 visual baselines (was 96). Vitest has 872 tests.
 
@@ -139,7 +139,7 @@ Both are timestamped activity for the returning-learner and Resume options. Phas
 | 1 | 7.1 sign-off | Open: #80 |
 | 2, 3 | Returning-learner signal, Resume rule | Open: **#228** (recommendation: (a) for both, from existing activity) |
 | 4, 5, 8 | Field Reference link, footer wording, 375 vs 360px | Open: **#229** |
-| 6 | Hero art and fallbacks | Mission art done (#220–#223). Hero mobile image: **#224**. Fallbacks: decided in #225 (redraw). Re-encoding the 500 KB desktop hero to a budget is a build task in #74 |
+| 6 | Hero art and fallbacks | Mission art merged (#220–#223). Hero mobile image: **#224**. Fallbacks: decided in #225 (redraw). Re-encoding the 500 KB desktop hero to a budget is a build task in #74 |
 | 7 | Phase 4 merge order | **Done:** Phases 4–6 merged into `phase_7/7.0` (#216) |
 | 9 | Nav destinations | **Done:** #72 closed |
 | new | Bounty teaser and Expeditions placement | Open: **#227** |
