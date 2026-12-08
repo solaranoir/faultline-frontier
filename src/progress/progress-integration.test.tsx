@@ -45,7 +45,7 @@ describe("learner progress integration", () => {
     expect(
       within(log).getByText(/Best challenge score:\s*Not attempted/)
     ).toBeInTheDocument();
-    expect(within(log).getByText(/Challenge passed/)).toBeInTheDocument();
+    expect(within(log).getByRole("link", { name: "The Proving Grounds challenge passed" })).toBeInTheDocument();
   });
 
   it("marks the lesson complete from the lesson page", async () => {
