@@ -70,3 +70,10 @@ High: 18. Medium: 6 (`testing-assumptions`, `retries-and-shutdown`, `vanishing-c
 5. The medium items, if review still wants them after seeing the high ones in place.
 
 Each diagram still needs a technical review against its lesson before it ships, and placement waits on presentation metadata (#97, #238).
+
+**Gap found on 2026-12-08:** steps 1 to 4 left out four of the 18 high items. Batch 5 adds three of them:
+- `deadlines-and-concurrency`: the timeline `deadline-budget`;
+- `replication-and-quorums`: the topology `quorum-overlap`;
+- `poison-messages-and-shedding`: the decision tree `message-outcomes`.
+
+The fourth, `controlling-downstream-work` (retry amplification), is held on a content question (#285). The prose names three services as the "three layers" that give 3 × 3 × 3 = 27 calls. The code reaches 27 by wrapping the gateway in two retry layers over two hops. A diagram would have to pick one of those readings.
