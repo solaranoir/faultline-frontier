@@ -27,7 +27,7 @@ Sources: the [7.5 kit](phase5/README.md), [DESIGN-FREEZE](phase5/docs/DESIGN-FRE
 | Signals in the Dark | `silent-outpost` | No: it's a 7.4 pilot |
 | The Reliability Engineer's Trail | `phantom-post` | No: it's a 7.4 pilot |
 
-**No candidate lab ships today.** The kit's rule applies: **never link a candidate-only lab**. The five existing labs (`overloaded-outpost`, `lease-expiration`, `checkpoint-paradox`, `cache-creek`, `last-item`) could serve as supplementary labs where they fit, but that's an editorial choice for the real gate.
+**No candidate lab ships today.** The kit's rule applies: **never link a candidate-only lab**. The five existing labs (`overloaded-outpost-lab`, `lease-expiration-lab`, `checkpoint-paradox-lab`, `cache-creek-lab`, `last-item-lab`) could serve as supplementary labs where they fit, but that's an editorial choice for the real gate.
 
 ## P5-01-07 Routes (provisional)
 
