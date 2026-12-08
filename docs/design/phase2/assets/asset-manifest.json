@@ -80,8 +80,15 @@
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/data-distribution-and-repair.webp",
-    "status": "pending-original-art",
-    "concept": "ring of storage stations"
+    "status": "approved",
+    "concept": "ring of storage stations",
+    "mission": "lessons/data-distribution-and-repair.webp",
+    "thumbnail": "lessons/data-distribution-and-repair-300.webp",
+    "composition": "Ring of storage stations around a survey marker, with a repair wagon",
+    "bytes": {
+      "mission": 165356,
+      "thumbnail": 65698
+    }
   },
   "deadlines-and-concurrency": {
     "family": "deadlock-canyon",
@@ -108,8 +115,15 @@
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/duplicate-writes.webp",
-    "status": "pending-original-art",
-    "concept": "duplicate ghost transmissions"
+    "status": "approved",
+    "concept": "duplicate ghost transmissions",
+    "mission": "lessons/duplicate-writes.webp",
+    "thumbnail": "lessons/duplicate-writes-300.webp",
+    "composition": "Telegraph key sending one message, its translucent ghost copy beside it",
+    "bytes": {
+      "mission": 136074,
+      "thumbnail": 57918
+    }
   },
   "expiring-claim": {
     "family": "deadlock-canyon",
@@ -143,8 +157,15 @@
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/last-item.webp",
-    "status": "pending-original-art",
-    "concept": "last supply crate"
+    "status": "approved",
+    "concept": "last supply crate",
+    "mission": "lessons/last-item.webp",
+    "thumbnail": "lessons/last-item-300.webp",
+    "composition": "One last crate, two hands reaching for it",
+    "bytes": {
+      "mission": 171634,
+      "thumbnail": 66392
+    }
   },
   "noisy-neighbor": {
     "family": "breaker-ridge",
@@ -171,8 +192,15 @@
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/outbox-and-replay-safety.webp",
-    "status": "pending-original-art",
-    "concept": "ledger and outgoing dispatch"
+    "status": "approved",
+    "concept": "ledger and outgoing dispatch",
+    "mission": "lessons/outbox-and-replay-safety.webp",
+    "thumbnail": "lessons/outbox-and-replay-safety-300.webp",
+    "composition": "Envelope dropping into the dispatch box as the pen writes in the ledger",
+    "bytes": {
+      "mission": 177348,
+      "thumbnail": 69458
+    }
   },
   "overloaded-outpost": {
     "family": "signal-basin",
@@ -185,8 +213,15 @@
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/phantom-commit.webp",
-    "status": "pending-original-art",
-    "concept": "receipt lost in transmission"
+    "status": "approved",
+    "concept": "receipt lost in transmission",
+    "mission": "lessons/phantom-commit.webp",
+    "thumbnail": "lessons/phantom-commit-300.webp",
+    "composition": "Blank receipt blowing out of the telegraph office window",
+    "bytes": {
+      "mission": 167800,
+      "thumbnail": 65320
+    }
   },
   "poison-messages-and-shedding": {
     "family": "signal-basin",
@@ -213,8 +248,15 @@
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/replication-and-quorums.webp",
-    "status": "pending-original-art",
-    "concept": "three synchronized storage towers"
+    "status": "approved",
+    "concept": "three synchronized storage towers",
+    "mission": "lessons/replication-and-quorums.webp",
+    "thumbnail": "lessons/replication-and-quorums-300.webp",
+    "composition": "Three storage towers, two glowing in sync and one dim",
+    "bytes": {
+      "mission": 154878,
+      "thumbnail": 62088
+    }
   },
   "retries-and-shutdown": {
     "family": "breaker-ridge",
@@ -234,22 +276,43 @@
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/sagas-and-clock-skew.webp",
-    "status": "pending-original-art",
-    "concept": "compensating trail and clocks"
+    "status": "approved",
+    "concept": "compensating trail and clocks",
+    "mission": "lessons/sagas-and-clock-skew.webp",
+    "thumbnail": "lessons/sagas-and-clock-skew-300.webp",
+    "composition": "Two clocks showing different times above a winding trail",
+    "bytes": {
+      "mission": 169188,
+      "thumbnail": 68664
+    }
   },
   "service-boundaries": {
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/service-boundaries.webp",
-    "status": "pending-original-art",
-    "concept": "two service gates and ledger"
+    "status": "approved",
+    "concept": "two service gates and ledger",
+    "mission": "lessons/service-boundaries.webp",
+    "thumbnail": "lessons/service-boundaries-300.webp",
+    "composition": "Two striped gates facing each other, a blank ledger on a stand between them",
+    "bytes": {
+      "mission": 151974,
+      "thumbnail": 61240
+    }
   },
   "snapshot-smuggler": {
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/snapshot-smuggler.webp",
-    "status": "pending-original-art",
-    "concept": "courier carrying sealed archive"
+    "status": "approved",
+    "concept": "courier carrying sealed archive",
+    "mission": "lessons/snapshot-smuggler.webp",
+    "thumbnail": "lessons/snapshot-smuggler-300.webp",
+    "composition": "Courier carrying a sealed chest across the flat at dusk, a ghost rider behind",
+    "bytes": {
+      "mission": 138672,
+      "thumbnail": 54986
+    }
   },
   "stale-marshal": {
     "family": "deadlock-canyon",
@@ -297,8 +360,15 @@
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/two-version-frontier.webp",
-    "status": "pending-original-art",
-    "concept": "old and new equipment side by side"
+    "status": "approved",
+    "concept": "old and new equipment side by side",
+    "mission": "lessons/two-version-frontier.webp",
+    "thumbnail": "lessons/two-version-frontier-300.webp",
+    "composition": "Old brass radio beside its new replacement, joined by one line",
+    "bytes": {
+      "mission": 161632,
+      "thumbnail": 61576
+    }
   },
   "vanishing-checkpoint": {
     "family": "signal-basin",
