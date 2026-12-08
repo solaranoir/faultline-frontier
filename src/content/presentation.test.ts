@@ -92,3 +92,75 @@ describe("autoSections", () => {
     expect(resolvePresentation("y", blocks, {}).sections.map((section) => section.id)).toEqual(["alpha"]);
   });
 });
+
+describe("comparisons, annotations and definitions", () => {
+  const py = (source: string): ContentBlock => ({ type: "code", language: "python", code: source });
+  const blocks = [
+    text("Retries need a key. A retry key is a stable token."),
+    py("# unsafe\ncheck()\ninsert()"),
+    py("# safe\nupsert()"),
+    text("Done."),
+  ];
+  const comparison = { blockIndex: 1, codeStart: "# unsafe", secondStart: "# safe", labels: ["Unsafe", "Safe"] as const };
+  const annotation = { blockIndex: 1, codeStart: "# unsafe", line: 2, lineStart: "check()", note: "Another request can pass here too." };
+  const definition = { blockIndex: 0, blockStart: "Retries need a key.", term: "retry key" };
+
+  it("accepts entries that match the content", () => {
+    const entry = { comparisons: [comparison], annotations: [annotation], definitions: [definition] };
+    expect(presentationProblems(blocks, entry)).toEqual([]);
+    const resolved = resolvePresentation("x", blocks, { x: entry });
+    expect(resolved.comparisons.get(1)).toEqual(comparison);
+    expect(resolved.annotations.get(1)).toEqual([annotation]);
+    expect(resolved.definitions.get(0)).toEqual(definition);
+  });
+
+  it("reports drift and bad metadata, and drops it at runtime", () => {
+    const entry = {
+      comparisons: [
+        { ...comparison, secondStart: "# changed" },
+        { ...comparison, blockIndex: 2, codeStart: "# safe", secondStart: "Done." },
+        { ...comparison, labels: ["", "x".repeat(41)] as const },
+      ],
+      annotations: [
+        { ...annotation, line: 9 },
+        { ...annotation, lineStart: "insert()" },
+        { ...annotation, blockIndex: 0, codeStart: "Retries" },
+        { ...annotation, note: " " },
+      ],
+      definitions: [
+        { ...definition, term: "idempotency key" },
+        { ...definition, blockIndex: 1, blockStart: "# unsafe" },
+      ],
+    };
+    expect(presentationProblems(blocks, entry)).toEqual([
+      'comparison at block 1: the next block: block 2 no longer starts with "# changed"',
+      "comparison at block 2: the next block: block 3 is not a code block",
+      "comparison at block 1: has an empty label",
+      "comparison at block 2: overlaps another comparison",
+      "comparison at block 1: overlaps another comparison",
+      "annotation on block 1: line 9 is out of range (the code has 3)",
+      'annotation on block 1: line 2 no longer starts with "insert()"',
+      "annotation on block 0: block 0 is not a code block",
+      "annotation on block 1: line 2 has an empty note",
+      "annotation on block 1: line 2 is annotated twice",
+      `definition of "idempotency key": the block doesn't name "idempotency key"`,
+      'definition of "retry key": block 1 no longer starts with "# unsafe"',
+    ]);
+    const resolved = resolvePresentation("x", blocks, { x: entry });
+    expect(resolved.comparisons.size).toBe(0);
+    expect(resolved.annotations.size).toBe(0);
+    expect(resolved.definitions.size).toBe(0);
+  });
+
+  it("rejects a label longer than a column heading", () => {
+    expect(presentationProblems(blocks, { comparisons: [{ ...comparison, labels: ["Unsafe", "x".repeat(41)] }] })).toEqual([
+      `comparison at block 1: label "${"x".repeat(41)}" is longer than 40 characters`,
+    ]);
+  });
+
+  it("keeps the first of two overlapping comparisons at runtime", () => {
+    const three = [...blocks.slice(0, 3), py("# third")];
+    const entry = { comparisons: [comparison, { ...comparison, blockIndex: 2, codeStart: "# safe", secondStart: "# third" }] };
+    expect([...resolvePresentation("x", three, { x: entry }).comparisons.keys()]).toEqual([1]);
+  });
+});

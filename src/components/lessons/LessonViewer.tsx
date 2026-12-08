@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
 import type { Lesson } from "../../schemas/lesson";
 import { LessonIntro } from "./LessonIntro";
-import { LessonContent } from "./LessonContent";
+import { NO_PRESENTATION, type ResolvedPresentation } from "../../content/presentation";
+import { ManualRenderer } from "../manual/ManualRenderer";
 import { LessonActivities } from "./LessonActivities";
 import type { LessonActivity } from "./lesson-activities";
 
 export type LessonViewerProps = {
   lesson: Lesson;
-  /** Section anchors by block index, for the Field Index. */
-  anchors?: ReadonlyMap<number, string>;
+  /** Section headings and diagram placements (#97); none by default. */
+  presentation?: ResolvedPresentation;
   activities?: LessonActivity[];
   progress?: ReactNode;
   footer?: ReactNode;
@@ -21,7 +22,7 @@ export type LessonViewerProps = {
  */
 export function LessonViewer({
   lesson,
-  anchors,
+  presentation = NO_PRESENTATION,
   activities = [],
   progress,
   footer,
@@ -31,7 +32,7 @@ export function LessonViewer({
       <LessonIntro lesson={lesson} />
 
       <div className="border-t border-ff-border pt-8">
-        <LessonContent blocks={lesson.content} anchors={anchors} />
+        <ManualRenderer blocks={lesson.content} presentation={presentation} />
       </div>
 
       {progress && (

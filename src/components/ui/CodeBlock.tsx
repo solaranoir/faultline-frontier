@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "./Button";
 
@@ -14,6 +14,10 @@ type CodeBlockProps = {
   language: string;
   /** Shown under the example when the content has one. */
   explanation?: string;
+  /** The rendered source, e.g. highlighted. Copy always uses `code`, byte for byte. */
+  children?: ReactNode;
+  /** Shown under the code, before the explanation: e.g. line notes. */
+  notes?: ReactNode;
 };
 
 /**
@@ -21,7 +25,7 @@ type CodeBlockProps = {
  * source and announces "Copied" politely, and a dark code surface that
  * scrolls on its own so long lines never widen the page.
  */
-export function CodeBlock({ code, language, explanation }: CodeBlockProps) {
+export function CodeBlock({ code, language, explanation, children, notes }: CodeBlockProps) {
   const [copy, setCopy] = useState<CopyState>("idle");
   const timer = useRef<number | undefined>(undefined);
 
@@ -65,9 +69,10 @@ export function CodeBlock({ code, language, explanation }: CodeBlockProps) {
         tabIndex={0}
         className="overflow-x-auto bg-ff-code-surface p-4 font-mono text-code text-ff-code-text"
       >
-        <code>{code}</code>
+        <code>{children ?? code}</code>
       </pre>
 
+      {notes}
       {explanation && <p className="px-4 py-3 text-caption">{explanation}</p>}
     </figure>
   );

@@ -52,6 +52,8 @@ const ROLES = [
   "background", "surface", "elevated", "text", "muted", "border", "accent",
   "accent-foreground", "heading", "focus", "success", "warning", "danger",
   "code-surface", "code-text", "track", "progress", "selected",
+  "syntax-keyword", "syntax-builtin", "syntax-string", "syntax-number",
+  "syntax-comment", "syntax-decorator", "syntax-definition",
 ];
 
 /** [foreground role, background role, minimum ratio, where it is used] */
@@ -71,6 +73,14 @@ const PAIRS: [string, string, number, string][] = [
   ["accent", "elevated", 4.5, "simulation state label"],
   ["accent-foreground", "accent", 4.5, "primary buttons"],
   ["code-text", "code-surface", 4.5, "code blocks, test output"],
+  // Syntax highlighting (issue 239): code surfaces are dark in both themes, so one palette serves both.
+  ["syntax-keyword", "code-surface", 4.5, "highlighted keywords"],
+  ["syntax-builtin", "code-surface", 4.5, "highlighted builtins"],
+  ["syntax-string", "code-surface", 4.5, "highlighted strings"],
+  ["syntax-number", "code-surface", 4.5, "highlighted numbers"],
+  ["syntax-comment", "code-surface", 4.5, "highlighted comments"],
+  ["syntax-decorator", "code-surface", 4.5, "highlighted decorators"],
+  ["syntax-definition", "code-surface", 4.5, "names after def and class"],
   // Non-text UI: 3:1
   ["border", "background", 3, "panel and control edges, progress track outline"],
   ["border", "surface", 3, "control edges in panels"],
