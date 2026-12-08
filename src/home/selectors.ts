@@ -1,4 +1,5 @@
 import { getModuleActivities, type LearningModule } from "../content/registry";
+import { completionStatus } from "./catalog-filters";
 import {
   getLessonCompletion,
   type LessonCompletion,
@@ -32,8 +33,7 @@ export function trailEntries(modules: readonly LearningModule[], progress: Progr
   }));
 }
 
-export const isCleared = ({ completion }: TrailEntry) =>
-  completion.total > 0 && completion.completed >= completion.total;
+export const isCleared = ({ completion }: TrailEntry) => completionStatus(completion) === "cleared";
 
 export type TrailProgressSummary = { cleared: number; total: number; percentage: number };
 

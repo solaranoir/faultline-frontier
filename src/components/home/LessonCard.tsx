@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { getLessonPath } from "../../content/registry";
+import { categoryLabel } from "../../home/catalog-filters";
 import type { LessonCompletion } from "../../progress/progress-schema";
 import type { Lesson } from "../../schemas/lesson";
 import { LessonArtwork } from "./LessonArtwork";
@@ -31,7 +32,7 @@ export function LessonCard({ lesson, trailNumber, completion }: LessonCardProps)
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 font-mono text-meta uppercase text-ff-muted">
           <span>
-            {String(trailNumber).padStart(2, "0")} · {lesson.category.replaceAll("-", " ")}
+            {String(trailNumber).padStart(2, "0")} · {categoryLabel(lesson.category)}
           </span>
           <span>{lesson.estimatedMinutes} min</span>
         </div>

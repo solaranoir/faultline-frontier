@@ -7,7 +7,7 @@ import { missionState, trailEntries, trailProgress } from "../../home/selectors"
 import { expeditionStages, passedStages } from "../../progress/expedition-progress";
 import { useProgress } from "../../progress/ProgressProvider";
 import { BountyTeaser } from "../bounties/BountyTeaser";
-import { LessonCard } from "../home/LessonCard";
+import { LessonCatalog } from "../home/LessonCatalog";
 import { MissionControl } from "../home/MissionControl";
 import { useDocumentTitle } from "../ui/use-document-title";
 import { PageMain } from "../ui/layout";
@@ -83,13 +83,7 @@ export function LessonCatalogPage() {
             The learning trail
           </h2>
 
-          <ol className="grid gap-5 lg:grid-cols-2">
-            {entries.map(({ module, trailNumber, completion }) => (
-              <li key={module.lesson.slug} className="min-w-0">
-                <LessonCard lesson={module.lesson} trailNumber={trailNumber} completion={completion} />
-              </li>
-            ))}
-          </ol>
+          <LessonCatalog entries={entries} />
         </section>
       </div>
     </PageMain>
