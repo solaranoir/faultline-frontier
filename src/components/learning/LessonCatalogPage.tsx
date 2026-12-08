@@ -3,10 +3,11 @@ import { Link } from "react-router-dom";
 import { expeditionLinks, getExpeditionPath } from "../../content/expeditions/catalog";
 
 import { learningPath } from "../../content/registry";
-import { missionState, trailEntries, trailProgress } from "../../home/selectors";
+import { isReturningLearner, missionState, trailEntries, trailProgress } from "../../home/selectors";
 import { expeditionStages, passedStages } from "../../progress/expedition-progress";
 import { useProgress } from "../../progress/ProgressProvider";
 import { BountyTeaser } from "../bounties/BountyTeaser";
+import { ExpeditionHero } from "../home/ExpeditionHero";
 import { LessonCatalog } from "../home/LessonCatalog";
 import { MissionControl } from "../home/MissionControl";
 import { useDocumentTitle } from "../ui/use-document-title";
@@ -18,23 +19,14 @@ export function LessonCatalogPage() {
 
   const entries = trailEntries(learningPath, progress);
   const summary = trailProgress(entries);
-  const mission = missionState(entries, progress);
+  const returning = isReturningLearner(learningPath, progress);
+  const mission = missionState(entries, progress, returning);
 
   return (
-    <PageMain width="standard">
+    <PageMain width="wide">
       <div className="space-y-10">
-        <header className="space-y-4">
-          <p className="font-mono text-meta font-medium uppercase text-ff-accent">
-            Noir Forge // Field Training
-          </p>
-          <h1 className="font-display text-hero font-extrabold text-ff-heading [overflow-wrap:anywhere]">
-            Faultline Frontier
-          </h1>
-          <p className="max-w-reading text-body text-ff-muted">
-            The Outlaw Backend Academy. Hands-on lessons about keeping
-            Python services alive when the frontier gets rough.
-          </p>
-
+        <ExpeditionHero compact={returning}>
+          {/* Kept from the old page header until the owner decides where it goes (issue 229). */}
           <p>
             <Link
               to="/reference"
@@ -43,7 +35,7 @@ export function LessonCatalogPage() {
               Field Reference: patterns, snippets and testing tips
             </Link>
           </p>
-        </header>
+        </ExpeditionHero>
 
         <MissionControl state={mission} summary={summary} trailAnchor="trail-heading" />
 
