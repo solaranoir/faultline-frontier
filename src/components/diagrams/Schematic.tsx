@@ -2,6 +2,8 @@ import { DiagramFigure } from "./DiagramFigure";
 import {
   EDGE_STYLE,
   edgeLabel,
+  edgeLabelWidth,
+  LABEL_FONT,
   NODE_HEIGHT,
   NODE_WIDTH,
   type EdgeKind,
@@ -11,7 +13,6 @@ import {
 } from "./schematic-types";
 
 const FONT = 13;
-const LABEL_FONT = 11;
 
 /**
  * State machines, decision trees and topology diagrams from one spec (#85):
@@ -101,7 +102,7 @@ export function Markers({ prefix }: { prefix: string }) {
 }
 
 export function EdgeLabel({ x, y, text }: { x: number; y: number; text: string }) {
-  const width = text.length * LABEL_FONT * 0.58 + 10;
+  const width = edgeLabelWidth(text);
   return (
     <g>
       <rect x={x - width / 2} y={y - LABEL_FONT} width={width} height={LABEL_FONT + 6} rx={3} className="fill-ff-surface" />

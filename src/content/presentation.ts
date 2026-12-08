@@ -67,6 +67,21 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   "data-distribution-and-repair": {
     diagrams: [{ diagram: "hash-ring-join", blockIndex: 1, blockStart: "1. Consistent hashing." }],
   },
+  "stale-marshal": {
+    diagrams: [{ diagram: "fenced-write", blockIndex: 5, blockStart: "3. Fencing tokens." }],
+  },
+  "last-item": {
+    diagrams: [{ diagram: "lock-per-process", blockIndex: 14, blockStart: "7. asyncio.Lock and asyncio.Event." }],
+  },
+  "service-boundaries": {
+    diagrams: [{ diagram: "version-conflict", blockIndex: 1, blockStart: "1. Optimistic concurrency control (OCC)." }],
+  },
+  taskgroup: {
+    diagrams: [{ diagram: "taskgroup-failure", blockIndex: 2, blockStart: "When a child fails:" }],
+  },
+  "out-of-order": {
+    diagrams: [{ diagram: "version-guard", blockIndex: 1, blockStart: "1. Arrival order is not event order." }],
+  },
 };
 
 const ANCHOR = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
