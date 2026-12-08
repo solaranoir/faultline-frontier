@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { lessonDiagrams } from "../../content/diagrams";
 import { Schematic } from "./Schematic";
-import { edgeLabel, validateSchematic, validateSequence, validateTimeline, type SchematicSpec } from "./schematic-types";
+import { Ring } from "./Ring";
+import { edgeLabel, validateRing, validateSchematic, validateSequence, validateTimeline, type SchematicSpec } from "./schematic-types";
 import { Timeline } from "./Timeline";
 import { SequenceDiagram } from "./SequenceDiagram";
 
@@ -18,7 +19,9 @@ describe("lesson diagrams", () => {
         ? validateSchematic(diagram.spec)
         : diagram.kind === "sequence"
           ? validateSequence(diagram.spec)
-          : validateTimeline(diagram.spec);
+          : diagram.kind === "timeline"
+            ? validateTimeline(diagram.spec)
+            : validateRing(diagram.spec);
     expect(problems).toEqual([]);
     expect(diagram.reviewedAgainst.length).toBeGreaterThan(0);
   });
@@ -129,5 +132,35 @@ describe("Timeline", () => {
         ],
       })
     ).toEqual(["two marks share a@0", 'mark 2 references unknown lane "b"', "mark 2 is outside the moments"]);
+  });
+});
+
+describe("Ring", () => {
+  const ring = lessonDiagrams["hash-ring-join"];
+  if (ring.kind !== "ring") throw new Error("fixture kind changed");
+
+  it("names the diagram, marks the joining node and the moved arc without relying on colour", () => {
+    const { container } = render(<Ring spec={ring.spec} />);
+    expect(screen.getByRole("img", { name: ring.spec.title })).toHaveAccessibleDescription(ring.spec.description);
+    const joining = container.querySelector('[data-joining="true"] circle')!;
+    expect(joining.getAttribute("stroke-dasharray")).toBeTruthy();
+    const moved = container.querySelector('[data-arc-kind="moved"] path')!;
+    expect(moved.getAttribute("stroke-dasharray")).toBeTruthy();
+    expect(within(container).getByText("Move to n5")).toBeInTheDocument();
+    expect(within(container).getByText("clockwise")).toBeInTheDocument();
+  });
+
+  it("rejects duplicate ids, angles off the circle and unlabelled arcs", () => {
+    expect(
+      validateRing({
+        title: "t",
+        description: "d",
+        nodes: [
+          { id: "a", label: "a", angle: 0 },
+          { id: "a", label: "b", angle: 400 },
+        ],
+        arcs: [{ from: 0, to: 0, label: "", kind: "owned" }],
+      })
+    ).toEqual(["duplicate node id", 'node "a" angle outside 0–360', "arc 0 has no label", "arc 0 is empty"]);
   });
 });

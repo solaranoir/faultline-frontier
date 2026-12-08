@@ -1,4 +1,4 @@
-import type { SchematicSpec, SequenceSpec, TimelineSpec } from "../components/diagrams/schematic-types";
+import type { RingSpec, SchematicSpec, SequenceSpec, TimelineSpec } from "../components/diagrams/schematic-types";
 
 /**
  * Reviewed lesson diagrams (7.3, #85), redrawn from the kit's three seed SVGs
@@ -9,7 +9,8 @@ import type { SchematicSpec, SequenceSpec, TimelineSpec } from "../components/di
 export type LessonDiagram =
   | { kind: "schematic"; spec: SchematicSpec; reviewedAgainst: readonly string[] }
   | { kind: "sequence"; spec: SequenceSpec; reviewedAgainst: readonly string[] }
-  | { kind: "timeline"; spec: TimelineSpec; reviewedAgainst: readonly string[] };
+  | { kind: "timeline"; spec: TimelineSpec; reviewedAgainst: readonly string[] }
+  | { kind: "ring"; spec: RingSpec; reviewedAgainst: readonly string[] };
 
 export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
   "breaker-states": {
@@ -291,6 +292,45 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
         { from: "singleflight", to: "cap", label: "one per key", kind: "normal", labelAt: [405, 266] },
         { from: "cap", to: "pool", label: "≤ 3 queries", kind: "normal", labelAt: [195, 266] },
         { from: "pool", to: "timeout", label: "No connection in 1 s", kind: "failure", labelAt: [90, 362] },
+      ],
+    },
+  },
+
+  "hash-ring-join": {
+    kind: "ring",
+    reviewedAgainst: [
+      "data-distribution-and-repair: section 1 (each key belongs to the first node clockwise; a joining node takes only the keys between it and its neighbour; modulo reassigns almost every key; virtual nodes smooth balance)",
+      "its simulation: modulo 4 to 5 moves 8,061 of 10,000 keys; the ring moves 1,673, all to n5, none between old nodes",
+    ],
+    spec: {
+      title: "A node joins the hash ring",
+      description:
+        "Four nodes, n1 to n4, sit at points on a circle of hash values, and each key belongs to the first node clockwise from its own hash. A fifth node, n5, joins between n1 and n2. It takes over only the keys between n1 and itself, which until now belonged to n2. Every other key keeps its owner, and no key moves between the old nodes. In the lesson's simulation, 1,673 of 10,000 keys move, all of them to n5, close to the ideal fifth. With modulo partitioning, hash(key) % nodes, changing from 4 nodes to 5 moves 8,061 of 10,000 keys. The diagram shows one point per node; with virtual nodes, n5 takes many small arcs in the same way, which also evens out how many keys each node owns.",
+      nodes: [
+        { id: "n1", label: "n1", angle: 20 },
+        { id: "n5", label: "n5 joins", angle: 65, joining: true },
+        { id: "n2", label: "n2", angle: 110 },
+        { id: "n3", label: "n3", angle: 200 },
+        { id: "n4", label: "n4", angle: 290 },
+      ],
+      arcs: [
+        { from: 290, to: 20, label: "n1's keys", kind: "owned" },
+        { from: 20, to: 65, label: "Move to n5\n(were n2's)", kind: "moved" },
+        { from: 65, to: 110, label: "n2 keeps", kind: "owned" },
+        { from: 110, to: 200, label: "n3's keys", kind: "owned" },
+        { from: 200, to: 290, label: "n4's keys", kind: "owned" },
+      ],
+      notes: [
+        "Hash ring, n5 joins:",
+        "1,673 of 10,000 keys move,",
+        "all of them to n5.",
+        "",
+        "Modulo (hash % nodes), 4 to 5:",
+        "8,061 of 10,000 keys move.",
+        "",
+        "One point per node shown.",
+        "Virtual nodes do the same",
+        "in many small arcs.",
       ],
     },
   },

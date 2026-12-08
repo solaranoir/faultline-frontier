@@ -167,3 +167,35 @@ export function validateTimeline(spec: TimelineSpec): string[] {
   if (!spec.description.trim()) problems.push("no description");
   return problems;
 }
+
+/**
+ * A ring (issue 249): nodes at angles on a circle (0 = top, clockwise), with
+ * labelled arcs. Used for consistent hashing, where each key belongs to the
+ * first node clockwise from its own hash.
+ */
+export type RingSpec = {
+  title: string;
+  description: string;
+  nodes: readonly { id: string; label: string; angle: number; joining?: boolean }[];
+  /** Clockwise from `from` to `to`, in degrees. */
+  arcs: readonly { from: number; to: number; label: string; kind: "moved" | "owned" }[];
+  /** Short lines shown beside the ring, such as the numbers it stands for. */
+  notes?: readonly string[];
+};
+
+export function validateRing(spec: RingSpec): string[] {
+  const problems: string[] = [];
+  const ids = new Set(spec.nodes.map((node) => node.id));
+  if (ids.size !== spec.nodes.length) problems.push("duplicate node id");
+  if (spec.nodes.length < 2) problems.push("a ring needs at least two nodes");
+  spec.nodes.forEach((node) => {
+    if (!(node.angle >= 0 && node.angle < 360)) problems.push(`node "${node.id}" angle outside 0–360`);
+  });
+  spec.arcs.forEach((arc, index) => {
+    if (!arc.label.trim()) problems.push(`arc ${index} has no label`);
+    if (arc.from === arc.to) problems.push(`arc ${index} is empty`);
+  });
+  if (!spec.title.trim()) problems.push("no title");
+  if (!spec.description.trim()) problems.push("no description");
+  return problems;
+}
