@@ -1,6 +1,6 @@
 import { DiagramFigure } from "./DiagramFigure";
 import { EdgeLabel, Markers } from "./Schematic";
-import { EDGE_STYLE, edgeLabel, type SequenceSpec } from "./schematic-types";
+import { EDGE_STYLE, edgeLabel, edgeLabelWidth, type SequenceSpec } from "./schematic-types";
 
 const COLUMN = 200;
 const MARGIN = 100;
@@ -11,11 +11,12 @@ const ROW = 46;
  * A sequence diagram (#85): participants across the top, lifelines down, and
  * numbered messages in order. Spacing is uniform because a sequence diagram
  * shows order, not elapsed time. A message to the same participant draws a
- * small loop.
+ * small loop, which opens to the left on the rightmost participant.
  */
 export function SequenceDiagram({ spec }: { spec: SequenceSpec }) {
   const column = new Map(spec.participants.map((participant, index) => [participant.id, MARGIN + index * COLUMN]));
-  const width = MARGIN * 2 + (spec.participants.length - 1) * COLUMN;
+  const lastColumn = MARGIN + (spec.participants.length - 1) * COLUMN;
+  const width = lastColumn + MARGIN;
   const height = HEAD + 24 + spec.messages.length * ROW + 16;
   return (
     <DiagramFigure title={spec.title} description={spec.description}>
@@ -47,11 +48,13 @@ export function SequenceDiagram({ spec }: { spec: SequenceSpec }) {
             if (x1 === undefined || x2 === undefined) return null;
             const style = EDGE_STYLE[message.kind];
             const text = `${index + 1}. ${edgeLabel(message)}`;
+            // A loop on the rightmost participant opens to the left, so its label stays inside the diagram.
+            const side = x1 === lastColumn ? -1 : 1;
             const path =
               x1 === x2
-                ? `M${x1} ${y - 8}h30v16h-28`
+                ? `M${x1} ${y - 8}h${30 * side}v16h${-28 * side}`
                 : `M${x1 + Math.sign(x2 - x1) * 2} ${y}H${x2 - Math.sign(x2 - x1) * 3}`;
-            const labelX = x1 === x2 ? x1 + 34 + text.length * 3.2 : (x1 + x2) / 2;
+            const labelX = x1 === x2 ? x1 + side * (36 + edgeLabelWidth(text) / 2) : (x1 + x2) / 2;
             return (
               <g key={index} data-edge-kind={message.kind}>
                 <path

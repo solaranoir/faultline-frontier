@@ -334,4 +334,146 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
       ],
     },
   },
+
+  "fenced-write": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "stale-marshal: section 3, Fencing tokens (apply_write accepts incoming_token >= current_token)",
+      "sim-stale-marshal: A takes token 7, pauses, B takes token 8 and commits, A resumes and is rejected",
+    ],
+    spec: {
+      title: "The Stale Marshal: a fencing token stops a late write",
+      description:
+        "In order: 1. The lease service grants Worker A a lease with fencing token 7. 2. A pauses, and its lease expires while it is paused. 3. The lease service grants Worker B a new lease with token 8. 4. B writes to storage with token 8. 5. Storage accepts it; the highest token it has accepted is now 8. 6. A resumes, still believing it holds the lease. 7. A writes to storage with token 7. 8. Storage rejects the write, because 7 is older than 8. Without the token check, A's late write would overwrite B's.",
+      participants: [
+        { id: "a", label: "Worker A", kind: "worker" },
+        { id: "lease", label: "Lease service", kind: "service" },
+        { id: "b", label: "Worker B", kind: "worker" },
+        { id: "storage", label: "Storage", kind: "database" },
+      ],
+      messages: [
+        { from: "lease", to: "a", label: "Lease granted, token 7", kind: "normal" },
+        { from: "a", to: "a", label: "Pauses; the lease expires", kind: "failure" },
+        { from: "lease", to: "b", label: "New lease, token 8", kind: "normal" },
+        { from: "b", to: "storage", label: "Write, token 8", kind: "normal" },
+        { from: "storage", to: "b", label: "Accepted: highest token is 8", kind: "normal" },
+        { from: "a", to: "a", label: "Resumes, still believes it holds the lease", kind: "failure" },
+        { from: "a", to: "storage", label: "Late write, token 7", kind: "normal" },
+        { from: "storage", to: "a", label: "Rejected: 7 is older than 8", kind: "failure" },
+      ],
+    },
+  },
+
+  "lock-per-process": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "last-item: section 7, asyncio.Lock protects nothing across processes; section 2, compare-and-swap",
+      "sim-last-item: steps 2 (an asyncio.Lock per process) and 3 (let the database decide)",
+    ],
+    spec: {
+      title: "The Last Item: two locks, one kit, and the database decides",
+      description:
+        "In order: 1. Process 1 acquires its own asyncio.Lock. 2. Process 2 acquires its own asyncio.Lock without waiting, because it is a different lock object. 3. Process 1 reads the stock: quantity 1. 4. Process 2 also reads quantity 1. 5. Process 1 writes quantity 0 and sells the kit. 6. Process 2 also writes quantity 0 and sells it again: two sales of one kit. The fix: 7. Process 1 sends one conditional UPDATE that subtracts 1 only where the quantity is above 0. 8. The database changes one row: sold. 9. Process 2 sends the same conditional UPDATE. 10. The database changes zero rows: sold out. The database checks and writes in one atomic step, so there is no gap between them.",
+      participants: [
+        { id: "p1", label: "Process 1", kind: "worker" },
+        { id: "db", label: "Database", kind: "database" },
+        { id: "p2", label: "Process 2", kind: "worker" },
+      ],
+      messages: [
+        { from: "p1", to: "p1", label: "Acquires its own lock", kind: "normal" },
+        { from: "p2", to: "p2", label: "Acquires a different lock: no wait", kind: "normal" },
+        { from: "db", to: "p1", label: "Read: quantity 1", kind: "normal" },
+        { from: "db", to: "p2", label: "Read: quantity 1", kind: "normal" },
+        { from: "p1", to: "db", label: "Write quantity 0: sold", kind: "normal" },
+        { from: "p2", to: "db", label: "Write quantity 0: sold again", kind: "failure" },
+        { from: "p1", to: "db", label: "UPDATE quantity - 1 WHERE quantity > 0", kind: "normal" },
+        { from: "db", to: "p1", label: "1 row: sold", kind: "normal" },
+        { from: "p2", to: "db", label: "Same conditional UPDATE", kind: "normal" },
+        { from: "db", to: "p2", label: "0 rows: sold out", kind: "normal" },
+      ],
+    },
+  },
+
+  "version-conflict": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "service-boundaries: section 1, optimistic concurrency control (account 42 at version 3), the callout on retrying, and the lab's 409",
+      "sim-service-boundaries: step 2, write only if still at version 3",
+    ],
+    spec: {
+      title: "Optimistic concurrency: two writers, one version",
+      description:
+        "In order: 1. Writer A reads account 42 at version 3. 2. Writer B also reads it at version 3. 3. A sends UPDATE ... WHERE id = 42 AND version = 3. 4. The database updates one row, and the account is now at version 4. 5. B sends the same conditional UPDATE, still expecting version 3. 6. The database updates zero rows, because version 3 no longer exists. B gets a conflict (409 in the lab) instead of silently overwriting A. 7. B re-reads the account at version 4 and decides whether to retry.",
+      participants: [
+        { id: "a", label: "Writer A", kind: "client" },
+        { id: "db", label: "Database", kind: "database" },
+        { id: "b", label: "Writer B", kind: "client" },
+      ],
+      messages: [
+        { from: "db", to: "a", label: "Read: account 42, version 3", kind: "normal" },
+        { from: "db", to: "b", label: "Read: account 42, version 3", kind: "normal" },
+        { from: "a", to: "db", label: "UPDATE ... WHERE version = 3", kind: "normal" },
+        { from: "db", to: "a", label: "1 row: now version 4", kind: "normal" },
+        { from: "b", to: "db", label: "UPDATE ... WHERE version = 3", kind: "normal" },
+        { from: "db", to: "b", label: "0 rows: conflict (409)", kind: "failure" },
+        { from: "b", to: "db", label: "Re-read version 4, then retry", kind: "retry" },
+      ],
+    },
+  },
+
+  "taskgroup-failure": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "taskgroup: 'When a child fails' and the fetch_telemetry finally example",
+      "sim-taskgroup: A raises ConnectionError, the group cancels B, B runs finally, the group raises ExceptionGroup",
+    ],
+    spec: {
+      title: "TaskGroup: one child fails, the sibling cleans up, then the group raises",
+      description:
+        "In order: 1. The TaskGroup starts Task A, fetch_forecast. 2. It starts Task B, fetch_telemetry, which begins awaiting readings. 3. Task A raises ConnectionError. 4. The group cancels Task B: CancelledError is thrown in at B's current await. 5. B's finally block runs and closes its connection. 6. B re-raises CancelledError and finishes. 7. Only after every child has finished does the group raise ExceptionGroup containing the ConnectionError to the caller. Cleanup finishes before the group raises.",
+      participants: [
+        { id: "caller", label: "Caller", kind: "client" },
+        { id: "group", label: "TaskGroup", kind: "service" },
+        { id: "a", label: "Task A: forecast", kind: "worker" },
+        { id: "b", label: "Task B: telemetry", kind: "worker" },
+      ],
+      messages: [
+        { from: "group", to: "a", label: "create_task(fetch_forecast())", kind: "normal" },
+        { from: "group", to: "b", label: "create_task(fetch_telemetry())", kind: "normal" },
+        { from: "a", to: "group", label: "Raises ConnectionError", kind: "failure" },
+        { from: "group", to: "b", label: "Cancel: CancelledError at its await", kind: "failure" },
+        { from: "b", to: "b", label: "finally: close_connection()", kind: "normal" },
+        { from: "b", to: "group", label: "Re-raises CancelledError; done", kind: "normal" },
+        { from: "group", to: "caller", label: "ExceptionGroup([ConnectionError])", kind: "failure" },
+      ],
+    },
+  },
+
+  "version-guard": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "out-of-order: the mission (A on the wire as v3, v1, v2) and section 1 (naive_apply vs guarded_apply, WHERE excluded.version > entities.version)",
+      "sim-out-of-order: steps 1 and 2",
+    ],
+    spec: {
+      title: "Arrival order is not event order: naive and guarded consumers",
+      description:
+        "Account A's events arrive as version 3 (active), then version 1 (pending), then version 2 (approved). Naive consumer, in order: 1. It stores v3 active. 2. It overwrites with v1 pending. 3. It overwrites with v2 approved. 4. It ends at v2 approved: the newest event, v3, was lost and nothing raised an error. Guarded consumer, in order: 5. It stores v3 active. 6. It skips v1, because 1 is not newer than 3. 7. It skips v2, because 2 is not newer than 3. 8. It stays at v3 active. The check and the write are one conditional statement.",
+      participants: [
+        { id: "naive", label: "Naive consumer", kind: "worker" },
+        { id: "broker", label: "Broker", kind: "queue" },
+        { id: "guarded", label: "Guarded consumer", kind: "worker" },
+      ],
+      messages: [
+        { from: "broker", to: "naive", label: "A v3 active: stored", kind: "normal" },
+        { from: "broker", to: "naive", label: "A v1 pending: overwrites", kind: "failure" },
+        { from: "broker", to: "naive", label: "A v2 approved: overwrites", kind: "failure" },
+        { from: "naive", to: "naive", label: "Ends at v2 approved: v3 lost", kind: "failure" },
+        { from: "broker", to: "guarded", label: "A v3 active: stored", kind: "normal" },
+        { from: "broker", to: "guarded", label: "A v1 pending: 1 is not newer than 3, skipped", kind: "inactive" },
+        { from: "broker", to: "guarded", label: "A v2 approved: 2 is not newer than 3, skipped", kind: "inactive" },
+        { from: "guarded", to: "guarded", label: "Stays at v3 active", kind: "normal" },
+      ],
+    },
+  },
 };
