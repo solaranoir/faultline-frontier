@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
 import { Link, type LinkProps } from "react-router-dom";
 
 import { Icon, type IconName } from "./Icon";
@@ -67,6 +67,8 @@ export type ButtonProps = CommonProps &
   Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "className"> & {
     /** Toggle buttons: exposes aria-pressed and the selected style. */
     pressed?: boolean;
+    /** React 19 passes ref as a prop; it reaches the <button>, e.g. to return focus to a trigger. */
+    ref?: Ref<HTMLButtonElement>;
   };
 
 export function Button({

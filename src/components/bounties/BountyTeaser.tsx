@@ -1,8 +1,8 @@
-import { Link } from "react-router-dom";
-
 import { localDateIn } from "../../bounties/ledger";
 import { peekLedger } from "../../bounties/ledger-storage";
 import { systemClock } from "../../bounties/useBountyLedger";
+import { ButtonLink } from "../ui/Button";
+import { Panel } from "../ui/Panel";
 import { STATUS_NAMES } from "./bounty-copy";
 
 /**
@@ -16,24 +16,22 @@ export function BountyTeaser() {
   const row = ledger?.assignments.find((assignment) => assignment.localDate === today);
 
   return (
-    <section
+    <Panel
+      as="section"
       aria-labelledby="bounty-teaser-heading"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-ff-heading bg-ff-surface p-5"
+      className="flex flex-wrap items-center justify-between gap-3"
     >
       <div className="min-w-0 space-y-1">
-        <h2 id="bounty-teaser-heading" className="text-lg font-semibold text-ff-heading">
+        <h2 id="bounty-teaser-heading" className="font-display text-card font-bold text-ff-heading">
           Today's bounty
         </h2>
-        <p className="break-words text-ff-text">
+        <p className="text-caption text-ff-muted [overflow-wrap:anywhere]">
           {row ? `${row.snapshot.title} (${STATUS_NAMES[row.status]})` : "A bounty is waiting on the board."}
         </p>
       </div>
-      <Link
-        to="/bounties"
-        className="inline-flex min-h-11 items-center rounded-control bg-ff-accent px-4 py-2 font-semibold text-ff-accent-foreground hover:shadow-[inset_0_0_0_2px_currentColor]"
-      >
+      <ButtonLink to="/bounties">
         {row ? "Open the Bounty Board" : "See today's bounty"}
-      </Link>
-    </section>
+      </ButtonLink>
+    </Panel>
   );
 }

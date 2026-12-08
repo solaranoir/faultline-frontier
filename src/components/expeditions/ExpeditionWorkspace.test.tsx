@@ -88,7 +88,10 @@ describe("ExpeditionWorkspace", () => {
     const user = userEvent.setup();
     renderWorkspace();
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["🔒app/__init__.py", "app/models.py", "app/main.py"]);
+    // The read-only file carries a decorative lock icon and says so in its name.
+    expect(tabs.map((t) => t.textContent)).toEqual(["app/__init__.py", "app/models.py", "app/main.py"]);
+    expect(tabs[0]).toHaveAccessibleName("app/__init__.py (read-only)");
+    expect(tabs[0].querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     expect(tabs[1]).toHaveAttribute("aria-selected", "true"); // the stage's first editable file
     tabs[1].focus();
     await user.keyboard("{ArrowRight}");

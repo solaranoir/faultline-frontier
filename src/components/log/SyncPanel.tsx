@@ -3,7 +3,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { formatCode, lastGroup, newSecret, parseCode } from "../../sync/recovery-code";
 import { useSync } from "../../sync/SyncProvider";
 import { statusText } from "./sync-copy";
-import { buttonClasses } from "../ui/Button";
+import { Button } from "../ui/Button";
+import { Panel } from "../ui/Panel";
 
 /**
  * Sync across devices (issue 170): turn on with a recovery code, restore on
@@ -11,10 +12,9 @@ import { buttonClasses } from "../ui/Button";
  * copy, no alarm: progress in this browser is always safe.
  */
 
-const primaryButton = `${buttonClasses({ variant: "primary" })} disabled:cursor-not-allowed disabled:opacity-55`;
-const secondaryButton = `${buttonClasses({ variant: "secondary" })} disabled:cursor-not-allowed disabled:opacity-55`;
-const panel = "min-w-0 space-y-4 rounded-panel border border-ff-border bg-ff-surface p-4 sm:p-6";
-const input = `min-h-11 w-full max-w-sm rounded-control border border-ff-border bg-ff-code-surface px-3 font-mono tracking-wider`;
+const input =
+  "min-h-11 w-full max-w-sm rounded-control border border-ff-border bg-ff-elevated px-3 py-2 font-mono text-control tracking-wider";
+const stepHeading = "font-display text-card font-bold text-ff-heading";
 
 /** Moves focus to a heading when it appears, for steps that replace the panel's content. */
 function useFocusOnMount<T extends HTMLElement>() {
@@ -36,16 +36,16 @@ function Off() {
         Your progress is saved in this browser. Turn on sync to keep a copy on the Faultline Frontier server and carry it
         to your other devices. There's no account or email: you get a recovery code instead.
       </p>
-      <p className="text-sm text-ff-muted">
+      <p className="text-caption text-ff-muted">
         Synced: attempts, results, lab runs, finished lessons and bounty history. Never your code.
       </p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" className={primaryButton} onClick={() => setStep("new-code")} disabled={!sync.available}>
+        <Button onClick={() => setStep("new-code")} disabled={!sync.available}>
           Turn on sync
-        </button>
-        <button type="button" className={secondaryButton} onClick={() => setStep("restore")}>
+        </Button>
+        <Button variant="secondary" onClick={() => setStep("restore")}>
           Use a code from another device
-        </button>
+        </Button>
       </div>
     </>
   );
@@ -80,11 +80,11 @@ function NewCode({ onCancel }: { onCancel: () => void }) {
 
   return (
     <div className="space-y-4">
-      <h3 ref={heading} tabIndex={-1} className={`text-lg font-semibold`}>
+      <h3 ref={heading} tabIndex={-1} className={stepHeading}>
         Your recovery code
       </h3>
       <p
-        className="break-all rounded-control border border-ff-heading bg-ff-code-surface p-4 font-mono text-xl tracking-wider"
+        className="break-all rounded-control border border-ff-accent bg-ff-code-surface p-4 font-mono text-card tracking-wider text-ff-code-text"
         aria-label={`Recovery code: ${code.split("").join(" ")}`}
       >
         {code}
@@ -93,9 +93,9 @@ function NewCode({ onCancel }: { onCancel: () => void }) {
         Save it somewhere safe, such as a password manager. You'll need it to see your history on another device, and if
         it's lost it can't be recovered. Anyone with the code can see your synced history.
       </p>
-      <button
-        type="button"
-        className={secondaryButton}
+      <Button
+        variant="secondary"
+        icon="copy"
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(code);
@@ -106,8 +106,8 @@ function NewCode({ onCancel }: { onCancel: () => void }) {
         }}
       >
         Copy code
-      </button>
-      <p role="status" className="text-sm">
+      </Button>
+      <p role="status" className="text-caption">
         {copied ? "Copied." : ""}
       </p>
       <form onSubmit={submit} className="space-y-3" noValidate>
@@ -128,12 +128,12 @@ function NewCode({ onCancel }: { onCancel: () => void }) {
           {problem}
         </p>
         <div className="flex flex-wrap gap-3">
-          <button type="submit" className={primaryButton} disabled={busy}>
+          <Button type="submit" disabled={busy}>
             {busy ? "Turning on…" : "I've saved it: turn on sync"}
-          </button>
-          <button type="button" className={secondaryButton} onClick={onCancel}>
+          </Button>
+          <Button variant="secondary" onClick={onCancel}>
             Cancel
-          </button>
+          </Button>
         </div>
       </form>
     </div>
@@ -170,7 +170,7 @@ function Restore({ onCancel }: { onCancel: () => void }) {
 
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
-      <h3 ref={heading} tabIndex={-1} className={`text-lg font-semibold`}>
+      <h3 ref={heading} tabIndex={-1} className={stepHeading}>
         Use a code from another device
       </h3>
       <p>History from the code is added to what's already in this browser. Nothing here is replaced.</p>
@@ -191,12 +191,12 @@ function Restore({ onCancel }: { onCancel: () => void }) {
         {problem}
       </p>
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className={primaryButton} disabled={busy}>
+        <Button type="submit" disabled={busy}>
           {busy ? "Checking…" : "Restore my history"}
-        </button>
-        <button type="button" className={secondaryButton} onClick={onCancel}>
+        </Button>
+        <Button variant="secondary" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -229,44 +229,49 @@ function On({ now }: { now: () => Date }) {
         {statusText(status, now())}
       </p>
       {status.skipped > 0 && (
-        <p className="text-sm text-ff-muted">
+        <p className="text-caption text-ff-muted">
           {status.skipped} synced {status.skipped === 1 ? "record was" : "records were"} from a newer version of the app
           and {status.skipped === 1 ? "wasn't" : "weren't"} added here.
         </p>
       )}
       <div className="flex flex-wrap gap-3">
-        <button type="button" className={secondaryButton} onClick={() => void sync.syncNow()} disabled={status.phase === "syncing"}>
+        <Button
+          variant="secondary"
+          icon="reset"
+          onClick={() => void sync.syncNow()}
+          disabled={status.phase === "syncing"}
+        >
           {status.phase === "error" || status.phase === "offline" ? "Try again" : "Sync now"}
-        </button>
-        <button
+        </Button>
+        <Button
           ref={signOutTrigger}
-          type="button"
-          className={secondaryButton}
+          variant="secondary"
           aria-expanded={confirming === "sign-out"}
           aria-controls="sync-confirm"
           onClick={() => setConfirming("sign-out")}
         >
           Sign out of this device…
-        </button>
-        <button
+        </Button>
+        <Button
           ref={deleteTrigger}
-          type="button"
-          className={secondaryButton}
+          variant="secondary"
           aria-expanded={confirming === "delete"}
           aria-controls="sync-confirm"
           onClick={() => setConfirming("delete")}
         >
           Delete my synced data…
-        </button>
+        </Button>
       </div>
       <details>
-        <summary className={`min-h-11 cursor-pointer py-2 font-semibold`}>Show my recovery code</summary>
-        <p className="mt-2 break-all font-mono text-lg tracking-wider">{sync.secret ? formatCode(sync.secret) : ""}</p>
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold">Show my recovery code</summary>
+        <p className="mt-2 break-all rounded-control bg-ff-code-surface p-3 font-mono text-card tracking-wider text-ff-code-text">
+          {sync.secret ? formatCode(sync.secret) : ""}
+        </p>
       </details>
 
       {confirming === "sign-out" && (
-        <div id="sync-confirm" className="space-y-3 rounded-control border border-ff-heading p-4">
-          <h3 ref={confirmHeading} tabIndex={-1} className={`text-lg font-semibold`}>
+        <Panel id="sync-confirm" tone="elevated" className="space-y-3 border-l-4 border-l-ff-warning">
+          <h3 ref={confirmHeading} tabIndex={-1} className={stepHeading}>
             Sign out of sync on this device?
           </h3>
           <p>
@@ -274,21 +279,19 @@ function On({ now }: { now: () => Date }) {
             what happens to the progress in this browser.
           </p>
           <div className="flex flex-wrap gap-3">
-            <button type="button" className={primaryButton} onClick={() => sync.signOut(false)}>
-              Sign out, keep progress here
-            </button>
-            <button type="button" className={secondaryButton} onClick={() => sync.signOut(true)}>
+            <Button onClick={() => sync.signOut(false)}>Sign out, keep progress here</Button>
+            <Button variant="secondary" onClick={() => sync.signOut(true)}>
               Sign out and clear this browser
-            </button>
-            <button type="button" className={secondaryButton} onClick={cancel}>
+            </Button>
+            <Button variant="secondary" onClick={cancel}>
               Cancel
-            </button>
+            </Button>
           </div>
-        </div>
+        </Panel>
       )}
       {confirming === "delete" && (
-        <div id="sync-confirm" className="space-y-3 rounded-control border border-ff-heading p-4">
-          <h3 ref={confirmHeading} tabIndex={-1} className={`text-lg font-semibold`}>
+        <Panel id="sync-confirm" tone="elevated" className="space-y-3 border-l-4 border-l-ff-danger">
+          <h3 ref={confirmHeading} tabIndex={-1} className={stepHeading}>
             Delete your synced data from the server?
           </h3>
           <p>
@@ -299,9 +302,7 @@ function On({ now }: { now: () => Date }) {
             {problem}
           </p>
           <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              className={primaryButton}
+            <Button
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
@@ -316,12 +317,12 @@ function On({ now }: { now: () => Date }) {
               }}
             >
               Delete synced data
-            </button>
-            <button type="button" className={secondaryButton} onClick={cancel}>
+            </Button>
+            <Button variant="secondary" onClick={cancel}>
               Cancel
-            </button>
+            </Button>
           </div>
-        </div>
+        </Panel>
       )}
     </>
   );
@@ -331,11 +332,11 @@ export function SyncPanel({ now = () => new Date() }: { now?: () => Date }) {
   const sync = useSync();
   if (!sync.available) return null;
   return (
-    <section aria-labelledby="sync-heading" className={panel}>
-      <h2 id="sync-heading" className="text-2xl font-bold">
+    <Panel as="section" aria-labelledby="sync-heading" className="space-y-4">
+      <h2 id="sync-heading" className="font-display text-section font-bold text-ff-heading">
         Sync across devices
       </h2>
       {sync.status.phase === "off" ? <Off /> : <On now={now} />}
-    </section>
+    </Panel>
   );
 }
