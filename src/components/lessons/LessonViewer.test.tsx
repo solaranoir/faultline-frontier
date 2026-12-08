@@ -77,6 +77,9 @@ describe("LessonViewer", () => {
         presentation={{
           sections: [{ id: "the-recovery", title: "Recovery", blockIndex: 1, blockStart: "zzz-not-an-opener" }],
           diagramsAfter: new Map(),
+          comparisons: new Map(),
+          annotations: new Map(),
+          definitions: new Map(),
         }}
       />
     );

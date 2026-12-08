@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Lesson } from "../../schemas/lesson";
 import { LessonIntro } from "./LessonIntro";
-import type { ResolvedPresentation } from "../../content/presentation";
+import { NO_PRESENTATION, type ResolvedPresentation } from "../../content/presentation";
 import { ManualRenderer } from "../manual/ManualRenderer";
 import { LessonActivities } from "./LessonActivities";
 import type { LessonActivity } from "./lesson-activities";
@@ -22,7 +22,7 @@ export type LessonViewerProps = {
  */
 export function LessonViewer({
   lesson,
-  presentation = { sections: [], diagramsAfter: new Map() },
+  presentation = NO_PRESENTATION,
   activities = [],
   progress,
   footer,

@@ -1,14 +1,16 @@
 import { Fragment, type ReactNode } from "react";
 
 import { lessonDiagrams, type LessonDiagram } from "../../content/diagrams";
-import type { ResolvedPresentation } from "../../content/presentation";
+import type { PresentationAnnotation, PresentationDefinition, ResolvedPresentation } from "../../content/presentation";
 import type { ContentBlock } from "../../schemas/lesson";
 import { Ring } from "../diagrams/Ring";
 import { Schematic } from "../diagrams/Schematic";
 import { SequenceDiagram } from "../diagrams/SequenceDiagram";
 import { Timeline } from "../diagrams/Timeline";
 import { Callout } from "../ui/Callout";
+import { CodeComparison } from "./CodeComparison";
 import { CodeExample } from "./CodeExample";
+import { Definition } from "./Definition";
 
 /**
  * Lead-ins that the lessons already write, and the style each gets (#97,
@@ -33,7 +35,9 @@ function LeadIn({ text, lead }: { text: string; lead: string }) {
 
 const PARAGRAPH = "max-w-reading whitespace-pre-wrap text-body [overflow-wrap:anywhere]";
 
-function TextBlock({ content, heading }: { content: string; heading?: { id: string; opener: string } }) {
+type Heading = { id: string; opener: string };
+
+function TextBlock({ content, heading, definition }: { content: string; heading?: Heading; definition?: PresentationDefinition }) {
   if (heading) {
     // A numbered section opener ("1. Consistent hashing.") becomes the section's heading;
     // the rest of the paragraph follows it. Together they are the block's exact text.
@@ -45,6 +49,8 @@ function TextBlock({ content, heading }: { content: string; heading?: { id: stri
       </div>
     );
   }
+
+  if (definition) return <Definition term={definition.term} text={content} />;
 
   const journal = leadIn(content, JOURNAL_LEAD_INS);
   if (journal) {
@@ -71,12 +77,21 @@ function TextBlock({ content, heading }: { content: string; heading?: { id: stri
   return <p className={PARAGRAPH}>{content}</p>;
 }
 
-function BlockView({ block, heading }: { block: ContentBlock; heading?: { id: string; opener: string } }) {
+type BlockViewProps = {
+  block: ContentBlock;
+  heading?: Heading;
+  annotations?: readonly PresentationAnnotation[];
+  definition?: PresentationDefinition;
+};
+
+function BlockView({ block, heading, annotations, definition }: BlockViewProps) {
   switch (block.type) {
     case "text":
-      return <TextBlock content={block.content} heading={heading} />;
+      return <TextBlock content={block.content} heading={heading} definition={definition} />;
     case "code":
-      return <CodeExample code={block.code} language={block.language} explanation={block.explanation} />;
+      return (
+        <CodeExample code={block.code} language={block.language} explanation={block.explanation} annotations={annotations} />
+      );
     case "callout": {
       const takeaway = block.content.startsWith(TAKEAWAY_LEAD_IN);
       return (
@@ -110,38 +125,71 @@ type ManualRendererProps = {
 
 /**
  * The Field Manual (#97). Every block renders in its original order with its
- * original text. Presentation metadata adds section headings and anchors and
- * places reviewed diagrams after their block; entries that don't match the
- * content were already dropped by resolvePresentation, so metadata can never
- * hide or reorder content.
+ * original text. Presentation metadata adds section headings and anchors,
+ * places reviewed diagrams after their block, pairs adjacent snippets into a
+ * comparison, notes code lines and marks definitions. Entries that don't match
+ * the content were already dropped by resolvePresentation, so metadata can
+ * never hide or reorder content.
  */
 export function ManualRenderer({ blocks, presentation }: ManualRendererProps) {
   const headings = new Map(
     presentation.sections.map((section) => [section.blockIndex, { id: section.id, opener: section.blockStart }])
   );
+
+  const view = (index: number) => {
+    const block = blocks[index];
+    const heading = headings.get(index);
+    // A heading only when the block really opens with the opener; otherwise just the anchor.
+    const usable = heading && block.type === "text" && block.content.startsWith(heading.opener) ? heading : undefined;
+    const content = (
+      <BlockView
+        block={block}
+        heading={usable}
+        annotations={presentation.annotations.get(index)}
+        definition={presentation.definitions.get(index)}
+      />
+    );
+    return heading && !usable ? (
+      <div id={heading.id} tabIndex={-1} className="scroll-mt-6 focus:outline-none">
+        {content}
+      </div>
+    ) : (
+      content
+    );
+  };
+
+  const diagramsAfter = (index: number) =>
+    (presentation.diagramsAfter.get(index) ?? []).map(({ diagram }) => (
+      <div key={diagram} id={`diagram-${diagram}`} className="scroll-mt-6">
+        <DiagramView diagram={lessonDiagrams[diagram]} />
+      </div>
+    ));
+
+  const items: ReactNode[] = [];
+  for (let index = 0; index < blocks.length; index++) {
+    const comparison = presentation.comparisons.get(index);
+    if (comparison && index + 1 < blocks.length) {
+      items.push(
+        <Fragment key={index}>
+          <CodeComparison labels={comparison.labels}>{[view(index), view(index + 1)]}</CodeComparison>
+          {diagramsAfter(index)}
+          {diagramsAfter(index + 1)}
+        </Fragment>
+      );
+      index++;
+      continue;
+    }
+    items.push(
+      <Fragment key={index}>
+        {view(index)}
+        {diagramsAfter(index)}
+      </Fragment>
+    );
+  }
+
   return (
     <section aria-label="Lesson content" className="space-y-6">
-      {blocks.map((block, index) => {
-        const heading = headings.get(index);
-        // A heading only when the block really opens with the opener; otherwise just the anchor.
-        const usable = heading && block.type === "text" && block.content.startsWith(heading.opener) ? heading : undefined;
-        return (
-          <Fragment key={index}>
-            {heading && !usable ? (
-              <div id={heading.id} tabIndex={-1} className="scroll-mt-6 focus:outline-none">
-                <BlockView block={block} />
-              </div>
-            ) : (
-              <BlockView block={block} heading={usable} />
-            )}
-            {(presentation.diagramsAfter.get(index) ?? []).map(({ diagram }) => (
-              <div key={diagram} id={`diagram-${diagram}`} className="scroll-mt-6">
-                <DiagramView diagram={lessonDiagrams[diagram]} />
-              </div>
-            ))}
-          </Fragment>
-        );
-      })}
+      {items}
     </section>
   );
 }

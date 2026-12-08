@@ -16,6 +16,8 @@ type CodeBlockProps = {
   explanation?: string;
   /** The rendered source, e.g. highlighted. Copy always uses `code`, byte for byte. */
   children?: ReactNode;
+  /** Shown under the code, before the explanation: e.g. line notes. */
+  notes?: ReactNode;
 };
 
 /**
@@ -23,7 +25,7 @@ type CodeBlockProps = {
  * source and announces "Copied" politely, and a dark code surface that
  * scrolls on its own so long lines never widen the page.
  */
-export function CodeBlock({ code, language, explanation, children }: CodeBlockProps) {
+export function CodeBlock({ code, language, explanation, children, notes }: CodeBlockProps) {
   const [copy, setCopy] = useState<CopyState>("idle");
   const timer = useRef<number | undefined>(undefined);
 
@@ -70,6 +72,7 @@ export function CodeBlock({ code, language, explanation, children }: CodeBlockPr
         <code>{children ?? code}</code>
       </pre>
 
+      {notes}
       {explanation && <p className="px-4 py-3 text-caption">{explanation}</p>}
     </figure>
   );
