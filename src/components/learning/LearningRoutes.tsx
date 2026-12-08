@@ -10,6 +10,7 @@ import { NotFoundPage } from "./NotFoundPage";
 import { LessonCatalogPage } from "./LessonCatalogPage";
 import { ReferencePage } from "./ReferencePage";
 import { LabPage } from "./LabPage";
+import { UnknownActivityPage } from "./UnknownActivityPage";
 import { SiteLayout } from "../ui/SiteLayout";
 import { BountyBoardPage } from "../bounties/BountyBoardPage";
 import { MarshalsLogRoute, usePrefetchMarshalsLog } from "../log/MarshalsLogRoute";
@@ -57,6 +58,9 @@ export function LearningRoutes() {
           path="/lessons/:slug/challenge"
           element={<ChallengePage />}
         />
+
+        {/* An unknown activity falls back to the lesson's Field Manual (#86). */}
+        <Route path="/lessons/:slug/*" element={<UnknownActivityPage />} />
 
         <Route
           path="/expeditions/:slug"

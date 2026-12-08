@@ -1,16 +1,15 @@
 
-import { useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import { SimulationPlayer } from "../simulations/SimulationPlayer";
 import {
   getLearningModule,
   getLessonPath,
 } from "../../content/registry";
 import { NotFoundPage } from "./NotFoundPage";
+import { MissionWorkspace } from "../workspace/MissionWorkspace";
 import { useProgress } from "../../progress/ProgressProvider";
 import { NextStep } from "./NextStep";
 import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
-import { PageMain } from "../ui/layout";
-import { Breadcrumb } from "../ui/Breadcrumb";
 
 export function SimulationPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -19,20 +18,25 @@ export function SimulationPage() {
 
   useDocumentTitle(module?.simulation ? `The Failure Range: ${module.lesson.title}` : NOT_FOUND_TITLE);
 
-  if (!module?.simulation) {
+  if (!module) {
     return <NotFoundPage />;
+  }
+  if (!module.simulation) {
+    // A lesson without this activity falls back to its Field Manual (#86).
+    return <Navigate to={getLessonPath(module.lesson.slug)} replace />;
   }
 
   return (
-    <PageMain width="reading" className="space-y-6">
-      <Breadcrumb
-        items={[
-          { label: "Trail", to: "/" },
-          { label: module.lesson.title, to: getLessonPath(module.lesson.slug) },
-          { label: "The Failure Range" },
-        ]}
-      />
-
+    <MissionWorkspace
+      module={module}
+      active="simulation"
+      width="reading"
+      breadcrumb={[
+        { label: "Trail", to: "/" },
+        { label: module.lesson.title, to: getLessonPath(module.lesson.slug) },
+        { label: "The Failure Range" },
+      ]}
+    >
       <SimulationPlayer
         key={module.simulation.id}
         simulation={module.simulation}
@@ -40,7 +44,7 @@ export function SimulationPage() {
       />
 
       <NextStep module={module} after="simulation" />
-    </PageMain>
+    </MissionWorkspace>
   );
 }
 

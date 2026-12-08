@@ -1,5 +1,5 @@
 
-import { render as rtlRender, screen, within } from "@testing-library/react";
+import { render as rtlRender, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -14,15 +14,11 @@ function render(ui: ReactElement) {
 }
 
 describe("LessonViewer", () => {
-  it("renders lesson title and summary", () => {
+  it("renders the summary; the title belongs to the mission header", () => {
     render(<LessonViewer lesson={circuitBreakerLesson} />);
 
-    expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: "Circuit Breaker Recovery",
-      })
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "Circuit Breaker Recovery" })).toBeInTheDocument();
 
     expect(
       screen.getByText("Learn how services recover safely.")
@@ -48,7 +44,7 @@ describe("LessonViewer", () => {
     expect(code).toHaveTextContent("breaker.is_open");
   });
 
-  it("shows each activity near the top and as a card at the end", () => {
+  it("shows each activity as a card at the end", () => {
     const module = getLearningModule("circuit-breaker-recovery")!;
     const activities = buildLessonActivities(module, {
       simulationComplete: true,
@@ -56,15 +52,6 @@ describe("LessonViewer", () => {
       challengePassed: false,
     });
     render(<LessonViewer lesson={module.lesson} activities={activities} />);
-
-    const strip = screen.getByRole("navigation", { name: "Lesson activities" });
-    const stripLinks = within(strip).getAllByRole("link");
-    expect(stripLinks.map((link) => link.getAttribute("href"))).toEqual([
-      "/lessons/circuit-breaker-recovery/simulation",
-      "/lessons/circuit-breaker-recovery/quiz",
-      "/lessons/circuit-breaker-recovery/challenge",
-    ]);
-    expect(stripLinks[0]).toHaveTextContent("(done)");
 
     for (const activity of activities) {
       expect(
@@ -81,6 +68,15 @@ describe("LessonViewer", () => {
         name: `Start The Proving Grounds: ${module.challenge!.title}`,
       })
     ).toBeInTheDocument();
+  });
+
+  it("puts section anchors on the blocks they name", () => {
+    const { container } = render(
+      <LessonViewer lesson={circuitBreakerLesson} anchors={new Map([[1, "the-recovery"]])} />
+    );
+    const anchor = container.querySelector("#the-recovery")!;
+    expect(anchor).toHaveAttribute("tabindex", "-1");
+    expect(anchor.parentElement!.children[1]).toBe(anchor);
   });
 
   it("hides activities when none are configured", () => {
