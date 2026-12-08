@@ -84,10 +84,14 @@ export async function seedProgress(page: Page, progress: unknown) {
 export async function waitForStableRender(page: Page) {
   await page.evaluate(async () => {
     await document.fonts.ready;
+    // A lazy image below the fold never starts loading, so decode() would wait
+    // forever: load everything now, which also puts every card's art in a
+    // full-page screenshot.
     await Promise.all(
-      Array.from(document.images).map((image) =>
-        image.complete ? Promise.resolve() : image.decode().catch(() => undefined)
-      )
+      Array.from(document.images).map((image) => {
+        if (image.loading === "lazy") image.loading = "eager";
+        return image.complete ? Promise.resolve() : image.decode().catch(() => undefined);
+      })
     );
   });
 }
