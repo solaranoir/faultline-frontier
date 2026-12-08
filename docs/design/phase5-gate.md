@@ -7,7 +7,7 @@ Sources: the [7.5 kit](phase5/README.md), [DESIGN-FREEZE](phase5/docs/DESIGN-FRE
 ## Found early
 
 1. **A name clash (#244).** Phase 6 shipped *Frontier Expeditions*, the graded capstones at `/expeditions/:slug`. The 7.5 kit calls its five curated reading paths "expeditions" too, at `/atlas/expeditions/:id`. The recommendation is to call 7.5's paths **Atlas Routes**.
-2. **Territories disagree on 9 of 34 lessons (#241).** The 7.5 inventory, the 7.4 pilots and the merged 7.2 art families don't agree. The recommendation is that the merged art families govern.
+2. **Territories disagree on 9 of 34 lessons (#241).** The 7.5 inventory, the 7.4 pilots and the merged 7.2 art families don't agree. **Decided (owner, 2026-12-08): the merged art families govern all nine**, so the Atlas uses the art territories and Breaker Ridge is the largest territory (11 lessons). The kit's `lesson-territory-inventory.csv` is wrong for these nine and is not to be used as the source.
 3. **Territory ids are spelled two ways in code.** `src/content/concepts.ts` uses `the-last-outpost` and `the-forge`; the art manifest uses `last-outpost` and `forge`. The 7.5 graph needs **one canonical id per territory**. The proposal is the manifest's ids (`last-outpost`, `forge`), with `concepts.ts` mapped to them. Display names keep "The" where the copy uses it.
 4. **A concept taxonomy already exists.** `src/content/concepts.ts` holds 24 draft concepts with ids like `C-BR-01` (ADR 0004 §5, #164), and `concept-map.ts` maps every quiz question, challenge test and lab goal to them. The Atlas graph's **concept nodes must reuse these ids**, not define a second set.
 
@@ -47,5 +47,5 @@ Sources: the [7.5 kit](phase5/README.md), [DESIGN-FREEZE](phase5/docs/DESIGN-FRE
 
 | Ticket | Decision |
 |---|---|
-| #241 | One territory per lesson (9 conflicts) |
+| #241 | One territory per lesson (9 conflicts): **decided 2026-12-08, art families govern** |
 | #244 | 7.5's "expeditions" clash with Phase 6's Frontier Expeditions |
