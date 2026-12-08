@@ -163,15 +163,17 @@ test.describe("representative content (P1-33)", () => {
         const asides = main.locator("aside");
         await expect(asides).toHaveCount(callouts.length);
         for (const [index, callout] of callouts.entries()) {
-          const label = { tip: "Tip", important: "Important", warning: "Warning" }[callout.variant];
+          const label = callout.content.startsWith("PRINCIPLE:")
+            ? "Takeaway"
+            : { tip: "Tip", important: "Important", warning: "Warning" }[callout.variant];
           const aside = asides.nth(index);
           await expect(aside.locator("p").first()).toHaveText(label);
           await expect(aside.locator("svg[aria-hidden='true']").first()).toBeVisible();
         }
 
-        // Code blocks: a language label, a copy button, and local scrolling.
+        // Code blocks: a language label, a copy button, and local scrolling. (Diagrams are figures too.)
         const code = module.lesson.content.filter((block) => block.type === "code");
-        const figures = main.locator("figure");
+        const figures = main.locator("figure").filter({ has: page.locator("pre") });
         await expect(figures).toHaveCount(code.length);
         for (const figure of await figures.all()) {
           await expect(figure.getByRole("button", { name: /^Copy .+ code$/ })).toBeVisible();

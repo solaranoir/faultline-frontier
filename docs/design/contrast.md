@@ -20,6 +20,13 @@ Minimums: 4.5:1 for text, 3:1 for large text and for non-text UI (borders that i
 | `accent` | `elevated` | simulation state label | 4.5:1 | 6.42 | 5.25 |
 | `accent-foreground` | `accent` | primary buttons | 4.5:1 | 6.42 | 7.88 |
 | `code-text` | `code-surface` | code blocks, test output | 4.5:1 | 14.81 | 15.95 |
+| `syntax-keyword` | `code-surface` | highlighted keywords | 4.5:1 | 7.88 | 8.48 |
+| `syntax-builtin` | `code-surface` | highlighted builtins | 4.5:1 | 10.08 | 10.86 |
+| `syntax-string` | `code-surface` | highlighted strings | 4.5:1 | 10.46 | 11.26 |
+| `syntax-number` | `code-surface` | highlighted numbers | 4.5:1 | 8.64 | 9.31 |
+| `syntax-comment` | `code-surface` | highlighted comments | 4.5:1 | 6.64 | 7.15 |
+| `syntax-decorator` | `code-surface` | highlighted decorators | 4.5:1 | 8.26 | 8.90 |
+| `syntax-definition` | `code-surface` | names after def and class | 4.5:1 | 14.81 | 15.95 |
 | `border` | `background` | panel and control edges, progress track outline | 3:1 | 3.70 | 4.59 |
 | `border` | `surface` | control edges in panels | 3:1 | 4.17 | 3.76 |
 | `border` | `elevated` | control edges in nested panels | 3:1 | 4.44 | 3.06 |
