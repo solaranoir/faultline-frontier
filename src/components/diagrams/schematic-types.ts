@@ -91,6 +91,11 @@ export const EDGE_STYLE: Record<EdgeKind, { dash?: string; className: string; ma
   inactive: { dash: "1.5 4", className: "stroke-ff-muted", markerClassName: "fill-ff-muted" },
 };
 
+export const LABEL_FONT = 11;
+
+/** The width of an edge label's background, estimated from its length. */
+export const edgeLabelWidth = (text: string) => text.length * LABEL_FONT * 0.58 + 10;
+
 /** Inactive edges always say so in words. */
 export const edgeLabel = (edge: { label: string; kind: EdgeKind }) =>
   edge.kind === "inactive" && !/inactive/i.test(edge.label) ? `${edge.label} (inactive)` : edge.label;

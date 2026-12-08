@@ -94,6 +94,29 @@ describe("SequenceDiagram", () => {
     });
     expect(container.querySelectorAll('[data-edge-kind="retry"] path')[0].getAttribute("stroke-dasharray")).toBeTruthy();
   });
+
+  const sequences = Object.entries(lessonDiagrams).flatMap(([id, diagram]) =>
+    diagram.kind === "sequence" ? [{ id, spec: diagram.spec }] : []
+  );
+
+  it.each(sequences)("$id keeps every message label inside the diagram", ({ spec }) => {
+    const { container } = render(<SequenceDiagram spec={spec} />);
+    const width = Number(container.querySelector("svg")!.getAttribute("viewBox")!.split(" ")[2]);
+    for (const rect of container.querySelectorAll("[data-edge-kind] rect")) {
+      const x = Number(rect.getAttribute("x"));
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x + Number(rect.getAttribute("width"))).toBeLessThanOrEqual(width);
+    }
+  });
+
+  it("opens a self-message loop to the left on the rightmost participant", () => {
+    const spec = lessonDiagrams["taskgroup-failure"];
+    if (spec.kind !== "sequence") throw new Error("expected a sequence");
+    const { container } = render(<SequenceDiagram spec={spec.spec} />);
+    const finallyStep = spec.spec.messages.findIndex((message) => message.from === "b" && message.to === "b");
+    const loop = container.querySelectorAll("[data-edge-kind] path")[finallyStep];
+    expect(loop.getAttribute("d")).toContain("h-30");
+  });
 });
 
 describe("Timeline", () => {
