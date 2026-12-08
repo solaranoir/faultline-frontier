@@ -137,7 +137,7 @@ Both are timestamped activity for the returning-learner and Resume options. Phas
 | # | Decision | Status |
 |---|---|---|
 | 1 | 7.1 sign-off | Open: #80 |
-| 2, 3 | Returning-learner signal, Resume rule | Open: **#228** (recommendation: (a) for both, from existing activity) |
+| 2, 3 | Returning-learner signal, Resume rule | **Decided 2026-12-08 (#228): (a) for both.** Returning means any recorded activity; Resume is the unfinished lesson with the newest activity, else the first incomplete. No new persistence. Built in #233 and #236 |
 | 4, 5, 8 | Field Reference link, footer wording, 375 vs 360px | Open: **#229** |
 | 6 | Hero art and fallbacks | Mission art merged (#220–#223). Hero mobile image: **#224**. Fallbacks: decided in #225 (redraw). Re-encoding the 500 KB desktop hero to a budget is a build task in #74 |
 | 7 | Phase 4 merge order | **Done:** Phases 4–6 merged into `phase_7/7.0` (#216) |
