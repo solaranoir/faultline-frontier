@@ -31,10 +31,49 @@ export type PresentationDiagram = BlockRef & {
   diagram: string;
 };
 
+/** A code block, named by its index and the opening of its source. */
+export type CodeRef = {
+  blockIndex: number;
+  /** The start of the block's code, checked on every use. */
+  codeStart: string;
+};
+
+/**
+ * Two adjacent code blocks shown side by side (stacked on narrow screens).
+ * Only the labels are authored, and they must restate what the lesson already
+ * says (freeze: no invented diff or claims). Block order never changes.
+ */
+export type PresentationComparison = CodeRef & {
+  /** The start of the following block's code: the comparison's second snippet. */
+  secondStart: string;
+  labels: readonly [string, string];
+};
+
+/** A note on one line of a code block, listed under the code. */
+export type PresentationAnnotation = CodeRef & {
+  /** 1-based line number. */
+  line: number;
+  /** The start of that line, without its indent, checked on every use. */
+  lineStart: string;
+  note: string;
+};
+
+/** Marks an existing text block as the definition of a term that it names. */
+export type PresentationDefinition = BlockRef & {
+  /** Must appear in the block's text as written. */
+  term: string;
+};
+
 export type Presentation = {
   sections?: readonly PresentationSection[];
   diagrams?: readonly PresentationDiagram[];
+  comparisons?: readonly PresentationComparison[];
+  annotations?: readonly PresentationAnnotation[];
+  definitions?: readonly PresentationDefinition[];
 };
+
+/** Labels stay short: a column heading, not commentary. */
+export const MAX_LABEL_LENGTH = 40;
 
 export const presentation: Readonly<Record<string, Presentation>> = {
   "circuit-breaker-recovery": {
@@ -42,9 +81,27 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   },
   "duplicate-writes": {
     diagrams: [{ diagram: "phantom-post", blockIndex: 2, blockStart: "The client generates a stable idempotency key" }],
+    // Labels restate the code's "# UNSAFE" comment and the explanation ("the single arbiter").
+    comparisons: [
+      {
+        blockIndex: 3,
+        codeStart: "# UNSAFE: two concurrent requests",
+        secondStart: "-- Requires: UNIQUE (idempotency_key)",
+        labels: ["Unsafe: check, then insert", "The unique index decides"],
+      },
+    ],
   },
   "graceful-degradation": {
     diagrams: [{ diagram: "fallback-decision", blockIndex: 1, blockStart: "Frontier scenario: the forecast API is down." }],
+    // The lesson's two answers, in its own terms ("a stale flag", "Fail closed means ... a refusal").
+    comparisons: [
+      {
+        blockIndex: 2,
+        codeStart: "from dataclasses import dataclass",
+        secondStart: "class AuthorizationUnavailable",
+        labels: ["Degrade: serve stale data", "Fail closed: refuse"],
+      },
+    ],
   },
   "what-happened-vs-known": {
     diagrams: [{ diagram: "delivery-gaps", blockIndex: 0, blockStart: "MISSION: A committed transaction" }],
@@ -54,9 +111,22 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   },
   "outbox-and-replay-safety": {
     diagrams: [{ diagram: "outbox-boundary", blockIndex: 5, blockStart: "2. The transactional outbox." }],
+    // From the explanations: the race reproduced, then "one atomic statement".
+    comparisons: [
+      {
+        blockIndex: 2,
+        codeStart: "import sqlite3\n\ndef open_bank",
+        secondStart: "import sqlite3\n\ndef withdraw",
+        labels: ["The race, reproduced", "Check and write in one statement"],
+      },
+    ],
   },
   "to-thread": {
     diagrams: [{ diagram: "to-thread-ownership", blockIndex: 0, blockStart: "An asyncio event loop runs one piece of Python" }],
+    // From the explanations: async alone is still blocking; to_thread moves the call off the loop.
+    comparisons: [
+      { blockIndex: 1, codeStart: "import time", secondStart: "import asyncio", labels: ["Async, but still blocking", "Off the loop with to_thread"] },
+    ],
   },
   "tail-latency-and-isolation": {
     diagrams: [{ diagram: "bulkheads", blockIndex: 4, blockStart: "2. The bulkhead pattern." }],
@@ -108,6 +178,65 @@ export function blockRefProblem(blocks: readonly ContentBlock[], ref: BlockRef):
   return undefined;
 }
 
+/** Why a code reference doesn't match the lesson, or undefined when it does. */
+export function codeRefProblem(blocks: readonly ContentBlock[], ref: CodeRef): string | undefined {
+  if (!Number.isInteger(ref.blockIndex) || ref.blockIndex < 0 || ref.blockIndex >= blocks.length) {
+    return `block ${ref.blockIndex} is out of range (the lesson has ${blocks.length})`;
+  }
+  const block = blocks[ref.blockIndex];
+  if (!ref.codeStart.trim()) return `block ${ref.blockIndex} has an empty codeStart`;
+  if (block.type !== "code") return `block ${ref.blockIndex} is not a code block`;
+  if (!block.code.startsWith(ref.codeStart)) return `block ${ref.blockIndex} no longer starts with "${ref.codeStart}"`;
+  return undefined;
+}
+
+function comparisonProblem(blocks: readonly ContentBlock[], item: PresentationComparison): string | undefined {
+  const first = codeRefProblem(blocks, item);
+  if (first) return first;
+  const second = codeRefProblem(blocks, { blockIndex: item.blockIndex + 1, codeStart: item.secondStart });
+  if (second) return `the next block: ${second}`;
+  if (item.labels.length !== 2) return "needs exactly two labels";
+  for (const label of item.labels) {
+    if (!label.trim()) return "has an empty label";
+    if (label.length > MAX_LABEL_LENGTH) return `label "${label}" is longer than ${MAX_LABEL_LENGTH} characters`;
+  }
+  return undefined;
+}
+
+function annotationProblem(blocks: readonly ContentBlock[], item: PresentationAnnotation): string | undefined {
+  const problem = codeRefProblem(blocks, item);
+  if (problem) return problem;
+  const block = blocks[item.blockIndex] as Extract<ContentBlock, { type: "code" }>;
+  const lines = block.code.split("\n");
+  if (!Number.isInteger(item.line) || item.line < 1 || item.line > lines.length) {
+    return `line ${item.line} is out of range (the code has ${lines.length})`;
+  }
+  if (!item.lineStart.trim() || !lines[item.line - 1].trimStart().startsWith(item.lineStart)) {
+    return `line ${item.line} no longer starts with "${item.lineStart}"`;
+  }
+  if (!item.note.trim()) return `line ${item.line} has an empty note`;
+  return undefined;
+}
+
+function definitionProblem(blocks: readonly ContentBlock[], item: PresentationDefinition): string | undefined {
+  const problem = blockRefProblem(blocks, item);
+  if (problem) return problem;
+  const block = blocks[item.blockIndex];
+  if (block.type !== "text") return `block ${item.blockIndex} is not a text block`;
+  if (!item.term.trim() || !block.content.includes(item.term)) return `the block doesn't name "${item.term}"`;
+  return undefined;
+}
+
+/** Each block takes part in at most one comparison. */
+function overlapping(comparisons: readonly PresentationComparison[]): PresentationComparison[] {
+  const used = new Set<number>();
+  return comparisons.filter((item) => {
+    const clash = used.has(item.blockIndex) || used.has(item.blockIndex + 1);
+    used.add(item.blockIndex).add(item.blockIndex + 1);
+    return clash;
+  });
+}
+
 /** Every problem with one lesson's entry; the guard test expects none. */
 export function presentationProblems(
   blocks: readonly ContentBlock[],
@@ -131,6 +260,27 @@ export function presentationProblems(
     if (!diagramIds.has(item.diagram)) problems.push(`diagram "${item.diagram}" is not in lessonDiagrams`);
     const problem = blockRefProblem(blocks, item);
     if (problem) problems.push(`diagram "${item.diagram}": ${problem}`);
+  }
+  for (const item of entry.comparisons ?? []) {
+    const problem = comparisonProblem(blocks, item);
+    if (problem) problems.push(`comparison at block ${item.blockIndex}: ${problem}`);
+  }
+  for (const item of overlapping(entry.comparisons ?? [])) {
+    problems.push(`comparison at block ${item.blockIndex}: overlaps another comparison`);
+  }
+  for (const item of entry.annotations ?? []) {
+    const problem = annotationProblem(blocks, item);
+    if (problem) problems.push(`annotation on block ${item.blockIndex}: ${problem}`);
+  }
+  const annotated = new Set<string>();
+  for (const item of entry.annotations ?? []) {
+    const key = `${item.blockIndex}:${item.line}`;
+    if (annotated.has(key)) problems.push(`annotation on block ${item.blockIndex}: line ${item.line} is annotated twice`);
+    annotated.add(key);
+  }
+  for (const item of entry.definitions ?? []) {
+    const problem = definitionProblem(blocks, item);
+    if (problem) problems.push(`definition of "${item.term}": ${problem}`);
   }
   return problems;
 }
@@ -170,6 +320,21 @@ export type ResolvedPresentation = {
   sections: PresentationSection[];
   /** Keyed by the block each diagram follows. */
   diagramsAfter: ReadonlyMap<number, readonly PresentationDiagram[]>;
+  /** Keyed by the comparison's first block. */
+  comparisons: ReadonlyMap<number, PresentationComparison>;
+  /** Keyed by code block, in line order. */
+  annotations: ReadonlyMap<number, readonly PresentationAnnotation[]>;
+  /** Keyed by text block. */
+  definitions: ReadonlyMap<number, PresentationDefinition>;
+};
+
+/** A lesson with no presentation metadata: it renders exactly as written. */
+export const NO_PRESENTATION: ResolvedPresentation = {
+  sections: [],
+  diagramsAfter: new Map(),
+  comparisons: new Map(),
+  annotations: new Map(),
+  definitions: new Map(),
 };
 
 /**
@@ -210,5 +375,42 @@ export function resolvePresentation(
     }
     diagramsAfter.set(item.blockIndex, [...(diagramsAfter.get(item.blockIndex) ?? []), item]);
   }
-  return { sections, diagramsAfter };
+
+  const validComparisons = (entry.comparisons ?? []).filter((item) => {
+    const problem = comparisonProblem(blocks, item);
+    if (problem) warn(`comparison at block ${item.blockIndex} dropped: ${problem}`);
+    return !problem;
+  });
+  const clashing = new Set(overlapping(validComparisons));
+  const comparisons = new Map<number, PresentationComparison>();
+  for (const item of validComparisons) {
+    if (clashing.has(item)) {
+      warn(`comparison at block ${item.blockIndex} dropped: overlaps another comparison`);
+      continue;
+    }
+    comparisons.set(item.blockIndex, item);
+  }
+
+  const annotations = new Map<number, PresentationAnnotation[]>();
+  for (const item of entry.annotations ?? []) {
+    const problem = annotationProblem(blocks, item);
+    const list = annotations.get(item.blockIndex) ?? [];
+    if (problem || list.some((other) => other.line === item.line)) {
+      warn(`annotation on block ${item.blockIndex} dropped: ${problem ?? `line ${item.line} is annotated twice`}`);
+      continue;
+    }
+    annotations.set(item.blockIndex, [...list, item].sort((a, b) => a.line - b.line));
+  }
+
+  const definitions = new Map<number, PresentationDefinition>();
+  for (const item of entry.definitions ?? []) {
+    const problem = definitionProblem(blocks, item) ?? (definitions.has(item.blockIndex) ? "the block already defines a term" : undefined);
+    if (problem) {
+      warn(`definition of "${item.term}" dropped: ${problem}`);
+      continue;
+    }
+    definitions.set(item.blockIndex, item);
+  }
+
+  return { sections, diagramsAfter, comparisons, annotations, definitions };
 }

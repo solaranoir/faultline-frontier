@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { lessonDiagrams } from "../../content/diagrams";
-import { presentation as registry, resolvePresentation } from "../../content/presentation";
+import { NO_PRESENTATION, presentation as registry, resolvePresentation } from "../../content/presentation";
 import { learningPath } from "../../content/registry";
 import type { ContentBlock } from "../../schemas/lesson";
 import { CodeExample } from "./CodeExample";
@@ -11,7 +11,7 @@ import { ManualRenderer } from "./ManualRenderer";
 
 // Whitespace-free: a heading split from its paragraph loses only the space between them.
 const squash = (text: string) => text.replace(/\s+/g, "");
-const none = { sections: [], diagramsAfter: new Map() };
+const none = NO_PRESENTATION;
 
 describe("ManualRenderer keeps every lesson's content", () => {
   it.each(learningPath.map((module) => [module.lesson.slug, module.lesson] as const))(
@@ -106,5 +106,58 @@ describe("CodeExample", () => {
     render(<CodeExample code={code} language="python" />);
     await user.click(screen.getByRole("button", { name: "Copy Python code" }));
     expect(writeText).toHaveBeenCalledWith(code);
+  });
+});
+
+describe("comparisons, annotations and definitions", () => {
+  const py = (source: string, explanation?: string): ContentBlock => ({ type: "code", language: "python", code: source, explanation });
+  const blocks: ContentBlock[] = [
+    { type: "text", content: "A retry key is a stable token sent with every retry." },
+    py("# unsafe\nif not seen(key):\n    insert(key)", "Two requests can both pass."),
+    py("# safe\nupsert(key)"),
+    { type: "text", content: "After." },
+  ];
+  const presentation = {
+    ...NO_PRESENTATION,
+    comparisons: new Map([[1, { blockIndex: 1, codeStart: "# unsafe", secondStart: "# safe", labels: ["Check, then insert", "Upsert"] as const }]]),
+    annotations: new Map([[1, [{ blockIndex: 1, codeStart: "# unsafe", line: 2, lineStart: "if not", note: "Both requests can see nothing here." }]]]),
+    definitions: new Map([[0, { blockIndex: 0, blockStart: "A retry key", term: "retry key" }]]),
+  };
+
+  it("shows a comparison as a labelled group, in lesson order, with both snippets intact", () => {
+    const { container } = render(<ManualRenderer blocks={blocks} presentation={presentation} />);
+    const group = screen.getByRole("group", { name: "Comparison: Check, then insert and Upsert" });
+    const codes = within(group).getAllByRole("figure").map((figure) => figure.querySelector("pre code")!.textContent);
+    expect(codes).toEqual(["# unsafe\nif not seen(key):\n    insert(key)", "# safe\nupsert(key)"]);
+    expect(container.querySelectorAll("pre code")).toHaveLength(2);
+    expect(squash(container.textContent!).indexOf("After.")).toBeGreaterThan(squash(container.textContent!).indexOf("upsert(key)"));
+  });
+
+  it("marks an annotated line and lists its note by line number, without touching the code text", () => {
+    const { container } = render(<ManualRenderer blocks={blocks} presentation={presentation} />);
+    expect(container.querySelector("[data-annotated-line]")).toHaveAttribute("data-annotated-line", "2");
+    expect(container.querySelector("[data-annotated-line]")).toHaveTextContent("if not seen(key):");
+    const notes = screen.getByRole("list", { name: "Notes on this code" });
+    expect(notes).toHaveTextContent("Line 2: Both requests can see nothing here.");
+    expect(container.querySelector("pre code")!.textContent).toBe("# unsafe\nif not seen(key):\n    insert(key)");
+  });
+
+  it("shows a definition with the term and the lesson's text unchanged", () => {
+    render(<ManualRenderer blocks={blocks} presentation={presentation} />);
+    expect(screen.getByRole("term")).toHaveTextContent("Definition: retry key");
+    expect(screen.getByRole("definition")).toHaveTextContent(/^A retry key is a stable token sent with every retry\.$/);
+  });
+
+  it("renders the registered comparisons on the real lessons", () => {
+    for (const [slug, entry] of Object.entries(registry)) {
+      for (const comparison of entry.comparisons ?? []) {
+        const lesson = learningPath.find((module) => module.lesson.slug === slug)!.lesson;
+        const { unmount } = render(
+          <ManualRenderer blocks={lesson.content} presentation={resolvePresentation(slug, lesson.content)} />
+        );
+        expect(screen.getByRole("group", { name: `Comparison: ${comparison.labels[0]} and ${comparison.labels[1]}` })).toBeInTheDocument();
+        unmount();
+      }
+    }
   });
 });
