@@ -4,9 +4,7 @@ Gate A for sub-phase 7.4. Recorded 2026-12-08 against `phase_7/7.0` at `bf67a72`
 
 Sources: the [7.4 kit](phase4/README.md), [DESIGN-FREEZE](phase4/docs/DESIGN-FREEZE.md), [ENGINE](phase4/docs/ENGINE.md), [CONTRACTS](phase4/docs/CONTRACTS.md), [RECORDS](phase4/docs/RECORDS.md), [pilot-inventory.csv](phase4/docs/pilot-inventory.csv), and [ADR 0002](../adr/0002-interactive-simulations.md), the #49 decision this gate starts from.
 
-**Status: drafted, with open decisions.** Building 7.4 needs:
-- 7.3 signed off (#100), because the Systems Lab shell is #98;
-- answers to **#242** (contracts, worker timing and pilot scope).
+**Status: decisions made (#241 and #242, 2026-12-08); contracts approved.** Building 7.4 now needs only 7.3 signed off (#100), because the Systems Lab shell is #98.
 
 ## #49 / #40: resolved
 
@@ -61,7 +59,7 @@ None of the kit's six pilot labs exists yet. Each needs a **new model**. The fiv
 | Integration | #106 | lab routes and the lesson registry hook-up (owner-approved shared files) |
 | QA | #107 | `e2e/` lab journeys and `lab-*` baselines |
 
-## P4-01-05 to -07 Contracts (draft for approval in #242)
+## P4-01-05 to -07 Contracts (approved in #242, 2026-12-08)
 
 ### Model registry
 This is ADR 0002's registry, kept:
@@ -75,7 +73,7 @@ This is ADR 0002's registry, kept:
 - **Event boundaries:** commands apply at the next event boundary, and are recorded with `atMs` and `ordinal` as today, so replay applies them at the same boundary.
 - **Reset** terminates the worker and increments the generation. Late messages from the old generation are discarded.
 - **Watchdog:** a timeout ends an unresponsive worker. That's an external termination, recorded as such, never as model output.
-- **Transport:** the controller has the same interface whether the engine runs in a Web Worker or in-process. Tests run in-process. When the worker transport is switched on is part of #242.
+- **Transport:** the controller has the same interface whether the engine runs in a Web Worker or in-process. Tests run in-process. **Decided in #242:** the Web Worker transport is used in the browser from Gate B, as the kit specifies; tests stay in-process.
 
 ### Record and budgets
 - The record is **versioned JSON**, extending today's run record: `schemaVersion`, `engineVersion`, `labId`/`labVersion`, model version, PRNG, seed, initial config, ordered commands, and termination reason as **inputs**; events, metrics, assertions and final state as **derived results**.
@@ -102,4 +100,4 @@ The kit's order is kept:
 |---|---|
 | #100 | 7.3 sign-off (the Systems Lab shell) |
 | #241 | Territories for `taskgroup`, `retries-and-shutdown` and `poison-messages-and-shedding`: **decided 2026-12-08, art families govern** |
-| #242 | Approve the contracts above, when to switch on the Web Worker, and the pilot scope |
+| #242 | Contracts, worker timing and pilot scope: **decided 2026-12-08**: contracts as drafted; worker from Gate B with in-process tests; the six kit pilots as new labs plus the five existing labs as regression coverage (11 in all) |
