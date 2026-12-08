@@ -8,6 +8,8 @@ import {
   expectNoAxeViolations,
   expectNoHorizontalScroll,
   lessonUrl,
+  partialProgress,
+  seedProgress,
 } from "./helpers";
 
 const module = learningPath[0];
@@ -193,4 +195,26 @@ test.describe("reflow at 320px", () => {
       });
     }
   }
+});
+
+// 7.2's matrix names 375px for mobile; screenshots stay at 360px so the
+// baselines remain comparable (decided in #229). The home page is checked at
+// 375px for both axe and reflow, first visit and returning.
+test.describe("home page at 375px", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("first visit: axe and reflow, footer included", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("contentinfo").getByRole("navigation", { name: "Footer" })).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+  });
+
+  test("returning learner: axe and reflow", async ({ page }) => {
+    await seedProgress(page, partialProgress(learningPath[0].lesson.slug, learningPath[1].lesson.slug));
+    await page.goto("/");
+    await expect(page.locator('[data-variant="compact"]')).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+  });
 });

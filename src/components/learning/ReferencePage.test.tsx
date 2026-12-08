@@ -21,11 +21,11 @@ function renderAt(path: string) {
 }
 
 describe("ReferencePage", () => {
-  it("is linked from the catalog and lists every entry", async () => {
+  it("is linked from the home page footer and lists every entry", async () => {
     const user = userEvent.setup();
     renderAt("/");
     await user.click(
-      within(screen.getByRole("main")).getByRole("link", { name: /Field Reference/ })
+      within(screen.getByRole("contentinfo")).getByRole("link", { name: "Field Reference" })
     );
 
     expect(
