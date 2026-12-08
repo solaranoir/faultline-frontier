@@ -157,4 +157,141 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
       ],
     },
   },
+
+  "outbox-boundary": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "outbox-and-replay-safety: section 2 (the outbox; at-least-once, not exactly-once) and section 3 (replay-safe consumers)",
+      "its simulation: commit then publish fails; event row in the same transaction; publisher sends and marks; crash before marking resends evt_123; billing deduplicates via processed_events",
+    ],
+    spec: {
+      title: "The transactional outbox and where its boundary sits",
+      description:
+        "The handler updates the customer's email and inserts a CustomerUpdated row into outbox_events in one database transaction, so both commit or neither does; the row starts with published_at empty. The broker is outside that transaction. A separate publisher polls unpublished rows, sends each to the broker, then marks it published. If the publisher crashes after sending but before marking, it sends the same event again on restart, so delivery is at least once, not exactly once. Billing, the consumer, inserts the event id into processed_events and applies the change in one transaction of its own; a second delivery violates the primary key, rolls back, and is acknowledged and ignored.",
+      width: 1000,
+      height: 320,
+      boundaries: [
+        { label: "One database transaction", x: 160, y: 30, width: 220, height: 240 },
+        { label: "One billing transaction", x: 760, y: 30, width: 220, height: 240 },
+      ],
+      nodes: [
+        { id: "handler", label: "Update handler", kind: "service", x: 75, y: 150, width: 120 },
+        { id: "customers", label: "customers\nnew email", kind: "database", x: 270, y: 95, width: 170 },
+        { id: "outbox", label: "outbox_events\npublished_at NULL", kind: "database", x: 270, y: 210, width: 170 },
+        { id: "publisher", label: "Publisher\npoll, send, mark", kind: "worker", x: 485, y: 210, width: 140 },
+        { id: "broker", label: "Broker", kind: "queue", x: 655, y: 210, width: 120 },
+        { id: "billing", label: "Billing consumer", kind: "service", x: 870, y: 95, width: 170 },
+        { id: "processed", label: "processed_events\nduplicate: rollback", kind: "database", x: 870, y: 210, width: 170 },
+      ],
+      edges: [
+        { from: "handler", to: "customers", label: "UPDATE", kind: "normal", labelAt: [150, 112] },
+        { from: "handler", to: "outbox", label: "INSERT event", kind: "normal", labelAt: [140, 196] },
+        { from: "outbox", to: "publisher", label: "unpublished", kind: "normal", labelAt: [385, 180] },
+        { from: "publisher", to: "broker", label: "send, then mark", kind: "normal", labelAt: [570, 180] },
+        { from: "publisher", to: "broker", label: "Crash before mark: sent again", kind: "retry", via: [[485, 272], [655, 272]], labelAt: [570, 296] },
+        { from: "broker", to: "billing", label: "Deliver, at least once", kind: "normal", via: [[655, 95]], labelAt: [700, 80] },
+        { from: "billing", to: "processed", label: "event id + effect", kind: "normal", labelAt: [870, 156] },
+      ],
+    },
+  },
+
+  "to-thread-ownership": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "to-thread: lesson text (the loop runs one thing at a time; cancelling the awaiting coroutine does not stop the thread; the executor is bounded)",
+      "its simulation: legacy_read moves to worker-1; heartbeat and other requests continue; handler cancelled while worker-1 still runs; result discarded",
+    ],
+    spec: {
+      title: "to_thread: who owns what",
+      description:
+        "Two places run code. The event loop is one thread: the handler, a 100 ms heartbeat and other requests all take turns on it. The default executor is a bounded pool of worker threads. The handler awaits to_thread(legacy_read), which runs the blocking read on worker-1, so the loop stays free and the heartbeat and other requests keep running. If the handler is cancelled, for example because the client disconnects, the cancellation never reaches the thread: Python cannot interrupt synchronous code, so legacy_read runs to completion and its result is discarded. When every worker thread is busy, new to_thread calls wait in the executor's queue.",
+      width: 780,
+      height: 330,
+      boundaries: [
+        { label: "Event loop: one thread", x: 20, y: 50, width: 320, height: 265 },
+        { label: "Default executor: bounded thread pool", x: 440, y: 50, width: 320, height: 265 },
+      ],
+      nodes: [
+        { id: "handler", label: "handler()\nawaits to_thread", kind: "service", x: 180, y: 105, width: 200 },
+        { id: "heartbeat", label: "heartbeat\nticks every 100 ms", kind: "worker", x: 180, y: 195, width: 200 },
+        { id: "others", label: "other requests\nkeep being served", kind: "service", x: 180, y: 270, width: 200 },
+        { id: "worker", label: "worker-1\nlegacy_read(), blocking", kind: "worker", x: 600, y: 105, width: 220 },
+        { id: "queued", label: "queued to_thread calls\nwait if all are busy", kind: "queue", x: 600, y: 235, width: 220 },
+      ],
+      edges: [
+        { from: "handler", to: "worker", label: "to_thread(legacy_read)", kind: "normal", labelAt: [390, 98] },
+        { from: "handler", to: "worker", label: "Cancel never stops the thread", kind: "inactive", via: [[180, 22], [600, 22]], labelAt: [390, 42] },
+        { from: "worker", to: "handler", label: "Result; discarded if cancelled", kind: "failure", via: [[600, 143], [180, 143]], labelAt: [390, 162] },
+        { from: "queued", to: "worker", label: "runs when a thread frees", kind: "normal", labelAt: [600, 175] },
+      ],
+    },
+  },
+
+  "bulkheads": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "tail-latency-and-isolation: section 2 (the bulkhead pattern; breaker vs bulkhead)",
+      "its simulation: predictions take all 10 shared workers and starve observations; separate pools of 5 and 10 isolate them",
+    ],
+    spec: {
+      title: "Bulkheads: one pool per kind of work",
+      description:
+        "The API sends two kinds of work to separate pools. Predictions, an expensive model call that has slowed to 5 seconds, get their own pool of 5 workers; when it is full, further predictions wait in their own queue. Observations, a 10 ms database read, get a separate pool of 10 workers. Because the pools are separate, slow predictions can only fill their own pool, and observations keep answering in 10 ms. With one shared pool of 10, twenty slow predictions would take every worker and a 10 ms observation would wait 5 seconds. A bulkhead limits how much capacity one kind of work can consume; it does not stop calls to an unhealthy dependency, which is a circuit breaker's job.",
+      width: 760,
+      height: 310,
+      boundaries: [
+        { label: "Bulkhead: predictions", x: 170, y: 30, width: 380, height: 120 },
+        { label: "Bulkhead: observations", x: 170, y: 175, width: 380, height: 120 },
+      ],
+      nodes: [
+        { id: "api", label: "API", kind: "service", x: 75, y: 162, width: 110 },
+        { id: "predq", label: "prediction\nqueue", kind: "queue", x: 265, y: 95, width: 150 },
+        { id: "predpool", label: "Prediction pool\n5 workers", kind: "worker", x: 455, y: 95, width: 150 },
+        { id: "model", label: "Model service\nslow: 5 s per call", kind: "service", x: 660, y: 95, width: 170 },
+        { id: "obspool", label: "Observation pool\n10 workers", kind: "worker", x: 455, y: 240, width: 150 },
+        { id: "db", label: "Database\n10 ms read", kind: "database", x: 660, y: 240, width: 170 },
+      ],
+      edges: [
+        { from: "api", to: "predq", label: "/predictions", kind: "normal", via: [[75, 95]], labelAt: [125, 85] },
+        { from: "predq", to: "predpool", label: "slot frees", kind: "normal", labelAt: [360, 70] },
+        { from: "predpool", to: "model", label: "call", kind: "normal", labelAt: [552, 70] },
+        { from: "api", to: "obspool", label: "/observations", kind: "normal", via: [[75, 240]], labelAt: [260, 230] },
+        { from: "obspool", to: "db", label: "query", kind: "normal", labelAt: [552, 215] },
+      ],
+    },
+  },
+
+  "cache-creek-bounds": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "cache-creek: sections 1 to 4 (herds, per-process vs global limits, pool exhaustion, cache stampedes; expiry jitter and an upstream cap)",
+      "its simulation: stampede; bounded pool wait (1 s); coalescing (one query, 200 responses); cap of 3 concurrent fetches; admission control at 50 with 503 and Retry-After",
+    ],
+    spec: {
+      title: "Cache Creek: a bound at every step",
+      description:
+        "A request passes five bounds. Admission control accepts at most 50 requests in flight; the rest get an immediate 503 with Retry-After, and clients retry with jitter. Accepted requests read the forecast cache, whose entries have jittered expiry times so they do not all expire together. On a miss, singleflight lets the first request fetch while the others for the same key await that one shared fetch. A fetch cap allows at most 3 fetches at once, so many different cold keys cannot empty the pool. The database pool has 3 connections and a 1 second wait limit: a request that cannot get a connection in time fails fast instead of hanging.",
+      width: 640,
+      height: 470,
+      nodes: [
+        { id: "clients", label: "Clients\n200 requests", kind: "client", x: 90, y: 170, width: 150 },
+        { id: "shed", label: "503 + Retry-After;\njittered retries", kind: "outcome", x: 300, y: 50, width: 170 },
+        { id: "admission", label: "Admission control\n50 in flight", kind: "service", x: 300, y: 170, width: 160 },
+        { id: "cache", label: "Forecast cache\nTTL + jitter", kind: "cache", x: 510, y: 170, width: 150 },
+        { id: "singleflight", label: "Singleflight\none shared fetch", kind: "service", x: 510, y: 300, width: 150 },
+        { id: "cap", label: "Fetch cap\n3 at once", kind: "worker", x: 300, y: 300, width: 150 },
+        { id: "pool", label: "DB pool: 3 conns\n1 s wait limit", kind: "database", x: 90, y: 300, width: 150 },
+        { id: "timeout", label: "Fail fast\n(pool timeout)", kind: "outcome", x: 90, y: 420, width: 150 },
+      ],
+      edges: [
+        { from: "clients", to: "admission", label: "requests", kind: "normal", labelAt: [195, 136] },
+        { from: "admission", to: "shed", label: "Over 50: shed", kind: "failure", labelAt: [300, 112] },
+        { from: "admission", to: "cache", label: "accepted", kind: "normal", labelAt: [405, 136] },
+        { from: "cache", to: "singleflight", label: "miss", kind: "normal", labelAt: [510, 240] },
+        { from: "singleflight", to: "cap", label: "one per key", kind: "normal", labelAt: [405, 266] },
+        { from: "cap", to: "pool", label: "≤ 3 queries", kind: "normal", labelAt: [195, 266] },
+        { from: "pool", to: "timeout", label: "No connection in 1 s", kind: "failure", labelAt: [90, 362] },
+      ],
+    },
+  },
 };
