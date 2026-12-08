@@ -143,3 +143,4 @@ Both are timestamped activity for the returning-learner and Resume options. Phas
 | 7 | Phase 4 merge order | **Done:** Phases 4–6 merged into `phase_7/7.0` (#216) |
 | 9 | Nav destinations | **Done:** #72 closed |
 | new | Bounty teaser and Expeditions placement | **Decided 2026-12-08 (#227): recommendation accepted.** Bounty beside Mission Control from 1024px (below it on smaller screens), secondary button; Expeditions after the trail. Built in #255 |
+| new | Content width: 1152px or the freeze's 1440px | **Decided 2026-12-08 (#235): keep 1152px** (`max-w-6xl`) for the header, hero, catalog and footer, so they line up with each other and with every other page. The freeze's 1440px is a maximum. No code change: #236 and #252 already use 1152px |
