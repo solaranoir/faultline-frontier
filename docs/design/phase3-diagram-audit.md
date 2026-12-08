@@ -4,7 +4,7 @@ The kit's `diagram-production.csv` lists 34 lessons. Three have reviewed seed di
 
 The queue is **not a quota** (#85). "None" and "reuse" are deliberate answers.
 
-Audited on 2026-12-07 against `phase_7/7.0` (`bf67a72`).
+Audited on 2026-12-07 against `phase_7/7.0` (`bf67a72`). **The owner agreed with the verdicts on 2026-12-08 (#250).**
 
 ## Summary
 
