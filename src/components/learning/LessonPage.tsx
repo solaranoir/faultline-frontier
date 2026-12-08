@@ -25,8 +25,8 @@ export function LessonPage() {
   const { getLessonProgress } = useProgress();
 
   useDocumentTitle(module ? module.lesson.title : NOT_FOUND_TITLE);
-  const sections = useMemo(
-    () => (module ? resolvePresentation(module.lesson.slug, module.lesson.content).sections : []),
+  const presentation = useMemo(
+    () => (module ? resolvePresentation(module.lesson.slug, module.lesson.content) : undefined),
     [module]
   );
 
@@ -46,11 +46,11 @@ export function LessonPage() {
       module={module}
       active="manual"
       breadcrumb={[{ label: "Trail", to: "/" }, { label: module.lesson.title }]}
-      index={sections.map(({ id, title }) => ({ id, title }))}
+      index={presentation?.sections.map(({ id, title }) => ({ id, title }))}
     >
       <LessonViewer
         lesson={module.lesson}
-        anchors={new Map(sections.map((section) => [section.blockIndex, section.id]))}
+        presentation={presentation}
         activities={buildLessonActivities(module, completion)}
         progress={<LessonProgress slug={module.lesson.slug} {...has} />}
         footer={
