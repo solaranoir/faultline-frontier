@@ -29,9 +29,23 @@ export function LessonCatalogPage() {
         <div className="space-y-10">
           <ExpeditionHero compact={returning} />
 
-          <MissionControl state={mission} summary={summary} trailAnchor="trail-heading" />
+          {/* Section order decided in issue 227: the bounty sits beside Mission Control
+              from 1024px and below it on smaller screens; Expeditions follow the trail. */}
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] lg:items-start">
+            <MissionControl state={mission} summary={summary} trailAnchor="trail-heading" />
+            <BountyTeaser />
+          </div>
 
-          <BountyTeaser />
+          <section aria-labelledby="trail-heading" className="space-y-4">
+            <h2
+              id="trail-heading"
+              className="scroll-mt-24 font-display text-section font-bold text-ff-heading"
+            >
+              The learning trail
+            </h2>
+
+            <LessonCatalog entries={entries} />
+          </section>
 
           <section aria-labelledby="expeditions-heading" className="space-y-4">
             <h2 id="expeditions-heading" className="text-2xl font-bold">
@@ -57,17 +71,6 @@ export function LessonCatalogPage() {
                 </li>
               ))}
             </ul>
-          </section>
-
-          <section aria-labelledby="trail-heading" className="space-y-4">
-            <h2
-              id="trail-heading"
-              className="scroll-mt-24 font-display text-section font-bold text-ff-heading"
-            >
-              The learning trail
-            </h2>
-
-            <LessonCatalog entries={entries} />
           </section>
         </div>
       </PageMain>
