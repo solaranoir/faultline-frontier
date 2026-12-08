@@ -109,3 +109,38 @@ Order: Continuity selectors and the artwork manifest type first (others depend o
 7. **Phase 4 merge order.** Should `phase_4/4.0` (new challenges on three modules, `labRuns`) merge into `phase_7/7.0` before 7.2 Mission Control starts? It changes completion totals that Mission Control shows.
 8. **375 vs 360px** for the 7.2 test matrix.
 9. **Nav destinations (#72)** remain open; 7.2 adds no nav item, so this does not block 7.2.
+
+## Update, 2026-12-08: state after Phases 4–6 merged
+
+Re-audited against `phase_7/7.0` at `bf67a72` (after #216, #218 and the art PRs #220–#223). The sections above are kept as written on 2026-12-06. This records what has changed since.
+
+**P2-01-01, 7.1:** #155 merged. #73, #79 and #84 are closed. #80 has every automated item ticked (120 visual baselines, including the Bounty Board, Marshal's Log and expedition screens). **Still open: the owner's sign-off and a screen-reader session** (#80; a VoiceOver script is posted there). The gate stays blocked on that one item.
+
+**P2-01-02, routes and components:** `LessonCatalogPage` now also renders two sections the freeze doesn't cover:
+- the **"Today's bounty" teaser** (Phase 4);
+- **Frontier Expeditions** (Phase 6).
+
+Their placement on the 7.2 page is **#227**. The header nav has four items (Trail, Bounty Board, Marshal's Log, Field Reference; #72 closed).
+
+**P2-01-03, progress:** the model gained:
+- `labRuns[]` on each lesson (4.3). These are not a completion milestone.
+- `expeditions[slug].runs[]` (6.7).
+
+Both are timestamped activity for the returning-learner and Resume options. Phase 4's warm-up challenges are **optional** (#158), so completion totals didn't change when Phase 4 merged. Still nothing records visits.
+
+**P2-01-04, registry:** still 34 lessons. The kit inventory matches `learningPath` exactly: slugs, titles, categories, difficulty and minutes, differing only in order (the CSV is alphabetical; the catalog keeps registry order). `registry-baseline.json` was regenerated with approval for the five lessons that gained challenges (#216). **Mission art:** all 34 lessons have approved art, merged in #220–#223, and `src/content/artwork-manifest.test.ts` checks that every lesson resolves to an existing file.
+
+**P2-01-05, baseline:** 120 visual baselines (was 96). Vitest has 872 tests.
+
+### The nine decisions, now
+
+| # | Decision | Status |
+|---|---|---|
+| 1 | 7.1 sign-off | Open: #80 |
+| 2, 3 | Returning-learner signal, Resume rule | **Decided 2026-12-08 (#228): (a) for both.** Returning means any recorded activity; Resume is the unfinished lesson with the newest activity, else the first incomplete. No new persistence. Built in #233 and #236 |
+| 4, 5, 8 | Field Reference link, footer wording, 375 vs 360px | **Decided 2026-12-08 (#229): recommendations accepted.** No Field Reference link in the hero (header nav and footer); footer reads "Noir Forge: A Solara Radio project" and repeats the nav; screenshots stay at 360px, with axe and reflow also at 375px. Built in #252 |
+| 6 | Hero art and fallbacks | Mission art merged (#220–#223). Hero mobile image: **decided 2026-12-08 (#224): option 2**, the owner recomposed it at 4:3; served below 768px in #253. Fallbacks: decided in #225 (redraw). Re-encoding the 500 KB desktop hero to a budget is a build task in #74 |
+| 7 | Phase 4 merge order | **Done:** Phases 4–6 merged into `phase_7/7.0` (#216) |
+| 9 | Nav destinations | **Done:** #72 closed |
+| new | Bounty teaser and Expeditions placement | **Decided 2026-12-08 (#227): recommendation accepted.** Bounty beside Mission Control from 1024px (below it on smaller screens), secondary button; Expeditions after the trail. Built in #255 |
+| new | Content width: 1152px or the freeze's 1440px | **Decided 2026-12-08 (#235): keep 1152px** (`max-w-6xl`) for the header, hero, catalog and footer, so they line up with each other and with every other page. The freeze's 1440px is a maximum. No code change: #236 and #252 already use 1152px |
