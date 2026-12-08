@@ -6,6 +6,7 @@ import { SimulationState } from "./SimulationState";
 import { SimulationMetrics } from "./SimulationMetrics";
 import { SimulationControls } from "./SimulationControls";
 import { ProgressBar } from "../ui/ProgressBar";
+import { ActivityShell } from "../activities/ActivityShell";
 
 type Props = {
   simulation: Simulation;
@@ -40,10 +41,7 @@ export function SimulationPlayer({ simulation, onComplete }: Props) {
   const reset = () => setPosition(0);
 
   return (
-    <section
-      aria-label="Simulation player"
-      className="space-y-6 rounded-panel border border-ff-border bg-ff-surface p-5 [overflow-wrap:anywhere] sm:p-6"
-    >
+    <ActivityShell name="The Failure Range" icon="relay" detail={simulation.category} label="Simulation player">
       <SimulationHeader simulation={simulation} />
 
       <div className="flex items-center justify-between font-mono text-meta tabular-nums text-ff-muted">
@@ -63,7 +61,9 @@ export function SimulationPlayer({ simulation, onComplete }: Props) {
         valueText={`${position} of ${totalSteps} steps`}
       />
 
-      <SimulationState state={state} isInitial={isInitial} />
+      <SimulationState state={state} isInitial={isInitial}>
+        <SimulationMetrics metrics={metrics} />
+      </SimulationState>
 
       {currentStep && (
         <section
@@ -77,8 +77,6 @@ export function SimulationPlayer({ simulation, onComplete }: Props) {
           <p className="text-body">
             {currentStep.description}
           </p>
-
-          <SimulationMetrics metrics={metrics} />
 
           <div className="rounded-control border-l-4 border-ff-warning bg-ff-elevated p-4">
             <h3 className="font-semibold">
@@ -98,7 +96,7 @@ export function SimulationPlayer({ simulation, onComplete }: Props) {
         onNext={goNext}
         onReset={reset}
       />
-    </section>
+    </ActivityShell>
   );
 }
 

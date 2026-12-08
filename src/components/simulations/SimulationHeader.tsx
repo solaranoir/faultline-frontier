@@ -8,10 +8,6 @@ type Props = {
 export function SimulationHeader({ simulation }: Props) {
   return (
     <header className="space-y-3">
-      <p className="font-mono text-meta font-medium uppercase text-ff-accent">
-        The Failure Range / {simulation.category}
-      </p>
-
       <h1 className="font-display text-section font-bold text-ff-heading">
         {simulation.title}
       </h1>
