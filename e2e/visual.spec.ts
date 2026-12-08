@@ -2,11 +2,14 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { getLearningModule, learningPath } from "../src/content/registry";
 import {
+  EXPEDITION_URL,
+  FIXED_NOW,
   THEMES,
   WIDTHS,
   answerQuizCorrectly,
   lessonUrl,
   partialProgress,
+  pinBountyBoard,
   seedProgress,
   seedTheme,
   waitForStableRender,
@@ -86,7 +89,29 @@ const pages: Shot[] = [
     anchor: (page) => page.getByRole("heading", { name: "Live status" }),
   },
   { name: "reference", open: async (page) => void (await page.goto("/reference")) },
-  { name: "not-found", open: async (page) => void (await page.goto("/nowhere")) },
+  { name: "not-found", open: async (page) => void (await page.goto("/nowhere")) },  {
+    name: "bounty-board",
+    open: async (page) => {
+      await pinBountyBoard(page);
+      await page.goto("/bounties");
+      await expect(page.getByRole("region", { name: "Today's bounty", exact: true }).getByRole("heading", { level: 3 })).toBeVisible();
+    },
+  },
+  {
+    name: "log",
+    open: async (page) => {
+      await page.clock.setFixedTime(FIXED_NOW);
+      await page.goto("/log");
+      await expect(page.getByRole("heading", { level: 2, name: "Attempts" })).toBeVisible();
+    },
+  },
+  {
+    name: "expedition",
+    open: async (page) => {
+      await page.goto(EXPEDITION_URL);
+      await expect(page.locator(".monaco-editor .view-lines").first()).toContainText(/\w/);
+    },
+  },
 ];
 
 /** Element shots for representative content (P1-33), at the narrowest and widest width. */
