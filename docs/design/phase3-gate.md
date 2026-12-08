@@ -7,7 +7,7 @@ Sources: the [7.3 kit](phase3/README.md), [DESIGN-FREEZE](phase3/docs/DESIGN-FRE
 **Status: ready, with open decisions.** Building 7.3 needs:
 - 7.1 signed off (#80);
 - 7.2 merged and signed off (#95), because the mission header reuses 7.2's artwork resolver;
-- an answer to **#238** (presentation metadata). #237 (tabs and the lab) and #239 (syntax highlighting) were decided on 2026-12-08.
+- nothing further from the owner: #237 (tabs and the lab), #238 (presentation metadata) and #239 (syntax highlighting) were all decided on 2026-12-08.
 
 ## P3-01-01 Tokens and art
 
@@ -96,7 +96,13 @@ Switching activities today unmounts the page, so unsubmitted quiz answers and an
 
 ## P3-01-06 Contracts and ownership
 
-**Presentation metadata:** an optional registry keyed by slug, kept apart from lesson content. Invalid metadata never hides content. Approval is **#238**.
+**Presentation metadata (decided in #238, 2026-12-08: option B).** An optional registry keyed by slug in `src/content/presentation.ts`, kept apart from lesson content. The lesson schema and lesson files don't change.
+- **Placement:** each section or diagram entry names a `blockIndex` **and** `blockStart`, the opening words of that block, for example `"1. Consistent hashing"`. Blocks have no ids, and a lesson edit that inserts a block would otherwise shift every later entry without any error.
+- **Guard:** a Vitest test checks every entry: the slug exists, the index is in range, the block at that index starts with `blockStart`, ids are kebab-case and unique, and diagram ids exist in `src/content/diagrams.ts`. A lesson edit that moves content fails CI and names the entry to fix.
+- **At runtime,** an entry that doesn't match is dropped (with a warning in development) and the lesson renders exactly as today. Invalid metadata never hides content.
+- **Diagrams** reference `lessonDiagrams` ids (React components). Static image assets aren't needed.
+- **Anchors:** once published, an anchor id never changes. Without an entry, a lesson gets automatic anchors from its numbered section openers ("1. Title."), which 27 of the 34 lessons use. Lessons have no Markdown headings.
+- **Not chosen:** block-number-only placement (A), because positions drift silently; and changing the lesson format (C), because all 34 lesson files and the #34 pipeline would change. Revisit C if lessons start being restructured often.
 
 **Syntax highlighting:** 205 of 207 code blocks are Python. **Decided in #239 (2026-12-08): a small in-house highlighter for Python and SQL**, with no new dependency. It covers keywords, strings, comments, numbers, decorators and builtins, coloured with semantic tokens in both themes, and renders anything it doesn't recognise as plain text.
 
@@ -105,7 +111,7 @@ Switching activities today unmounts the page, so unsubmitted quiz answers and an
 | Workstream | Ticket | Owns |
 |---|---|---|
 | Layout | #86 | `src/components/workspace/` (new): `MissionWorkspace`, `MissionHeader`, `ActivityTabs`, `FieldIndex` |
-| Content | #97 | `src/components/manual/` (new): the block renderer, code (highlighting, copy, annotations, comparisons), definitions, callouts; `src/content/presentation.ts` (once #238 is approved) |
+| Content | #97 | `src/components/manual/` (new): the block renderer, code (highlighting, copy, annotations, comparisons), definitions, callouts; `src/content/presentation.ts` (contract decided in #238) |
 | Diagrams | #85 | `src/components/diagrams/` (new) and static SVGs under `src/assets/diagrams/` |
 | Activities | #98 | Wrappers around the existing `SimulationPage`, `QuizPage` and `ChallengePage` players. Grading and players are unchanged |
 | Continuity | #99 | the recommended sequence, previous and next, and the debrief, built from the 7.2 selectors |
@@ -125,5 +131,5 @@ Switching activities today unmounts the page, so unsubmitted quiz answers and an
 | #80 | 7.1 sign-off |
 | #95 | 7.2 sign-off |
 | #237 | Tabs as route links or panels, and where the Fault Injection Lab goes: **decided 2026-12-08: route links with `aria-current="page"`; the lab is a fifth tab where it exists** |
-| #238 | The presentation-metadata contract |
+| #238 | The presentation-metadata contract: **decided 2026-12-08, option B** (registry with `blockIndex` + `blockStart` check; no schema change) |
 | #239 | Syntax highlighting: in-house, Monaco or a new dependency: **decided 2026-12-08, in-house (Python and SQL), no new dependency** |
