@@ -7,7 +7,7 @@ Sources: the [7.3 kit](phase3/README.md), [DESIGN-FREEZE](phase3/docs/DESIGN-FRE
 **Status: ready, with open decisions.** Building 7.3 needs:
 - 7.1 signed off (#80);
 - 7.2 merged and signed off (#95), because the mission header reuses 7.2's artwork resolver;
-- answers to **#238** (presentation metadata) and **#239** (syntax highlighting). #237 (tabs and the lab) was decided on 2026-12-08.
+- an answer to **#238** (presentation metadata). #237 (tabs and the lab) and #239 (syntax highlighting) were decided on 2026-12-08.
 
 ## P3-01-01 Tokens and art
 
@@ -98,7 +98,7 @@ Switching activities today unmounts the page, so unsubmitted quiz answers and an
 
 **Presentation metadata:** an optional registry keyed by slug, kept apart from lesson content. Invalid metadata never hides content. Approval is **#238**.
 
-**Syntax highlighting:** 205 of 207 code blocks are Python. Whether to write a small in-house highlighter or add a dependency is **#239**.
+**Syntax highlighting:** 205 of 207 code blocks are Python. **Decided in #239 (2026-12-08): a small in-house highlighter for Python and SQL**, with no new dependency. It covers keywords, strings, comments, numbers, decorators and builtins, coloured with semantic tokens in both themes, and renders anything it doesn't recognise as plain text.
 
 **Ownership.** One agent works ticket by ticket. A PR touches only its own files, and shared files (`LearningRoutes.tsx`, `registry.ts`, schemas) change only with owner approval.
 
@@ -126,4 +126,4 @@ Switching activities today unmounts the page, so unsubmitted quiz answers and an
 | #95 | 7.2 sign-off |
 | #237 | Tabs as route links or panels, and where the Fault Injection Lab goes: **decided 2026-12-08: route links with `aria-current="page"`; the lab is a fifth tab where it exists** |
 | #238 | The presentation-metadata contract |
-| #239 | Syntax highlighting: in-house, Monaco or a new dependency |
+| #239 | Syntax highlighting: in-house, Monaco or a new dependency: **decided 2026-12-08, in-house (Python and SQL), no new dependency** |
