@@ -18,7 +18,7 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
               {item.to && !last ? (
                 <Link
                   to={item.to}
-                  className="inline-flex min-h-11 items-center text-ff-accent underline underline-offset-4 hover:decoration-2"
+                  className="inline-flex min-h-11 min-w-11 items-center text-ff-accent underline underline-offset-4 hover:decoration-2"
                 >
                   {item.label}
                 </Link>

@@ -25,10 +25,12 @@ import { taskGroupQuiz } from "./quizzes/taskgroup";
 import { toThreadLesson } from "./lessons/to-thread";
 import { toThreadSimulation } from "./simulations/to-thread";
 import { toThreadQuiz } from "./quizzes/to-thread";
+import { toThreadChallenge } from "./challenges/to-thread";
 
 import { contextVarsLesson } from "./lessons/context-vars";
 import { contextVarsSimulation } from "./simulations/context-vars";
 import { contextVarsQuiz } from "./quizzes/context-vars";
+import { contextVarsChallenge } from "./challenges/context-vars";
 
 import { failureRecoveryLesson } from "./lessons/failure-recovery";
 import { failureRecoverySimulation } from "./simulations/failure-recovery";
@@ -156,6 +158,10 @@ import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
 import { staleMarshalChallenge } from "./challenges/stale-marshal";
 
+import { warmupBackoffChallenge } from "./challenges/warmup-backoff";
+import { warmupDedupeChallenge } from "./challenges/warmup-dedupe";
+import { warmupTimeoutChallenge } from "./challenges/warmup-timeout";
+
 export type LearningModule = {
   lesson: Lesson;
   simulation?: Simulation;
@@ -184,6 +190,7 @@ export const learningPath: readonly LearningModule[] = [
     lesson: duplicateWritesLesson,
     simulation: duplicateWritesSimulation,
     quiz: duplicateWritesQuiz,
+    challenge: warmupDedupeChallenge,
   },
   {
     lesson: taskGroupLesson,
@@ -194,21 +201,25 @@ export const learningPath: readonly LearningModule[] = [
     lesson: toThreadLesson,
     simulation: toThreadSimulation,
     quiz: toThreadQuiz,
+    challenge: toThreadChallenge,
   },
   {
     lesson: contextVarsLesson,
     simulation: contextVarsSimulation,
     quiz: contextVarsQuiz,
+    challenge: contextVarsChallenge,
   },
   {
     lesson: failureRecoveryLesson,
     simulation: failureRecoverySimulation,
     quiz: failureRecoveryQuiz,
+    challenge: warmupBackoffChallenge,
   },
   {
     lesson: deadlinesAndConcurrencyLesson,
     simulation: deadlinesAndConcurrencySimulation,
     quiz: deadlinesAndConcurrencyQuiz,
+    challenge: warmupTimeoutChallenge,
   },
   {
     lesson: backpressureAndFailuresLesson,
@@ -391,11 +402,14 @@ export function getLessonPath(slug: string): string {
   return `/lessons/${encodeURIComponent(slug)}`;
 }
 
-/** Which activities a module offers, for progress and navigation. */
+/**
+ * Which activities count toward a module's completion. An optional
+ * challenge (the warm-ups) is still offered on the page, but not counted.
+ */
 export function getModuleActivities(module: LearningModule) {
   return {
     hasSimulation: Boolean(module.simulation),
     hasQuiz: Boolean(module.quiz),
-    hasChallenge: Boolean(module.challenge),
+    hasChallenge: Boolean(module.challenge && !module.challenge.optional),
   };
 }

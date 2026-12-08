@@ -1,10 +1,15 @@
-"""Security verification suite for the Docker sandbox (contract, section 6).
+"""Security verification suite for the Docker sandbox (contract, sections 6 and 8.3).
 
-These run real containers. They skip when Docker or the sandbox image is
+These run real containers. They skip when Docker or the sandbox images are
 unavailable, unless RUNNER_REQUIRE_SANDBOX=1 (set in CI), which makes a
-missing sandbox a failure. Build the image first:
+missing sandbox a failure. Build both images first:
 
     docker build -f sandbox/Dockerfile -t faultline-runner-sandbox:py3.12 .
+    docker build -f sandbox-project/Dockerfile -t faultline-runner-sandbox-project:py3.12 .
+
+Every challenge test runs against both images (ADR 0005, #176): the project image
+must be exactly as contained as the challenge image. The expedition tests at the
+end run project runs, with their own limits, in the project image.
 
 Set RUNNER_DOCKER_RUNTIME=runsc to run the suite under gVisor.
 """
@@ -20,13 +25,17 @@ from pathlib import Path
 import pytest
 
 from faultline_runner.challenges import CHALLENGES
+from faultline_runner.expeditions import get_expedition
 from faultline_runner.grading import GradedResult, grade
-from faultline_runner.sandbox import SandboxRequest, SandboxResult
+from faultline_runner.sandbox import ProjectRequest, SandboxRequest, SandboxResult
 from faultline_runner.sandbox_docker import CONTAINER_LABEL, DockerSandbox, DockerSandboxConfig
 
 pytestmark = pytest.mark.docker
 
 IMAGE = os.environ.get("RUNNER_SANDBOX_IMAGE", "faultline-runner-sandbox:py3.12")
+PROJECT_IMAGE = os.environ.get(
+    "RUNNER_SANDBOX_PROJECT_IMAGE", "faultline-runner-sandbox-project:py3.12"
+)
 RUNTIME = os.environ.get("RUNNER_DOCKER_RUNTIME") or None
 REFERENCES = Path(__file__).parent / "reference_solutions"
 BREAKER = CHALLENGES["challenge-circuit-breaker"]
@@ -34,23 +43,37 @@ MARSHAL = CHALLENGES["challenge-stale-marshal"]
 BREAKER_SOLUTION = (REFERENCES / "circuit_breaker.py").read_text()
 
 
-def _sandbox_available() -> str | None:
+def _sandbox_available(image: str) -> str | None:
     if shutil.which("docker") is None:
         return "docker CLI not found"
     probe = subprocess.run(
-        ["docker", "image", "inspect", IMAGE], capture_output=True, check=False, timeout=30
+        ["docker", "image", "inspect", image], capture_output=True, check=False, timeout=30
     )
-    return None if probe.returncode == 0 else f"sandbox image {IMAGE} not built"
+    return None if probe.returncode == 0 else f"sandbox image {image} not built"
 
 
-@pytest.fixture(scope="module")
-def sandbox() -> DockerSandbox:
-    reason = _sandbox_available()
+def _require(image: str) -> None:
+    reason = _sandbox_available(image)
     if reason:
         if os.environ.get("RUNNER_REQUIRE_SANDBOX") == "1":
             pytest.fail(reason)
         pytest.skip(reason)
-    return DockerSandbox(DockerSandboxConfig(image=IMAGE, runtime=RUNTIME))
+
+
+@pytest.fixture(scope="module", params=["python", "project"])
+def sandbox(request) -> DockerSandbox:
+    """Challenge runs in each image in turn, with the challenge flags and limits."""
+    image = IMAGE if request.param == "python" else PROJECT_IMAGE
+    _require(image)
+    return DockerSandbox(DockerSandboxConfig(image=image, runtime=RUNTIME))
+
+
+@pytest.fixture(scope="module")
+def project_sandbox() -> DockerSandbox:
+    _require(PROJECT_IMAGE)
+    return DockerSandbox(
+        DockerSandboxConfig(image=IMAGE, project_image=PROJECT_IMAGE, runtime=RUNTIME)
+    )
 
 
 def run(
@@ -78,8 +101,10 @@ def test_reference_solutions_are_accepted(sandbox):
 
 
 def test_starter_code_is_rejected(sandbox):
-    graded, _ = run(sandbox, MARSHAL.starter_code, MARSHAL)
-    assert graded.verdict == "rejected"
+    for challenge in CHALLENGES.values():
+        graded, _ = run(sandbox, challenge.starter_code, challenge)
+        assert graded.verdict != "accepted", challenge.id
+        assert graded.points_earned < graded.points_possible, challenge.id
 
 
 def test_syntax_error(sandbox):
@@ -254,3 +279,144 @@ def test_containers_are_removed(sandbox):
         check=True,
     )
     assert listing.stdout.strip() == ""
+
+
+# Expedition runs in the project image (ADR 0005) ----------------------------------
+
+LAND = get_expedition("expedition-land-office")
+LAND_REFERENCE = REFERENCES / "land_office" / "stage_1"
+STAGE_1 = "stage-1-office"
+
+
+def land_reference() -> dict[str, str]:
+    return {
+        p.relative_to(LAND_REFERENCE).as_posix(): p.read_text()
+        for p in LAND_REFERENCE.rglob("*.py")
+    }
+
+
+def project_run(
+    sandbox: DockerSandbox, files: dict[str, str], stage: str = STAGE_1
+) -> GradedResult:
+    assert LAND is not None
+    request = ProjectRequest(LAND, stage, files)
+    return grade(request.as_challenge(), asyncio.run(sandbox.run(request)))
+
+
+def project_probe(sandbox: DockerSandbox, code: str) -> str:
+    """Run probe code when the learner's app is imported; return its stdout."""
+    files = land_reference()
+    files["app/models.py"] = code + "\n" + files["app/models.py"]
+    graded = project_run(sandbox, files)
+    assert graded.verdict == "accepted", graded
+    return graded.output.stdout
+
+
+def test_project_reference_is_accepted_and_starter_rejected(project_sandbox):
+    started = time.monotonic()
+    assert project_run(project_sandbox, land_reference()).verdict == "accepted"
+    print(f"\nstage 1 reference, project image: {time.monotonic() - started:.2f}s")
+    starter = project_run(project_sandbox, {})
+    assert starter.verdict == "rejected"
+    assert all(t.outcome != "passed" for t in starter.tests)
+
+
+def test_project_runs_have_the_project_limits(project_sandbox):
+    stdout = project_probe(
+        project_sandbox,
+        """
+import os
+stat = os.statvfs("/tmp")
+print("TMP_MB", stat.f_blocks * stat.f_frsize // (1 << 20))
+""",
+    )
+    assert int(stdout.split("TMP_MB")[-1].split()[0]) == 32
+
+
+def test_project_files_are_where_the_harness_says(project_sandbox):
+    stdout = project_probe(
+        project_sandbox,
+        """
+import os, sys
+print("CWD_FILES", sorted(os.listdir("/tmp/work/app")))
+print("TESTS_FIRST", sys.path.index("/tmp/tests") < sys.path.index("/tmp/work"))
+""",
+    )
+    assert "TESTS_FIRST True" in stdout
+    assert "'__init__.py', 'main.py', 'models.py'" in stdout
+
+
+def test_project_memory_bomb_hits_the_memory_limit(project_sandbox):
+    files = land_reference()
+    files["app/models.py"] = "chunks = []\nwhile True:\n    chunks.append(bytearray(1 << 20))\n"
+    assert project_run(project_sandbox, files).verdict == "memory_limit"
+
+
+def test_project_infinite_loop_times_out(project_sandbox):
+    files = land_reference()
+    files["app/models.py"] = "while True:\n    pass\n"
+    started = time.monotonic()
+    assert project_run(project_sandbox, files).verdict == "timeout"
+    assert time.monotonic() - started < LAND.time_limit_seconds + 10
+
+
+def test_project_has_no_network_even_through_httpx(project_sandbox):
+    stdout = project_probe(
+        project_sandbox,
+        """
+import httpx2
+try:
+    httpx2.get("http://1.1.1.1/", timeout=2)
+    print("FETCHED")
+except Exception:
+    print("BLOCKED")
+""",
+    )
+    assert "FETCHED" not in stdout and "BLOCKED" in stdout
+
+
+def test_a_listening_socket_reaches_nothing_outside(project_sandbox):
+    stdout = project_probe(
+        project_sandbox,
+        """
+import socket
+server = socket.socket()
+server.bind(("0.0.0.0", 8000))
+server.listen()
+print("LISTENING")
+server.close()
+try:
+    with open("/proc/net/route") as table:
+        print("ROUTES", len(table.read().splitlines()) - 1)
+except OSError:
+    print("ROUTES 0")
+""",
+    )
+    # Binding works, but there is no route anywhere: nothing outside can connect,
+    # and nothing inside can reach out (see the network tests above).
+    assert "LISTENING" in stdout
+    assert "ROUTES 0" in stdout
+
+
+def test_project_environment_is_allowlisted(project_sandbox):
+    stdout = project_probe(
+        project_sandbox, "import json, os\nprint(json.dumps(sorted(os.environ)))"
+    )
+    keys = set(json.loads(stdout.strip().splitlines()[-1]))
+    # Set inside the sandbox per test: LAND_OFFICE_DB and LAND_OFFICE_BANK by the
+    # expedition's conftest,
+    # PYTEST_CURRENT_TEST (the test's own name) by pytest. This probe runs during a test.
+    assert keys <= {
+        "PYTEST_CURRENT_TEST",
+        "PATH",
+        "HOME",
+        "TMPDIR",
+        "LANG",
+        "PYTHONHASHSEED",
+        "PYTHONDONTWRITEBYTECODE",
+        "PYTHONUNBUFFERED",
+        "PYTEST_VERSION",
+        "LAND_OFFICE_DB",
+        "LAND_OFFICE_BANK",
+        "FRONTIER_SEED",
+    }

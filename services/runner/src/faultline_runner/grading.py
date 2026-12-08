@@ -25,6 +25,8 @@ from .sandbox import SandboxResult
 _ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b[@-Z\\-_]")
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 _SOLUTION_PATH = re.compile(r"(?:[\w./-]*/)?solution\.py")
+# Where the harness writes an expedition's workspace and tests (harness/run.py).
+_PROJECT_ROOT = re.compile(r"/tmp/(?:work|tests)/")  # noqa: S108 (a pattern, not a path)
 _FRAME = re.compile(r'^\s*File "([^"]+)"')
 _OUTCOMES: set[str] = {"passed", "failed", "error", "skipped"}
 
@@ -60,7 +62,7 @@ def sanitize_message(text: str) -> str:
         elif not line.startswith((" ", "\t")):
             skip_frame = False
         if not skip_frame:
-            kept.append(_SOLUTION_PATH.sub("solution.py", line))
+            kept.append(_PROJECT_ROOT.sub("", _SOLUTION_PATH.sub("solution.py", line)))
     return clean_text("\n".join(kept))[0]
 
 

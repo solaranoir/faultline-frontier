@@ -66,7 +66,9 @@ export function buildLessonActivities(
       kind: "challenge",
       label: "The Proving Grounds",
       title: module.challenge.title,
-      detail: `Graded challenge · ${difficulty[0].toUpperCase()}${difficulty.slice(1)}`,
+      detail: module.challenge.optional
+        ? "Optional warm-up · Not counted toward lesson progress"
+        : `Graded challenge · ${difficulty[0].toUpperCase()}${difficulty.slice(1)}`,
       path: `${base}/challenge`,
       complete: Boolean(completion?.challengePassed),
     });

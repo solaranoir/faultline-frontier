@@ -59,11 +59,13 @@ describe("SiteHeader", () => {
     const hrefs = within(primaryNav())
       .getAllByRole("link", { hidden: true })
       .map((link) => link.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/reference"]);
+    expect(hrefs).toEqual(["/", "/bounties", "/log", "/reference"]);
   });
 
   it.each([
     ["/", "Trail"],
+    ["/bounties", "Bounty Board"],
+    ["/log", "Marshal's Log"],
     ["/reference", "Field Reference"],
   ])("marks the current page on %s", (path, current) => {
     renderAt(path);

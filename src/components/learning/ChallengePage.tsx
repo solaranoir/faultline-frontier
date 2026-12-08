@@ -44,6 +44,7 @@ export function ChallengePage() {
             passed: submission.verdict === "accepted",
             verdict: submission.verdict,
             completedAt: submission.completedAt,
+            tests: Object.fromEntries(submission.tests.map((test) => [test.testId, test.outcome])),
           });
         }}
       />

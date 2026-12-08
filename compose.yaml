@@ -1,0 +1,141 @@
+# The full stack (#141, #169): web app, runner API, sandbox broker, learner log and its database.
+#   docker compose up --build --wait
+#   open http://localhost:8080
+# Security layout (ADR 0001, "Deployment: the sandbox broker"):
+# - Only the broker gets the Docker socket, and it sits on an internal network that
+#   nothing but the API can reach. It runs only the fixed sandbox command for known
+#   challenges.
+# - The API has no socket and no Docker CLI. Learner code never runs in it.
+# - Sandbox containers are siblings started on the host's Docker with --network none.
+# - The learner log owns the database (ADR 0004 §2). The database sits on its own internal
+#   network that only the log joins: the runner API and the sandbox can't reach it.
+# Production: set FAULTLINE_SANDBOX_RUNTIME=runsc (gVisor installed on the host) and a
+# FAULTLINE_BROKER_TOKEN and FAULTLINE_LOG_DB_PASSWORD, and put TLS in front of web, api and log.
+
+name: faultline-frontier
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  web:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: deploy/web/Dockerfile
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      FAULTLINE_RUNNER: http
+      FAULTLINE_RUNNER_URL: ${FAULTLINE_RUNNER_URL:-http://localhost:8000}
+      FAULTLINE_LOG_URL: ${FAULTLINE_LOG_URL:-http://localhost:8200}
+    tmpfs: [/tmp, /var/cache/nginx]
+    networks: [edge]
+
+  api:
+    <<: *hardened
+    build:
+      context: services/runner
+      dockerfile: deploy/Dockerfile
+      target: api
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      RUNNER_SANDBOX: broker
+      RUNNER_BROKER_URL: http://sandbox-broker:8100
+      RUNNER_BROKER_TOKEN: ${FAULTLINE_BROKER_TOKEN:-}
+      RUNNER_CORS_ORIGINS: '["${FAULTLINE_WEB_ORIGIN:-http://localhost:8080}"]'
+    tmpfs: [/tmp]
+    networks: [edge, sandbox-control]
+    depends_on:
+      sandbox-broker: { condition: service_healthy }
+
+  sandbox-broker:
+    <<: *hardened
+    build:
+      context: services/runner
+      dockerfile: deploy/Dockerfile
+      target: broker
+    environment:
+      BROKER_TOKEN: ${FAULTLINE_BROKER_TOKEN:-}
+      BROKER_DOCKER_RUNTIME: ${FAULTLINE_SANDBOX_RUNTIME:-}
+      BROKER_SANDBOX_IMAGE: faultline-runner-sandbox:py3.12
+      # Expeditions' image (ADR 0005 §5); the broker runs no other.
+      BROKER_SANDBOX_PROJECT_IMAGE: faultline-runner-sandbox-project:py3.12
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    # The socket's group (often "docker"; 0 on Docker Desktop). Set DOCKER_SOCKET_GID on Linux.
+    group_add: ["${DOCKER_SOCKET_GID:-0}"]
+    tmpfs: [/tmp]
+    networks: [sandbox-control]
+    depends_on:
+      sandbox-image: { condition: service_completed_successfully }
+      sandbox-project-image: { condition: service_completed_successfully }
+
+  # Builds the sandbox image the broker launches, then exits.
+  sandbox-image:
+    build:
+      context: services/runner
+      dockerfile: sandbox/Dockerfile
+    image: faultline-runner-sandbox:py3.12
+    entrypoint: ["python", "-c", "print('sandbox image ready')"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+
+  # Builds the project sandbox image for expedition runs (ADR 0005), then exits.
+  sandbox-project-image:
+    build:
+      context: services/runner
+      dockerfile: sandbox-project/Dockerfile
+    image: faultline-runner-sandbox-project:py3.12
+    entrypoint: ["python", "-c", "print('project sandbox image ready')"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+
+  log:
+    <<: *hardened
+    build:
+      context: services/log
+      dockerfile: deploy/Dockerfile
+    ports: ["127.0.0.1:8200:8200"]
+    environment:
+      LOG_DATABASE_URL: postgresql://faultline:${FAULTLINE_LOG_DB_PASSWORD:-dev-only-password}@log-db:5432/faultline
+      LOG_CORS_ORIGINS: '["${FAULTLINE_WEB_ORIGIN:-http://localhost:8080}"]'
+    tmpfs: [/tmp]
+    networks: [edge, log-data]
+    depends_on:
+      log-db: { condition: service_healthy }
+
+  log-db:
+    image: postgres:17-alpine
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: faultline
+      POSTGRES_DB: faultline
+      POSTGRES_PASSWORD: ${FAULTLINE_LOG_DB_PASSWORD:-dev-only-password}
+    volumes:
+      - log-data:/var/lib/postgresql/data
+    tmpfs: [/tmp, /var/run/postgresql]
+    networks: [log-data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "faultline", "-d", "faultline"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+networks:
+  edge: {}
+  # No route out, and no published ports: only the API reaches the broker.
+  sandbox-control:
+    internal: true
+  # No route out, and no published ports: only the log reaches the database.
+  log-data:
+    internal: true
+
+volumes:
+  log-data: {}

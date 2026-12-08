@@ -1,0 +1,1158 @@
+{
+  "_comment": "Sync records both sides must agree on (#172): the browser (src/sync/records.ts, records-contract.test.ts) and the learner log (services/log: test_contract.py). Accepted records are ones the browser writes; each rejected one breaks one rule.",
+  "accepted": {
+    "quiz attempt": {
+      "kind": "quiz-attempt",
+      "slug": "stale-marshal",
+      "body": {
+        "id": "3f1c2a4e-8b7d-4c6e-9a1b-2d3e4f5a6b7c",
+        "score": 66.67,
+        "passed": false,
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "answers": {
+          "q1": {
+            "chosen": [
+              "a",
+              "c"
+            ],
+            "correct": true
+          },
+          "q2": {
+            "chosen": [],
+            "correct": false
+          },
+          "q3": {
+            "chosen": [
+              "true"
+            ],
+            "correct": true
+          }
+        }
+      }
+    },
+    "quiz attempt, outcome only": {
+      "kind": "quiz-attempt",
+      "slug": "stale-marshal",
+      "body": {
+        "id": "5e6f7a8b-9c0d-8e1f-a2b3-c4d5e6f7a8b9",
+        "score": 100,
+        "passed": true,
+        "completedAt": "2026-01-02T03:04:05Z"
+      }
+    },
+    "challenge attempt": {
+      "kind": "challenge-attempt",
+      "slug": "phantom-commit",
+      "body": {
+        "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
+        "score": 75,
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "test_commit_once": "passed",
+          "test_hidden_retry": "failed",
+          "test_error": "error",
+          "test_after_timeout": "skipped"
+        }
+      }
+    },
+    "challenge attempt, longest verdict and test ID": {
+      "kind": "challenge-attempt",
+      "slug": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "body": {
+        "id": "3f1c2a4e-8b7d-4c6e-9a1b-2d3e4f5a6b7c",
+        "score": 0,
+        "passed": false,
+        "verdict": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt": "passed"
+        }
+      }
+    },
+    "lab run": {
+      "kind": "lab-run",
+      "slug": "duplicate-writes",
+      "body": {
+        "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+        "labId": "overloaded-outpost",
+        "model": {
+          "id": "queue-model",
+          "version": 2
+        },
+        "seed": 1849,
+        "controls": {
+          "workers": 4,
+          "retryPolicy": "jittered",
+          "timeoutSeconds": 2.5
+        },
+        "status": "completed",
+        "goals": {
+          "g1": "met",
+          "g2": "not-met",
+          "g3": "no-data",
+          "g4": "not-evaluated"
+        },
+        "traceHash": "0a1b2c3d",
+        "completedAt": "2026-12-07T09:30:00.000Z"
+      }
+    },
+    "lab run, stopped early": {
+      "kind": "lab-run",
+      "slug": "duplicate-writes",
+      "body": {
+        "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+        "labId": "overloaded-outpost",
+        "model": {
+          "id": "queue-model",
+          "version": 2
+        },
+        "seed": 1849,
+        "controls": {},
+        "status": "budget-exhausted",
+        "goals": {},
+        "traceHash": "0a1b2c3d",
+        "completedAt": "2026-12-07T09:30:00.000Z"
+      }
+    },
+    "lesson completion": {
+      "kind": "completion",
+      "slug": "duplicate-writes",
+      "body": {
+        "which": "lesson",
+        "at": "2026-12-07T09:30:00.000Z"
+      }
+    },
+    "simulation completion": {
+      "kind": "completion",
+      "slug": "duplicate-writes",
+      "body": {
+        "which": "simulation",
+        "at": "2026-12-07T09:30:00.000Z"
+      }
+    },
+    "bounty assignment": {
+      "kind": "bounty-assignment",
+      "body": {
+        "localDate": "2026-12-07",
+        "timeZone": "America/Los_Angeles",
+        "catalogVersion": 3,
+        "assignedAt": "2026-12-07T16:00:00.000Z",
+        "snapshot": {
+          "title": "Trail Keeper",
+          "kind": "challenge",
+          "ref": "to-thread",
+          "rank": "deputy",
+          "reward": {
+            "title": "Deputy's star",
+            "points": 20
+          }
+        },
+        "reason": {
+          "code": "fresh-at-rank",
+          "rank": "deputy",
+          "tierSize": 12
+        },
+        "status": "claimed",
+        "evidenceRef": {
+          "completedAt": "2026-12-07T17:05:00.000Z"
+        }
+      }
+    },
+    "bounty assignment, still open": {
+      "kind": "bounty-assignment",
+      "body": {
+        "localDate": "2026-12-07",
+        "timeZone": "America/Los_Angeles",
+        "catalogVersion": 3,
+        "assignedAt": "2026-12-07T16:00:00.000Z",
+        "snapshot": {
+          "title": "Trail Keeper",
+          "kind": "challenge",
+          "ref": "to-thread",
+          "rank": "deputy",
+          "reward": {
+            "title": "Deputy's star",
+            "points": 20
+          }
+        },
+        "status": "assigned"
+      }
+    },
+    "bounty seed": {
+      "kind": "bounty-seed",
+      "body": {
+        "learnerSeed": 4294967295
+      }
+    },
+    "expedition run": {
+      "kind": "expedition-run",
+      "slug": "land-office",
+      "body": {
+        "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "stageId": "stage-3-rush",
+        "version": "16c468445aeb9039c2d276775c544eb5865d35689a68ddcdeeba132bc80191f1",
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "office_files_a_claim": "passed",
+          "ledger_keeps_claims": "passed",
+          "rush_threads_one_winner": "failed",
+          "rush_no_lost_or_double_claims": "skipped"
+        }
+      }
+    },
+    "expedition run, outcome only": {
+      "kind": "expedition-run",
+      "slug": "land-office",
+      "body": {
+        "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "stageId": "stage-3-rush",
+        "version": "16c468445aeb9039c2d276775c544eb5865d35689a68ddcdeeba132bc80191f1",
+        "passed": true,
+        "verdict": "accepted",
+        "completedAt": "2026-12-07T09:30:00.000Z"
+      }
+    }
+  },
+  "rejected": {
+    "unknown kind": {
+      "kind": "source-file",
+      "slug": "stale-marshal",
+      "body": {
+        "id": "3f1c2a4e-8b7d-4c6e-9a1b-2d3e4f5a6b7c"
+      }
+    },
+    "unknown field on the record": {
+      "kind": "quiz-attempt",
+      "slug": "stale-marshal",
+      "body": {
+        "id": "3f1c2a4e-8b7d-4c6e-9a1b-2d3e4f5a6b7c",
+        "score": 66.67,
+        "passed": false,
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "answers": {
+          "q1": {
+            "chosen": [
+              "a",
+              "c"
+            ],
+            "correct": true
+          },
+          "q2": {
+            "chosen": [],
+            "correct": false
+          },
+          "q3": {
+            "chosen": [
+              "true"
+            ],
+            "correct": true
+          }
+        }
+      },
+      "source": "print('hi')"
+    },
+    "unknown field in the body": {
+      "kind": "challenge-attempt",
+      "slug": "phantom-commit",
+      "body": {
+        "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
+        "score": 75,
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "test_commit_once": "passed",
+          "test_hidden_retry": "failed",
+          "test_error": "error",
+          "test_after_timeout": "skipped"
+        },
+        "code": "def f(): pass"
+      }
+    },
+    "unknown field in an answer": {
+      "kind": "quiz-attempt",
+      "slug": "stale-marshal",
+      "body": {
+        "id": "3f1c2a4e-8b7d-4c6e-9a1b-2d3e4f5a6b7c",
+        "score": 66.67,
+        "passed": false,
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "answers": {
+          "q1": {
+            "chosen": [
+              "a",
+              "c"
+            ],
+            "correct": true,
+            "text": "free text"
+          },
+          "q2": {
+            "chosen": [],
+            "correct": false
+          },
+          "q3": {
+            "chosen": [
+              "true"
+            ],
+            "correct": true
+          }
+        }
+      }
+    },
+    "attempt without an ID": {
+      "kind": "quiz-attempt",
+      "slug": "stale-marshal",
+      "body": {
+        "score": 66.67,
+        "passed": false,
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "answers": {
+          "q1": {
+            "chosen": [
+              "a",
+              "c"
+            ],
+            "correct": true
+          },
+          "q2": {
+            "chosen": [],
+            "correct": false
+          },
+          "q3": {
+            "chosen": [
+              "true"
+            ],
+            "correct": true
+          }
+        }
+      }
+    },
+    "ID that isn't a UUID": {
+      "kind": "quiz-attempt",
+      "slug": "stale-marshal",
+      "body": {
+        "id": "attempt-1",
+        "score": 66.67,
+        "passed": false,
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "answers": {
+          "q1": {
+            "chosen": [
+              "a",
+              "c"
+            ],
+            "correct": true
+          },
+          "q2": {
+            "chosen": [],
+            "correct": false
+          },
+          "q3": {
+            "chosen": [
+              "true"
+            ],
+            "correct": true
+          }
+        }
+      }
+    },
+    "lesson slug with capitals": {
+      "kind": "quiz-attempt",
+      "slug": "Stale-Marshal",
+      "body": {
+        "id": "3f1c2a4e-8b7d-4c6e-9a1b-2d3e4f5a6b7c",
+        "score": 66.67,
+        "passed": false,
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "answers": {
+          "q1": {
+            "chosen": [
+              "a",
+              "c"
+            ],
+            "correct": true
+          },
+          "q2": {
+            "chosen": [],
+            "correct": false
+          },
+          "q3": {
+            "chosen": [
+              "true"
+            ],
+            "correct": true
+          }
+        }
+      }
+    },
+    "lesson slug too long": {
+      "kind": "quiz-attempt",
+      "slug": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "body": {
+        "id": "3f1c2a4e-8b7d-4c6e-9a1b-2d3e4f5a6b7c",
+        "score": 66.67,
+        "passed": false,
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "answers": {
+          "q1": {
+            "chosen": [
+              "a",
+              "c"
+            ],
+            "correct": true
+          },
+          "q2": {
+            "chosen": [],
+            "correct": false
+          },
+          "q3": {
+            "chosen": [
+              "true"
+            ],
+            "correct": true
+          }
+        }
+      }
+    },
+    "quiz score over 100": {
+      "kind": "quiz-attempt",
+      "slug": "stale-marshal",
+      "body": {
+        "id": "3f1c2a4e-8b7d-4c6e-9a1b-2d3e4f5a6b7c",
+        "score": 100.5,
+        "passed": false,
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "answers": {
+          "q1": {
+            "chosen": [
+              "a",
+              "c"
+            ],
+            "correct": true
+          },
+          "q2": {
+            "chosen": [],
+            "correct": false
+          },
+          "q3": {
+            "chosen": [
+              "true"
+            ],
+            "correct": true
+          }
+        }
+      }
+    },
+    "quiz score as text": {
+      "kind": "quiz-attempt",
+      "slug": "stale-marshal",
+      "body": {
+        "id": "3f1c2a4e-8b7d-4c6e-9a1b-2d3e4f5a6b7c",
+        "score": "50",
+        "passed": false,
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "answers": {
+          "q1": {
+            "chosen": [
+              "a",
+              "c"
+            ],
+            "correct": true
+          },
+          "q2": {
+            "chosen": [],
+            "correct": false
+          },
+          "q3": {
+            "chosen": [
+              "true"
+            ],
+            "correct": true
+          }
+        }
+      }
+    },
+    "passed as text": {
+      "kind": "quiz-attempt",
+      "slug": "stale-marshal",
+      "body": {
+        "id": "3f1c2a4e-8b7d-4c6e-9a1b-2d3e4f5a6b7c",
+        "score": 66.67,
+        "passed": "true",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "answers": {
+          "q1": {
+            "chosen": [
+              "a",
+              "c"
+            ],
+            "correct": true
+          },
+          "q2": {
+            "chosen": [],
+            "correct": false
+          },
+          "q3": {
+            "chosen": [
+              "true"
+            ],
+            "correct": true
+          }
+        }
+      }
+    },
+    "too many choices": {
+      "kind": "quiz-attempt",
+      "slug": "stale-marshal",
+      "body": {
+        "id": "3f1c2a4e-8b7d-4c6e-9a1b-2d3e4f5a6b7c",
+        "score": 66.67,
+        "passed": false,
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "answers": {
+          "q1": {
+            "chosen": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "19",
+              "20"
+            ],
+            "correct": true
+          },
+          "q2": {
+            "chosen": [],
+            "correct": false
+          },
+          "q3": {
+            "chosen": [
+              "true"
+            ],
+            "correct": true
+          }
+        }
+      }
+    },
+    "challenge score not whole": {
+      "kind": "challenge-attempt",
+      "slug": "phantom-commit",
+      "body": {
+        "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
+        "score": 75.5,
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "test_commit_once": "passed",
+          "test_hidden_retry": "failed",
+          "test_error": "error",
+          "test_after_timeout": "skipped"
+        }
+      }
+    },
+    "verdict too long": {
+      "kind": "challenge-attempt",
+      "slug": "phantom-commit",
+      "body": {
+        "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
+        "score": 75,
+        "passed": false,
+        "verdict": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "test_commit_once": "passed",
+          "test_hidden_retry": "failed",
+          "test_error": "error",
+          "test_after_timeout": "skipped"
+        }
+      }
+    },
+    "test ID too long": {
+      "kind": "challenge-attempt",
+      "slug": "phantom-commit",
+      "body": {
+        "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
+        "score": 75,
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt": "passed"
+        }
+      }
+    },
+    "unknown test outcome": {
+      "kind": "challenge-attempt",
+      "slug": "phantom-commit",
+      "body": {
+        "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
+        "score": 75,
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "test_commit_once": "flaky",
+          "test_hidden_retry": "failed",
+          "test_error": "error",
+          "test_after_timeout": "skipped"
+        }
+      }
+    },
+    "timestamp without a time zone": {
+      "kind": "challenge-attempt",
+      "slug": "phantom-commit",
+      "body": {
+        "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
+        "score": 75,
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00",
+        "tests": {
+          "test_commit_once": "passed",
+          "test_hidden_retry": "failed",
+          "test_error": "error",
+          "test_after_timeout": "skipped"
+        }
+      }
+    },
+    "timestamp that isn't one": {
+      "kind": "challenge-attempt",
+      "slug": "phantom-commit",
+      "body": {
+        "id": "0b9e8d7c-6a5b-4f3e-8d2c-1b0a9f8e7d6c",
+        "score": 75,
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "yesterday",
+        "tests": {
+          "test_commit_once": "passed",
+          "test_hidden_retry": "failed",
+          "test_error": "error",
+          "test_after_timeout": "skipped"
+        }
+      }
+    },
+    "lab run cancelled": {
+      "kind": "lab-run",
+      "slug": "duplicate-writes",
+      "body": {
+        "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+        "labId": "overloaded-outpost",
+        "model": {
+          "id": "queue-model",
+          "version": 2
+        },
+        "seed": 1849,
+        "controls": {
+          "workers": 4,
+          "retryPolicy": "jittered",
+          "timeoutSeconds": 2.5
+        },
+        "status": "cancelled",
+        "goals": {
+          "g1": "met",
+          "g2": "not-met",
+          "g3": "no-data",
+          "g4": "not-evaluated"
+        },
+        "traceHash": "0a1b2c3d",
+        "completedAt": "2026-12-07T09:30:00.000Z"
+      }
+    },
+    "lab trace hash too long": {
+      "kind": "lab-run",
+      "slug": "duplicate-writes",
+      "body": {
+        "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+        "labId": "overloaded-outpost",
+        "model": {
+          "id": "queue-model",
+          "version": 2
+        },
+        "seed": 1849,
+        "controls": {
+          "workers": 4,
+          "retryPolicy": "jittered",
+          "timeoutSeconds": 2.5
+        },
+        "status": "completed",
+        "goals": {
+          "g1": "met",
+          "g2": "not-met",
+          "g3": "no-data",
+          "g4": "not-evaluated"
+        },
+        "traceHash": "0a1b2c3d4",
+        "completedAt": "2026-12-07T09:30:00.000Z"
+      }
+    },
+    "lab model version zero": {
+      "kind": "lab-run",
+      "slug": "duplicate-writes",
+      "body": {
+        "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+        "labId": "overloaded-outpost",
+        "model": {
+          "id": "queue-model",
+          "version": 0
+        },
+        "seed": 1849,
+        "controls": {
+          "workers": 4,
+          "retryPolicy": "jittered",
+          "timeoutSeconds": 2.5
+        },
+        "status": "completed",
+        "goals": {
+          "g1": "met",
+          "g2": "not-met",
+          "g3": "no-data",
+          "g4": "not-evaluated"
+        },
+        "traceHash": "0a1b2c3d",
+        "completedAt": "2026-12-07T09:30:00.000Z"
+      }
+    },
+    "too many lab controls": {
+      "kind": "lab-run",
+      "slug": "duplicate-writes",
+      "body": {
+        "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+        "labId": "overloaded-outpost",
+        "model": {
+          "id": "queue-model",
+          "version": 2
+        },
+        "seed": 1849,
+        "controls": {
+          "c0": 0,
+          "c1": 1,
+          "c2": 2,
+          "c3": 3,
+          "c4": 4,
+          "c5": 5,
+          "c6": 6,
+          "c7": 7,
+          "c8": 8,
+          "c9": 9,
+          "c10": 10,
+          "c11": 11,
+          "c12": 12,
+          "c13": 13,
+          "c14": 14,
+          "c15": 15,
+          "c16": 16,
+          "c17": 17,
+          "c18": 18,
+          "c19": 19,
+          "c20": 20,
+          "c21": 21,
+          "c22": 22,
+          "c23": 23,
+          "c24": 24,
+          "c25": 25,
+          "c26": 26,
+          "c27": 27,
+          "c28": 28,
+          "c29": 29,
+          "c30": 30,
+          "c31": 31,
+          "c32": 32,
+          "c33": 33,
+          "c34": 34,
+          "c35": 35,
+          "c36": 36,
+          "c37": 37,
+          "c38": 38,
+          "c39": 39,
+          "c40": 40,
+          "c41": 41,
+          "c42": 42,
+          "c43": 43,
+          "c44": 44,
+          "c45": 45,
+          "c46": 46,
+          "c47": 47,
+          "c48": 48,
+          "c49": 49,
+          "c50": 50
+        },
+        "status": "completed",
+        "goals": {
+          "g1": "met",
+          "g2": "not-met",
+          "g3": "no-data",
+          "g4": "not-evaluated"
+        },
+        "traceHash": "0a1b2c3d",
+        "completedAt": "2026-12-07T09:30:00.000Z"
+      }
+    },
+    "lab control value too long": {
+      "kind": "lab-run",
+      "slug": "duplicate-writes",
+      "body": {
+        "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+        "labId": "overloaded-outpost",
+        "model": {
+          "id": "queue-model",
+          "version": 2
+        },
+        "seed": 1849,
+        "controls": {
+          "workers": 4,
+          "retryPolicy": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "timeoutSeconds": 2.5
+        },
+        "status": "completed",
+        "goals": {
+          "g1": "met",
+          "g2": "not-met",
+          "g3": "no-data",
+          "g4": "not-evaluated"
+        },
+        "traceHash": "0a1b2c3d",
+        "completedAt": "2026-12-07T09:30:00.000Z"
+      }
+    },
+    "unknown goal result": {
+      "kind": "lab-run",
+      "slug": "duplicate-writes",
+      "body": {
+        "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+        "labId": "overloaded-outpost",
+        "model": {
+          "id": "queue-model",
+          "version": 2
+        },
+        "seed": 1849,
+        "controls": {
+          "workers": 4,
+          "retryPolicy": "jittered",
+          "timeoutSeconds": 2.5
+        },
+        "status": "completed",
+        "goals": {
+          "g1": "maybe",
+          "g2": "not-met",
+          "g3": "no-data",
+          "g4": "not-evaluated"
+        },
+        "traceHash": "0a1b2c3d",
+        "completedAt": "2026-12-07T09:30:00.000Z"
+      }
+    },
+    "completion of something else": {
+      "kind": "completion",
+      "slug": "duplicate-writes",
+      "body": {
+        "which": "quiz",
+        "at": "2026-12-07T09:30:00.000Z"
+      }
+    },
+    "bounty with a slug": {
+      "kind": "bounty-assignment",
+      "body": {
+        "localDate": "2026-12-07",
+        "timeZone": "America/Los_Angeles",
+        "catalogVersion": 3,
+        "assignedAt": "2026-12-07T16:00:00.000Z",
+        "snapshot": {
+          "title": "Trail Keeper",
+          "kind": "challenge",
+          "ref": "to-thread",
+          "rank": "deputy",
+          "reward": {
+            "title": "Deputy's star",
+            "points": 20
+          }
+        },
+        "reason": {
+          "code": "fresh-at-rank",
+          "rank": "deputy",
+          "tierSize": 12
+        },
+        "status": "claimed",
+        "evidenceRef": {
+          "completedAt": "2026-12-07T17:05:00.000Z"
+        }
+      },
+      "slug": "to-thread"
+    },
+    "bounty ref that isn't a slug": {
+      "kind": "bounty-assignment",
+      "body": {
+        "localDate": "2026-12-07",
+        "timeZone": "America/Los_Angeles",
+        "catalogVersion": 3,
+        "assignedAt": "2026-12-07T16:00:00.000Z",
+        "snapshot": {
+          "title": "Trail Keeper",
+          "kind": "challenge",
+          "ref": "To Thread",
+          "rank": "deputy",
+          "reward": {
+            "title": "Deputy's star",
+            "points": 20
+          }
+        },
+        "reason": {
+          "code": "fresh-at-rank",
+          "rank": "deputy",
+          "tierSize": 12
+        },
+        "status": "claimed",
+        "evidenceRef": {
+          "completedAt": "2026-12-07T17:05:00.000Z"
+        }
+      }
+    },
+    "bounty title too long": {
+      "kind": "bounty-assignment",
+      "body": {
+        "localDate": "2026-12-07",
+        "timeZone": "America/Los_Angeles",
+        "catalogVersion": 3,
+        "assignedAt": "2026-12-07T16:00:00.000Z",
+        "snapshot": {
+          "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+          "kind": "challenge",
+          "ref": "to-thread",
+          "rank": "deputy",
+          "reward": {
+            "title": "Deputy's star",
+            "points": 20
+          }
+        },
+        "reason": {
+          "code": "fresh-at-rank",
+          "rank": "deputy",
+          "tierSize": 12
+        },
+        "status": "claimed",
+        "evidenceRef": {
+          "completedAt": "2026-12-07T17:05:00.000Z"
+        }
+      }
+    },
+    "bounty time zone too long": {
+      "kind": "bounty-assignment",
+      "body": {
+        "localDate": "2026-12-07",
+        "timeZone": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "catalogVersion": 3,
+        "assignedAt": "2026-12-07T16:00:00.000Z",
+        "snapshot": {
+          "title": "Trail Keeper",
+          "kind": "challenge",
+          "ref": "to-thread",
+          "rank": "deputy",
+          "reward": {
+            "title": "Deputy's star",
+            "points": 20
+          }
+        },
+        "reason": {
+          "code": "fresh-at-rank",
+          "rank": "deputy",
+          "tierSize": 12
+        },
+        "status": "claimed",
+        "evidenceRef": {
+          "completedAt": "2026-12-07T17:05:00.000Z"
+        }
+      }
+    },
+    "bounty with negative points": {
+      "kind": "bounty-assignment",
+      "body": {
+        "localDate": "2026-12-07",
+        "timeZone": "America/Los_Angeles",
+        "catalogVersion": 3,
+        "assignedAt": "2026-12-07T16:00:00.000Z",
+        "snapshot": {
+          "title": "Trail Keeper",
+          "kind": "challenge",
+          "ref": "to-thread",
+          "rank": "deputy",
+          "reward": {
+            "title": "Deputy's star",
+            "points": -5
+          }
+        },
+        "reason": {
+          "code": "fresh-at-rank",
+          "rank": "deputy",
+          "tierSize": 12
+        },
+        "status": "claimed",
+        "evidenceRef": {
+          "completedAt": "2026-12-07T17:05:00.000Z"
+        }
+      }
+    },
+    "bounty with an unknown status": {
+      "kind": "bounty-assignment",
+      "body": {
+        "localDate": "2026-12-07",
+        "timeZone": "America/Los_Angeles",
+        "catalogVersion": 3,
+        "assignedAt": "2026-12-07T16:00:00.000Z",
+        "snapshot": {
+          "title": "Trail Keeper",
+          "kind": "challenge",
+          "ref": "to-thread",
+          "rank": "deputy",
+          "reward": {
+            "title": "Deputy's star",
+            "points": 20
+          }
+        },
+        "reason": {
+          "code": "fresh-at-rank",
+          "rank": "deputy",
+          "tierSize": 12
+        },
+        "status": "abandoned",
+        "evidenceRef": {
+          "completedAt": "2026-12-07T17:05:00.000Z"
+        }
+      }
+    },
+    "bounty date in another format": {
+      "kind": "bounty-assignment",
+      "body": {
+        "localDate": "12/07/2026",
+        "timeZone": "America/Los_Angeles",
+        "catalogVersion": 3,
+        "assignedAt": "2026-12-07T16:00:00.000Z",
+        "snapshot": {
+          "title": "Trail Keeper",
+          "kind": "challenge",
+          "ref": "to-thread",
+          "rank": "deputy",
+          "reward": {
+            "title": "Deputy's star",
+            "points": 20
+          }
+        },
+        "reason": {
+          "code": "fresh-at-rank",
+          "rank": "deputy",
+          "tierSize": 12
+        },
+        "status": "claimed",
+        "evidenceRef": {
+          "completedAt": "2026-12-07T17:05:00.000Z"
+        }
+      }
+    },
+    "seed above 32 bits": {
+      "kind": "bounty-seed",
+      "body": {
+        "learnerSeed": 4294967296
+      }
+    },
+    "negative seed": {
+      "kind": "bounty-seed",
+      "body": {
+        "learnerSeed": -1
+      }
+    },
+    "expedition run with the learner's files": {
+      "kind": "expedition-run",
+      "slug": "land-office",
+      "body": {
+        "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "stageId": "stage-3-rush",
+        "version": "16c468445aeb9039c2d276775c544eb5865d35689a68ddcdeeba132bc80191f1",
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "office_files_a_claim": "passed",
+          "ledger_keeps_claims": "passed",
+          "rush_threads_one_winner": "failed",
+          "rush_no_lost_or_double_claims": "skipped"
+        },
+        "files": {
+          "app/main.py": "print('hi')"
+        }
+      }
+    },
+    "expedition stage ID with capitals": {
+      "kind": "expedition-run",
+      "slug": "land-office",
+      "body": {
+        "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "stageId": "Stage-3",
+        "version": "16c468445aeb9039c2d276775c544eb5865d35689a68ddcdeeba132bc80191f1",
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "office_files_a_claim": "passed",
+          "ledger_keeps_claims": "passed",
+          "rush_threads_one_winner": "failed",
+          "rush_no_lost_or_double_claims": "skipped"
+        }
+      }
+    },
+    "expedition version that isn't a fingerprint": {
+      "kind": "expedition-run",
+      "slug": "land-office",
+      "body": {
+        "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "stageId": "stage-3-rush",
+        "version": "3",
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "office_files_a_claim": "passed",
+          "ledger_keeps_claims": "passed",
+          "rush_threads_one_winner": "failed",
+          "rush_no_lost_or_double_claims": "skipped"
+        }
+      }
+    },
+    "expedition test with an unknown outcome": {
+      "kind": "expedition-run",
+      "slug": "land-office",
+      "body": {
+        "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+        "stageId": "stage-3-rush",
+        "version": "16c468445aeb9039c2d276775c544eb5865d35689a68ddcdeeba132bc80191f1",
+        "passed": false,
+        "verdict": "rejected",
+        "completedAt": "2026-12-07T09:30:00.000Z",
+        "tests": {
+          "office_files_a_claim": "passed",
+          "ledger_keeps_claims": "passed",
+          "rush_threads_one_winner": "flaky",
+          "rush_no_lost_or_double_claims": "skipped"
+        }
+      }
+    }
+  }
+}

@@ -1,2 +1,4 @@
+# Sandbox images see only the harness and the project image lock file.
 *
 !src/faultline_runner/harness/run.py
+!sandbox-project/requirements.txt

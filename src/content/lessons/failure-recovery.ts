@@ -8,6 +8,7 @@ export const failureRecoveryLesson = LessonSchema.parse({
   category: "distributed-systems",
   difficulty: "intermediate",
   estimatedMinutes: 55,
+  codingChallengeId: "challenge-warmup-backoff",
   learningObjectives: [
     "Detect lost updates caused by concurrent requests",
     "Test bounded exponential backoff and transient failures",

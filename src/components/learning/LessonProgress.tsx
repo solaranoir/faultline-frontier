@@ -64,7 +64,7 @@ export function LessonProgress({
   return (
     <Panel as="section" aria-label="Lesson progress" className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-section font-bold text-ff-heading">Marshal's Log</h2>
+        <h2 className="font-display text-section font-bold text-ff-heading">Mission Manifest</h2>
         <span className="font-mono font-medium tabular-nums">
           {percentage}%
         </span>

@@ -21,7 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .limits import MAX_RESULTS_BYTES
-from .sandbox import ExitReason, SandboxRequest, SandboxResult
+from .sandbox import AnyRequest, ExitReason, ProjectRequest, SandboxResult
 
 log = logging.getLogger(__name__)
 
@@ -35,13 +35,27 @@ _SIGXCPU_EXIT = 152
 
 
 @dataclass(frozen=True)
+class RunSpec:
+    """Everything a run's `docker run` depends on. Derived from the definition alone."""
+
+    image: str
+    time_limit_seconds: int
+    memory_limit_mb: int
+    tmpfs_mb: int
+
+
+@dataclass(frozen=True)
 class DockerSandboxConfig:
+    # The two images a run may use (ADR 0005 §5), chosen by the definition's image
+    # kind: challenges use `image`, expeditions with image="project" `project_image`.
     image: str = "faultline-runner-sandbox:py3.12"
+    project_image: str = "faultline-runner-sandbox-project:py3.12"
     docker: str = "docker"
     runtime: str | None = None  # "runsc" for gVisor
     cpus: float = 1.0
     pids_limit: int = 64
     tmpfs_mb: int = 16
+    project_tmpfs_mb: int = 32
     nofile: int = 256
     startup_grace_seconds: float = 2.0
     stderr_cap_bytes: int = 64 * 1024
@@ -51,16 +65,30 @@ class DockerSandbox:
     def __init__(self, config: DockerSandboxConfig | None = None) -> None:
         self.config = config or DockerSandboxConfig()
 
-    def build_run_args(self, name: str, request: SandboxRequest) -> list[str]:
+    def spec(self, request: AnyRequest) -> RunSpec:
+        c = self.config
+        if isinstance(request, ProjectRequest):
+            e = request.expedition
+            # An allowlist of two: the image kind maps to a configured image, never a name.
+            images = {
+                "python": (c.image, c.tmpfs_mb),
+                "project": (c.project_image, c.project_tmpfs_mb),
+            }
+            image, tmpfs = images[e.image]
+            return RunSpec(image, e.time_limit_seconds, e.memory_limit_mb, tmpfs)
+        ch = request.challenge
+        return RunSpec(c.image, ch.time_limit_seconds, ch.memory_limit_mb, c.tmpfs_mb)
+
+    def build_run_args(self, name: str, request: AnyRequest) -> list[str]:
         """The full `docker run` command. Contains no learner input."""
         c = self.config
-        challenge = request.challenge
-        memory = f"{challenge.memory_limit_mb}m"
+        spec = self.spec(request)
+        memory = f"{spec.memory_limit_mb}m"
         # Soft limit sends SIGXCPU (exit 152, a timeout); the hard limit's SIGKILL is
         # only a backstop. Equal limits would SIGKILL first and look like an OOM kill.
-        cpu_soft = challenge.time_limit_seconds + 1
+        cpu_soft = spec.time_limit_seconds + 1
         cpu_hard = cpu_soft + 1
-        file_bytes = c.tmpfs_mb * 1024 * 1024
+        file_bytes = spec.tmpfs_mb * 1024 * 1024
 
         args = [
             c.docker,
@@ -76,7 +104,7 @@ class DockerSandbox:
             "none",
             "--read-only",
             "--tmpfs",
-            f"/tmp:rw,nosuid,nodev,size={c.tmpfs_mb}m",  # noqa: S108 (path inside the container)
+            f"/tmp:rw,nosuid,nodev,size={spec.tmpfs_mb}m",  # noqa: S108 (path inside the container)
             "--user",
             SANDBOX_UID,
             "--cap-drop",
@@ -102,25 +130,27 @@ class DockerSandbox:
         ]
         if c.runtime:
             args += ["--runtime", c.runtime]
-        args.append(c.image)
+        args.append(spec.image)
         return args
 
-    async def run(self, request: SandboxRequest) -> SandboxResult:
+    async def run(self, request: AnyRequest) -> SandboxResult:
         name = f"faultline-sbx-{uuid.uuid4().hex}"
-        payload = json.dumps(
-            {
+        if isinstance(request, ProjectRequest):
+            document: dict[str, object] = request.payload()
+        else:
+            document = {
                 "solution": request.source,
                 "tests": request.challenge.test_module.read_text(encoding="utf-8"),
                 "testsFilename": request.challenge.test_module.name,
             }
-        ).encode("utf-8")
+        payload = json.dumps(document).encode("utf-8")
 
         try:
             return await self._run(name, request, payload)
         finally:
             await self._docker("rm", "--force", name)
 
-    async def _run(self, name: str, request: SandboxRequest, payload: bytes) -> SandboxResult:
+    async def _run(self, name: str, request: AnyRequest, payload: bytes) -> SandboxResult:
         try:
             process = await asyncio.create_subprocess_exec(
                 *self.build_run_args(name, request),
@@ -134,7 +164,7 @@ class DockerSandbox:
 
         if process.stdin is None or process.stdout is None or process.stderr is None:
             raise RuntimeError("docker process pipes were not created")
-        deadline = request.challenge.time_limit_seconds + self.config.startup_grace_seconds
+        deadline = self.spec(request).time_limit_seconds + self.config.startup_grace_seconds
 
         kill_tasks: list[asyncio.Task[tuple[int | None, bytes]]] = []
 
@@ -218,7 +248,10 @@ class DockerSandbox:
             await self._docker("rm", "--force", *ids)
 
     async def is_ready(self) -> bool:
-        code, _ = await self._docker("image", "inspect", self.config.image)
+        """Ready when both images exist."""
+        code, _ = await self._docker(
+            "image", "inspect", self.config.image, self.config.project_image
+        )
         return code == 0
 
 

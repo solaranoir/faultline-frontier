@@ -37,6 +37,9 @@ export default function MonacoCodeEditor({
         fontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
         minimap: { enabled: false },
         scrollBeyondLastLine: false,
+        // The default "dimmed" final line number fails WCAG AA contrast (axe
+        // color-contrast) whenever a short starter's last line is on screen.
+        renderFinalNewline: "on",
         tabSize: 4,
         insertSpaces: true,
         wordWrap: "off",
