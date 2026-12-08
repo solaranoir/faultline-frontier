@@ -96,3 +96,19 @@ Files live in `docs/design/phase2/assets/lessons/`: `<slug>.webp` (600×800, Web
 |---|---|---|---|
 | `green-dashboard` | A calm green monitor while a long line of wagons waits outside | 172 KB | 65 KB |
 | `testing-assumptions` | Instruments measuring both sides of a broken telegraph line | 189 KB | 69 KB |
+
+### Fallback art (#225)
+
+Shown for a lesson with no approved mission art yet (for example a new Daily Engineering Brief lesson, #34), or if its image fails to load. They are hand-written SVG by Claude, original, in the hero's palette with a light halftone dot overlay. Each is under 10 KB and contains no text (`artwork-manifest.test.ts` checks both). They replace the kit's drafts.
+
+| File | Scene |
+|---|---|
+| `families/breaker-ridge.svg` | Lattice relay towers and cables on a rust ridge, lightning from a storm sky |
+| `families/phantom-flats.svg` | Salt flat with a ledger office and two silos, each with a dashed ghost double |
+| `families/deadlock-canyon.svg` | Slot canyon: two trails crossing at a padlocked gate, a station clock without numerals |
+| `families/signal-basin.svg` | Night basin under the moon: radio dish sending, lantern crates on a wire to the depot |
+| `families/last-outpost.svg` | Dusk lookout tower on the map's edge, lit window, a theodolite in the foreground |
+| `families/forge.svg` | Workshop at night: glowing arched doorway, fire and anvil, wheel and barrel |
+| `categories/distributed-systems.svg` | Copy of Breaker Ridge (owner decision, #225) |
+| `categories/python.svg` | Copy of Forge (owner decision, #225) |
+

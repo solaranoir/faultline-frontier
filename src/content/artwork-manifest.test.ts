@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -16,6 +16,8 @@ import { learningPath } from "./registry";
  */
 const ASSETS = resolve("docs/design/phase2/assets");
 const THUMBNAIL_LIMIT = 100 * 1024;
+// Family and category fallbacks are hand-drawn SVGs (#225).
+const FALLBACK_LIMIT = 10 * 1024;
 
 type Entry = {
   family: string;
@@ -55,6 +57,15 @@ describe("mission artwork manifest", () => {
     expect(statSync(asset(entry.thumbnail!)).size).toBe(entry.bytes?.thumbnail);
     expect(entry.bytes!.thumbnail).toBeLessThan(THUMBNAIL_LIMIT);
   });
+
+  it.each(["families", "categories"].flatMap((dir) => readdirSync(asset(dir)).map((file) => [`${dir}/${file}`])))(
+    "fallback %s is a small, text-free SVG",
+    (path) => {
+      const svg = readFileSync(asset(path), "utf8");
+      expect(statSync(asset(path)).size).toBeLessThan(FALLBACK_LIMIT);
+      expect(svg).not.toMatch(/<(text|image|script)\b/);
+    }
+  );
 
   it("lists lessons still on their family fallback", () => {
     const pending = Object.entries(manifest)
