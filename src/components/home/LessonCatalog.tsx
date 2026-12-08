@@ -45,8 +45,10 @@ export function LessonCatalog({ entries }: { entries: readonly TrailEntry[] }) {
 
       <p role="status" className="font-mono text-meta text-ff-muted">
         {visible.length === entries.length
-          ? `Showing all ${entries.length} lessons`
-          : `Showing ${visible.length} of ${entries.length} lessons`}
+          ? entries.length === 1
+            ? "Showing 1 lesson"
+            : `Showing all ${entries.length} lessons`
+          : `Showing ${visible.length} of ${entries.length} ${entries.length === 1 ? "lesson" : "lessons"}`}
       </p>
 
       {visible.length === 0 ? (
