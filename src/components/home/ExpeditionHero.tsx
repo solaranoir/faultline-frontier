@@ -49,7 +49,7 @@ export function ExpeditionHero({ compact = false, children }: ExpeditionHeroProp
         alt=""
         fetchPriority="high"
         decoding="async"
-        className={`w-full min-w-0 rounded-panel object-cover object-[42%_45%] ${image}`}
+        className={`w-full min-w-0 rounded-panel object-cover object-[42%_28%] ${image}`}
       />
     </section>
   );
