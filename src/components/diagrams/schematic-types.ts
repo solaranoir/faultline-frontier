@@ -127,3 +127,43 @@ export function validateSequence(spec: SequenceSpec): string[] {
   if (!spec.description.trim()) problems.push("no description");
   return problems;
 }
+
+/**
+ * A timeline separates what happened from what a component knows or believes
+ * (#85). Columns are moments in order; a moment's label may give a time, but
+ * spacing stays uniform.
+ */
+export type TimelineMarkKind = "event" | "observation";
+
+export type TimelineSpec = {
+  title: string;
+  description: string;
+  lanes: readonly { id: string; label: string }[];
+  moments: readonly string[];
+  marks: readonly {
+    lane: string;
+    /** Index into `moments`. */
+    at: number;
+    /** Use "\n" for a second line. */
+    label: string;
+    kind: TimelineMarkKind;
+  }[];
+};
+
+export function validateTimeline(spec: TimelineSpec): string[] {
+  const problems: string[] = [];
+  const lanes = new Set(spec.lanes.map((lane) => lane.id));
+  if (lanes.size !== spec.lanes.length) problems.push("duplicate lane id");
+  const cells = new Set<string>();
+  spec.marks.forEach((mark, index) => {
+    if (!lanes.has(mark.lane)) problems.push(`mark ${index} references unknown lane "${mark.lane}"`);
+    if (!Number.isInteger(mark.at) || mark.at < 0 || mark.at >= spec.moments.length) problems.push(`mark ${index} is outside the moments`);
+    if (!mark.label.trim()) problems.push(`mark ${index} has no label`);
+    const cell = `${mark.lane}@${mark.at}`;
+    if (cells.has(cell)) problems.push(`two marks share ${cell}`);
+    cells.add(cell);
+  });
+  if (!spec.title.trim()) problems.push("no title");
+  if (!spec.description.trim()) problems.push("no description");
+  return problems;
+}

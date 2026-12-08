@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { lessonDiagrams } from "../../content/diagrams";
 import { Schematic } from "./Schematic";
-import { edgeLabel, validateSchematic, validateSequence, type SchematicSpec } from "./schematic-types";
+import { edgeLabel, validateSchematic, validateSequence, validateTimeline, type SchematicSpec } from "./schematic-types";
+import { Timeline } from "./Timeline";
 import { SequenceDiagram } from "./SequenceDiagram";
 
 const breaker = lessonDiagrams["breaker-states"];
@@ -12,7 +13,12 @@ if (breaker.kind !== "schematic" || phantom.kind !== "sequence") throw new Error
 
 describe("lesson diagrams", () => {
   it.each(Object.entries(lessonDiagrams))("%s is valid and records its review", (_, diagram) => {
-    const problems = diagram.kind === "schematic" ? validateSchematic(diagram.spec) : validateSequence(diagram.spec);
+    const problems =
+      diagram.kind === "schematic"
+        ? validateSchematic(diagram.spec)
+        : diagram.kind === "sequence"
+          ? validateSequence(diagram.spec)
+          : validateTimeline(diagram.spec);
     expect(problems).toEqual([]);
     expect(diagram.reviewedAgainst.length).toBeGreaterThan(0);
   });
@@ -84,5 +90,44 @@ describe("SequenceDiagram", () => {
       expect(within(container).getByText(`${index + 1}. ${message.label}`)).toBeInTheDocument();
     });
     expect(container.querySelectorAll('[data-edge-kind="retry"] path')[0].getAttribute("stroke-dasharray")).toBeTruthy();
+  });
+});
+
+describe("Timeline", () => {
+  const lease = lessonDiagrams["expiring-lease"];
+  if (lease.kind !== "timeline") throw new Error("fixture kind changed");
+
+  it("draws events and observations as different shapes, with a legend in words", () => {
+    const { container } = render(<Timeline spec={lease.spec} />);
+    expect(screen.getByRole("img", { name: lease.spec.title })).toHaveAccessibleDescription(lease.spec.description);
+    const events = container.querySelectorAll('[data-mark-kind="event"] circle');
+    const observations = container.querySelectorAll('[data-mark-kind="observation"] polygon');
+    expect(events).toHaveLength(lease.spec.marks.filter((mark) => mark.kind === "event").length);
+    expect(observations).toHaveLength(lease.spec.marks.filter((mark) => mark.kind === "observation").length);
+    expect(within(container).getByText("Event: it happened")).toBeInTheDocument();
+    expect(within(container).getByText(/^Observation:/)).toBeInTheDocument();
+  });
+
+  it("numbers the moments in order", () => {
+    const { container } = render(<Timeline spec={lease.spec} />);
+    lease.spec.moments.forEach((moment, index) => {
+      expect(within(container).getByText(`${index + 1}. ${moment}`)).toBeInTheDocument();
+    });
+  });
+
+  it("rejects marks outside the moments, unknown lanes and shared cells", () => {
+    expect(
+      validateTimeline({
+        title: "t",
+        description: "d",
+        lanes: [{ id: "a", label: "A" }],
+        moments: ["one"],
+        marks: [
+          { lane: "a", at: 0, label: "x", kind: "event" },
+          { lane: "a", at: 0, label: "y", kind: "event" },
+          { lane: "b", at: 1, label: "z", kind: "observation" },
+        ],
+      })
+    ).toEqual(["two marks share a@0", 'mark 2 references unknown lane "b"', "mark 2 is outside the moments"]);
   });
 });
