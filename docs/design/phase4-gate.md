@@ -6,7 +6,7 @@ Sources: the [7.4 kit](phase4/README.md), [DESIGN-FREEZE](phase4/docs/DESIGN-FRE
 
 **Status: drafted, with open decisions.** Building 7.4 needs:
 - 7.3 signed off (#100), because the Systems Lab shell is #98;
-- answers to **#241** (pilot territories) and **#242** (contracts, worker timing and pilot scope).
+- answers to **#242** (contracts, worker timing and pilot scope).
 
 ## #49 / #40: resolved
 
@@ -46,7 +46,7 @@ None of the kit's six pilot labs exists yet. Each needs a **new model**. The fiv
 | `silent-outpost` | `green-dashboard` | The Last Outpost | The Last Outpost | incident drill with misleading telemetry |
 | `poisoned-dispatch` | `poison-messages-and-shedding` | The Forge | **Signal Basin** | poison queue and shedding |
 
-**Three territory conflicts.** The kit asks for one territory per lesson, used in 7.2 art, the 7.4 pilots and the 7.5 graph. The art is merged, so the recommendation in **#241** is that **the art families govern**: `taskgroup` → Forge, `retries-and-shutdown` → Breaker Ridge, `poison-messages-and-shedding` → Signal Basin.
+**Three territory conflicts.** The kit asks for one territory per lesson, used in 7.2 art, the 7.4 pilots and the 7.5 graph. The art is merged, and **#241 decided (owner, 2026-12-08) that the art families govern**: `taskgroup` → Forge, `retries-and-shutdown` → Breaker Ridge, `poison-messages-and-shedding` → Signal Basin. The pilots use these territories, not the kit's.
 
 ## P4-01-04 Directory and ownership
 
@@ -101,5 +101,5 @@ The kit's order is kept:
 | Ticket | Decision |
 |---|---|
 | #100 | 7.3 sign-off (the Systems Lab shell) |
-| #241 | Territories for `taskgroup`, `retries-and-shutdown` and `poison-messages-and-shedding` |
+| #241 | Territories for `taskgroup`, `retries-and-shutdown` and `poison-messages-and-shedding`: **decided 2026-12-08, art families govern** |
 | #242 | Approve the contracts above, when to switch on the Web Worker, and the pilot scope |
