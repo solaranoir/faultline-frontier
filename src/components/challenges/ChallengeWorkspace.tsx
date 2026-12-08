@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ActivityShell } from "../activities/ActivityShell";
 
 import type { CodingChallenge } from "../../schemas/coding-challenge";
 import type { Submission } from "../../schemas/code-runner";
@@ -58,11 +59,8 @@ export function ChallengeWorkspace({ challenge, runnerConfig, onGraded }: Props)
   };
 
   return (
-    <section aria-label="Coding challenge" className="space-y-8">
+    <ActivityShell name="The Proving Grounds" icon="code" label="Coding challenge" compact>
       <header className="space-y-3">
-        <p className="font-mono text-meta font-medium uppercase text-ff-accent">
-          The Proving Grounds
-        </p>
         <h1 className="font-display text-lesson-title font-bold text-ff-heading [overflow-wrap:anywhere]">{challenge.title}</h1>
         <p className="max-w-reading text-body text-ff-muted">{challenge.description}</p>
         <ChipList label="Challenge limits">
@@ -173,6 +171,6 @@ export function ChallengeWorkspace({ challenge, runnerConfig, onGraded }: Props)
             <SubmissionResults submission={state.submission} challenge={challenge} />
           )}
       </div>
-    </section>
+    </ActivityShell>
   );
 }

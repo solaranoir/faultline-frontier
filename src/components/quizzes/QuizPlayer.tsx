@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Quiz } from "../../schemas/quiz";
 import { Button } from "../ui/Button";
 import { QuizQuestion } from "./QuizQuestion";
+import { ActivityShell } from "../activities/ActivityShell";
 import { QuizResults } from "./QuizResults";
 import {
   gradeQuiz,
@@ -62,15 +63,8 @@ export function QuizPlayer({ quiz, onSubmit }: Props) {
   };
 
   return (
-    <section
-      aria-label="Knowledge check"
-      className="space-y-6 rounded-panel border border-ff-border bg-ff-surface p-5 [overflow-wrap:anywhere] sm:p-6"
-    >
+    <ActivityShell name="Knowledge Check" icon="check" label="Knowledge check">
       <header className="space-y-3">
-        <p className="font-mono text-meta font-medium uppercase text-ff-accent">
-          Knowledge Check
-        </p>
-
         <h1 className="font-display text-section font-bold text-ff-heading">
           {quiz.title}
         </h1>
@@ -110,7 +104,7 @@ export function QuizPlayer({ quiz, onSubmit }: Props) {
           </Button>
         </form>
       )}
-    </section>
+    </ActivityShell>
   );
 }
 

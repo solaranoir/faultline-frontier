@@ -32,11 +32,12 @@ export function QuizQuestion({
       // unbreakable text (code in prompts and options) overflow narrow screens.
       className="min-w-0 space-y-4 rounded-panel border border-ff-border bg-ff-elevated p-5"
     >
-      <legend className="px-2 font-semibold [overflow-wrap:anywhere]">
+      {/* Floated so a long, wrapping prompt sits inside the box instead of breaking its top edge (#98). */}
+      <legend className="float-left w-full font-semibold [overflow-wrap:anywhere]">
         {index + 1}. {question.prompt}
       </legend>
 
-      <p className="font-mono text-meta text-ff-muted">
+      <p className="clear-left pt-1 font-mono text-meta text-ff-muted">
         {question.points} points
       </p>
 
