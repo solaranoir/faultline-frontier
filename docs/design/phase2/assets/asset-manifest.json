@@ -59,8 +59,15 @@
     "family": "forge",
     "fallback": "families/forge.svg",
     "missionTarget": "lessons/context-vars.webp",
-    "status": "pending-original-art",
-    "concept": "trace markers on a trail"
+    "status": "approved",
+    "concept": "trace markers on a trail",
+    "mission": "lessons/context-vars.webp",
+    "thumbnail": "lessons/context-vars-300.webp",
+    "composition": "Paths through the forge yard, each marked by its own colour of flag",
+    "bytes": {
+      "mission": 192492,
+      "thumbnail": 70830
+    }
   },
   "controlling-downstream-work": {
     "family": "breaker-ridge",
@@ -94,8 +101,15 @@
     "family": "deadlock-canyon",
     "fallback": "families/deadlock-canyon.svg",
     "missionTarget": "lessons/deadlines-and-concurrency.webp",
-    "status": "pending-original-art",
-    "concept": "clock and intersecting trails"
+    "status": "approved",
+    "concept": "clock and intersecting trails",
+    "mission": "lessons/deadlines-and-concurrency.webp",
+    "thumbnail": "lessons/deadlines-and-concurrency-300.webp",
+    "composition": "Trails crossing at a canyon gate under a giant clock near the hour",
+    "bytes": {
+      "mission": 204588,
+      "thumbnail": 75464
+    }
   },
   "distributed-systems-failure-recovery-01": {
     "family": "breaker-ridge",
@@ -129,8 +143,15 @@
     "family": "deadlock-canyon",
     "fallback": "families/deadlock-canyon.svg",
     "missionTarget": "lessons/expiring-claim.webp",
-    "status": "pending-original-art",
-    "concept": "expiring claim ticket and clock"
+    "status": "approved",
+    "concept": "expiring claim ticket and clock",
+    "mission": "lessons/expiring-claim.webp",
+    "thumbnail": "lessons/expiring-claim-300.webp",
+    "composition": "A blank claim ticket on a stake beside an hourglass almost run out",
+    "bytes": {
+      "mission": 197834,
+      "thumbnail": 74352
+    }
   },
   "graceful-degradation": {
     "family": "breaker-ridge",
@@ -150,8 +171,15 @@
     "family": "last-outpost",
     "fallback": "families/last-outpost.svg",
     "missionTarget": "lessons/green-dashboard.webp",
-    "status": "pending-original-art",
-    "concept": "green monitor hiding a latency spike"
+    "status": "approved",
+    "concept": "green monitor hiding a latency spike",
+    "mission": "lessons/green-dashboard.webp",
+    "thumbnail": "lessons/green-dashboard-300.webp",
+    "composition": "A calm green monitor while a long line of wagons waits outside",
+    "bytes": {
+      "mission": 176672,
+      "thumbnail": 67374
+    }
   },
   "last-item": {
     "family": "phantom-flats",
@@ -339,8 +367,15 @@
     "family": "deadlock-canyon",
     "fallback": "families/deadlock-canyon.svg",
     "missionTarget": "lessons/stale-marshal.webp",
-    "status": "pending-original-art",
-    "concept": "two competing marshals at a gate"
+    "status": "approved",
+    "concept": "two competing marshals at a gate",
+    "mission": "lessons/stale-marshal.webp",
+    "thumbnail": "lessons/stale-marshal-300.webp",
+    "composition": "Two marshals grabbing the same padlock at a canyon gate",
+    "bytes": {
+      "mission": 178336,
+      "thumbnail": 72220
+    }
   },
   "tail-latency-and-isolation": {
     "family": "breaker-ridge",
@@ -360,22 +395,43 @@
     "family": "forge",
     "fallback": "families/forge.svg",
     "missionTarget": "lessons/taskgroup.webp",
-    "status": "pending-original-art",
-    "concept": "test instruments at a partitioned network"
+    "status": "approved",
+    "concept": "test instruments at a partitioned network",
+    "mission": "lessons/taskgroup.webp",
+    "thumbnail": "lessons/taskgroup-300.webp",
+    "composition": "A posse riding out together in single file past the forge",
+    "bytes": {
+      "mission": 178834,
+      "thumbnail": 64474
+    }
   },
   "testing-assumptions": {
     "family": "last-outpost",
     "fallback": "families/last-outpost.svg",
     "missionTarget": "lessons/testing-assumptions.webp",
-    "status": "pending-original-art",
-    "concept": "coordinated horseback riders"
+    "status": "approved",
+    "concept": "coordinated horseback riders",
+    "mission": "lessons/testing-assumptions.webp",
+    "thumbnail": "lessons/testing-assumptions-300.webp",
+    "composition": "Instruments measuring both sides of a broken telegraph line",
+    "bytes": {
+      "mission": 194164,
+      "thumbnail": 71280
+    }
   },
   "to-thread": {
     "family": "forge",
     "fallback": "families/forge.svg",
     "missionTarget": "lessons/to-thread.webp",
-    "status": "pending-original-art",
-    "concept": "worker at a separate workbench"
+    "status": "approved",
+    "concept": "worker at a separate workbench",
+    "mission": "lessons/to-thread.webp",
+    "thumbnail": "lessons/to-thread-300.webp",
+    "composition": "A worker at a side bench while the forge's main aisle stays clear",
+    "bytes": {
+      "mission": 201876,
+      "thumbnail": 72712
+    }
   },
   "two-version-frontier": {
     "family": "phantom-flats",
