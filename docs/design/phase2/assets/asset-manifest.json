@@ -185,8 +185,15 @@
     "family": "signal-basin",
     "fallback": "families/signal-basin.svg",
     "missionTarget": "lessons/out-of-order.webp",
-    "status": "pending-original-art",
-    "concept": "out-of-order signal packets"
+    "status": "approved",
+    "concept": "out-of-order signal packets",
+    "mission": "lessons/out-of-order.webp",
+    "thumbnail": "lessons/out-of-order-300.webp",
+    "composition": "Lantern-lit crates on a telegraph wire, one overtaking another",
+    "bytes": {
+      "mission": 143594,
+      "thumbnail": 57800
+    }
   },
   "outbox-and-replay-safety": {
     "family": "phantom-flats",
@@ -206,8 +213,15 @@
     "family": "signal-basin",
     "fallback": "families/signal-basin.svg",
     "missionTarget": "lessons/overloaded-outpost.webp",
-    "status": "pending-original-art",
-    "concept": "overloaded message depot"
+    "status": "approved",
+    "concept": "overloaded message depot",
+    "mission": "lessons/overloaded-outpost.webp",
+    "thumbnail": "lessons/overloaded-outpost-300.webp",
+    "composition": "The message depot crammed full, crates spilling from the doorway",
+    "bytes": {
+      "mission": 168892,
+      "thumbnail": 67186
+    }
   },
   "phantom-commit": {
     "family": "phantom-flats",
@@ -227,8 +241,15 @@
     "family": "signal-basin",
     "fallback": "families/signal-basin.svg",
     "missionTarget": "lessons/poison-messages-and-shedding.webp",
-    "status": "pending-original-art",
-    "concept": "isolated damaged message crate"
+    "status": "approved",
+    "concept": "isolated damaged message crate",
+    "mission": "lessons/poison-messages-and-shedding.webp",
+    "thumbnail": "lessons/poison-messages-and-shedding-300.webp",
+    "composition": "A cracked, smoking crate in a fenced pen while others move on",
+    "bytes": {
+      "mission": 178360,
+      "thumbnail": 67772
+    }
   },
   "recovery-stampede": {
     "family": "breaker-ridge",
@@ -374,14 +395,28 @@
     "family": "signal-basin",
     "fallback": "families/signal-basin.svg",
     "missionTarget": "lessons/vanishing-checkpoint.webp",
-    "status": "pending-original-art",
-    "concept": "vanishing trail marker and checkpoint"
+    "status": "approved",
+    "concept": "vanishing trail marker and checkpoint",
+    "mission": "lessons/vanishing-checkpoint.webp",
+    "thumbnail": "lessons/vanishing-checkpoint-300.webp",
+    "composition": "A blank signpost between a lit trail behind and a dark trail ahead",
+    "bytes": {
+      "mission": 165942,
+      "thumbnail": 61376
+    }
   },
   "what-happened-vs-known": {
     "family": "signal-basin",
     "fallback": "families/signal-basin.svg",
     "missionTarget": "lessons/what-happened-vs-known.webp",
-    "status": "pending-original-art",
-    "concept": "two clocks and delayed radio signals"
+    "status": "approved",
+    "concept": "two clocks and delayed radio signals",
+    "mission": "lessons/what-happened-vs-known.webp",
+    "thumbnail": "lessons/what-happened-vs-known-300.webp",
+    "composition": "The dish's delayed wave reaching a far tower, two clocks out of step",
+    "bytes": {
+      "mission": 189056,
+      "thumbnail": 69384
+    }
   }
 }
