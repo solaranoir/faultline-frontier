@@ -65,7 +65,18 @@ The kit's `evidence-source-audit.csv` marks every lesson "inspect; runtime not a
 - **Five lessons** have lab runs with per-goal outcomes (practical, replayable).
 - **One Phase 6 expedition** (*The Land Office Rush*) has graded stage runs.
 
-**Which of these count, and as what kind, is #246.**
+**Decided in #246 (owner, 2026-12-08): the table is approved.**
+
+| Source | Evidence kind |
+|---|---|
+| Lesson and simulation completion | completion: participation, not competence |
+| Quiz attempts (per-question answers) | assessment: item-level, concept-mapped |
+| Challenge attempts (runner-graded, per-test outcomes) | automated-assessment: executed and graded by the runner, not self-reported |
+| Optional warm-up challenges | automated-assessment, never *required* for an award (#158) |
+| Lab runs (per-goal outcomes, replayable) | practical (lab replay) |
+| Phase 6 expedition stage runs | practical (capstone), eligible for expedition seals |
+
+Every award records the provenance caveat: evidence is stored in the browser and is not tamper-proof, and 7.6 makes no verification claim. The kit's note that "coding challenge completion is not execution verification" does not apply here, because challenges are executed by the runner.
 
 **Missing data is unknown, never failed or passed.** That covers a lesson with no lab, a challenge never attempted, and records from before attempt detail existed (#165).
 
@@ -102,6 +113,6 @@ The kit's Breaker Ridge slice names `half-open-stampede` (a 7.4 pilot, not built
 
 | Ticket | Decision |
 |---|---|
-| #246 | Which records count as evidence, and as what kind (runner-graded challenges, lab goals, Phase 6 expeditions) |
+| #246 | Which records count as evidence, and as what kind: **decided 2026-12-08, table approved** |
 | #244 | Expedition naming, which also decides what "expedition seals" are for |
 | #241 | One territory per lesson, which decides the stamps |
