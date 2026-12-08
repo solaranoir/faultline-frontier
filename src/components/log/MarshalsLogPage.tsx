@@ -321,15 +321,16 @@ function Attempts({ progress }: { progress: Progress }) {
                 </Button>
               ))}
             </div>
-            <label className="flex flex-col gap-1 text-caption font-semibold">
+            <label className="flex min-w-0 max-w-full flex-col gap-1 text-caption font-semibold">
               Concept
+              {/* The longest concept name would otherwise set the width and overflow a narrow screen. */}
               <select
                 value={concept}
                 onChange={(event) => {
                   setConcept(event.target.value as ConceptId | "all");
                   setShown(PAGE);
                 }}
-                className="min-h-11 rounded-control border border-ff-border bg-ff-elevated px-3 py-2 text-control font-normal"
+                className="min-h-11 w-full min-w-0 max-w-full rounded-control border border-ff-border bg-ff-elevated px-3 py-2 text-control font-normal sm:w-auto"
               >
                 <option value="all">All concepts</option>
                 {concepts.map((c) => (
