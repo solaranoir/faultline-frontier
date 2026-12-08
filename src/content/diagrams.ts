@@ -476,4 +476,74 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
       ],
     },
   },
+
+  "saga-compensation": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "sagas-and-clock-skew: section 1, the saga pattern (run_saga and the failure-at-every-step table) and the 'compensation is not reversal' callout",
+      "sim-sagas-and-clock-skew: forward steps, shipping rejects the address, compensate in reverse, redelivery",
+    ],
+    spec: {
+      title: "A saga: forward steps, and compensations in reverse",
+      description:
+        "Forward, left to right: reserve inventory, then charge payment, then schedule shipment, and the order is complete. Each step is its own local transaction. If reserving fails, there is nothing to undo and the saga ends compensated. If charging fails, the saga releases the reservation. If shipping fails, the saga refunds the payment, then releases the reservation: compensations run in reverse order, right to left. Each compensation is idempotent, so a redelivered failure event does not refund twice.",
+      width: 860,
+      height: 300,
+      nodes: [
+        { id: "reserve", label: "Reserve inventory", kind: "state", x: 110, y: 70, width: 160 },
+        { id: "charge", label: "Charge payment", kind: "state", x: 330, y: 70, width: 160 },
+        { id: "ship", label: "Schedule shipment", kind: "state", x: 550, y: 70, width: 160 },
+        { id: "complete", label: "Order complete", kind: "outcome", x: 765, y: 70, width: 150 },
+        { id: "compensated", label: "Saga ends\ncompensated", kind: "outcome", x: 110, y: 240, width: 160 },
+        { id: "release", label: "Release reservation\nidempotent", kind: "state", x: 330, y: 240, width: 160 },
+        { id: "refund", label: "Refund payment\nidempotent", kind: "state", x: 550, y: 240, width: 160 },
+      ],
+      edges: [
+        { from: "reserve", to: "charge", label: "Reserved", kind: "normal", labelAt: [220, 40] },
+        { from: "charge", to: "ship", label: "Charged", kind: "normal", labelAt: [440, 40] },
+        { from: "ship", to: "complete", label: "Scheduled", kind: "normal", labelAt: [658, 40] },
+        { from: "reserve", to: "compensated", label: "Reserve fails", kind: "failure", labelAt: [162, 155] },
+        { from: "charge", to: "release", label: "Charge fails", kind: "failure", labelAt: [380, 155] },
+        { from: "ship", to: "refund", label: "Shipping fails", kind: "failure", labelAt: [604, 155] },
+        { from: "refund", to: "release", label: "Then", kind: "normal", labelAt: [440, 210] },
+        { from: "release", to: "compensated", label: "Then", kind: "normal", labelAt: [220, 210] },
+      ],
+    },
+  },
+
+  "expand-contract": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "two-version-frontier: section 1, expand and contract (app_v1/v2/v3 and test_contracting_too_early_breaks_the_old_version), and the interview answer",
+      "sim-two-version-frontier: steps 1 (rename in one step), 2 (expand, then dual-write) and 5 (backfill, switch, contract)",
+    ],
+    spec: {
+      title: "Expand and contract: renaming name to display_name",
+      description:
+        "Five phases, left to right, with the app versions that may run in each. 1. Expand: add the display_name column; only v1 runs, and it ignores the new column. Deploy v2. 2. Write both, read either: v1 and v2 run side by side; v2 writes both columns and reads display_name, falling back to name. Retire v1. 3. Backfill: copy name into display_name for old rows; only v2 runs, so no new row is missing display_name. Deploy v3. 4. Read the new column only: v2 and v3 run; v3 reads only display_name. Retire v2. 5. Contract: drop the name column; only v3 runs. The failure path: dropping name while v1 is still deployed breaks it with 'no such column: name'.",
+      width: 1040,
+      height: 240,
+      nodes: [
+        { id: "expand", label: "Add display_name\nruns: v1", kind: "state", x: 100, y: 160, width: 170 },
+        { id: "dual", label: "Write both, read either\nruns: v1 + v2", kind: "state", x: 310, y: 160, width: 170 },
+        { id: "backfill", label: "Backfill old rows\nruns: v2", kind: "state", x: 520, y: 160, width: 170 },
+        { id: "switch", label: "Read display_name only\nruns: v2 + v3", kind: "state", x: 730, y: 160, width: 170 },
+        { id: "contract", label: "Drop name\nruns: v3", kind: "outcome", x: 940, y: 160, width: 170 },
+      ],
+      edges: [
+        { from: "expand", to: "dual", label: "Deploy v2", kind: "normal", labelAt: [205, 124] },
+        { from: "dual", to: "backfill", label: "Retire v1", kind: "normal", labelAt: [415, 124] },
+        { from: "backfill", to: "switch", label: "Deploy v3", kind: "normal", labelAt: [625, 124] },
+        { from: "switch", to: "contract", label: "Retire v2", kind: "normal", labelAt: [835, 124] },
+        {
+          from: "expand",
+          to: "contract",
+          label: "Drop name too early: v1 fails, no such column: name",
+          kind: "failure",
+          via: [[100, 50], [940, 50]],
+          labelAt: [520, 46],
+        },
+      ],
+    },
+  },
 };
