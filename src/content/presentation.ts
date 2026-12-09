@@ -77,7 +77,7 @@ export const MAX_LABEL_LENGTH = 40;
 
 export const presentation: Readonly<Record<string, Presentation>> = {
   "circuit-breaker-recovery": {
-    diagrams: [{ diagram: "breaker-states", blockIndex: 0, blockStart: "Circuit breakers prevent repeated calls" }],
+    diagrams: [{ diagram: "breaker-states", blockIndex: 2, blockStart: "2. Three states and their transitions." }],
   },
   "duplicate-writes": {
     diagrams: [{ diagram: "phantom-post", blockIndex: 2, blockStart: "The client generates a stable idempotency key" }],

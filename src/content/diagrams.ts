@@ -16,7 +16,7 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
   "breaker-states": {
     kind: "schematic",
     reviewedAgainst: [
-      "circuit-breaker-recovery: lesson text and the 'limit concurrent probes' callout",
+      "circuit-breaker-recovery: sections 2 (states and transitions), 3 (worked example) and 4 (one probe at a time); re-checked after the #288 rewrite",
       "sim-circuit-breaker: CLOSED → OPEN → HALF-OPEN → CLOSED",
     ],
     spec: {

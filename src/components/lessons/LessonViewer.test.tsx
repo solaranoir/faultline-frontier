@@ -39,9 +39,11 @@ describe("LessonViewer", () => {
     );
 
     const code = container.querySelector("pre code");
+    const first = circuitBreakerLesson.content.find((block) => block.type === "code");
 
     expect(code).not.toBeNull();
-    expect(code).toHaveTextContent("breaker.is_open");
+    expect(first?.type).toBe("code");
+    expect(code!.textContent).toBe(first?.type === "code" ? first.code : undefined);
   });
 
   it("shows each activity as a card at the end", () => {
