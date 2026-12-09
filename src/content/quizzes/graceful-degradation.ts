@@ -27,7 +27,7 @@ export const gracefulDegradationQuiz = QuizSchema.parse({
         "If a balance lookup times out, a payment authorization endpoint should fail closed and refuse the payment.",
       correctAnswer: true,
       explanation:
-        "An unknown balance cannot safely justify an approval. A retryable refusal is the safe outcome.",
+        "An unknown balance cannot safely justify an approval. The safe outcome is a retryable 'authorization unavailable' refusal, which is different from a denial for insufficient funds.",
       points: 10,
     },
     {
@@ -36,12 +36,12 @@ export const gracefulDegradationQuiz = QuizSchema.parse({
       prompt: "Which details should a stale fallback response carry?",
       options: [
         { id: "a", text: "A stale flag" },
-        { id: "b", text: "When the data was last fetched" },
+        { id: "b", text: "When the data was originally fetched" },
         { id: "c", text: "A guarantee that the data is still accurate" },
       ],
       correctAnswers: ["a", "b"],
       explanation:
-        "The consumer needs to know the data is stale and how old it is. No guarantee of accuracy is possible.",
+        "The consumer needs to know the data is stale and how old it is, so the response keeps the original fetch time. No guarantee of accuracy is possible, and data older than the maximum staleness should not be served at all.",
       points: 10,
     },
     {

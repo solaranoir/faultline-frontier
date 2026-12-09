@@ -93,15 +93,6 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   },
   "graceful-degradation": {
     diagrams: [{ diagram: "fallback-decision", blockIndex: 1, blockStart: "Frontier scenario: the forecast API is down." }],
-    // The lesson's two answers, in its own terms ("a stale flag", "Fail closed means ... a refusal").
-    comparisons: [
-      {
-        blockIndex: 2,
-        codeStart: "from dataclasses import dataclass",
-        secondStart: "class AuthorizationUnavailable",
-        labels: ["Degrade: serve stale data", "Fail closed: refuse"],
-      },
-    ],
   },
   "what-happened-vs-known": {
     diagrams: [{ diagram: "delivery-gaps", blockIndex: 0, blockStart: "MISSION: A committed transaction" }],
