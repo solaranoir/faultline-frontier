@@ -40,17 +40,28 @@ export const gracefulDegradationLesson = LessonSchema.parse({
     {
       type: "text",
       content:
-        "2. When cached data stops being usable. A fallback needs a limit. Every cached copy carries the time it was fetched, as a timezone-aware UTC timestamp, and that original time travels with it: a stale response reports when the data was fetched, never when it was served. The operation sets a maximum staleness, the oldest data it would still rather show than nothing. For the dashboard that is 6 hours; a forecast older than that has expired, and showing it would mislead more than it helps. An expired copy is treated exactly like no copy: the operation reports the forecast as unavailable instead of serving it. Advanced patterns such as serving stale data while one request refreshes it come later on the trail; the rule here is simply that stale has an upper bound.",
+        "2. When cached data stops being usable. A fallback needs a limit. Every cached copy carries the time it was fetched, as a timezone-aware UTC timestamp, and that original time travels with it: a stale response reports when the data was fetched, never when it was served. The operation also sets a maximum staleness, the oldest data it would still rather show than nothing. For the dashboard that is 6 hours; an older forecast would mislead more than it helps.",
+    },
+    {
+      type: "callout",
+      variant: "important",
+      content:
+        "An expired copy is treated exactly like no copy: the operation reports the data as unavailable instead of serving it. Stale has an upper bound.",
     },
     {
       type: "text",
       content:
-        "3. Which failures may trigger the fallback. Fall back only when the dependency could not answer: a timeout, a refused connection, a server error (HTTP 5xx). Do not fall back on errors that mean your request or configuration is wrong, such as a rejected API key, an unknown region, or a response that fails validation. Serving old data there hides a bug that will not fix itself, and the dashboard would quietly age until the copy expired. Circuit Breaker Recovery adds one more eligible failure: when the breaker is open, the call is rejected in a millisecond instead of after a timeout, and the dashboard can serve its stale copy at once. The breaker decides whether to call the dependency; the degradation policy decides what to answer when the call cannot be made.",
+        "3. Which failures may trigger the fallback. Fall back only when the dependency could not answer: a timeout, a refused connection, a server error (HTTP 5xx). Do not fall back on errors that mean your request or configuration is wrong, such as a rejected API key, an unknown region, or a response that fails validation. Serving old data there hides a bug that will not fix itself.",
     },
     {
       type: "text",
       content:
-        "4. Fresh, stale or unavailable: say which. A degraded answer is only safe if the person reading it can tell. A fresh forecast shows when it was fetched. A stale one says the live forecast is unavailable and shows the original time and its age. When nothing usable is cached, the dashboard says the forecast is unavailable; it does not leave an empty chart or invent values.",
+        "Circuit Breaker Recovery adds one more eligible failure. When the breaker is open, the call is rejected in a millisecond instead of after a timeout, and the dashboard can serve its stale copy at once. The breaker decides whether to call the dependency; the degradation policy decides what to answer when the call cannot be made.",
+    },
+    {
+      type: "text",
+      content:
+        "4. Fresh, stale or unavailable: say which. A degraded answer is only safe if the person reading it can tell. Fresh: \"Updated 09:00 UTC.\" Stale: \"Live forecast unavailable. Showing the 06:00 UTC forecast (3 h old).\" The stale label uses the original fetch time and its age, which is why the result carries fetched_at. Unavailable: \"Forecast unavailable right now.\" An empty chart or invented values are never the answer.",
     },
     {
       type: "code",
@@ -104,18 +115,9 @@ def get_forecast(cache, provider, region: str, now=utc_now) -> ForecastResult:
 
     entry = CachedForecast(data, fetched_at=now())
     cache.store(region, entry)      # the same type load() returns
-    return ForecastResult(entry.data, entry.fetched_at, stale=False)
-
-
-def banner(result: ForecastResult, now=utc_now) -> str:
-    stamp = result.fetched_at.strftime("%H:%M UTC")
-    if not result.stale:
-        return f"Updated {stamp}"
-    hours = (now() - result.fetched_at) / timedelta(hours=1)
-    return (f"Live forecast unavailable. "
-            f"Showing the {stamp} forecast ({hours:.0f} h old).")`,
+    return ForecastResult(entry.data, entry.fetched_at, stale=False)`,
       explanation:
-        "The cache stores and returns the same type, CachedForecast, so the data and its fetch time are stored together and come back together. Only FALLBACK_ELIGIBLE failures reach the cache; a PermissionError for a rejected key propagates unchanged. The fallback refuses a copy older than MAX_STALENESS and raises ForecastUnavailable, chained to the original error so logs keep the cause. Times come from an injected clock that returns UTC, and a stale result keeps the original fetched_at. cache.store() sits outside the try, so a failing cache write is never mistaken for a provider outage. banner() turns the result into the label the dashboard shows.",
+        "The cache stores and returns the same type, CachedForecast, so the data and its fetch time are stored together and come back together. Only FALLBACK_ELIGIBLE failures reach the cache; a PermissionError for a rejected key propagates unchanged. The fallback refuses a copy older than MAX_STALENESS and raises ForecastUnavailable, chained to the original error so logs keep the cause. Times come from an injected clock that returns UTC, and a stale result keeps the original fetched_at. cache.store() sits outside the try, so a failing cache write is never mistaken for a provider outage. The dashboard builds its label from stale and fetched_at.",
     },
     {
       type: "text",
@@ -162,7 +164,7 @@ def pay(ledger, gateway, account_id: str, amount: int) -> Decision:
     {
       type: "text",
       content:
-        "6. Testing both policies deterministically. Inject everything that varies: a fixed clock, a fake cache, a fake provider that returns data or raises a chosen error, a fake ledger, and a fake gateway that records captures. Then write the cases as a matrix. For the forecast: each eligible failure crossed with each cache state (3 hours old, exactly 6, just past 6, nothing cached) gives eight cases, each with one expected outcome. Add a row for an ineligible failure with a usable cache, which must still raise. For payments, assert what the caller sees and what the gateway saw: the unavailable case passes only if AuthorizationUnavailable is raised and the gateway recorded no capture.",
+        "6. Testing both policies deterministically. Inject everything that varies: a fixed clock, a fake cache, a fake provider that returns data or raises a chosen error, a fake ledger, and a fake gateway that records captures. Then write the cases as a matrix: one row per combination that matters, each with one expected outcome. For the forecast the rows are a copy 3 hours old, one exactly at the 6-hour limit, one just past it, and nothing cached. Add a separate test for an ineligible failure with a usable cache, which must still raise. For payments, assert what the caller sees and what the gateway saw: the unavailable case passes only if AuthorizationUnavailable is raised and the gateway recorded no capture.",
     },
     {
       type: "code",
@@ -171,8 +173,7 @@ def pay(ledger, gateway, account_id: str, amount: int) -> Decision:
 
 import pytest
 
-from forecast import (CachedForecast, ForecastUnavailable, banner,
-                      get_forecast)
+from forecast import CachedForecast, ForecastUnavailable, get_forecast
 from payments import AuthorizationUnavailable, Decision, pay
 
 NOW = datetime(2026, 12, 9, 9, 0, tzinfo=timezone.utc)
@@ -212,16 +213,13 @@ def test_fresh_forecast_is_cached_with_its_fetch_time():
     assert cache.load("mesa") == CachedForecast({"snr": 14}, NOW)
 
 
-@pytest.mark.parametrize("cache, outcome", [
-    (cached(3), "stale"),                   # within the 6-hour limit
-    (cached(6), "stale"),                   # exactly at the limit
-    (cached(6.01), ForecastUnavailable),    # just past it: expired
-    (FakeCache(), ForecastUnavailable),     # nothing cached
+@pytest.mark.parametrize("failure, cache, outcome", [
+    (TimeoutError(), cached(3), "stale"),                   # within 6 hours
+    (ConnectionError(), cached(6), "stale"),                # exactly at the limit
+    (TimeoutError(), cached(6.01), ForecastUnavailable),    # expired
+    (TimeoutError(), FakeCache(), ForecastUnavailable),     # nothing cached
 ])
-@pytest.mark.parametrize("failure", [
-    TimeoutError("no answer"), ConnectionError("refused"),
-])
-def test_fallback_matrix(cache, outcome, failure):
+def test_fallback_matrix(failure, cache, outcome):
     provider = FakeProvider(error=failure)
     if outcome is ForecastUnavailable:
         with pytest.raises(ForecastUnavailable):
@@ -236,13 +234,6 @@ def test_ineligible_failure_is_not_hidden():
     provider = FakeProvider(error=PermissionError("API key rejected"))
     with pytest.raises(PermissionError):    # a usable cache exists, but no fallback
         get_forecast(cached(1), provider, "mesa", now=clock)
-
-
-def test_banner_says_how_old_the_forecast_is():
-    result = get_forecast(cached(3), FakeProvider(error=TimeoutError()), "mesa",
-                          now=clock)
-    assert banner(result, now=clock) == (
-        "Live forecast unavailable. Showing the 06:00 UTC forecast (3 h old).")
 
 
 class FakeLedger:
@@ -281,7 +272,7 @@ def test_unknown_balance_fails_closed_and_nothing_is_captured():
         pay(FakeLedger(error=TimeoutError()), gateway, "acct-7", 200)
     assert gateway.captures == []           # the protected operation never ran`,
       explanation:
-        "The two stacked parametrize decorators are the test matrix: four cache states times two eligible failures. The fixed clock makes the 6-hour boundary exact and lets the banner test check the precise label. test_fallback_matrix also checks that a stale result keeps the cached fetch time. For payments, gateway.captures is the observable proof: empty after a denial and after an unavailable ledger. Each test catches a specific regression: falling back on every error, removing the staleness limit, stamping stale data with the current time, storing raw data in the cache, approving or denying when the ledger is unknown, and capturing before refusing.",
+        "The parametrize table is the test matrix: four rows, each a failure, a cache state and the expected outcome. The fixed clock makes the 6-hour boundary exact, and each stale row also checks that the result keeps the cached fetch time. For payments, gateway.captures is the observable proof: empty after a denial and after an unavailable ledger. Each test catches a specific regression: falling back on every error, removing the staleness limit, stamping stale data with the current time, storing raw data in the cache, approving or denying when the ledger is unknown, and capturing before refusing.",
     },
     {
       type: "text",
