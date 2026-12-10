@@ -27,7 +27,7 @@ export const gracefulDegradationQuiz = QuizSchema.parse({
         "If a balance lookup times out, a payment authorization endpoint should fail closed and refuse the payment.",
       correctAnswer: true,
       explanation:
-        "An unknown balance cannot safely justify an approval. A retryable refusal is the safe outcome.",
+        "An unknown balance cannot safely justify an approval. The safe outcome is a retryable 'authorization unavailable' refusal, which is different from a denial for insufficient funds.",
       points: 10,
     },
     {
@@ -36,12 +36,12 @@ export const gracefulDegradationQuiz = QuizSchema.parse({
       prompt: "Which details should a stale fallback response carry?",
       options: [
         { id: "a", text: "A stale flag" },
-        { id: "b", text: "When the data was last fetched" },
+        { id: "b", text: "When the data was originally fetched" },
         { id: "c", text: "A guarantee that the data is still accurate" },
       ],
       correctAnswers: ["a", "b"],
       explanation:
-        "The consumer needs to know the data is stale and how old it is. No guarantee of accuracy is possible.",
+        "The consumer needs to know the data is stale and how old it is, so the response keeps the original fetch time. No guarantee of accuracy is possible, and data older than the maximum staleness should not be served at all.",
       points: 10,
     },
     {
@@ -56,6 +56,36 @@ export const gracefulDegradationQuiz = QuizSchema.parse({
       correctAnswer: "b",
       explanation:
         "Degradation policy belongs to the operation, because only the operation knows whether stale data is safe.",
+      points: 10,
+    },
+    {
+      id: "expired-cache",
+      type: "single-choice",
+      prompt:
+        "The forecast API times out. The only cached forecast is 9 hours old, and the dashboard's maximum staleness is 6 hours. What should the dashboard show?",
+      options: [
+        { id: "a", text: "The cached forecast, labeled as stale with its age" },
+        { id: "b", text: "That the forecast is unavailable right now" },
+        { id: "c", text: "The cached forecast, relabeled with the current time" },
+      ],
+      correctAnswer: "b",
+      explanation:
+        "A copy past the maximum staleness has expired, and an expired copy is treated like no copy: the dashboard reports the forecast as unavailable. Relabeling old data with the current time hides its age.",
+      points: 10,
+    },
+    {
+      id: "test-fail-closed",
+      type: "single-choice",
+      prompt:
+        "A test makes the ledger time out and calls pay(). Which assertion proves the payment failed closed?",
+      options: [
+        { id: "a", text: "pay() raised an exception" },
+        { id: "b", text: "pay() returned Decision.DENIED" },
+        { id: "c", text: "pay() raised AuthorizationUnavailable, and the fake gateway recorded no capture" },
+      ],
+      correctAnswer: "c",
+      explanation:
+        "Failing closed means the protected operation never ran, so the test must check what reached the gateway, not only what the caller saw. Any exception is too weak, since it could come after a capture, and DENIED would wrongly report insufficient funds when the balance is unknown.",
       points: 10,
     },
   ],

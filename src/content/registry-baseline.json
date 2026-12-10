@@ -62,6 +62,16 @@
         "id": "blanket-fallback",
         "type": "single-choice",
         "answer": "b"
+      },
+      {
+        "id": "expired-cache",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "test-fail-closed",
+        "type": "single-choice",
+        "answer": "c"
       }
     ],
     "passingScore": 75,
