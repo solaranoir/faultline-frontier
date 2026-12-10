@@ -38,6 +38,8 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "fail-closed": ["C-BR-02", "C-PF-03"],
       "label-stale": ["C-BR-02"],
       "blanket-fallback": ["C-BR-02", "C-XT-01"],
+      "expired-cache": ["C-BR-02"],
+      "test-fail-closed": ["C-BR-02", "C-XT-06"],
     },
     tests: {},
     goals: {},

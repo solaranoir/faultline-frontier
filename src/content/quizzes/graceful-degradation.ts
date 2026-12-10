@@ -58,5 +58,35 @@ export const gracefulDegradationQuiz = QuizSchema.parse({
         "Degradation policy belongs to the operation, because only the operation knows whether stale data is safe.",
       points: 10,
     },
+    {
+      id: "expired-cache",
+      type: "single-choice",
+      prompt:
+        "The forecast API times out. The only cached forecast is 9 hours old, and the dashboard's maximum staleness is 6 hours. What should the dashboard show?",
+      options: [
+        { id: "a", text: "The cached forecast, labeled as stale with its age" },
+        { id: "b", text: "That the forecast is unavailable right now" },
+        { id: "c", text: "The cached forecast, relabeled with the current time" },
+      ],
+      correctAnswer: "b",
+      explanation:
+        "A copy past the maximum staleness has expired, and an expired copy is treated like no copy: the dashboard reports the forecast as unavailable. Relabeling old data with the current time hides its age.",
+      points: 10,
+    },
+    {
+      id: "test-fail-closed",
+      type: "single-choice",
+      prompt:
+        "A test makes the ledger time out and calls pay(). Which assertion proves the payment failed closed?",
+      options: [
+        { id: "a", text: "pay() raised an exception" },
+        { id: "b", text: "pay() returned Decision.DENIED" },
+        { id: "c", text: "pay() raised AuthorizationUnavailable, and the fake gateway recorded no capture" },
+      ],
+      correctAnswer: "c",
+      explanation:
+        "Failing closed means the protected operation never ran, so the test must check what reached the gateway, not only what the caller saw. Any exception is too weak, since it could come after a capture, and DENIED would wrongly report insufficient funds when the balance is unknown.",
+      points: 10,
+    },
   ],
 });
