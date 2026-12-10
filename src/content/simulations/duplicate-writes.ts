@@ -48,11 +48,11 @@ export const duplicateWritesSimulation = SimulationSchema.parse({
     {
       id: "replay",
       title: "Original outcome returned",
-      description: "The server loads the stored response for request-abc and returns it.",
+      description: "The server reads the original row for request-abc, finds the same request fingerprint, and returns the original 201 with the same observation ID.",
       systemState: "client=201 (replayed); observations=1 row",
       metrics: { requests: 2, rowsInserted: 1, duplicatesDetected: 1 },
       explanation:
-        "The client gets the same answer as the first attempt, and the business effect happened exactly once.",
+        "The client gets the same answer as the first attempt, and the business effect happened exactly once. A different request under the same key would have been rejected with a 422 instead.",
     },
   ],
 });

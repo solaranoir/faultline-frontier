@@ -42,13 +42,13 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
   "phantom-post": {
     kind: "sequence",
     reviewedAgainst: [
-      "duplicate-writes: lesson text and callouts",
+      "duplicate-writes (#290): sections 1-5 (keys, fingerprints, ON CONFLICT DO NOTHING with RETURNING, replay) and record_observation()",
       "sim-duplicate-writes: commit, lost response, retry with the same key, conflict, replayed 201",
     ],
     spec: {
       title: "The Phantom POST: a retry with an idempotency key",
       description:
-        "In order: 1. The client sends a POST with idempotency key abc. 2. The API inserts the row and the database commits. 3. The database confirms one row. 4. The API's 201 response is lost on the way back. 5. The client times out and cannot tell whether the write happened. 6. The client retries the POST with the same key abc. 7. The API inserts with ON CONFLICT on the key, doing nothing on a conflict. 8. The database reports the key already exists, so no second row is written. 9. The API replays the original 201. There is still exactly one row.",
+        "In order: 1. The client sends a POST with idempotency key abc. 2. The API inserts the row and the database commits. 3. The database confirms one row. 4. The API's 201 response is lost on the way back. 5. The client times out and cannot tell whether the write happened. 6. The client retries the POST with the same key abc. 7. The API inserts with ON CONFLICT on the key, doing nothing on a conflict. 8. The database reports the key already exists and returns no row, so no second row is written. 9. The API reads the original row, finds the same request fingerprint, and replays the original 201 with the same ID. There is still exactly one row.",
       participants: [
         { id: "client", label: "Client", kind: "client" },
         { id: "api", label: "API", kind: "service" },
@@ -62,8 +62,8 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
         { from: "client", to: "client", label: "Timeout: outcome unknown", kind: "failure" },
         { from: "client", to: "api", label: "Retry POST, same key abc", kind: "retry" },
         { from: "api", to: "db", label: "INSERT ON CONFLICT (key) DO NOTHING", kind: "normal" },
-        { from: "db", to: "api", label: "Key exists: 0 rows", kind: "normal" },
-        { from: "api", to: "client", label: "Original 201 replayed", kind: "normal" },
+        { from: "db", to: "api", label: "Key exists: no row returned", kind: "normal" },
+        { from: "api", to: "client", label: "Same request: original 201 replayed", kind: "normal" },
       ],
     },
   },
