@@ -80,16 +80,7 @@ export const presentation: Readonly<Record<string, Presentation>> = {
     diagrams: [{ diagram: "breaker-states", blockIndex: 2, blockStart: "2. Three states and their transitions." }],
   },
   "duplicate-writes": {
-    diagrams: [{ diagram: "phantom-post", blockIndex: 2, blockStart: "The client generates a stable idempotency key" }],
-    // Labels restate the code's "# UNSAFE" comment and the explanation ("the single arbiter").
-    comparisons: [
-      {
-        blockIndex: 3,
-        codeStart: "# UNSAFE: two concurrent requests",
-        secondStart: "-- Requires: UNIQUE (idempotency_key)",
-        labels: ["Unsafe: check, then insert", "The unique index decides"],
-      },
-    ],
+    diagrams: [{ diagram: "phantom-post", blockIndex: 2, blockStart: "1. Idempotency and idempotency keys." }],
   },
   "graceful-degradation": {
     diagrams: [{ diagram: "fallback-decision", blockIndex: 1, blockStart: "Frontier scenario: the forecast API is down." }],

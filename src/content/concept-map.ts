@@ -51,6 +51,7 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "timeout-meaning": ["C-SB-02", "C-PF-01"],
       "key-lifetime": ["C-PF-01"],
       "duplicate-response": ["C-PF-01"],
+      "key-reuse": ["C-PF-01"],
     },
     tests: {
       "warmup_dedupe_retry_returns_original": ["C-PF-01"],

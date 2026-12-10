@@ -58,5 +58,21 @@ export const duplicateWritesQuiz = QuizSchema.parse({
         "Duplicates should see the original answer, and that answer must be stored atomically with the effect.",
       points: 10,
     },
+    {
+      id: "key-reuse",
+      type: "single-choice",
+      prompt:
+        "A request arrives with an idempotency key the server has already stored, but its body says signal_db -3 where the original said -12. What should the server do?",
+      options: [
+        { id: "a", text: "Replay the original response, because the key matches" },
+        { id: "b", text: "Store the new body as a second observation" },
+        { id: "c", text: "Reject it with a client error such as 422 and change nothing" },
+        { id: "d", text: "Overwrite the original observation with the new body" },
+      ],
+      correctAnswer: "c",
+      explanation:
+        "The fingerprints differ, so this is not a genuine retry: the key was reused for a different request. Replaying would answer a question the client didn't ask, and storing or overwriting would apply a request the key was never meant for. Only a matching fingerprint gets the original outcome replayed.",
+      points: 10,
+    },
   ],
 });
