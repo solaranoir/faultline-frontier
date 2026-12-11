@@ -234,6 +234,46 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
     },
   },
 
+  "retry-amplification": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "controlling-downstream-work (#285): section 1 (Edge Proxy, API Gateway and Propagation Service each retry 3 times: 3 x 3 x 3 = 27 calls) and its code and tests (27 without a budget; 3 with RetryBudget(retries=2))",
+      "its simulation: 3 layers x 3 attempts = 27 downstream calls; a budget of 2 retries shared by all layers",
+    ],
+    spec: {
+      title: "Retry amplification, and a shared budget",
+      description:
+        "Two copies of the same path, with the Solar Data API down so every call to it fails. One user request goes to the Edge Proxy, which calls the API Gateway, which calls the Propagation Service, which calls the Solar Data API. Left, every layer retries: the Edge Proxy makes 3 calls to the Gateway, each of those makes 3 calls to Propagation, 9 in all, and each of those makes 3 calls to the Solar Data API, so 27 calls hit the failing API for one request. Right, the request carries one RetryBudget of 2 retries shared by every layer, and first attempts are free. The Propagation Service tries once and spends both retries, so the Solar Data API gets 3 calls; when the failure reaches the Gateway and the Edge Proxy, the budget is empty, so each makes only its single call. One request costs 3 calls instead of 27.",
+      width: 760,
+      height: 520,
+      boundaries: [
+        { label: "Every layer retries: 27 calls", x: 20, y: 40, width: 340, height: 465 },
+        { label: "Shared budget of 2 retries: 3 calls", x: 400, y: 40, width: 340, height: 465 },
+      ],
+      nodes: [
+        { id: "user-a", label: "User\n1 request", kind: "client", x: 190, y: 100, width: 180 },
+        { id: "edge-a", label: "Edge Proxy\n3 attempts", kind: "service", x: 190, y: 190, width: 180 },
+        { id: "gateway-a", label: "API Gateway\n3 attempts", kind: "service", x: 190, y: 280, width: 180 },
+        { id: "prop-a", label: "Propagation Service\n3 attempts", kind: "service", x: 190, y: 370, width: 180 },
+        { id: "solar-a", label: "Solar Data API\ndown: every call fails", kind: "service", x: 190, y: 460, width: 180 },
+        { id: "user-b", label: "User\n1 request", kind: "client", x: 570, y: 100, width: 180 },
+        { id: "edge-b", label: "Edge Proxy\nbudget empty: no retry", kind: "service", x: 570, y: 190, width: 180 },
+        { id: "gateway-b", label: "API Gateway\nbudget empty: no retry", kind: "service", x: 570, y: 280, width: 180 },
+        { id: "prop-b", label: "Propagation Service\nspends both retries", kind: "service", x: 570, y: 370, width: 180 },
+        { id: "solar-b", label: "Solar Data API\ndown: every call fails", kind: "service", x: 570, y: 460, width: 180 },
+      ],
+      edges: [
+        { from: "user-a", to: "edge-a", label: "1 request", kind: "normal", labelAt: [255, 150] },
+        { from: "edge-a", to: "gateway-a", label: "3 calls", kind: "retry", labelAt: [255, 240] },
+        { from: "gateway-a", to: "prop-a", label: "3 × 3 = 9 calls", kind: "retry", labelAt: [275, 330] },
+        { from: "prop-a", to: "solar-a", label: "3 × 3 × 3 = 27 calls", kind: "retry", labelAt: [285, 420] },
+        { from: "user-b", to: "edge-b", label: "1 request", kind: "normal", labelAt: [635, 150] },
+        { from: "edge-b", to: "gateway-b", label: "1 call", kind: "normal", labelAt: [625, 240] },
+        { from: "gateway-b", to: "prop-b", label: "1 call", kind: "normal", labelAt: [625, 330] },
+        { from: "prop-b", to: "solar-b", label: "1 try + 2 retries = 3 calls", kind: "retry", labelAt: [660, 420] },
+      ],
+    },
+  },
   "bulkheads": {
     kind: "schematic",
     reviewedAgainst: [
