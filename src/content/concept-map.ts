@@ -97,6 +97,7 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "isolation": ["C-FG-01"],
       "child-to-parent": ["C-FG-01"],
       "safe-usage": ["C-FG-01", "C-LO-02"],
+      "executor-context": ["C-FG-01"],
     },
     tests: {
       "context_vars_logs_carry_request_id": ["C-LO-02"],

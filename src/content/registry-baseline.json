@@ -225,6 +225,11 @@
           "a",
           "b"
         ]
+      },
+      {
+        "id": "executor-context",
+        "type": "single-choice",
+        "answer": "b"
       }
     ],
     "passingScore": 75,
