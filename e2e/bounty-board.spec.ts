@@ -142,7 +142,7 @@ test.describe("daily selection, completion and history", () => {
     // Day 1 (Mon): assigned, completed, claimed.
     await page.clock.setFixedTime(at("2027-03-08"));
     await page.goto("/");
-    await page.getByRole("link", { name: "Bounty Board" }).click();
+    await page.getByRole("link", { name: "See today's bounty" }).click();
     const title1 = await todayCard(page).getByRole("heading", { level: 3 }).textContent();
     await expect(todayCard(page).getByText("Open", { exact: true })).toBeVisible();
 
@@ -386,9 +386,13 @@ test.describe("keyboard and target size", () => {
         return element.matches(":focus-visible") && style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
       });
 
-    // From the top of the page, Tab reaches the primary action.
+    // From the top of the page, the skip link leads into the board, and Tab
+    // reaches the primary action straight after the breadcrumb.
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "← Back to the trail" })).toBeFocused();
+    await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Trail" })).toBeFocused();
     expect(await focusVisible()).toBe(true);
     await page.keyboard.press("Tab");
     await expect(todayCard(page).getByRole("link", { name: /Take the quiz|Open the challenge|Run the lab/ })).toBeFocused();
@@ -434,9 +438,10 @@ test.describe("keyboard and target size", () => {
 
     expect(await small()).toEqual([]);
     await page.goto("/");
-    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // The site header's links are checked by site-header.spec.ts.
     const trail = await page
-      .locator("header a, section[aria-labelledby='bounty-teaser-heading'] a")
+      .locator("main header a, section[aria-labelledby='bounty-teaser-heading'] a")
       .evaluateAll((elements) =>
         elements
           .map((element) => ({ text: element.textContent, height: element.getBoundingClientRect().height }))

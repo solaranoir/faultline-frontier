@@ -1,5 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Breadcrumb } from "../ui/Breadcrumb";
+import { Button, ButtonLink } from "../ui/Button";
+import { Callout } from "../ui/Callout";
+import { Chip } from "../ui/Chip";
+import { Icon, type IconName } from "../ui/Icon";
+import { PageMain } from "../ui/layout";
+import { TextLink } from "../ui/lists";
+import { Panel } from "../ui/Panel";
+import { ProgressBar } from "../ui/ProgressBar";
+import { useDocumentTitle } from "../ui/use-document-title";
 
 import { getClaimsByRank, getTotalPoints, type Today } from "../../bounties/ledger";
 import { BOUNTY_RANKS } from "../../schemas/bounty";
@@ -26,26 +35,24 @@ import {
   weekStart,
 } from "./bounty-copy";
 
-/** Visible focus and 44 px targets for every control on the board. */
-const focusRing =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-frontier-amber";
-const primaryButton = `inline-flex min-h-11 items-center justify-center rounded-lg bg-frontier-amber px-4 py-2 font-semibold text-black hover:bg-amber-300 ${focusRing}`;
-const secondaryButton = `inline-flex min-h-11 items-center justify-center rounded-lg border border-white/20 px-4 py-2 font-semibold hover:border-frontier-amber ${focusRing}`;
-const panel = "space-y-4 rounded-xl border border-white/10 bg-frontier-panel p-5";
-
 const ANNOUNCED_KEY = "faultline-frontier:bounty-board:announced";
 
+const sectionHeading = "font-display text-section font-bold text-ff-heading";
+
+/** The status is the chip's text; the icon and the edge colour only repeat it. */
+const STATUS_ICONS: Record<AssignmentStatus, { name: IconName; tone: string }> = {
+  assigned: { name: "clock", tone: "border-ff-accent" },
+  claimed: { name: "check", tone: "border-ff-success" },
+  "claimed-late": { name: "check", tone: "border-ff-success" },
+  expired: { name: "minus", tone: "text-ff-muted" },
+};
+
 function StatusBadge({ status }: { status: AssignmentStatus }) {
-  const tone =
-    status === "claimed" || status === "claimed-late"
-      ? "border-emerald-400/60 text-emerald-300"
-      : status === "expired"
-        ? "border-white/30 text-frontier-text/80"
-        : "border-frontier-amber/60 text-frontier-amber";
+  const { name, tone } = STATUS_ICONS[status];
   return (
-    <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tone}`}>
+    <Chip icon={name} className={`shrink-0 normal-case ${tone}`}>
       {STATUS_NAMES[status]}
-    </span>
+    </Chip>
   );
 }
 
@@ -54,22 +61,28 @@ function Notices({ today, recovered, saved }: { today: Today; recovered: boolean
   return (
     <div className="space-y-3">
       {recovered && (
-        <p role="status" className="rounded-lg border border-frontier-amber/60 bg-black/30 p-4">
-          Your saved bounty history couldn't be read, so it was set aside and a new history started. A copy of the
-          old data was kept in this browser.
-        </p>
+        <Callout variant="warning" label="Notice" as="div">
+          <p role="status">
+            Your saved bounty history couldn't be read, so it was set aside and a new history started. A copy of the
+            old data was kept in this browser.
+          </p>
+        </Callout>
       )}
       {!saved && (
-        <p role="status" className="rounded-lg border border-frontier-amber/60 bg-black/30 p-4">
-          This browser isn't letting the board save right now, so today's bounty may change if you reload.
-        </p>
+        <Callout variant="warning" label="Notice" as="div">
+          <p role="status">
+            This browser isn't letting the board save right now, so today's bounty may change if you reload.
+          </p>
+        </Callout>
       )}
       {today.kind === "clock-behind" && (
-        <p role="status" className="rounded-lg border border-frontier-amber/60 bg-black/30 p-4">
-          Your device's date ({formatDay(today.localDate)}) is earlier than your latest bounty (
-          {formatDay(today.assignment.localDate)}), so that bounty is shown and no new one is assigned until the date
-          catches up.
-        </p>
+        <Callout variant="warning" label="Notice" as="div">
+          <p role="status">
+            Your device's date ({formatDay(today.localDate)}) is earlier than your latest bounty (
+            {formatDay(today.assignment.localDate)}), so that bounty is shown and no new one is assigned until the
+            date catches up.
+          </p>
+        </Callout>
       )}
     </div>
   );
@@ -106,9 +119,9 @@ function TodayCard({ ledger, today }: { ledger: Ledger; today: Today }) {
   }, [row, claimed, promotedTo]);
 
   return (
-    <section aria-labelledby="today-heading" className={panel}>
+    <Panel as="section" aria-labelledby="today-heading" className="space-y-4">
       <p ref={live} role="status" aria-live="polite" className="sr-only" />
-      <h2 id="today-heading" className="text-2xl font-bold">
+      <h2 id="today-heading" className={sectionHeading}>
         Today's bounty
       </h2>
 
@@ -117,7 +130,7 @@ function TodayCard({ ledger, today }: { ledger: Ledger; today: Today }) {
       ) : (
         <NoBounty rank={today.kind === "none-eligible" ? today.rank : "greenhorn"} />
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -133,7 +146,7 @@ function AssignmentDetails({
   const view = viewRow(row);
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 text-sm text-frontier-teal">
+      <div className="flex flex-wrap items-center gap-2 font-mono text-meta uppercase text-ff-muted">
         <span>{KIND_NAMES[view.kind]}</span>
         <span aria-hidden="true">·</span>
         <span>{RANK_NAMES[view.rank]} bounty</span>
@@ -142,37 +155,40 @@ function AssignmentDetails({
         <StatusBadge status={row.status} />
       </div>
 
-      <h3 className="text-3xl font-bold break-words text-frontier-amber">{view.title}</h3>
+      <h3 className="font-display text-card font-bold text-ff-heading [overflow-wrap:anywhere]">{view.title}</h3>
       {row.reason && isLowerRankReason(row.reason.code) && !claimed && <UnlockNote rank={row.reason.rank} />}
-      {view.brief && <p className="text-frontier-text/90">{view.brief}</p>}
-      <p className="text-sm">
+      {view.brief && <p className="max-w-reading text-body">{view.brief}</p>}
+      <p className="text-caption">
         <span className="font-semibold">Lesson: </span>
         {view.lessonTitle}
       </p>
-      <p className="text-sm">
+      <p className="text-caption">
         <span className="font-semibold">Reward: </span>
         {view.rewardTitle}
       </p>
 
       {claimed && (
-        <div className="rounded-lg border border-emerald-400/50 bg-emerald-950/30 p-4">
-          <p className="font-semibold text-emerald-300">
-            {row.status === "claimed-late" ? "Claimed late" : "Claimed"}: you earned “{view.rewardTitle}”.
+        <div className="rounded-control border border-l-4 border-ff-border border-l-ff-success bg-ff-elevated p-4">
+          <p className="flex items-start gap-2 font-semibold">
+            <Icon name="check" className="mt-1 text-ff-success" />
+            <span>
+              {row.status === "claimed-late" ? "Claimed late" : "Claimed"}: you earned “{view.rewardTitle}”.
+            </span>
           </p>
-          {promotedTo && <p className="mt-1">You're now a {promotedTo}.</p>}
+          {promotedTo && <p className="mt-1 pl-6">You're now a {promotedTo}.</p>}
         </div>
       )}
 
       <p>
-        <Link to={view.path} className={claimed ? secondaryButton : primaryButton}>
+        <ButtonLink to={view.path} variant={claimed ? "secondary" : "primary"}>
           {claimed ? `${view.action} again` : view.action}
-        </Link>
+        </ButtonLink>
       </p>
 
       {row.reason && (
-        <details className="rounded-lg border border-white/10 p-4">
-          <summary className={`min-h-11 cursor-pointer py-2 font-semibold ${focusRing}`}>Why this bounty?</summary>
-          <div className="mt-2 space-y-2 text-sm">
+        <details className="rounded-control border border-ff-border p-4">
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold">Why this bounty?</summary>
+          <div className="mt-2 space-y-2 text-caption">
             <p>{reasonText(row.reason.code, row.reason.rank)}</p>
             <p>
               Picked from {row.reason.tierSize} bount{row.reason.tierSize === 1 ? "y" : "ies"} open to you that day.
@@ -196,9 +212,9 @@ function useUnlockHint(rank: BountyRank) {
 
 function LessonLink({ slug, primary }: { slug: string; primary: boolean }) {
   return (
-    <Link to={getLessonPath(slug)} className={primary ? primaryButton : secondaryButton}>
+    <ButtonLink to={getLessonPath(slug)} variant={primary ? "primary" : "secondary"}>
       Go to “{getLearningModule(slug)?.lesson.title ?? slug}”
-    </Link>
+    </ButtonLink>
   );
 }
 
@@ -206,17 +222,19 @@ function LessonLink({ slug, primary }: { slug: string; primary: boolean }) {
 function UnlockNote({ rank }: { rank: BountyRank }) {
   const hint = useUnlockHint(rank);
   return (
-    <div className="space-y-3 rounded-lg border border-frontier-teal/50 p-4">
-      <p>
-        No {RANK_NAMES[rank]} bounty is available to you today, so this one is from an earlier rank.{" "}
-        {unlockText(rank, hint)}
-      </p>
-      {hint && (
+    <Callout variant="tip" label="Earlier rank" as="div">
+      <div className="space-y-3">
         <p>
-          <LessonLink slug={hint.slug} primary={false} />
+          No {RANK_NAMES[rank]} bounty is available to you today, so this one is from an earlier rank.{" "}
+          {unlockText(rank, hint)}
         </p>
-      )}
-    </div>
+        {hint && (
+          <p>
+            <LessonLink slug={hint.slug} primary={false} />
+          </p>
+        )}
+      </div>
+    </Callout>
   );
 }
 
@@ -225,15 +243,9 @@ function NoBounty({ rank }: { rank: BountyRank }) {
   return (
     <div className="space-y-3">
       <p>There's no bounty for you today.</p>
-      <p className="text-frontier-text/85">{unlockText(rank, hint)}</p>
+      <p className="max-w-reading text-ff-muted">{unlockText(rank, hint)}</p>
       <p>
-        {hint ? (
-          <LessonLink slug={hint.slug} primary />
-        ) : (
-          <Link to="/" className={primaryButton}>
-            Continue the trail
-          </Link>
-        )}
+        {hint ? <LessonLink slug={hint.slug} primary /> : <ButtonLink to="/">Continue the trail</ButtonLink>}
       </p>
     </div>
   );
@@ -242,19 +254,19 @@ function NoBounty({ rank }: { rank: BountyRank }) {
 function RankPanel({ ledger }: { ledger: Ledger }) {
   const progress = getRankProgress(getClaimsByRank(ledger));
   return (
-    <section aria-labelledby="rank-heading" className={panel}>
-      <h2 id="rank-heading" className="text-2xl font-bold">
+    <Panel as="section" aria-labelledby="rank-heading" className="space-y-4">
+      <h2 id="rank-heading" className={sectionHeading}>
         Your rank: {RANK_NAMES[progress.rank]}
       </h2>
       {progress.next ? (
         <div className="space-y-2">
-          <progress
-            aria-label={`Claims toward ${RANK_NAMES[progress.next]}`}
+          <ProgressBar
+            label={`Claims toward ${RANK_NAMES[progress.next]}`}
             value={progress.claimsAtRank}
             max={progress.claimsNeeded}
-            className="h-2 w-full accent-amber-400"
+            valueText={`${progress.claimsAtRank} of ${progress.claimsNeeded}`}
           />
-          <p>
+          <p className="text-caption">
             {progress.claimsAtRank} of {progress.claimsNeeded} {RANK_NAMES[progress.rank]} bounties claimed toward{" "}
             {RANK_NAMES[progress.next]}. Late claims count.
           </p>
@@ -264,16 +276,21 @@ function RankPanel({ ledger }: { ledger: Ledger }) {
       )}
       <dl className="grid gap-3 sm:grid-cols-3">
         {BOUNTY_RANKS.map((rank) => (
-          <div key={rank} className="rounded-lg border border-white/10 p-3">
-            <dt className="font-semibold text-frontier-amber">
+          <div
+            key={rank}
+            className={`rounded-control border p-3 ${
+              rank === progress.rank ? "border-ff-accent bg-ff-selected" : "border-ff-border bg-ff-elevated"
+            }`}
+          >
+            <dt className="font-display text-card font-bold text-ff-heading">
               {RANK_NAMES[rank]}
               {rank === progress.rank && <span className="sr-only"> (your rank)</span>}
             </dt>
-            <dd className="mt-1 text-sm text-frontier-text/85">{RANK_MEANINGS[rank]}</dd>
+            <dd className="mt-1 text-caption">{RANK_MEANINGS[rank]}</dd>
           </div>
         ))}
       </dl>
-    </section>
+    </Panel>
   );
 }
 
@@ -313,37 +330,31 @@ function History({ ledger, todayDate }: { ledger: Ledger; todayDate: string }) {
   );
 
   return (
-    <section aria-labelledby={headingId} className={panel}>
-      <h2 id={headingId} className="text-2xl font-bold">
+    <Panel as="section" aria-labelledby={headingId} className="space-y-4">
+      <h2 id={headingId} className={sectionHeading}>
         History
       </h2>
       <p>Points recorded for claimed bounties: {getTotalPoints(ledger)}</p>
 
       <div role="group" aria-label="Show bounties" className="flex flex-wrap gap-2">
         {FILTERS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={filter === id}
-            onClick={() => setFilter(id)}
-            className={`${secondaryButton} ${filter === id ? "border-frontier-amber bg-frontier-amber/15" : ""}`}
-          >
+          <Button key={id} variant="secondary" pressed={filter === id} onClick={() => setFilter(id)}>
             {label}
-          </button>
+          </Button>
         ))}
       </div>
 
       {weeks.length === 0 ? (
-        <p className="text-frontier-text/85">
+        <p className="text-ff-muted">
           {ledger.assignments.length === 0 ? "No bounties yet." : "No bounties match this filter."}
         </p>
       ) : (
         weeks.map((week) => (
           <section key={week.start} aria-label={formatWeek(week.start)} className="space-y-2">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-frontier-teal">
+            <h3 className="font-mono text-meta font-medium uppercase text-ff-accent">
               {formatWeek(week.start)}
             </h3>
-            <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
+            <ul className="divide-y divide-ff-border rounded-control border border-ff-border">
               {week.rows.map((row) => {
                 const view = viewRow(row);
                 const claimed = row.status === "claimed" || row.status === "claimed-late";
@@ -351,20 +362,17 @@ function History({ ledger, todayDate }: { ledger: Ledger; todayDate: string }) {
                 return (
                   <li key={row.localDate} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 p-3">
                     <div className="min-w-0 space-y-1">
-                      <p className="text-sm text-frontier-text/80">{formatDay(row.localDate)}</p>
-                      <p className="font-semibold break-words">
-                        <Link
-                          to={view.path}
-                          className={`inline-flex min-h-11 items-center hover:text-frontier-amber hover:underline ${focusRing}`}
-                        >
+                      <p className="font-mono text-meta text-ff-muted">{formatDay(row.localDate)}</p>
+                      <p className="font-semibold [overflow-wrap:anywhere]">
+                        <TextLink to={view.path} className="inline-flex min-h-11 items-center">
                           {view.title}
-                        </Link>
+                        </TextLink>
                       </p>
-                      <p className="text-sm text-frontier-text/80">
+                      <p className="text-caption text-ff-muted">
                         {KIND_NAMES[view.kind]} · {RANK_NAMES[view.rank]} · {view.rewardTitle}
                         {claimed && ` · ${view.points} points`}
                       </p>
-                      {until && <p className="text-sm">Can still be claimed until {until}.</p>}
+                      {until && <p className="text-caption">Can still be claimed until {until}.</p>}
                     </div>
                     <StatusBadge status={row.status} />
                   </li>
@@ -376,12 +384,12 @@ function History({ ledger, todayDate }: { ledger: Ledger; todayDate: string }) {
       )}
 
       {archived > 0 && filter === "all" && (
-        <p className="text-sm text-frontier-text/80">
+        <p className="text-caption text-ff-muted">
           {archived} older bount{archived === 1 ? "y is" : "ies are"} kept as totals; they still count toward your
           rank and points.
         </p>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -416,32 +424,30 @@ function Settings({
   };
 
   return (
-    <section aria-labelledby="settings-heading" className={panel}>
-      <h2 id="settings-heading" className="text-2xl font-bold">
+    <Panel as="section" aria-labelledby="settings-heading" className="space-y-4">
+      <h2 id="settings-heading" className={sectionHeading}>
         Your bounty history
       </h2>
-      <p className="text-frontier-text/85">
-        Your history is stored only in this browser. Export it to keep a copy.
-      </p>
+      <p className="text-ff-muted">Your history is stored only in this browser. Export it to keep a copy.</p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={download} className={secondaryButton}>
+        <Button variant="secondary" icon="copy" onClick={download}>
           Export history (JSON)
-        </button>
-        <button
+        </Button>
+        <Button
           ref={trigger}
-          type="button"
+          variant="secondary"
+          icon="reset"
           aria-expanded={confirming}
           aria-controls="reset-confirm"
           onClick={() => setConfirming(true)}
-          className={secondaryButton}
         >
           Reset bounty history…
-        </button>
+        </Button>
       </div>
 
       {confirming && (
-        <div id="reset-confirm" className="space-y-3 rounded-lg border border-frontier-amber/60 p-4">
-          <h3 ref={confirmHeading} tabIndex={-1} className={`text-lg font-semibold ${focusRing}`}>
+        <Panel id="reset-confirm" tone="elevated" className="space-y-3 border-l-4 border-l-ff-danger">
+          <h3 ref={confirmHeading} tabIndex={-1} className="font-display text-card font-bold text-ff-heading">
             Reset bounty history?
           </h3>
           <p>
@@ -449,47 +455,39 @@ function Settings({
             Your lesson progress isn't affected. This can't be undone, so export first if you want a copy.
           </p>
           <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 reset();
                 setConfirming(false);
                 setDone(true);
               }}
-              className={primaryButton}
             >
               Reset history
-            </button>
-            <button type="button" onClick={cancel} className={secondaryButton}>
+            </Button>
+            <Button variant="secondary" onClick={cancel}>
               Cancel
-            </button>
+            </Button>
           </div>
-        </div>
+        </Panel>
       )}
-      <p role="status" className="text-sm">
+      <p role="status" className="text-caption">
         {done ? "Bounty history reset. A new bounty has been assigned for today." : ""}
       </p>
-    </section>
+    </Panel>
   );
 }
 
 export function BountyBoardPage({ clock }: { clock?: LedgerClock }) {
   const { ledger, today, recovered, saved, reset, exportFile } = useBountyLedger({ clock });
+  useDocumentTitle("Bounty Board");
 
   return (
-    <main className="min-h-screen bg-frontier-bg px-4 py-10 text-frontier-text sm:px-8">
-      <div className="mx-auto max-w-4xl space-y-8">
+    <PageMain>
+      <div className="space-y-8">
+        <Breadcrumb items={[{ label: "Trail", to: "/" }, { label: "Bounty Board" }]} />
         <header className="space-y-3">
-          <p>
-            <Link
-              to="/"
-              className={`inline-flex min-h-11 items-center text-frontier-teal underline hover:text-frontier-amber ${focusRing}`}
-            >
-              ← Back to the trail
-            </Link>
-          </p>
-          <h1 className="text-4xl font-bold text-frontier-amber">Bounty Board</h1>
-          <p className="max-w-2xl text-frontier-text/85">
+          <h1 className="font-display text-lesson-title font-bold text-ff-heading">Bounty Board</h1>
+          <p className="max-w-reading text-body text-ff-muted">
             One bounty a day, picked for you from work you can already do. Complete it to claim its reward; if a day
             slips by, you can still claim it within a week.
           </p>
@@ -501,6 +499,6 @@ export function BountyBoardPage({ clock }: { clock?: LedgerClock }) {
         <History ledger={ledger} todayDate={today.localDate} />
         <Settings exportFile={exportFile} reset={reset} />
       </div>
-    </main>
+    </PageMain>
   );
 }

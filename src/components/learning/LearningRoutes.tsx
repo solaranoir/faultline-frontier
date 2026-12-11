@@ -10,6 +10,8 @@ import { NotFoundPage } from "./NotFoundPage";
 import { LessonCatalogPage } from "./LessonCatalogPage";
 import { ReferencePage } from "./ReferencePage";
 import { LabPage } from "./LabPage";
+import { UnknownActivityPage } from "./UnknownActivityPage";
+import { SiteLayout } from "../ui/SiteLayout";
 import { BountyBoardPage } from "../bounties/BountyBoardPage";
 import { MarshalsLogRoute, usePrefetchMarshalsLog } from "../log/MarshalsLogRoute";
 
@@ -20,57 +22,63 @@ export function LearningRoutes() {
   usePrefetchMarshalsLog();
   return (
     <Routes>
-      <Route
-        path="/"
-        element={<LessonCatalogPage />}
-      />
+      {/* Every page, not-found included, renders under the site header. */}
+      <Route element={<SiteLayout />}>
+        <Route
+          path="/"
+          element={<LessonCatalogPage />}
+        />
 
-      <Route path="/reference" element={<ReferencePage />} />
+        <Route path="/reference" element={<ReferencePage />} />
 
-      <Route path="/bounties" element={<BountyBoardPage />} />
-      <Route path="/log" element={<MarshalsLogRoute />} />
+        <Route path="/bounties" element={<BountyBoardPage />} />
+        <Route path="/log" element={<MarshalsLogRoute />} />
 
-      <Route
-        path="/lessons/:slug"
-        element={<LessonPage />}
-      />
+        <Route
+          path="/lessons/:slug"
+          element={<LessonPage />}
+        />
 
-      <Route
-        path="/lessons/:slug/simulation"
-        element={<SimulationPage />}
-      />
+        <Route
+          path="/lessons/:slug/simulation"
+          element={<SimulationPage />}
+        />
 
-      <Route
-        path="/lessons/:slug/lab"
-        element={<LabPage />}
-      />
+        <Route
+          path="/lessons/:slug/lab"
+          element={<LabPage />}
+        />
 
-      <Route
-        path="/lessons/:slug/quiz"
-        element={<QuizPage />}
-      />
+        <Route
+          path="/lessons/:slug/quiz"
+          element={<QuizPage />}
+        />
 
-      <Route
-        path="/lessons/:slug/challenge"
-        element={<ChallengePage />}
-      />
+        <Route
+          path="/lessons/:slug/challenge"
+          element={<ChallengePage />}
+        />
 
-      <Route
-        path="/expeditions/:slug"
-        element={
-          <Suspense
-            fallback={
-              <p role="status" className="p-8 text-frontier-text/80">
-                Loading the expedition…
-              </p>
-            }
-          >
-            <ExpeditionPage />
-          </Suspense>
-        }
-      />
+        {/* An unknown activity falls back to the lesson's Field Manual (#86). */}
+        <Route path="/lessons/:slug/*" element={<UnknownActivityPage />} />
 
-      <Route path="*" element={<NotFoundPage />} />
+        <Route
+          path="/expeditions/:slug"
+          element={
+            <Suspense
+              fallback={
+                <p role="status" className="p-8 text-ff-muted">
+                  Loading the expedition…
+                </p>
+              }
+            >
+              <ExpeditionPage />
+            </Suspense>
+          }
+        />
+
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
     </Routes>
   );
 }

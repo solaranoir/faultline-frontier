@@ -1,24 +1,27 @@
-
 import { Link } from "react-router-dom";
 
+import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
+import { PageMain } from "../ui/layout";
+
 export function NotFoundPage() {
+  useDocumentTitle(NOT_FOUND_TITLE);
+
   return (
-    <main className="mx-auto max-w-3xl space-y-4 px-6 py-16">
-      <h1 className="text-3xl font-bold">
+    <PageMain width="reading" className="space-y-4">
+      <h1 className="font-display text-lesson-title font-bold text-ff-heading">
         Lost beyond the frontier
       </h1>
 
-      <p>
+      <p className="text-body">
         This lesson or activity could not be found.
       </p>
 
       <Link
         to="/"
-        className="text-teal-400 underline"
+        className="text-ff-accent underline"
       >
         Return to the learning trail
       </Link>
-    </main>
+    </PageMain>
   );
 }
-

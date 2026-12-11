@@ -18,7 +18,7 @@ test.describe("The Failure Range: interactive lab", () => {
       await page.getByRole("button", { name: "Skip to end" }).click();
       await expect(page.getByText(/· Finished$/)).toBeVisible();
       // Every lab's starting settings are designed to miss at least one goal.
-      await expect(page.getByRole("region", { name: "Goals" })).toContainText("✗ Not met");
+      await expect(page.getByRole("region", { name: "Goals" })).toContainText("Not met");
     });
   }
 
@@ -59,7 +59,7 @@ test.describe("The Failure Range: interactive lab", () => {
 
     await page.getByRole("button", { name: "Skip to end" }).click();
     await expect(page.getByText("40.0 s of 40.0 s · Finished")).toBeVisible();
-    await expect(page.getByRole("region", { name: "Goals" })).toContainText("✗ Not met");
+    await expect(page.getByRole("region", { name: "Goals" })).toContainText("Not met");
   });
 
   test("the same settings give the same run every time", async ({ page }) => {

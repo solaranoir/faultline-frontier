@@ -2,6 +2,14 @@
 import type { Question } from "../../schemas/quiz";
 import type { Answer } from "./quiz-utils";
 
+/**
+ * One answer option. Selected: the native radio or checkbox shows the
+ * choice by shape, and the row adds the selected surface and accent edge.
+ * Disabled (a locked fieldset): dimmed with a not-allowed cursor.
+ */
+const OPTION =
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-ff-border p-3 hover:border-ff-accent has-[:checked]:border-ff-accent has-[:checked]:bg-ff-selected has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55 [&>input]:size-5 [&>input]:shrink-0 [&>input]:accent-ff-accent";
+
 type Props = {
   question: Question;
   index: number;
@@ -22,13 +30,14 @@ export function QuizQuestion({
       disabled={disabled}
       // min-w-0: fieldsets default to min-width: min-content, which lets long
       // unbreakable text (code in prompts and options) overflow narrow screens.
-      className="min-w-0 space-y-4 rounded-xl border border-slate-700 bg-slate-800 p-5"
+      className="min-w-0 space-y-4 rounded-panel border border-ff-border bg-ff-elevated p-5"
     >
-      <legend className="px-2 font-semibold [overflow-wrap:anywhere]">
+      {/* Floated so a long, wrapping prompt sits inside the box instead of breaking its top edge (#98). */}
+      <legend className="float-left w-full font-semibold [overflow-wrap:anywhere]">
         {index + 1}. {question.prompt}
       </legend>
 
-      <p className="text-xs text-slate-400">
+      <p className="clear-left pt-1 font-mono text-meta text-ff-muted">
         {question.points} points
       </p>
 
@@ -37,7 +46,7 @@ export function QuizQuestion({
           {[true, false].map((value) => (
             <label
               key={String(value)}
-              className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-600 p-3"
+              className={OPTION}
             >
               <input
                 type="radio"
@@ -63,7 +72,7 @@ export function QuizQuestion({
             return (
               <label
                 key={option.id}
-                className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-600 p-3"
+                className={OPTION}
               >
                 <input
                   type={isMultiple ? "checkbox" : "radio"}

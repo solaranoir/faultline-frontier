@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 
 import { getLab } from "../../content/labs";
 import { getLearningModule, getLessonPath } from "../../content/registry";
@@ -7,6 +7,8 @@ import { useProgress } from "../../progress/ProgressProvider";
 import { LabPlayer, type FinishedLabRun } from "../labs/LabPlayer";
 import { NextStep } from "./NextStep";
 import { NotFoundPage } from "./NotFoundPage";
+import { MissionWorkspace } from "../workspace/MissionWorkspace";
+import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
 
 export function LabPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -31,19 +33,30 @@ export function LabPage() {
     [module, lab, recordLabRun]
   );
 
-  if (!module || !lab) {
+  useDocumentTitle(module && lab ? `Fault Injection Lab: ${module.lesson.title}` : NOT_FOUND_TITLE);
+
+  if (!module) {
     return <NotFoundPage />;
+  }
+  if (!lab) {
+    // A lesson without a lab falls back to its Field Manual (#86).
+    return <Navigate to={getLessonPath(module.lesson.slug)} replace />;
   }
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-10">
-      <Link to={getLessonPath(module.lesson.slug)} className="text-sm text-teal-400 underline">
-        Back to lesson
-      </Link>
-
+    <MissionWorkspace
+      module={module}
+      active="lab"
+      width="wide"
+      breadcrumb={[
+        { label: "Trail", to: "/" },
+        { label: module.lesson.title, to: getLessonPath(module.lesson.slug) },
+        { label: "Fault Injection Lab" },
+      ]}
+    >
       <LabPlayer key={lab.id} lab={lab} onRunFinished={saveRun} />
 
       <NextStep module={module} after="lab" />
-    </main>
+    </MissionWorkspace>
   );
 }

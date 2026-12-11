@@ -3,6 +3,8 @@ import * as monaco from "monaco-editor/editor/editor.api";
 import "monaco-editor/languages/definitions/python/register";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 
+import { defineMonacoThemes, MONACO_THEMES } from "../../theme/monaco-themes";
+import { useTheme } from "../../theme/ThemeProvider";
 import type { CodeEditorProps } from "./CodeEditor";
 
 // Bundle Monaco with the app instead of loading it from a CDN at runtime.
@@ -11,16 +13,7 @@ self.MonacoEnvironment = {
 };
 loader.config({ monaco });
 
-// vs-dark draws comments in #608B4E, 4.2:1 on its #1E1E1E background, below
-// WCAG AA's 4.5:1. Inherit everything else and use VS Code's current comment
-// green (#6A9955, 5.0:1).
-const THEME = "faultline-dark";
-monaco.editor.defineTheme(THEME, {
-  base: "vs-dark",
-  inherit: true,
-  rules: [{ token: "comment", foreground: "6A9955" }],
-  colors: {},
-});
+defineMonacoThemes(monaco);
 
 export default function MonacoCodeEditor({
   value,
@@ -28,17 +21,20 @@ export default function MonacoCodeEditor({
   label,
   readOnly = false,
 }: CodeEditorProps) {
+  const { theme } = useTheme();
+
   return (
     <Editor
       height="24rem"
       language="python"
-      theme={THEME}
+      theme={MONACO_THEMES[theme].name}
       value={value}
       onChange={(next) => onChange(next ?? "")}
       options={{
         ariaLabel: label,
         readOnly,
         fontSize: 14,
+        fontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
         minimap: { enabled: false },
         scrollBeyondLastLine: false,
         // The default "dimmed" final line number fails WCAG AA contrast (axe

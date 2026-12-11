@@ -36,7 +36,7 @@ describe("SimulationPlayer", () => {
     );
 
     expect(
-      screen.getByText("The dependency fails")
+      screen.getByText(circuitBreakerSimulation.steps[0].title)
     ).toBeInTheDocument();
 
     await user.click(
@@ -60,7 +60,7 @@ describe("SimulationPlayer", () => {
     await user.click(screen.getByRole("button", { name: "Previous" }));
 
     expect(
-      screen.getByText("The dependency fails")
+      screen.getByText(circuitBreakerSimulation.steps[0].title)
     ).toBeInTheDocument();
   });
 
@@ -101,7 +101,7 @@ describe("SimulationPlayer", () => {
     ).toBeDisabled();
 
     expect(
-      screen.getByText("The service recovers")
+      screen.getByText(circuitBreakerSimulation.steps.at(-1)!.title)
     ).toBeInTheDocument();
   });
 });

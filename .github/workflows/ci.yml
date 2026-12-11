@@ -175,6 +175,36 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+  visual:
+    name: Visual regression (both themes, four widths)
+    runs-on: ubuntu-latest
+    # Screenshots are compared only in this pinned image. Keep the tag in sync
+    # with @playwright/test in package.json and e2e/visual-docker.sh.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:visual
+      # On failure, rewrite the baselines (unchanged images come out identical) so they can be
+      # reviewed and committed (README, "Visual regression").
+      - name: Regenerate changed baselines
+        if: failure()
+        run: npm run test:visual -- --update-snapshots=all --retries=0 --reporter=list || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-baselines
+          path: e2e/__screenshots__/
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: visual-report
+          path: playwright-report/
+          retention-days: 14
+
   stack:
     name: Full stack in containers (${{ matrix.runtime }})
     runs-on: ubuntu-latest

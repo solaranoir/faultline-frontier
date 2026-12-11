@@ -10,6 +10,10 @@
 !tsconfig.e2e.json
 !public
 !src
+!docs/design/phase2/assets/asset-manifest.json
+!docs/design/phase2/assets/lessons
+!docs/design/phase2/assets/families
+!docs/design/phase2/assets/categories
 !deploy/web
 **/*.test.ts
 **/*.test.tsx

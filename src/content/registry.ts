@@ -390,6 +390,12 @@ export function getNextModule(
   return index === -1 ? undefined : learningPath[index + 1];
 }
 
+/** The lesson before this one in trail order, or undefined for the first (#99). */
+export function getPreviousModule(slug: string): LearningModule | undefined {
+  const index = learningPath.findIndex((module) => module.lesson.slug === slug);
+  return index > 0 ? learningPath[index - 1] : undefined;
+}
+
 export function getChallenge(
   challengeId: string
 ): CodingChallenge | undefined {

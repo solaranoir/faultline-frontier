@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 
 import { LearningRoutes } from "../components/learning/LearningRoutes";
 import { ProgressProvider } from "./ProgressProvider";
+import { ThemeProvider } from "../theme/ThemeProvider";
 import { loadProgress } from "./progress-storage";
 import { getLearningModule, learningPath } from "../content/registry";
 
@@ -13,11 +14,13 @@ const lessonPath = `/lessons/${slug}`;
 
 function renderAt(path: string) {
   return render(
-    <ProgressProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <LearningRoutes />
-      </MemoryRouter>
-    </ProgressProvider>
+    <ThemeProvider>
+      <ProgressProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <LearningRoutes />
+        </MemoryRouter>
+      </ProgressProvider>
+    </ThemeProvider>
   );
 }
 
@@ -42,7 +45,7 @@ describe("learner progress integration", () => {
     expect(
       within(log).getByText(/Best challenge score:\s*Not attempted/)
     ).toBeInTheDocument();
-    expect(within(log).getByText(/Challenge passed/)).toBeInTheDocument();
+    expect(within(log).getByRole("link", { name: "The Proving Grounds challenge passed" })).toBeInTheDocument();
   });
 
   it("marks the lesson complete from the lesson page", async () => {
@@ -121,7 +124,7 @@ describe("catalog progress", () => {
     await user.click(
       screen.getByRole("button", { name: "Mark lesson complete" })
     );
-    await user.click(screen.getByRole("link", { name: /all lessons/i }));
+    await user.click(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Trail" }));
 
     expect(
       screen.getByRole("progressbar", {

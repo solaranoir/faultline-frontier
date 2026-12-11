@@ -5,23 +5,28 @@ import { describe, expect, it } from "vitest";
 
 import { LearningRoutes } from "./LearningRoutes";
 import { ProgressProvider } from "../../progress/ProgressProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider";
 import { referenceEntries } from "../../content/reference";
 
 function renderAt(path: string) {
   return render(
-    <ProgressProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <LearningRoutes />
-      </MemoryRouter>
-    </ProgressProvider>
+    <ThemeProvider>
+      <ProgressProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <LearningRoutes />
+        </MemoryRouter>
+      </ProgressProvider>
+    </ThemeProvider>
   );
 }
 
 describe("ReferencePage", () => {
-  it("is linked from the catalog and lists every entry", async () => {
+  it("is linked from the home page footer and lists every entry", async () => {
     const user = userEvent.setup();
     renderAt("/");
-    await user.click(screen.getByRole("link", { name: /Field Reference/ }));
+    await user.click(
+      within(screen.getByRole("contentinfo")).getByRole("link", { name: "Field Reference" })
+    );
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Field Reference" })

@@ -1,0 +1,649 @@
+import type { RingSpec, SchematicSpec, SequenceSpec, TimelineSpec } from "../components/diagrams/schematic-types";
+
+/**
+ * Reviewed lesson diagrams (7.3, #85), redrawn from the kit's three seed SVGs
+ * with the Schematic System. Each one was checked against its lesson's prose
+ * and simulation steps (recorded in `reviewedAgainst`). They are not placed in
+ * lessons yet: placement comes through presentation metadata (#97, #238).
+ */
+export type LessonDiagram =
+  | { kind: "schematic"; spec: SchematicSpec; reviewedAgainst: readonly string[] }
+  | { kind: "sequence"; spec: SequenceSpec; reviewedAgainst: readonly string[] }
+  | { kind: "timeline"; spec: TimelineSpec; reviewedAgainst: readonly string[] }
+  | { kind: "ring"; spec: RingSpec; reviewedAgainst: readonly string[] };
+
+export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
+  "breaker-states": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "circuit-breaker-recovery: sections 2 (states and transitions), 3 (worked example) and 4 (one probe at a time); re-checked after the #288 rewrite",
+      "sim-circuit-breaker (#288): opens at the threshold, fails fast, a failed probe reopens it, a successful probe closes it",
+    ],
+    spec: {
+      title: "Circuit breaker states",
+      description:
+        "Three states. Closed: calls pass through to the dependency and failures are counted. When failures reach the threshold, the breaker opens. Open: calls are rejected at once, without reaching the dependency. When the cooldown ends, it moves to half-open. Half-open: only a limited number of probe calls go through. If the probes succeed, the breaker closes again; if a probe fails, it opens again and the cooldown restarts.",
+      width: 700,
+      height: 260,
+      nodes: [
+        { id: "closed", label: "Closed\ncalls pass", kind: "state", x: 100, y: 135, width: 140 },
+        { id: "open", label: "Open\nfails fast", kind: "state", x: 350, y: 135, width: 140 },
+        { id: "half-open", label: "Half-open\nlimited probes", kind: "state", x: 600, y: 135, width: 140 },
+      ],
+      edges: [
+        { from: "closed", to: "open", label: "Failures reach threshold", kind: "failure", labelAt: [225, 100] },
+        { from: "open", to: "half-open", label: "Cooldown ends", kind: "normal", labelAt: [475, 100] },
+        { from: "half-open", to: "open", label: "A probe fails", kind: "failure", via: [[600, 40], [350, 40]], labelAt: [475, 36] },
+        { from: "half-open", to: "closed", label: "Probes succeed", kind: "normal", via: [[600, 225], [100, 225]], labelAt: [350, 221] },
+      ],
+    },
+  },
+
+  "phantom-post": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "duplicate-writes (#290): sections 1-5 (keys, fingerprints, ON CONFLICT DO NOTHING with RETURNING, replay) and record_observation()",
+      "sim-duplicate-writes: commit, lost response, retry with the same key, conflict, replayed 201",
+    ],
+    spec: {
+      title: "The Phantom POST: a retry with an idempotency key",
+      description:
+        "In order: 1. The client sends a POST with idempotency key abc. 2. The API inserts the row and the database commits. 3. The database confirms one row. 4. The API's 201 response is lost on the way back. 5. The client times out and cannot tell whether the write happened. 6. The client retries the POST with the same key abc. 7. The API inserts with ON CONFLICT on the key, doing nothing on a conflict. 8. The database reports the key already exists and returns no row, so no second row is written. 9. The API reads the original row, finds the same request fingerprint, and replays the original 201 with the same ID. There is still exactly one row.",
+      participants: [
+        { id: "client", label: "Client", kind: "client" },
+        { id: "api", label: "API", kind: "service" },
+        { id: "db", label: "Database", kind: "database" },
+      ],
+      messages: [
+        { from: "client", to: "api", label: "POST, key abc", kind: "normal" },
+        { from: "api", to: "db", label: "INSERT, commit", kind: "normal" },
+        { from: "db", to: "api", label: "1 row committed", kind: "normal" },
+        { from: "api", to: "client", label: "201 lost in transit", kind: "failure" },
+        { from: "client", to: "client", label: "Timeout: outcome unknown", kind: "failure" },
+        { from: "client", to: "api", label: "Retry POST, same key abc", kind: "retry" },
+        { from: "api", to: "db", label: "INSERT ON CONFLICT (key) DO NOTHING", kind: "normal" },
+        { from: "db", to: "api", label: "Key exists: no row returned", kind: "normal" },
+        { from: "api", to: "client", label: "Same request: original 201 replayed", kind: "normal" },
+      ],
+    },
+  },
+
+  "fallback-decision": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "graceful-degradation (#292): sections 1-5 (policy per operation, maximum staleness, eligible failures, fresh/stale/unavailable, fail closed) and get_forecast()",
+      "sim-graceful-degradation: the dashboard serves a stale forecast; payment authorization fails closed",
+    ],
+    spec: {
+      title: "Degrade or fail closed?",
+      description:
+        "A call to a dependency has failed, and the choice depends on what the data is for. For a correctness-critical decision, such as authorizing a payment, refuse and fail closed, and say why. For optional data, such as a dashboard forecast, first ask whether the failure is an outage: a timeout, a server error or an open circuit breaker. If it is not, for example a rejected API key, raise the error and do not fall back. If it is, check the cached copy. If it is within the maximum staleness, serve it marked stale with its original fetch time. If it has expired or there is none, report the data as unavailable rather than inventing it.",
+      width: 820,
+      height: 450,
+      nodes: [
+        { id: "down", label: "Dependency call\nfailed", kind: "decision", x: 410, y: 50, width: 180 },
+        { id: "refuse", label: "Refuse and fail\nclosed, say why", kind: "outcome", x: 680, y: 165, width: 200 },
+        { id: "eligible", label: "An outage, not a bug?\ntimeout, 5xx, open", kind: "decision", x: 410, y: 165, width: 220 },
+        { id: "raise", label: "Raise the error;\nno fallback", kind: "outcome", x: 140, y: 280, width: 200 },
+        { id: "usable", label: "Cached copy within\nmax staleness?", kind: "decision", x: 410, y: 280, width: 220 },
+        { id: "unavailable", label: "Report unavailable;\nnever invent data", kind: "outcome", x: 680, y: 395, width: 200 },
+        { id: "stale", label: "Serve it, marked stale\nwith original time", kind: "outcome", x: 410, y: 395, width: 220 },
+      ],
+      edges: [
+        { from: "down", to: "refuse", label: "Correctness-critical", kind: "normal", via: [[680, 50]], labelAt: [590, 40] },
+        { from: "down", to: "eligible", label: "Optional data", kind: "normal", labelAt: [410, 107] },
+        { from: "eligible", to: "raise", label: "No: surface it", kind: "failure", via: [[140, 165]], labelAt: [220, 155] },
+        { from: "eligible", to: "usable", label: "Yes", kind: "normal", labelAt: [410, 222] },
+        { from: "usable", to: "stale", label: "Within the limit", kind: "normal", labelAt: [410, 337] },
+        { from: "usable", to: "unavailable", label: "Expired or missing", kind: "failure", via: [[680, 280]], labelAt: [600, 270] },
+      ],
+    },
+  },
+
+  "delivery-gaps": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "what-happened-vs-known: mission text (commit, delivery and replica visibility are separate events)",
+      "its simulation: committed, delivered but unrecorded, sent again, read-your-writes via token 42, replica catches up",
+    ],
+    spec: {
+      title: "What happened vs what is known",
+      description:
+        "Five moments, in order. 1. The primary commits observation 123 and its outbox event together, and returns token 42; the replica has applied only up to position 40. 2. The broker acknowledges the event and the consumer processes it, but the publisher crashes before marking it published, so the outbox still says unpublished. 3. The publisher restarts and sends the event again; the consumer finds it in processed_events and changes nothing. 4. The client reads with token 42; the replica is still at position 40, so the router sends the read to the primary, which returns the observation. 5. The replica applies position 42, and every read path agrees. Committing, delivering, and becoming visible on a replica are separate events, and each component knows only some of them.",
+      lanes: [
+        { id: "primary", label: "Primary" },
+        { id: "outbox", label: "Outbox row" },
+        { id: "broker", label: "Broker" },
+        { id: "consumer", label: "Consumer" },
+        { id: "replica", label: "Replica" },
+      ],
+      moments: ["Commit", "Delivered", "Sent again", "Read, token 42", "Caught up"],
+      marks: [
+        { lane: "primary", at: 0, label: "Commits row +\noutbox event", kind: "event" },
+        { lane: "outbox", at: 0, label: "Unpublished", kind: "observation" },
+        { lane: "replica", at: 0, label: "At position 40", kind: "observation" },
+        { lane: "broker", at: 1, label: "Acknowledges\nthe event", kind: "event" },
+        { lane: "consumer", at: 1, label: "Processes\nobservation 123", kind: "event" },
+        { lane: "outbox", at: 1, label: "Still says\nunpublished", kind: "observation" },
+        { lane: "broker", at: 2, label: "Delivers again", kind: "event" },
+        { lane: "consumer", at: 2, label: "Already processed:\nno change", kind: "observation" },
+        { lane: "primary", at: 3, label: "Serves the read", kind: "event" },
+        { lane: "replica", at: 3, label: "Still at 40:\nskipped", kind: "observation" },
+        { lane: "replica", at: 4, label: "Applies 42", kind: "event" },
+      ],
+    },
+  },
+
+  "expiring-lease": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "expiring-claim: mission text (GC pause, expiry, takeover, fencing at the storage)",
+      "its simulation: renewals to 16 s, pause at 6.5 s, exclusive expiry at 16 s, B gets token 2, A's token-1 write rejected at 46 s",
+    ],
+    spec: {
+      title: "The expiring lease: A pauses, B takes over",
+      description:
+        "Four moments, in order. 1. At 6 s worker A renews its lease, which now expires at 16 s. 2. At 6.5 s A enters a long garbage-collection pause; it still believes it owns the forecast, and the lease keeps counting down. 3. At exactly 16 s the lease expires; worker B acquires it with token 2 and writes a forecast, so the storage's newest token is 2. 4. At 46 s A resumes, unaware of its pause, and writes with token 1; the storage rejects it because token 1 is older than token 2, so B's forecast survives. A cannot notice its own pause: only the storage-side check is reliable.",
+      lanes: [
+        { id: "a", label: "Worker A" },
+        { id: "lease", label: "Lease" },
+        { id: "b", label: "Worker B" },
+        { id: "storage", label: "Storage" },
+      ],
+      moments: ["6 s", "6.5 s", "16 s", "46 s"],
+      marks: [
+        { lane: "a", at: 0, label: "Renews,\ntoken 1", kind: "event" },
+        { lane: "lease", at: 0, label: "Expires at 16 s", kind: "observation" },
+        { lane: "a", at: 1, label: "GC pause begins", kind: "event" },
+        { lane: "a", at: 2, label: "Still believes\nit owns the lease", kind: "observation" },
+        { lane: "lease", at: 2, label: "Expires", kind: "event" },
+        { lane: "b", at: 2, label: "Acquires,\ntoken 2; writes", kind: "event" },
+        { lane: "storage", at: 2, label: "Newest token: 2", kind: "observation" },
+        { lane: "a", at: 3, label: "Wakes, writes\nwith token 1", kind: "event" },
+        { lane: "storage", at: 3, label: "Rejects: 1 < 2", kind: "event" },
+      ],
+    },
+  },
+
+  "outbox-boundary": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "outbox-and-replay-safety: section 2 (the outbox; at-least-once, not exactly-once) and section 3 (replay-safe consumers)",
+      "its simulation: commit then publish fails; event row in the same transaction; publisher sends and marks; crash before marking resends evt_123; billing deduplicates via processed_events",
+    ],
+    spec: {
+      title: "The transactional outbox and where its boundary sits",
+      description:
+        "The handler updates the customer's email and inserts a CustomerUpdated row into outbox_events in one database transaction, so both commit or neither does; the row starts with published_at empty. The broker is outside that transaction. A separate publisher polls unpublished rows, sends each to the broker, then marks it published. If the publisher crashes after sending but before marking, it sends the same event again on restart, so delivery is at least once, not exactly once. Billing, the consumer, inserts the event id into processed_events and applies the change in one transaction of its own; a second delivery violates the primary key, rolls back, and is acknowledged and ignored.",
+      width: 1000,
+      height: 320,
+      boundaries: [
+        { label: "One database transaction", x: 160, y: 30, width: 220, height: 240 },
+        { label: "One billing transaction", x: 760, y: 30, width: 220, height: 240 },
+      ],
+      nodes: [
+        { id: "handler", label: "Update handler", kind: "service", x: 75, y: 150, width: 120 },
+        { id: "customers", label: "customers\nnew email", kind: "database", x: 270, y: 95, width: 170 },
+        { id: "outbox", label: "outbox_events\npublished_at NULL", kind: "database", x: 270, y: 210, width: 170 },
+        { id: "publisher", label: "Publisher\npoll, send, mark", kind: "worker", x: 485, y: 210, width: 140 },
+        { id: "broker", label: "Broker", kind: "queue", x: 655, y: 210, width: 120 },
+        { id: "billing", label: "Billing consumer", kind: "service", x: 870, y: 95, width: 170 },
+        { id: "processed", label: "processed_events\nduplicate: rollback", kind: "database", x: 870, y: 210, width: 170 },
+      ],
+      edges: [
+        { from: "handler", to: "customers", label: "UPDATE", kind: "normal", labelAt: [150, 112] },
+        { from: "handler", to: "outbox", label: "INSERT event", kind: "normal", labelAt: [140, 196] },
+        { from: "outbox", to: "publisher", label: "unpublished", kind: "normal", labelAt: [385, 180] },
+        { from: "publisher", to: "broker", label: "send, then mark", kind: "normal", labelAt: [570, 180] },
+        { from: "publisher", to: "broker", label: "Crash before mark: sent again", kind: "retry", via: [[485, 272], [655, 272]], labelAt: [570, 296] },
+        { from: "broker", to: "billing", label: "Deliver, at least once", kind: "normal", via: [[655, 95]], labelAt: [700, 80] },
+        { from: "billing", to: "processed", label: "event id + effect", kind: "normal", labelAt: [870, 156] },
+      ],
+    },
+  },
+
+  "to-thread-ownership": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "to-thread: lesson text (the loop runs one thing at a time; cancelling the awaiting coroutine does not stop the thread; the executor is bounded)",
+      "its simulation: legacy_read moves to worker-1; heartbeat and other requests continue; handler cancelled while worker-1 still runs; result discarded",
+    ],
+    spec: {
+      title: "to_thread: who owns what",
+      description:
+        "Two places run code. The event loop is one thread: the handler, a 100 ms heartbeat and other requests all take turns on it. The default executor is a bounded pool of worker threads. The handler awaits to_thread(legacy_read), which runs the blocking read on worker-1, so the loop stays free and the heartbeat and other requests keep running. If the handler is cancelled, for example because the client disconnects, the cancellation never reaches the thread: Python cannot interrupt synchronous code, so legacy_read runs to completion and its result is discarded. When every worker thread is busy, new to_thread calls wait in the executor's queue.",
+      width: 780,
+      height: 330,
+      boundaries: [
+        { label: "Event loop: one thread", x: 20, y: 50, width: 320, height: 265 },
+        { label: "Default executor: bounded thread pool", x: 440, y: 50, width: 320, height: 265 },
+      ],
+      nodes: [
+        { id: "handler", label: "handler()\nawaits to_thread", kind: "service", x: 180, y: 105, width: 200 },
+        { id: "heartbeat", label: "heartbeat\nticks every 100 ms", kind: "worker", x: 180, y: 195, width: 200 },
+        { id: "others", label: "other requests\nkeep being served", kind: "service", x: 180, y: 270, width: 200 },
+        { id: "worker", label: "worker-1\nlegacy_read(), blocking", kind: "worker", x: 600, y: 105, width: 220 },
+        { id: "queued", label: "queued to_thread calls\nwait if all are busy", kind: "queue", x: 600, y: 235, width: 220 },
+      ],
+      edges: [
+        { from: "handler", to: "worker", label: "to_thread(legacy_read)", kind: "normal", labelAt: [390, 98] },
+        { from: "handler", to: "worker", label: "Cancel never stops the thread", kind: "inactive", via: [[180, 22], [600, 22]], labelAt: [390, 42] },
+        { from: "worker", to: "handler", label: "Result; discarded if cancelled", kind: "failure", via: [[600, 143], [180, 143]], labelAt: [390, 162] },
+        { from: "queued", to: "worker", label: "runs when a thread frees", kind: "normal", labelAt: [600, 175] },
+      ],
+    },
+  },
+
+  "bulkheads": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "tail-latency-and-isolation: section 2 (the bulkhead pattern; breaker vs bulkhead)",
+      "its simulation: predictions take all 10 shared workers and starve observations; separate pools of 5 and 10 isolate them",
+    ],
+    spec: {
+      title: "Bulkheads: one pool per kind of work",
+      description:
+        "The API sends two kinds of work to separate pools. Predictions, an expensive model call that has slowed to 5 seconds, get their own pool of 5 workers; when it is full, further predictions wait in their own queue. Observations, a 10 ms database read, get a separate pool of 10 workers. Because the pools are separate, slow predictions can only fill their own pool, and observations keep answering in 10 ms. With one shared pool of 10, twenty slow predictions would take every worker and a 10 ms observation would wait 5 seconds. A bulkhead limits how much capacity one kind of work can consume; it does not stop calls to an unhealthy dependency, which is a circuit breaker's job.",
+      width: 760,
+      height: 310,
+      boundaries: [
+        { label: "Bulkhead: predictions", x: 170, y: 30, width: 380, height: 120 },
+        { label: "Bulkhead: observations", x: 170, y: 175, width: 380, height: 120 },
+      ],
+      nodes: [
+        { id: "api", label: "API", kind: "service", x: 75, y: 162, width: 110 },
+        { id: "predq", label: "prediction\nqueue", kind: "queue", x: 265, y: 95, width: 150 },
+        { id: "predpool", label: "Prediction pool\n5 workers", kind: "worker", x: 455, y: 95, width: 150 },
+        { id: "model", label: "Model service\nslow: 5 s per call", kind: "service", x: 660, y: 95, width: 170 },
+        { id: "obspool", label: "Observation pool\n10 workers", kind: "worker", x: 455, y: 240, width: 150 },
+        { id: "db", label: "Database\n10 ms read", kind: "database", x: 660, y: 240, width: 170 },
+      ],
+      edges: [
+        { from: "api", to: "predq", label: "/predictions", kind: "normal", via: [[75, 95]], labelAt: [125, 85] },
+        { from: "predq", to: "predpool", label: "slot frees", kind: "normal", labelAt: [360, 70] },
+        { from: "predpool", to: "model", label: "call", kind: "normal", labelAt: [552, 70] },
+        { from: "api", to: "obspool", label: "/observations", kind: "normal", via: [[75, 240]], labelAt: [260, 230] },
+        { from: "obspool", to: "db", label: "query", kind: "normal", labelAt: [552, 215] },
+      ],
+    },
+  },
+
+  "cache-creek-bounds": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "cache-creek: sections 1 to 4 (herds, per-process vs global limits, pool exhaustion, cache stampedes; expiry jitter and an upstream cap)",
+      "its simulation: stampede; bounded pool wait (1 s); coalescing (one query, 200 responses); cap of 3 concurrent fetches; admission control at 50 with 503 and Retry-After",
+    ],
+    spec: {
+      title: "Cache Creek: a bound at every step",
+      description:
+        "A request passes five bounds. Admission control accepts at most 50 requests in flight; the rest get an immediate 503 with Retry-After, and clients retry with jitter. Accepted requests read the forecast cache, whose entries have jittered expiry times so they do not all expire together. On a miss, singleflight lets the first request fetch while the others for the same key await that one shared fetch. A fetch cap allows at most 3 fetches at once, so many different cold keys cannot empty the pool. The database pool has 3 connections and a 1 second wait limit: a request that cannot get a connection in time fails fast instead of hanging.",
+      width: 640,
+      height: 470,
+      nodes: [
+        { id: "clients", label: "Clients\n200 requests", kind: "client", x: 90, y: 170, width: 150 },
+        { id: "shed", label: "503 + Retry-After;\njittered retries", kind: "outcome", x: 300, y: 50, width: 170 },
+        { id: "admission", label: "Admission control\n50 in flight", kind: "service", x: 300, y: 170, width: 160 },
+        { id: "cache", label: "Forecast cache\nTTL + jitter", kind: "cache", x: 510, y: 170, width: 150 },
+        { id: "singleflight", label: "Singleflight\none shared fetch", kind: "service", x: 510, y: 300, width: 150 },
+        { id: "cap", label: "Fetch cap\n3 at once", kind: "worker", x: 300, y: 300, width: 150 },
+        { id: "pool", label: "DB pool: 3 conns\n1 s wait limit", kind: "database", x: 90, y: 300, width: 150 },
+        { id: "timeout", label: "Fail fast\n(pool timeout)", kind: "outcome", x: 90, y: 420, width: 150 },
+      ],
+      edges: [
+        { from: "clients", to: "admission", label: "requests", kind: "normal", labelAt: [195, 136] },
+        { from: "admission", to: "shed", label: "Over 50: shed", kind: "failure", labelAt: [300, 112] },
+        { from: "admission", to: "cache", label: "accepted", kind: "normal", labelAt: [405, 136] },
+        { from: "cache", to: "singleflight", label: "miss", kind: "normal", labelAt: [510, 240] },
+        { from: "singleflight", to: "cap", label: "one per key", kind: "normal", labelAt: [405, 266] },
+        { from: "cap", to: "pool", label: "≤ 3 queries", kind: "normal", labelAt: [195, 266] },
+        { from: "pool", to: "timeout", label: "No connection in 1 s", kind: "failure", labelAt: [90, 362] },
+      ],
+    },
+  },
+
+  "hash-ring-join": {
+    kind: "ring",
+    reviewedAgainst: [
+      "data-distribution-and-repair: section 1 (each key belongs to the first node clockwise; a joining node takes only the keys between it and its neighbour; modulo reassigns almost every key; virtual nodes smooth balance)",
+      "its simulation: modulo 4 to 5 moves 8,061 of 10,000 keys; the ring moves 1,673, all to n5, none between old nodes",
+    ],
+    spec: {
+      title: "A node joins the hash ring",
+      description:
+        "Four nodes, n1 to n4, sit at points on a circle of hash values, and each key belongs to the first node clockwise from its own hash. A fifth node, n5, joins between n1 and n2. It takes over only the keys between n1 and itself, which until now belonged to n2. Every other key keeps its owner, and no key moves between the old nodes. In the lesson's simulation, 1,673 of 10,000 keys move, all of them to n5, close to the ideal fifth. With modulo partitioning, hash(key) % nodes, changing from 4 nodes to 5 moves 8,061 of 10,000 keys. The diagram shows one point per node; with virtual nodes, n5 takes many small arcs in the same way, which also evens out how many keys each node owns.",
+      nodes: [
+        { id: "n1", label: "n1", angle: 20 },
+        { id: "n5", label: "n5 joins", angle: 65, joining: true },
+        { id: "n2", label: "n2", angle: 110 },
+        { id: "n3", label: "n3", angle: 200 },
+        { id: "n4", label: "n4", angle: 290 },
+      ],
+      arcs: [
+        { from: 290, to: 20, label: "n1's keys", kind: "owned" },
+        { from: 20, to: 65, label: "Move to n5\n(were n2's)", kind: "moved" },
+        { from: 65, to: 110, label: "n2 keeps", kind: "owned" },
+        { from: 110, to: 200, label: "n3's keys", kind: "owned" },
+        { from: 200, to: 290, label: "n4's keys", kind: "owned" },
+      ],
+      notes: [
+        "Hash ring, n5 joins:",
+        "1,673 of 10,000 keys move,",
+        "all of them to n5.",
+        "",
+        "Modulo (hash % nodes), 4 to 5:",
+        "8,061 of 10,000 keys move.",
+        "",
+        "One point per node shown.",
+        "Virtual nodes do the same",
+        "in many small arcs.",
+      ],
+    },
+  },
+
+  "fenced-write": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "stale-marshal: section 3, Fencing tokens (apply_write accepts incoming_token >= current_token)",
+      "sim-stale-marshal: A takes token 7, pauses, B takes token 8 and commits, A resumes and is rejected",
+    ],
+    spec: {
+      title: "The Stale Marshal: a fencing token stops a late write",
+      description:
+        "In order: 1. The lease service grants Worker A a lease with fencing token 7. 2. A pauses, and its lease expires while it is paused. 3. The lease service grants Worker B a new lease with token 8. 4. B writes to storage with token 8. 5. Storage accepts it; the highest token it has accepted is now 8. 6. A resumes, still believing it holds the lease. 7. A writes to storage with token 7. 8. Storage rejects the write, because 7 is older than 8. Without the token check, A's late write would overwrite B's.",
+      participants: [
+        { id: "a", label: "Worker A", kind: "worker" },
+        { id: "lease", label: "Lease service", kind: "service" },
+        { id: "b", label: "Worker B", kind: "worker" },
+        { id: "storage", label: "Storage", kind: "database" },
+      ],
+      messages: [
+        { from: "lease", to: "a", label: "Lease granted, token 7", kind: "normal" },
+        { from: "a", to: "a", label: "Pauses; the lease expires", kind: "failure" },
+        { from: "lease", to: "b", label: "New lease, token 8", kind: "normal" },
+        { from: "b", to: "storage", label: "Write, token 8", kind: "normal" },
+        { from: "storage", to: "b", label: "Accepted: highest token is 8", kind: "normal" },
+        { from: "a", to: "a", label: "Resumes, still believes it holds the lease", kind: "failure" },
+        { from: "a", to: "storage", label: "Late write, token 7", kind: "normal" },
+        { from: "storage", to: "a", label: "Rejected: 7 is older than 8", kind: "failure" },
+      ],
+    },
+  },
+
+  "lock-per-process": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "last-item: section 7, asyncio.Lock protects nothing across processes; section 2, compare-and-swap",
+      "sim-last-item: steps 2 (an asyncio.Lock per process) and 3 (let the database decide)",
+    ],
+    spec: {
+      title: "The Last Item: two locks, one kit, and the database decides",
+      description:
+        "In order: 1. Process 1 acquires its own asyncio.Lock. 2. Process 2 acquires its own asyncio.Lock without waiting, because it is a different lock object. 3. Process 1 reads the stock: quantity 1. 4. Process 2 also reads quantity 1. 5. Process 1 writes quantity 0 and sells the kit. 6. Process 2 also writes quantity 0 and sells it again: two sales of one kit. The fix: 7. Process 1 sends one conditional UPDATE that subtracts 1 only where the quantity is above 0. 8. The database changes one row: sold. 9. Process 2 sends the same conditional UPDATE. 10. The database changes zero rows: sold out. The database checks and writes in one atomic step, so there is no gap between them.",
+      participants: [
+        { id: "p1", label: "Process 1", kind: "worker" },
+        { id: "db", label: "Database", kind: "database" },
+        { id: "p2", label: "Process 2", kind: "worker" },
+      ],
+      messages: [
+        { from: "p1", to: "p1", label: "Acquires its own lock", kind: "normal" },
+        { from: "p2", to: "p2", label: "Acquires a different lock: no wait", kind: "normal" },
+        { from: "db", to: "p1", label: "Read: quantity 1", kind: "normal" },
+        { from: "db", to: "p2", label: "Read: quantity 1", kind: "normal" },
+        { from: "p1", to: "db", label: "Write quantity 0: sold", kind: "normal" },
+        { from: "p2", to: "db", label: "Write quantity 0: sold again", kind: "failure" },
+        { from: "p1", to: "db", label: "UPDATE quantity - 1 WHERE quantity > 0", kind: "normal" },
+        { from: "db", to: "p1", label: "1 row: sold", kind: "normal" },
+        { from: "p2", to: "db", label: "Same conditional UPDATE", kind: "normal" },
+        { from: "db", to: "p2", label: "0 rows: sold out", kind: "normal" },
+      ],
+    },
+  },
+
+  "version-conflict": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "service-boundaries: section 1, optimistic concurrency control (account 42 at version 3), the callout on retrying, and the lab's 409",
+      "sim-service-boundaries: step 2, write only if still at version 3",
+    ],
+    spec: {
+      title: "Optimistic concurrency: two writers, one version",
+      description:
+        "In order: 1. Writer A reads account 42 at version 3. 2. Writer B also reads it at version 3. 3. A sends UPDATE ... WHERE id = 42 AND version = 3. 4. The database updates one row, and the account is now at version 4. 5. B sends the same conditional UPDATE, still expecting version 3. 6. The database updates zero rows, because version 3 no longer exists. B gets a conflict (409 in the lab) instead of silently overwriting A. 7. B re-reads the account at version 4 and decides whether to retry.",
+      participants: [
+        { id: "a", label: "Writer A", kind: "client" },
+        { id: "db", label: "Database", kind: "database" },
+        { id: "b", label: "Writer B", kind: "client" },
+      ],
+      messages: [
+        { from: "db", to: "a", label: "Read: account 42, version 3", kind: "normal" },
+        { from: "db", to: "b", label: "Read: account 42, version 3", kind: "normal" },
+        { from: "a", to: "db", label: "UPDATE ... WHERE version = 3", kind: "normal" },
+        { from: "db", to: "a", label: "1 row: now version 4", kind: "normal" },
+        { from: "b", to: "db", label: "UPDATE ... WHERE version = 3", kind: "normal" },
+        { from: "db", to: "b", label: "0 rows: conflict (409)", kind: "failure" },
+        { from: "b", to: "db", label: "Re-read version 4, then retry", kind: "retry" },
+      ],
+    },
+  },
+
+  "taskgroup-failure": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "taskgroup (#289): sections 2 (when a child fails) and 3 (cooperative cancellation) and the fetch_telemetry finally example",
+      "sim-taskgroup: A raises ConnectionError, the group cancels B, B runs finally, the group raises ExceptionGroup",
+    ],
+    spec: {
+      title: "TaskGroup: one child fails, the sibling cleans up, then the group raises",
+      description:
+        "In order: 1. The TaskGroup starts Task A, fetch_forecast. 2. It starts Task B, fetch_telemetry, which begins awaiting readings. 3. Task A raises ConnectionError. 4. The group requests cancellation of Task B; the CancelledError is delivered at the await where B is suspended. 5. B's finally block runs, and its connection close completes. 6. B lets CancelledError propagate and finishes. 7. Only after every child has finished does the group raise ExceptionGroup containing the ConnectionError to the caller. Cleanup finishes before the group raises.",
+      participants: [
+        { id: "caller", label: "Caller", kind: "client" },
+        { id: "group", label: "TaskGroup", kind: "service" },
+        { id: "a", label: "Task A: forecast", kind: "worker" },
+        { id: "b", label: "Task B: telemetry", kind: "worker" },
+      ],
+      messages: [
+        { from: "group", to: "a", label: "create_task(fetch_forecast())", kind: "normal" },
+        { from: "group", to: "b", label: "create_task(fetch_telemetry())", kind: "normal" },
+        { from: "a", to: "group", label: "Raises ConnectionError", kind: "failure" },
+        { from: "group", to: "b", label: "cancel(): delivered at B's await", kind: "failure" },
+        { from: "b", to: "b", label: "finally: connection.close() completes", kind: "normal" },
+        { from: "b", to: "group", label: "CancelledError propagates; done", kind: "normal" },
+        { from: "group", to: "caller", label: "ExceptionGroup([ConnectionError])", kind: "failure" },
+      ],
+    },
+  },
+
+  "version-guard": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "out-of-order: the mission (A on the wire as v3, v1, v2) and section 1 (naive_apply vs guarded_apply, WHERE excluded.version > entities.version)",
+      "sim-out-of-order: steps 1 and 2",
+    ],
+    spec: {
+      title: "Arrival order is not event order: naive and guarded consumers",
+      description:
+        "Account A's events arrive as version 3 (active), then version 1 (pending), then version 2 (approved). Naive consumer, in order: 1. It stores v3 active. 2. It overwrites with v1 pending. 3. It overwrites with v2 approved. 4. It ends at v2 approved: the newest event, v3, was lost and nothing raised an error. Guarded consumer, in order: 5. It stores v3 active. 6. It skips v1, because 1 is not newer than 3. 7. It skips v2, because 2 is not newer than 3. 8. It stays at v3 active. The check and the write are one conditional statement.",
+      participants: [
+        { id: "naive", label: "Naive consumer", kind: "worker" },
+        { id: "broker", label: "Broker", kind: "queue" },
+        { id: "guarded", label: "Guarded consumer", kind: "worker" },
+      ],
+      messages: [
+        { from: "broker", to: "naive", label: "A v3 active: stored", kind: "normal" },
+        { from: "broker", to: "naive", label: "A v1 pending: overwrites", kind: "failure" },
+        { from: "broker", to: "naive", label: "A v2 approved: overwrites", kind: "failure" },
+        { from: "naive", to: "naive", label: "Ends at v2 approved: v3 lost", kind: "failure" },
+        { from: "broker", to: "guarded", label: "A v3 active: stored", kind: "normal" },
+        { from: "broker", to: "guarded", label: "A v1 pending: 1 is not newer than 3, skipped", kind: "inactive" },
+        { from: "broker", to: "guarded", label: "A v2 approved: 2 is not newer than 3, skipped", kind: "inactive" },
+        { from: "guarded", to: "guarded", label: "Stays at v3 active", kind: "normal" },
+      ],
+    },
+  },
+
+  "saga-compensation": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "sagas-and-clock-skew: section 1, the saga pattern (run_saga and the failure-at-every-step table) and the 'compensation is not reversal' callout",
+      "sim-sagas-and-clock-skew: forward steps, shipping rejects the address, compensate in reverse, redelivery",
+    ],
+    spec: {
+      title: "A saga: forward steps, and compensations in reverse",
+      description:
+        "Forward, left to right: reserve inventory, then charge payment, then schedule shipment, and the order is complete. Each step is its own local transaction. If reserving fails, there is nothing to undo and the saga ends compensated. If charging fails, the saga releases the reservation. If shipping fails, the saga refunds the payment, then releases the reservation: compensations run in reverse order, right to left. Each compensation is idempotent, so a redelivered failure event does not refund twice.",
+      width: 860,
+      height: 300,
+      nodes: [
+        { id: "reserve", label: "Reserve inventory", kind: "state", x: 110, y: 70, width: 160 },
+        { id: "charge", label: "Charge payment", kind: "state", x: 330, y: 70, width: 160 },
+        { id: "ship", label: "Schedule shipment", kind: "state", x: 550, y: 70, width: 160 },
+        { id: "complete", label: "Order complete", kind: "outcome", x: 765, y: 70, width: 150 },
+        { id: "compensated", label: "Saga ends\ncompensated", kind: "outcome", x: 110, y: 240, width: 160 },
+        { id: "release", label: "Release reservation\nidempotent", kind: "state", x: 330, y: 240, width: 160 },
+        { id: "refund", label: "Refund payment\nidempotent", kind: "state", x: 550, y: 240, width: 160 },
+      ],
+      edges: [
+        { from: "reserve", to: "charge", label: "Reserved", kind: "normal", labelAt: [220, 40] },
+        { from: "charge", to: "ship", label: "Charged", kind: "normal", labelAt: [440, 40] },
+        { from: "ship", to: "complete", label: "Scheduled", kind: "normal", labelAt: [658, 40] },
+        { from: "reserve", to: "compensated", label: "Reserve fails", kind: "failure", labelAt: [162, 155] },
+        { from: "charge", to: "release", label: "Charge fails", kind: "failure", labelAt: [380, 155] },
+        { from: "ship", to: "refund", label: "Shipping fails", kind: "failure", labelAt: [604, 155] },
+        { from: "refund", to: "release", label: "Then", kind: "normal", labelAt: [440, 210] },
+        { from: "release", to: "compensated", label: "Then", kind: "normal", labelAt: [220, 210] },
+      ],
+    },
+  },
+
+  "expand-contract": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "two-version-frontier: section 1, expand and contract (app_v1/v2/v3 and test_contracting_too_early_breaks_the_old_version), and the interview answer",
+      "sim-two-version-frontier: steps 1 (rename in one step), 2 (expand, then dual-write) and 5 (backfill, switch, contract)",
+    ],
+    spec: {
+      title: "Expand and contract: renaming name to display_name",
+      description:
+        "Five phases, left to right, with the app versions that may run in each. 1. Expand: add the display_name column; only v1 runs, and it ignores the new column. Deploy v2. 2. Write both, read either: v1 and v2 run side by side; v2 writes both columns and reads display_name, falling back to name. Retire v1. 3. Backfill: copy name into display_name for old rows; only v2 runs, so no new row is missing display_name. Deploy v3. 4. Read the new column only: v2 and v3 run; v3 reads only display_name. Retire v2. 5. Contract: drop the name column; only v3 runs. The failure path: dropping name while v1 is still deployed breaks it with 'no such column: name'.",
+      width: 1040,
+      height: 240,
+      nodes: [
+        { id: "expand", label: "Add display_name\nruns: v1", kind: "state", x: 100, y: 160, width: 170 },
+        { id: "dual", label: "Write both, read either\nruns: v1 + v2", kind: "state", x: 310, y: 160, width: 170 },
+        { id: "backfill", label: "Backfill old rows\nruns: v2", kind: "state", x: 520, y: 160, width: 170 },
+        { id: "switch", label: "Read display_name only\nruns: v2 + v3", kind: "state", x: 730, y: 160, width: 170 },
+        { id: "contract", label: "Drop name\nruns: v3", kind: "outcome", x: 940, y: 160, width: 170 },
+      ],
+      edges: [
+        { from: "expand", to: "dual", label: "Deploy v2", kind: "normal", labelAt: [205, 124] },
+        { from: "dual", to: "backfill", label: "Retire v1", kind: "normal", labelAt: [415, 124] },
+        { from: "backfill", to: "switch", label: "Deploy v3", kind: "normal", labelAt: [625, 124] },
+        { from: "switch", to: "contract", label: "Retire v2", kind: "normal", labelAt: [835, 124] },
+        {
+          from: "expand",
+          to: "contract",
+          label: "Drop name too early: v1 fails, no such column: name",
+          kind: "failure",
+          via: [[100, 50], [940, 50]],
+          labelAt: [520, 46],
+        },
+      ],
+    },
+  },
+
+  "deadline-budget": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "deadlines-and-concurrency: section 1 (timeouts vs deadlines; three calls with 1 s timeouts can take 3 s against a 2 s deadline) and the timeout_at() code and explanation",
+      "its simulation, steps 1 and 2: Weather 900 ms, Rail 950 ms, Stage 980 ms, response at 2,830 ms after the client gave up at 2,000 ms; with a shared deadline Stage gets the 150 ms left, then 504 and no retry",
+    ],
+    spec: {
+      title: "One 2,000 ms budget across three calls",
+      description:
+        "GET /itinerary has a 2,000 ms deadline and calls Weather, Rail and Stage in turn, each with a 1,000 ms timeout. Weather takes 900 ms and Rail 950 ms. With per-call timeouts only, nothing times out: Stage starts at 1,850 ms and takes 980 ms, so the response is sent at 2,830 ms. The client gave up at 2,000 ms, so nobody receives it. With one shared deadline, the handler knows 1,100 ms is left after Weather and 150 ms after Rail. Stage gets only those 150 ms and is cancelled at 2,000 ms; the handler returns 504 Gateway Timeout and starts no retry, because the budget is spent.",
+      lanes: [
+        { id: "client", label: "Client" },
+        { id: "per-call", label: "Per-call timeouts" },
+        { id: "shared", label: "Shared deadline" },
+      ],
+      moments: ["0 ms", "900 ms", "1,850 ms", "2,000 ms", "2,830 ms"],
+      marks: [
+        { lane: "client", at: 0, label: "Sends request,\ndeadline 2,000 ms", kind: "event" },
+        { lane: "per-call", at: 1, label: "Weather done", kind: "event" },
+        { lane: "shared", at: 1, label: "Weather done:\n1,100 ms left", kind: "observation" },
+        { lane: "per-call", at: 2, label: "Rail done;\nStage starts", kind: "event" },
+        { lane: "shared", at: 2, label: "Rail done:\n150 ms left", kind: "observation" },
+        { lane: "client", at: 3, label: "Gives up", kind: "event" },
+        { lane: "per-call", at: 3, label: "Still waiting on\nStage: no timeout", kind: "observation" },
+        { lane: "shared", at: 3, label: "Stage cancelled;\n504, no retry", kind: "event" },
+        { lane: "per-call", at: 4, label: "Responds;\nnobody is waiting", kind: "event" },
+      ],
+    },
+  },
+
+  "quorum-overlap": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "replication-and-quorums: section 1 (with R + W > N every read group shares a replica with every write group) and the warning that overlap alone is not linearizability",
+      "its simulation, steps 1 and 2: N = 3, W = 2, R = 2; A and B acknowledge kp = 4.3 (v2) while C is 300 ms behind at 3.0 (v1); the reader asks B and C and returns the higher version",
+    ],
+    spec: {
+      title: "Quorums overlap: N = 3, W = 2, R = 2",
+      description:
+        "Three replicas each start with kp = 3.0 at version 1. A writer sends kp = 4.3 at version 2 to all three and needs two acknowledgments. A and B apply it and acknowledge, so the write succeeds; C is 300 ms behind and still holds 3.0 at version 1, so it is stale. A reader then asks two replicas, B and C. B answers version 2 and C answers version 1, and the reader returns the higher version, 4.3. Because R + W = 4 is more than N = 3, any read group shares at least one replica with any write group; here that replica is B.",
+      width: 700,
+      height: 450,
+      nodes: [
+        { id: "writer", label: "Writer: kp = 4.3, v2\nneeds W = 2 acks", kind: "client", x: 350, y: 60, width: 220 },
+        { id: "a", label: "Replica A\n4.3 (v2)", kind: "database", x: 150, y: 220, width: 150 },
+        { id: "b", label: "Replica B\n4.3 (v2)", kind: "database", x: 350, y: 220, width: 150 },
+        { id: "c", label: "Replica C\n3.0 (v1): stale", kind: "database", x: 550, y: 220, width: 150 },
+        { id: "reader", label: "Reader\nasks R = 2", kind: "client", x: 450, y: 390, width: 150 },
+        { id: "result", label: "Returns 4.3:\nhigher version", kind: "outcome", x: 160, y: 390, width: 170 },
+      ],
+      edges: [
+        { from: "writer", to: "a", label: "ack 1", kind: "normal", labelAt: [215, 130] },
+        { from: "writer", to: "b", label: "ack 2", kind: "normal", labelAt: [380, 140] },
+        { from: "writer", to: "c", label: "300 ms behind", kind: "failure", labelAt: [520, 130] },
+        { from: "reader", to: "b", label: "v2", kind: "normal", labelAt: [385, 305] },
+        { from: "reader", to: "c", label: "v1", kind: "normal", labelAt: [520, 305] },
+        { from: "reader", to: "result", label: "B and C answered", kind: "normal", labelAt: [305, 372] },
+      ],
+    },
+  },
+
+  "message-outcomes": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "poison-messages-and-shedding: mission (every operation ends processed, retried within a bound, quarantined, or rejected with a clear status), section 2 (classify; permanent to quarantine with payload and reason; transient gets bounded retries) and section 3 (admit up to 100, 503 for the rest)",
+      "its simulation, steps 3 to 5: validation error quarantined then acknowledged; database blink stored after 2 retries (retry_limit 3); 200 requests, 100 accepted, 100 shed with 503 and Retry-After",
+    ],
+    spec: {
+      title: "Every piece of work ends in a controlled outcome",
+      description:
+        "Work that arrives when 100 requests are already active is rejected at once with 503 Service Unavailable and Retry-After. Admitted work is validated first. An invalid payload is a permanent failure: it is quarantined with its original payload and the reason, then acknowledged, and is never retried. A valid payload is written. If the write succeeds, the work is processed and only then is the offset committed. If it fails with a transient error, such as a dropped database connection, it is retried, up to 3 attempts in all.",
+      width: 760,
+      height: 430,
+      nodes: [
+        { id: "admit", label: "Over the limit?\n100 active", kind: "decision", x: 380, y: 60, width: 190 },
+        { id: "shed", label: "Rejected: 503\n+ Retry-After", kind: "outcome", x: 660, y: 60, width: 170 },
+        { id: "valid", label: "Valid payload?", kind: "decision", x: 380, y: 190, width: 190 },
+        { id: "quarantine", label: "Quarantined with\npayload + reason", kind: "outcome", x: 95, y: 190, width: 170 },
+        { id: "write", label: "Write succeeds?", kind: "decision", x: 380, y: 320, width: 190 },
+        { id: "processed", label: "Processed; then\ncommit offset", kind: "outcome", x: 660, y: 320, width: 170 },
+        { id: "retry", label: "Retried: at most\n3 attempts", kind: "outcome", x: 95, y: 320, width: 170 },
+      ],
+      edges: [
+        { from: "admit", to: "shed", label: "Yes: shed", kind: "failure", labelAt: [525, 44] },
+        { from: "admit", to: "valid", label: "No: admitted", kind: "normal", labelAt: [440, 126] },
+        { from: "valid", to: "quarantine", label: "No: permanent", kind: "failure", labelAt: [232, 174] },
+        { from: "valid", to: "write", label: "Yes", kind: "normal", labelAt: [402, 256] },
+        { from: "write", to: "processed", label: "Yes", kind: "normal", labelAt: [525, 304] },
+        { from: "write", to: "retry", label: "Transient error", kind: "failure", labelAt: [232, 304] },
+        { from: "retry", to: "write", label: "Next attempt", kind: "retry", via: [[95, 400], [380, 400]], labelAt: [240, 416] },
+      ],
+    },
+  },
+};

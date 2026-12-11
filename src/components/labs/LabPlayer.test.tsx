@@ -57,7 +57,7 @@ describe("LabPlayer", () => {
     expect(screen.getByRole("slider", { name: /Workers/ })).toHaveValue("9");
 
     await user.click(screen.getByRole("button", { name: "Skip to end" }));
-    expect(goalOutcomes().every((text) => text.includes("✓ Met"))).toBe(true);
+    expect(goalOutcomes().every((text) => text.endsWith("Met") && !text.endsWith("Not met"))).toBe(true);
 
     await user.click(screen.getByRole("button", { name: /Reset to the lab's starting settings/ }));
     expect(screen.getByRole("slider", { name: /Workers/ })).toHaveValue("6");

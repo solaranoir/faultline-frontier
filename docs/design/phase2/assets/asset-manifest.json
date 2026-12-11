@@ -3,238 +3,476 @@
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/adaptive-limits.webp",
-    "status": "pending-original-art",
-    "concept": "adjustable relay dial"
+    "status": "approved",
+    "concept": "adjustable relay dial",
+    "mission": "lessons/adaptive-limits.webp",
+    "thumbnail": "lessons/adaptive-limits-300.webp",
+    "composition": "Control box with a limit dial, gauge tubes and a warning beacon",
+    "bytes": {
+      "mission": 153178,
+      "thumbnail": 63122
+    }
   },
   "backpressure-and-failures": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/backpressure-and-failures.webp",
-    "status": "pending-original-art",
-    "concept": "queue at a relay gate"
+    "status": "approved",
+    "concept": "queue at a relay gate",
+    "mission": "lessons/backpressure-and-failures.webp",
+    "thumbnail": "lessons/backpressure-and-failures-300.webp",
+    "composition": "Ore carts queued at a striped gate in a canyon",
+    "bytes": {
+      "mission": 179032,
+      "thumbnail": 72586
+    }
   },
   "cache-creek": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/cache-creek.webp",
-    "status": "pending-original-art",
-    "concept": "crowd at a cache depot"
+    "status": "approved",
+    "concept": "crowd at a cache depot",
+    "mission": "lessons/cache-creek.webp",
+    "thumbnail": "lessons/cache-creek-300.webp",
+    "composition": "A crowd of riders converging on the depot in dust",
+    "bytes": {
+      "mission": 188996,
+      "thumbnail": 75934
+    }
   },
   "circuit-breaker-recovery": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/circuit-breaker-recovery.webp",
-    "status": "pending-original-art",
-    "concept": "electrical cutoff"
+    "status": "approved",
+    "concept": "electrical cutoff",
+    "mission": "lessons/circuit-breaker-recovery.webp",
+    "thumbnail": "lessons/circuit-breaker-recovery-300.webp",
+    "composition": "Sparking breaker switch on a pole, dish and town beyond",
+    "bytes": {
+      "mission": 165646,
+      "thumbnail": 68622
+    }
   },
   "context-vars": {
     "family": "forge",
     "fallback": "families/forge.svg",
     "missionTarget": "lessons/context-vars.webp",
-    "status": "pending-original-art",
-    "concept": "trace markers on a trail"
+    "status": "approved",
+    "concept": "trace markers on a trail",
+    "mission": "lessons/context-vars.webp",
+    "thumbnail": "lessons/context-vars-300.webp",
+    "composition": "Paths through the forge yard, each marked by its own colour of flag",
+    "bytes": {
+      "mission": 192492,
+      "thumbnail": 70830
+    }
   },
   "controlling-downstream-work": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/controlling-downstream-work.webp",
-    "status": "pending-original-art",
-    "concept": "coalescing signal paths"
+    "status": "approved",
+    "concept": "coalescing signal paths",
+    "mission": "lessons/controlling-downstream-work.webp",
+    "thumbnail": "lessons/controlling-downstream-work-300.webp",
+    "composition": "Five lines into a junction box, one clean outlet",
+    "bytes": {
+      "mission": 120236,
+      "thumbnail": 49882
+    }
   },
   "data-distribution-and-repair": {
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/data-distribution-and-repair.webp",
-    "status": "pending-original-art",
-    "concept": "ring of storage stations"
+    "status": "approved",
+    "concept": "ring of storage stations",
+    "mission": "lessons/data-distribution-and-repair.webp",
+    "thumbnail": "lessons/data-distribution-and-repair-300.webp",
+    "composition": "Ring of storage stations around a survey marker, with a repair wagon",
+    "bytes": {
+      "mission": 165356,
+      "thumbnail": 65698
+    }
   },
   "deadlines-and-concurrency": {
     "family": "deadlock-canyon",
     "fallback": "families/deadlock-canyon.svg",
     "missionTarget": "lessons/deadlines-and-concurrency.webp",
-    "status": "pending-original-art",
-    "concept": "clock and intersecting trails"
+    "status": "approved",
+    "concept": "clock and intersecting trails",
+    "mission": "lessons/deadlines-and-concurrency.webp",
+    "thumbnail": "lessons/deadlines-and-concurrency-300.webp",
+    "composition": "Trails crossing at a canyon gate under a giant clock near the hour",
+    "bytes": {
+      "mission": 204588,
+      "thumbnail": 75464
+    }
   },
   "distributed-systems-failure-recovery-01": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/distributed-systems-failure-recovery-01.webp",
-    "status": "pending-original-art",
-    "concept": "storm over relay network"
+    "status": "approved",
+    "concept": "storm over relay network",
+    "mission": "lessons/distributed-systems-failure-recovery-01.webp",
+    "thumbnail": "lessons/distributed-systems-failure-recovery-01-300.webp",
+    "composition": "Chain of ridge towers, one struck by lightning",
+    "bytes": {
+      "mission": 154918,
+      "thumbnail": 60202
+    }
   },
   "duplicate-writes": {
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/duplicate-writes.webp",
-    "status": "pending-original-art",
-    "concept": "duplicate ghost transmissions"
+    "status": "approved",
+    "concept": "duplicate ghost transmissions",
+    "mission": "lessons/duplicate-writes.webp",
+    "thumbnail": "lessons/duplicate-writes-300.webp",
+    "composition": "Telegraph key sending one message, its translucent ghost copy beside it",
+    "bytes": {
+      "mission": 136074,
+      "thumbnail": 57918
+    }
   },
   "expiring-claim": {
     "family": "deadlock-canyon",
     "fallback": "families/deadlock-canyon.svg",
     "missionTarget": "lessons/expiring-claim.webp",
-    "status": "pending-original-art",
-    "concept": "expiring claim ticket and clock"
+    "status": "approved",
+    "concept": "expiring claim ticket and clock",
+    "mission": "lessons/expiring-claim.webp",
+    "thumbnail": "lessons/expiring-claim-300.webp",
+    "composition": "A blank claim ticket on a stake beside an hourglass almost run out",
+    "bytes": {
+      "mission": 197834,
+      "thumbnail": 74352
+    }
   },
   "graceful-degradation": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/graceful-degradation.webp",
-    "status": "pending-original-art",
-    "concept": "isolated outpost with backup radio"
+    "status": "approved",
+    "concept": "isolated outpost with backup radio",
+    "mission": "lessons/graceful-degradation.webp",
+    "thumbnail": "lessons/graceful-degradation-300.webp",
+    "composition": "Lit outpost with a severed line dangling from its pole",
+    "bytes": {
+      "mission": 130538,
+      "thumbnail": 56700
+    }
   },
   "green-dashboard": {
     "family": "last-outpost",
     "fallback": "families/last-outpost.svg",
     "missionTarget": "lessons/green-dashboard.webp",
-    "status": "pending-original-art",
-    "concept": "green monitor hiding a latency spike"
+    "status": "approved",
+    "concept": "green monitor hiding a latency spike",
+    "mission": "lessons/green-dashboard.webp",
+    "thumbnail": "lessons/green-dashboard-300.webp",
+    "composition": "A calm green monitor while a long line of wagons waits outside",
+    "bytes": {
+      "mission": 176672,
+      "thumbnail": 67374
+    }
   },
   "last-item": {
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/last-item.webp",
-    "status": "pending-original-art",
-    "concept": "last supply crate"
+    "status": "approved",
+    "concept": "last supply crate",
+    "mission": "lessons/last-item.webp",
+    "thumbnail": "lessons/last-item-300.webp",
+    "composition": "One last crate, two hands reaching for it",
+    "bytes": {
+      "mission": 171634,
+      "thumbnail": 66392
+    }
   },
   "noisy-neighbor": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/noisy-neighbor.webp",
-    "status": "pending-original-art",
-    "concept": "crowded shared relay"
+    "status": "approved",
+    "concept": "crowded shared relay",
+    "mission": "lessons/noisy-neighbor.webp",
+    "thumbnail": "lessons/noisy-neighbor-300.webp",
+    "composition": "Two dish huts side by side, one blasting signal",
+    "bytes": {
+      "mission": 179318,
+      "thumbnail": 70078
+    }
   },
   "out-of-order": {
     "family": "signal-basin",
     "fallback": "families/signal-basin.svg",
     "missionTarget": "lessons/out-of-order.webp",
-    "status": "pending-original-art",
-    "concept": "out-of-order signal packets"
+    "status": "approved",
+    "concept": "out-of-order signal packets",
+    "mission": "lessons/out-of-order.webp",
+    "thumbnail": "lessons/out-of-order-300.webp",
+    "composition": "Lantern-lit crates on a telegraph wire, one overtaking another",
+    "bytes": {
+      "mission": 143594,
+      "thumbnail": 57800
+    }
   },
   "outbox-and-replay-safety": {
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/outbox-and-replay-safety.webp",
-    "status": "pending-original-art",
-    "concept": "ledger and outgoing dispatch"
+    "status": "approved",
+    "concept": "ledger and outgoing dispatch",
+    "mission": "lessons/outbox-and-replay-safety.webp",
+    "thumbnail": "lessons/outbox-and-replay-safety-300.webp",
+    "composition": "Envelope dropping into the dispatch box as the pen writes in the ledger",
+    "bytes": {
+      "mission": 177348,
+      "thumbnail": 69458
+    }
   },
   "overloaded-outpost": {
     "family": "signal-basin",
     "fallback": "families/signal-basin.svg",
     "missionTarget": "lessons/overloaded-outpost.webp",
-    "status": "pending-original-art",
-    "concept": "overloaded message depot"
+    "status": "approved",
+    "concept": "overloaded message depot",
+    "mission": "lessons/overloaded-outpost.webp",
+    "thumbnail": "lessons/overloaded-outpost-300.webp",
+    "composition": "The message depot crammed full, crates spilling from the doorway",
+    "bytes": {
+      "mission": 168892,
+      "thumbnail": 67186
+    }
   },
   "phantom-commit": {
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/phantom-commit.webp",
-    "status": "pending-original-art",
-    "concept": "receipt lost in transmission"
+    "status": "approved",
+    "concept": "receipt lost in transmission",
+    "mission": "lessons/phantom-commit.webp",
+    "thumbnail": "lessons/phantom-commit-300.webp",
+    "composition": "Blank receipt blowing out of the telegraph office window",
+    "bytes": {
+      "mission": 167800,
+      "thumbnail": 65320
+    }
   },
   "poison-messages-and-shedding": {
     "family": "signal-basin",
     "fallback": "families/signal-basin.svg",
     "missionTarget": "lessons/poison-messages-and-shedding.webp",
-    "status": "pending-original-art",
-    "concept": "isolated damaged message crate"
+    "status": "approved",
+    "concept": "isolated damaged message crate",
+    "mission": "lessons/poison-messages-and-shedding.webp",
+    "thumbnail": "lessons/poison-messages-and-shedding-300.webp",
+    "composition": "A cracked, smoking crate in a fenced pen while others move on",
+    "bytes": {
+      "mission": 178360,
+      "thumbnail": 67772
+    }
   },
   "recovery-stampede": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/recovery-stampede.webp",
-    "status": "pending-original-art",
-    "concept": "stampede approaching relay"
+    "status": "approved",
+    "concept": "stampede approaching relay",
+    "mission": "lessons/recovery-stampede.webp",
+    "thumbnail": "lessons/recovery-stampede-300.webp",
+    "composition": "Longhorns stampeding toward a half-open relay gate",
+    "bytes": {
+      "mission": 179506,
+      "thumbnail": 67198
+    }
   },
   "replication-and-quorums": {
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/replication-and-quorums.webp",
-    "status": "pending-original-art",
-    "concept": "three synchronized storage towers"
+    "status": "approved",
+    "concept": "three synchronized storage towers",
+    "mission": "lessons/replication-and-quorums.webp",
+    "thumbnail": "lessons/replication-and-quorums-300.webp",
+    "composition": "Three storage towers, two glowing in sync and one dim",
+    "bytes": {
+      "mission": 154878,
+      "thumbnail": 62088
+    }
   },
   "retries-and-shutdown": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/retries-and-shutdown.webp",
-    "status": "pending-original-art",
-    "concept": "unanswered radio and shutdown switch"
+    "status": "approved",
+    "concept": "unanswered radio and shutdown switch",
+    "mission": "lessons/retries-and-shutdown.webp",
+    "thumbnail": "lessons/retries-and-shutdown-300.webp",
+    "composition": "Handset off the hook beside a shutdown lever",
+    "bytes": {
+      "mission": 175346,
+      "thumbnail": 63612
+    }
   },
   "sagas-and-clock-skew": {
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/sagas-and-clock-skew.webp",
-    "status": "pending-original-art",
-    "concept": "compensating trail and clocks"
+    "status": "approved",
+    "concept": "compensating trail and clocks",
+    "mission": "lessons/sagas-and-clock-skew.webp",
+    "thumbnail": "lessons/sagas-and-clock-skew-300.webp",
+    "composition": "Two clocks showing different times above a winding trail",
+    "bytes": {
+      "mission": 169188,
+      "thumbnail": 68664
+    }
   },
   "service-boundaries": {
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/service-boundaries.webp",
-    "status": "pending-original-art",
-    "concept": "two service gates and ledger"
+    "status": "approved",
+    "concept": "two service gates and ledger",
+    "mission": "lessons/service-boundaries.webp",
+    "thumbnail": "lessons/service-boundaries-300.webp",
+    "composition": "Two striped gates facing each other, a blank ledger on a stand between them",
+    "bytes": {
+      "mission": 151974,
+      "thumbnail": 61240
+    }
   },
   "snapshot-smuggler": {
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/snapshot-smuggler.webp",
-    "status": "pending-original-art",
-    "concept": "courier carrying sealed archive"
+    "status": "approved",
+    "concept": "courier carrying sealed archive",
+    "mission": "lessons/snapshot-smuggler.webp",
+    "thumbnail": "lessons/snapshot-smuggler-300.webp",
+    "composition": "Courier carrying a sealed chest across the flat at dusk, a ghost rider behind",
+    "bytes": {
+      "mission": 138672,
+      "thumbnail": 54986
+    }
   },
   "stale-marshal": {
     "family": "deadlock-canyon",
     "fallback": "families/deadlock-canyon.svg",
     "missionTarget": "lessons/stale-marshal.webp",
-    "status": "pending-original-art",
-    "concept": "two competing marshals at a gate"
+    "status": "approved",
+    "concept": "two competing marshals at a gate",
+    "mission": "lessons/stale-marshal.webp",
+    "thumbnail": "lessons/stale-marshal-300.webp",
+    "composition": "Two marshals grabbing the same padlock at a canyon gate",
+    "bytes": {
+      "mission": 178336,
+      "thumbnail": 72220
+    }
   },
   "tail-latency-and-isolation": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/tail-latency-and-isolation.webp",
-    "status": "pending-original-art",
-    "concept": "parallel isolated relay paths"
+    "status": "approved",
+    "concept": "parallel isolated relay paths",
+    "mission": "lessons/tail-latency-and-isolation.webp",
+    "thumbnail": "lessons/tail-latency-and-isolation-300.webp",
+    "composition": "Three taut cables and one heavily sagging between towers",
+    "bytes": {
+      "mission": 142788,
+      "thumbnail": 58302
+    }
   },
   "taskgroup": {
     "family": "forge",
     "fallback": "families/forge.svg",
     "missionTarget": "lessons/taskgroup.webp",
-    "status": "pending-original-art",
-    "concept": "test instruments at a partitioned network"
+    "status": "approved",
+    "concept": "test instruments at a partitioned network",
+    "mission": "lessons/taskgroup.webp",
+    "thumbnail": "lessons/taskgroup-300.webp",
+    "composition": "A posse riding out together in single file past the forge",
+    "bytes": {
+      "mission": 178834,
+      "thumbnail": 64474
+    }
   },
   "testing-assumptions": {
     "family": "last-outpost",
     "fallback": "families/last-outpost.svg",
     "missionTarget": "lessons/testing-assumptions.webp",
-    "status": "pending-original-art",
-    "concept": "coordinated horseback riders"
+    "status": "approved",
+    "concept": "coordinated horseback riders",
+    "mission": "lessons/testing-assumptions.webp",
+    "thumbnail": "lessons/testing-assumptions-300.webp",
+    "composition": "Instruments measuring both sides of a broken telegraph line",
+    "bytes": {
+      "mission": 194164,
+      "thumbnail": 71280
+    }
   },
   "to-thread": {
     "family": "forge",
     "fallback": "families/forge.svg",
     "missionTarget": "lessons/to-thread.webp",
-    "status": "pending-original-art",
-    "concept": "worker at a separate workbench"
+    "status": "approved",
+    "concept": "worker at a separate workbench",
+    "mission": "lessons/to-thread.webp",
+    "thumbnail": "lessons/to-thread-300.webp",
+    "composition": "A worker at a side bench while the forge's main aisle stays clear",
+    "bytes": {
+      "mission": 201876,
+      "thumbnail": 72712
+    }
   },
   "two-version-frontier": {
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/two-version-frontier.webp",
-    "status": "pending-original-art",
-    "concept": "old and new equipment side by side"
+    "status": "approved",
+    "concept": "old and new equipment side by side",
+    "mission": "lessons/two-version-frontier.webp",
+    "thumbnail": "lessons/two-version-frontier-300.webp",
+    "composition": "Old brass radio beside its new replacement, joined by one line",
+    "bytes": {
+      "mission": 161632,
+      "thumbnail": 61576
+    }
   },
   "vanishing-checkpoint": {
     "family": "signal-basin",
     "fallback": "families/signal-basin.svg",
     "missionTarget": "lessons/vanishing-checkpoint.webp",
-    "status": "pending-original-art",
-    "concept": "vanishing trail marker and checkpoint"
+    "status": "approved",
+    "concept": "vanishing trail marker and checkpoint",
+    "mission": "lessons/vanishing-checkpoint.webp",
+    "thumbnail": "lessons/vanishing-checkpoint-300.webp",
+    "composition": "A blank signpost between a lit trail behind and a dark trail ahead",
+    "bytes": {
+      "mission": 165942,
+      "thumbnail": 61376
+    }
   },
   "what-happened-vs-known": {
     "family": "signal-basin",
     "fallback": "families/signal-basin.svg",
     "missionTarget": "lessons/what-happened-vs-known.webp",
-    "status": "pending-original-art",
-    "concept": "two clocks and delayed radio signals"
+    "status": "approved",
+    "concept": "two clocks and delayed radio signals",
+    "mission": "lessons/what-happened-vs-known.webp",
+    "thumbnail": "lessons/what-happened-vs-known-300.webp",
+    "composition": "The dish's delayed wave reaching a far tower, two clocks out of step",
+    "bytes": {
+      "mission": 189056,
+      "thumbnail": 69384
+    }
   }
 }

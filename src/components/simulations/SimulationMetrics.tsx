@@ -1,8 +1,8 @@
-
 type Props = {
   metrics: Record<string, number>;
 };
 
+/** The step's authored metrics as readouts; nothing when the step has none. */
 export function SimulationMetrics({ metrics }: Props) {
   const entries = Object.entries(metrics);
 
@@ -11,27 +11,17 @@ export function SimulationMetrics({ metrics }: Props) {
   }
 
   return (
-    <section aria-label="Simulation metrics">
-      <h3 className="mb-3 text-lg font-semibold">
-        System metrics
-      </h3>
+    <section aria-label="Simulation metrics" className="border-t border-ff-code-text/25 pt-4">
+      <h2 className="mb-3 font-mono text-meta uppercase">System metrics</h2>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {entries.map(([name, value]) => (
-          <div
-            key={name}
-            className="min-w-0 rounded-lg border border-slate-700 bg-slate-800 p-4"
-          >
-            <dt className="text-xs text-slate-400">
-              {name.replaceAll("_", " ")}
-            </dt>
-            <dd className="mt-2 text-2xl font-bold tabular-nums">
-              {value.toLocaleString()}
-            </dd>
+          <div key={name} className="min-w-0 rounded-control border border-ff-code-text/25 p-3">
+            <dt className="font-mono text-meta">{name.replaceAll("_", " ")}</dt>
+            <dd className="mt-1 font-mono text-2xl font-medium tabular-nums">{value.toLocaleString()}</dd>
           </div>
         ))}
       </dl>
     </section>
   );
 }
-

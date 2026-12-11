@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Breadcrumb } from "../ui/Breadcrumb";
+import { Button } from "../ui/Button";
+import { Chip } from "../ui/Chip";
+import type { IconName } from "../ui/Icon";
+import { PageMain } from "../ui/layout";
+import { TextLink } from "../ui/lists";
+import { Panel } from "../ui/Panel";
+import { useDocumentTitle } from "../ui/use-document-title";
 
 import { localDateIn } from "../../bounties/ledger";
 import { exportLedger, LEDGER_STORAGE_KEY, peekLedger, resetLedger } from "../../bounties/ledger-storage";
@@ -31,29 +38,29 @@ import {
 import { SyncPanel } from "./SyncPanel";
 
 /**
- * The Marshal's Log (#171): attempts, mastery, mistakes and recommended
+ * The Marshal's Log (issue 171): attempts, mastery, mistakes and recommended
  * practice, derived from progress saved in this browser (ADR 0004). It reads
  * mastery; nothing else does, so mastery never locks anything.
  */
 
-const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-frontier-amber";
-const primaryButton = `inline-flex min-h-11 items-center justify-center rounded-lg bg-frontier-amber px-4 py-2 font-semibold text-black hover:bg-amber-300 ${focusRing}`;
-const secondaryButton = `inline-flex min-h-11 items-center justify-center rounded-lg border border-white/20 px-4 py-2 font-semibold hover:border-frontier-amber ${focusRing}`;
-const textLink = `inline-flex min-h-11 items-center text-frontier-teal underline hover:text-frontier-amber ${focusRing}`;
-const panel = "space-y-4 rounded-xl border border-white/10 bg-frontier-panel p-5";
+const sectionHeading = "font-display text-section font-bold text-ff-heading";
+/** In-text links that are also 44 px targets. */
+const linkTarget = "inline-flex min-h-11 items-center";
 
-const STATE_TONES: Record<MasteryState, string> = {
-  "not-started": "border-white/30 text-frontier-text/80",
-  practising: "border-frontier-teal/60 text-frontier-teal",
-  "needs-review": "border-frontier-amber/60 text-frontier-amber",
-  demonstrated: "border-emerald-400/60 text-emerald-300",
+/** The state is the chip's text; the icon and the edge colour only repeat it. */
+const STATE_ICONS: Record<MasteryState, { name: IconName; tone: string }> = {
+  "not-started": { name: "minus", tone: "text-ff-muted" },
+  practising: { name: "clock", tone: "border-ff-accent" },
+  "needs-review": { name: "warning", tone: "border-ff-warning" },
+  demonstrated: { name: "check", tone: "border-ff-success" },
 };
 
 function StateBadge({ state }: { state: MasteryState }) {
+  const { name, tone } = STATE_ICONS[state];
   return (
-    <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATE_TONES[state]}`}>
+    <Chip icon={name} className={tone}>
       {STATE_NAMES[state]}
-    </span>
+    </Chip>
   );
 }
 
@@ -72,8 +79,8 @@ function useTodaysBounty() {
 function PracticeList({ practice }: { practice: Practice[] }) {
   const bounty = useTodaysBounty();
   return (
-    <section aria-labelledby="practice-heading" className={panel}>
-      <h2 id="practice-heading" className="text-2xl font-bold">
+    <Panel as="section" aria-labelledby="practice-heading" className="space-y-4">
+      <h2 id="practice-heading" className={sectionHeading}>
         Recommended practice
       </h2>
       {practice.length === 0 ? (
@@ -86,49 +93,49 @@ function PracticeList({ practice }: { practice: Practice[] }) {
           {practice.map((item) => {
             const shared = bounty ? practiceConcepts(item).filter((id) => bounty.concepts.has(id)) : [];
             return (
-              <li key={item.activity.path} className="space-y-2 rounded-lg border border-white/10 p-4">
-                <p className="text-sm font-semibold uppercase tracking-wide text-frontier-text/70">
+              <li key={item.activity.path} className="space-y-2 rounded-control border border-ff-border bg-ff-elevated p-4">
+                <p className="font-mono text-meta font-medium uppercase text-ff-accent">
                   {ACTIVITY_NAMES[item.activity.kind]} · {lessonTitle(item.activity.slug, item.activity.kind)}
                 </p>
                 <p>{practiceWhy(item)}</p>
                 {shared.length > 0 && bounty && (
-                  <p className="text-frontier-text/85">
+                  <p className="text-caption">
                     Today's bounty, “{bounty.title}”, practises {shared.map(conceptTitle).join(" and ").toLowerCase()}{" "}
                     too.
                   </p>
                 )}
-                <Link to={item.activity.path} className={textLink}>
+                <TextLink to={item.activity.path} className={linkTarget}>
                   {actionLabel(item.activity.slug, item.activity.kind)}
-                </Link>
+                </TextLink>
               </li>
             );
           })}
         </ol>
       )}
-    </section>
+    </Panel>
   );
 }
 
 function MistakeEntry({ mistake }: { mistake: Mistake }) {
   const kind = ITEM_KIND_ACTIVITY[mistake.kind];
   return (
-    <li className="space-y-1 rounded-lg border border-white/10 p-4">
-      <p className="font-semibold">{itemTitle(mistake.slug, mistake.kind, mistake.itemId)}</p>
-      <p className="text-sm text-frontier-text/80">
+    <li className="space-y-1 rounded-control border border-ff-border bg-ff-elevated p-4">
+      <p className="font-semibold [overflow-wrap:anywhere]">{itemTitle(mistake.slug, mistake.kind, mistake.itemId)}</p>
+      <p className="text-caption text-ff-muted">
         {ACTIVITY_NAMES[kind]} · {lessonTitle(mistake.slug, kind)} · missed {formatWhen(mistake.missedAt)}
         {mistake.misses > 1 ? ` (${mistake.misses} times)` : ""}
         {mistake.resolvedAt ? ` · put right ${formatWhen(mistake.resolvedAt)}` : ""}
       </p>
       {!mistake.resolvedAt && (
-        <Link to={activityFor(mistake.slug, kind).path} className={textLink}>
+        <TextLink to={activityFor(mistake.slug, kind).path} className={linkTarget}>
           Practise this: {lessonTitle(mistake.slug, kind)}
-        </Link>
+        </TextLink>
       )}
     </li>
   );
 }
 
-/** Open mistakes shown at first; a heavy year can have hundreds (#172). */
+/** Open mistakes shown at first; a heavy year can have hundreds (issue 172). */
 const MISTAKES_SHOWN = 10;
 
 function Mistakes({ mistakes }: { mistakes: Mistake[] }) {
@@ -141,8 +148,8 @@ function Mistakes({ mistakes }: { mistakes: Mistake[] }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyShown, setHistoryShown] = useState(MISTAKES_SHOWN);
   return (
-    <section aria-labelledby="mistakes-heading" className={panel}>
-      <h2 id="mistakes-heading" className="text-2xl font-bold">
+    <Panel as="section" aria-labelledby="mistakes-heading" className="space-y-4">
+      <h2 id="mistakes-heading" className={sectionHeading}>
         Mistakes to practise
       </h2>
       {mistakes.length === 0 ? (
@@ -151,7 +158,7 @@ function Mistakes({ mistakes }: { mistakes: Mistake[] }) {
         <p>Everything you've missed so far has been put right.</p>
       ) : (
         <>
-          <p className="text-sm text-frontier-text/80">
+          <p className="text-caption text-ff-muted">
             {open.length === 1 ? "1 to practise" : `${open.length} to practise`}, most recent first.
           </p>
           <ul className="space-y-3">
@@ -160,15 +167,15 @@ function Mistakes({ mistakes }: { mistakes: Mistake[] }) {
             ))}
           </ul>
           {open.length > shown && (
-            <button type="button" onClick={() => setShown(shown + MISTAKES_SHOWN)} className={secondaryButton}>
+            <Button variant="secondary" onClick={() => setShown(shown + MISTAKES_SHOWN)}>
               Show {Math.min(MISTAKES_SHOWN, open.length - shown)} more
-            </button>
+            </Button>
           )}
         </>
       )}
       {resolved.length > 0 && (
         <details className="space-y-3" onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
-          <summary className={`min-h-11 cursor-pointer py-2 font-semibold ${focusRing}`}>
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold">
             Put right ({resolved.length})
           </summary>
           {/* Rendered only once opened: the history can be long. */}
@@ -180,19 +187,19 @@ function Mistakes({ mistakes }: { mistakes: Mistake[] }) {
                 ))}
               </ul>
               {resolved.length > historyShown && (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   onClick={() => setHistoryShown(historyShown + MISTAKES_SHOWN)}
-                  className={`mt-3 ${secondaryButton}`}
+                  className="mt-3"
                 >
                   Show {Math.min(MISTAKES_SHOWN, resolved.length - historyShown)} more put right
-                </button>
+                </Button>
               )}
             </>
           )}
         </details>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -204,35 +211,35 @@ function Mastery({ mastery }: { mastery: ConceptMastery[] }) {
   }
   const shown = mastery.filter((m) => m.state === "demonstrated").length;
   return (
-    <section aria-labelledby="mastery-heading" className={panel}>
-      <h2 id="mastery-heading" className="text-2xl font-bold">
+    <Panel as="section" aria-labelledby="mastery-heading" className="space-y-4">
+      <h2 id="mastery-heading" className={sectionHeading}>
         Concepts
       </h2>
-      <p className="text-frontier-text/85">
+      <p className="max-w-reading text-ff-muted">
         A concept is demonstrated when you've answered a quiz question on it correctly and shown it in a challenge or
         lab, with no miss since. {shown} of {mastery.length} demonstrated so far. Nothing here locks anything: every
         lesson is open whatever it says.
       </p>
       {[...byTerritory].map(([territory, entries]) => (
         <div key={territory} className="space-y-2">
-          <h3 className="text-lg font-semibold">{TERRITORIES[territory]}</h3>
+          <h3 className="font-mono text-meta font-medium uppercase text-ff-accent">{TERRITORIES[territory]}</h3>
           <ul className="space-y-2">
             {entries.map((entry) => (
-              <li key={entry.conceptId} className="rounded-lg border border-white/10 p-3">
-                <p className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">{conceptTitle(entry.conceptId)}</span>
+              <li key={entry.conceptId} className="rounded-control border border-ff-border bg-ff-elevated p-3">
+                <p className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold [overflow-wrap:anywhere]">{conceptTitle(entry.conceptId)}</span>
                   <StateBadge state={entry.state} />
                 </p>
-                <p className="mt-1 text-sm text-frontier-text/85">{masteryWhy(entry)}</p>
+                <p className="mt-1 text-caption">{masteryWhy(entry)}</p>
               </li>
             ))}
           </ul>
         </div>
       ))}
       {CONCEPT_SET_STATUS === "draft" && (
-        <p className="text-sm text-frontier-text/70">The concept list is a draft and may change.</p>
+        <p className="text-caption text-ff-muted">The concept list is a draft and may change.</p>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -290,8 +297,8 @@ function Attempts({ progress }: { progress: Progress }) {
   const [shown, setShown] = useState(PAGE);
   const filtered = all.filter((e) => (kind === "all" || e.kind === kind) && (concept === "all" || e.concepts.includes(concept)));
   return (
-    <section aria-labelledby="attempts-heading" className={panel}>
-      <h2 id="attempts-heading" className="text-2xl font-bold">
+    <Panel as="section" aria-labelledby="attempts-heading" className="space-y-4">
+      <h2 id="attempts-heading" className={sectionHeading}>
         Attempts
       </h2>
       {all.length === 0 ? (
@@ -301,29 +308,29 @@ function Attempts({ progress }: { progress: Progress }) {
           <div className="flex flex-wrap items-end gap-3">
             <div role="group" aria-label="Show attempts of kind" className="flex flex-wrap gap-2">
               {KIND_FILTERS.map(([value, label]) => (
-                <button
+                <Button
                   key={value}
-                  type="button"
-                  aria-pressed={kind === value}
+                  variant="secondary"
+                  pressed={kind === value}
                   onClick={() => {
                     setKind(value);
                     setShown(PAGE);
                   }}
-                  className={kind === value ? primaryButton : secondaryButton}
                 >
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
-            <label className="flex flex-col gap-1 text-sm">
+            <label className="flex min-w-0 max-w-full flex-col gap-1 text-caption font-semibold">
               Concept
+              {/* The longest concept name would otherwise set the width and overflow a narrow screen. */}
               <select
                 value={concept}
                 onChange={(event) => {
                   setConcept(event.target.value as ConceptId | "all");
                   setShown(PAGE);
                 }}
-                className={`min-h-11 rounded-lg border border-white/20 bg-black/30 px-3 ${focusRing}`}
+                className="min-h-11 w-full min-w-0 max-w-full rounded-control border border-ff-border bg-ff-elevated px-3 py-2 text-control font-normal sm:w-auto"
               >
                 <option value="all">All concepts</option>
                 {concepts.map((c) => (
@@ -334,35 +341,38 @@ function Attempts({ progress }: { progress: Progress }) {
               </select>
             </label>
           </div>
-          <p role="status" className="text-sm text-frontier-text/80">
+          <p role="status" className="font-mono text-meta text-ff-muted">
             {filtered.length} {filtered.length === 1 ? "attempt" : "attempts"}
           </p>
           <ol className="space-y-2">
             {filtered.slice(0, shown).map((entry) => (
-              <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 p-3">
-                <div>
-                  <p className="font-semibold">
+              <li
+                key={entry.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ff-border bg-ff-elevated p-3"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold [overflow-wrap:anywhere]">
                     {ACTIVITY_NAMES[entry.kind]} · {lessonTitle(entry.slug, entry.kind)}
                   </p>
-                  <p className="text-sm text-frontier-text/80">
+                  <p className="text-caption text-ff-muted">
                     {entry.outcome} · {formatWhen(entry.at)}
                   </p>
                 </div>
-                <Link to={activityFor(entry.slug, entry.kind).path} className={`${textLink} min-w-11 justify-center px-2`}>
+                <TextLink to={activityFor(entry.slug, entry.kind).path} className={`${linkTarget} min-w-11 justify-center px-2`}>
                   <span className="sr-only">{actionLabel(entry.slug, entry.kind)}</span>
                   <span aria-hidden="true">Open</span>
-                </Link>
+                </TextLink>
               </li>
             ))}
           </ol>
           {filtered.length > shown && (
-            <button type="button" onClick={() => setShown(shown + PAGE)} className={secondaryButton}>
+            <Button variant="secondary" onClick={() => setShown(shown + PAGE)}>
               Show {Math.min(PAGE, filtered.length - shown)} more
-            </button>
+            </Button>
           )}
         </>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -404,36 +414,36 @@ function DataControls({ progress, onDeleted }: { progress: Progress; onDeleted: 
   };
 
   return (
-    <section aria-labelledby="data-heading" className={panel}>
-      <h2 id="data-heading" className="text-2xl font-bold">
+    <Panel as="section" aria-labelledby="data-heading" className="space-y-4">
+      <h2 id="data-heading" className={sectionHeading}>
         Your data
       </h2>
-      <p className="text-frontier-text/85">
+      <p className="text-ff-muted">
         {syncing
           ? "Everything here is stored in this browser and synced as set out above. Export it to keep a copy."
           : "Everything here is stored only in this browser. Export it to keep a copy."}
       </p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={download} className={secondaryButton}>
+        <Button variant="secondary" icon="copy" onClick={download}>
           Export everything (JSON)
-        </button>
-        <button
+        </Button>
+        <Button
           ref={trigger}
-          type="button"
+          variant="secondary"
+          icon="reset"
           aria-expanded={confirming}
           aria-controls="delete-confirm"
           onClick={() => {
             setDone(false);
             setConfirming(true);
           }}
-          className={secondaryButton}
         >
           Delete my progress…
-        </button>
+        </Button>
       </div>
       {confirming && (
-        <div id="delete-confirm" className="space-y-3 rounded-lg border border-frontier-amber/60 p-4">
-          <h3 ref={confirmHeading} tabIndex={-1} className={`text-lg font-semibold ${focusRing}`}>
+        <Panel id="delete-confirm" tone="elevated" className="space-y-3 border-l-4 border-l-ff-danger">
+          <h3 ref={confirmHeading} tabIndex={-1} className="font-display text-card font-bold text-ff-heading">
             Delete all progress in this browser?
           </h3>
           <p>
@@ -448,32 +458,31 @@ function DataControls({ progress, onDeleted }: { progress: Progress; onDeleted: 
             </p>
           )}
           <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 onDeleted();
                 setConfirming(false);
                 setDone(true);
                 trigger.current?.focus();
               }}
-              className={primaryButton}
             >
               Delete everything
-            </button>
-            <button type="button" onClick={cancel} className={secondaryButton}>
+            </Button>
+            <Button variant="secondary" onClick={cancel}>
               Cancel
-            </button>
+            </Button>
           </div>
-        </div>
+        </Panel>
       )}
       <p role="status">{done ? "Your progress and bounty history were deleted." : ""}</p>
-    </section>
+    </Panel>
   );
 }
 
 export function MarshalsLogPage({ now = () => new Date() }: { now?: () => Date }) {
   const { progress, resetProgress } = useProgress();
   const sync = useSync();
+  useDocumentTitle("Marshal's Log");
   const derived = useMemo(() => {
     const evidence = collectEvidence(progress);
     const mastery = deriveMastery(evidence, conceptMap, now());
@@ -483,13 +492,11 @@ export function MarshalsLogPage({ now = () => new Date() }: { now?: () => Date }
   }, [progress, now]);
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-4 py-10">
-      <Link to="/" className={textLink}>
-        Back to the trail
-      </Link>
+    <PageMain className="space-y-6">
+      <Breadcrumb items={[{ label: "Trail", to: "/" }, { label: "Marshal's Log" }]} />
       <header className="space-y-2">
-        <h1 className="text-3xl font-bold">Marshal's Log</h1>
-        <p className="text-frontier-text/85">
+        <h1 className="font-display text-lesson-title font-bold text-ff-heading">Marshal's Log</h1>
+        <p className="max-w-reading text-body text-ff-muted">
           Your record of practice: what to work on next, what you've missed, what you've shown, and every attempt.
         </p>
       </header>
@@ -509,6 +516,6 @@ export function MarshalsLogPage({ now = () => new Date() }: { now?: () => Date }
           window.dispatchEvent(new StorageEvent("storage", { key: LEDGER_STORAGE_KEY }));
         }}
       />
-    </main>
+    </PageMain>
   );
 }

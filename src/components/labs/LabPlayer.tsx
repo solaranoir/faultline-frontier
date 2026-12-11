@@ -5,6 +5,7 @@ import type { ControlSpec, ControlValues, MetricSpec, MetricValues } from "../..
 import { getModel } from "../../engine/registry";
 import { SimulationRun, type RunRecord, type RunStatus, type Sample } from "../../engine/run";
 import type { Lab } from "../../schemas/lab";
+import { Icon } from "../ui/Icon";
 import { Sparkline } from "./Sparkline";
 
 const TICK_MS = 100;
@@ -49,11 +50,22 @@ function describe(run: SimulationRun, highlights: MetricSpec[], prefix: string):
 }
 
 const OUTCOME_TEXT: Record<GoalOutcome, string> = {
-  met: "✓ Met",
-  "not-met": "✗ Not met",
+  met: "Met",
+  "not-met": "Not met",
   "no-data": "No data: nothing to measure",
   "not-evaluated": "Not judged yet",
 };
+
+/** Icons repeat the outcome text; they are never the only signal. */
+function GoalOutcomeLabel({ outcome }: { outcome: GoalOutcome }) {
+  return (
+    <span className="inline-flex items-center gap-1 font-semibold">
+      {outcome === "met" && <Icon name="check" className="text-ff-success" />}
+      {outcome === "not-met" && <Icon name="cross" className="text-ff-danger" />}
+      {OUTCOME_TEXT[outcome]}
+    </span>
+  );
+}
 
 const STATUS_TEXT: Record<RunStatus, string> = {
   ready: "Ready",
@@ -95,7 +107,7 @@ function ControlInput({
           aria-valuetext={`${value} ${spec.unit}`}
           disabled={disabled}
           onChange={(event) => onChange(Number(event.target.value))}
-          className="w-full accent-amber-400"
+          className="w-full"
         />
       </div>
     );
@@ -111,7 +123,7 @@ function ControlInput({
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-lg border border-white/20 bg-black/30 px-2 py-1.5"
+        className="min-h-11 w-full rounded-control border border-ff-border bg-ff-elevated px-2 py-1.5 text-control"
       >
         {spec.options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -129,7 +141,7 @@ function MetricTable({ specs, metrics }: { specs: MetricSpec[]; metrics: MetricV
       <caption className="sr-only">Current readings</caption>
       <tbody>
         {specs.map((spec) => (
-          <tr key={spec.id} className="border-b border-white/10">
+          <tr key={spec.id} className="border-b border-ff-border">
             <th scope="row" className="py-1.5 pr-3 text-left font-normal">
               <span title={spec.description}>{spec.label}</span>
             </th>
@@ -249,18 +261,18 @@ export function LabPlayer({ lab, onRunFinished }: Props) {
   return (
     <section aria-labelledby="lab-heading" className="space-y-8">
       <header className="space-y-3">
-        <p className="text-sm font-semibold uppercase tracking-widest text-frontier-amber">
+        <p className="font-mono text-meta font-medium uppercase text-ff-accent">
           Fault Injection Lab
         </p>
-        <h1 id="lab-heading" className="text-3xl font-bold">
+        <h1 id="lab-heading" className="font-display text-lesson-title font-bold text-ff-heading [overflow-wrap:anywhere]">
           {lab.title}
         </h1>
-        <p className="text-frontier-text/80">{lab.summary}</p>
+        <p className="max-w-reading text-body text-ff-muted">{lab.summary}</p>
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <section aria-labelledby="controls-heading" className="space-y-4">
-          <h2 id="controls-heading" className="text-xl font-semibold">
+          <h2 id="controls-heading" className="font-display text-section font-bold text-ff-heading">
             Controls
           </h2>
           {model.controls.map((spec) => (
@@ -277,19 +289,19 @@ export function LabPlayer({ lab, onRunFinished }: Props) {
               type="button"
               disabled={!changed || finished}
               onClick={apply}
-              className="rounded-lg bg-amber-500 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50"
+              className="min-h-11 rounded-control border border-ff-accent bg-ff-accent px-4 py-2 font-semibold text-ff-accent-foreground enabled:hover:shadow-[inset_0_0_0_2px_currentColor] disabled:cursor-not-allowed disabled:opacity-55"
             >
               Apply changes now
             </button>
             <button
               type="button"
               onClick={() => restart(pending)}
-              className="rounded-lg border border-slate-500 px-4 py-2"
+              className="min-h-11 rounded-control border border-ff-accent px-4 py-2 font-semibold text-ff-accent hover:shadow-[inset_0_0_0_2px_currentColor]"
             >
               Restart with these settings
             </button>
           </div>
-          <p className="text-sm text-frontier-text/70">
+          <p className="text-caption text-ff-muted">
             {changed
               ? "You have changes that are not applied yet."
               : "The settings shown are the ones the simulation is using."}
@@ -297,7 +309,7 @@ export function LabPlayer({ lab, onRunFinished }: Props) {
           <button
             type="button"
             onClick={() => restart(lab.initialControls)}
-            className="text-sm text-frontier-teal underline"
+            className="min-h-11 text-caption text-ff-accent underline"
           >
             Reset to the lab's starting settings
           </button>
@@ -305,7 +317,7 @@ export function LabPlayer({ lab, onRunFinished }: Props) {
 
         <section aria-labelledby="run-heading" className="space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="run-heading" className="text-xl font-semibold">
+            <h2 id="run-heading" className="font-display text-section font-bold text-ff-heading">
               Live status
             </h2>
             <p className="font-mono text-sm">
@@ -315,7 +327,7 @@ export function LabPlayer({ lab, onRunFinished }: Props) {
 
           <div className="flex flex-wrap items-center gap-2">
             {playing ? (
-              <button type="button" onClick={pause} className="rounded-lg bg-amber-500 px-4 py-2 font-semibold text-slate-950">
+              <button type="button" onClick={pause} className="min-h-11 rounded-control border border-ff-accent bg-ff-accent px-4 py-2 font-semibold text-ff-accent-foreground hover:shadow-[inset_0_0_0_2px_currentColor]">
                 Pause
               </button>
             ) : (
@@ -323,7 +335,7 @@ export function LabPlayer({ lab, onRunFinished }: Props) {
                 type="button"
                 disabled={finished}
                 onClick={() => setPlaying(true)}
-                className="rounded-lg bg-amber-500 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50"
+                className="min-h-11 rounded-control border border-ff-accent bg-ff-accent px-4 py-2 font-semibold text-ff-accent-foreground enabled:hover:shadow-[inset_0_0_0_2px_currentColor] disabled:cursor-not-allowed disabled:opacity-55"
               >
                 {snapshot.status === "ready" ? "Run" : "Resume"}
               </button>
@@ -332,7 +344,7 @@ export function LabPlayer({ lab, onRunFinished }: Props) {
               type="button"
               disabled={finished || playing}
               onClick={stepOneSecond}
-              className="rounded-lg border border-slate-500 px-3 py-2 disabled:opacity-50"
+              className="min-h-11 rounded-control border border-ff-accent px-3 py-2 font-semibold text-ff-accent enabled:hover:shadow-[inset_0_0_0_2px_currentColor] disabled:cursor-not-allowed disabled:opacity-55"
             >
               Step 1 s
             </button>
@@ -340,7 +352,7 @@ export function LabPlayer({ lab, onRunFinished }: Props) {
               type="button"
               disabled={finished}
               onClick={skipToEnd}
-              className="rounded-lg border border-slate-500 px-3 py-2 disabled:opacity-50"
+              className="min-h-11 rounded-control border border-ff-accent px-3 py-2 font-semibold text-ff-accent enabled:hover:shadow-[inset_0_0_0_2px_currentColor] disabled:cursor-not-allowed disabled:opacity-55"
             >
               Skip to end
             </button>
@@ -349,7 +361,7 @@ export function LabPlayer({ lab, onRunFinished }: Props) {
               <select
                 value={speed}
                 onChange={(event) => setSpeed(Number(event.target.value) as (typeof SPEEDS)[number])}
-                className="rounded-lg border border-white/20 bg-black/30 px-2 py-1"
+                className="min-h-11 rounded-control border border-ff-border bg-ff-elevated px-2 py-1 text-control"
               >
                 {SPEEDS.map((value) => (
                   <option key={value} value={value}>
@@ -360,11 +372,11 @@ export function LabPlayer({ lab, onRunFinished }: Props) {
             </label>
           </div>
 
-          <p role="status" aria-live="polite" className="min-h-6 text-sm text-frontier-text/80">
+          <p role="status" aria-live="polite" className="min-h-6 text-caption text-ff-muted">
             {announcement}
           </p>
           {snapshot.error && (
-            <p role="alert" className="rounded-lg border-l-4 border-red-400 bg-frontier-panel p-3 text-sm">
+            <p role="alert" className="rounded-control border-l-4 border-ff-danger bg-ff-surface p-3 text-caption">
               {snapshot.error}. Results so far are shown, but goals are not judged.
             </p>
           )}
@@ -381,17 +393,15 @@ export function LabPlayer({ lab, onRunFinished }: Props) {
 
       {lab.goals.length > 0 && (
         <section aria-labelledby="goals-heading" className="space-y-3">
-          <h2 id="goals-heading" className="text-xl font-semibold">
+          <h2 id="goals-heading" className="font-display text-section font-bold text-ff-heading">
             Goals
           </h2>
-          <p className="text-sm text-frontier-text/70">Judged when the run finishes.</p>
+          <p className="text-caption text-ff-muted">Judged when the run finishes.</p>
           <ul className="space-y-2">
             {lab.goals.map((goal) => (
-              <li key={goal.id} className="flex flex-wrap justify-between gap-2 rounded-lg bg-frontier-panel p-3 text-sm">
+              <li key={goal.id} className="flex flex-wrap justify-between gap-2 rounded-control border border-ff-border bg-ff-surface p-3 text-caption">
                 <span>{goal.description}</span>
-                <span className="font-semibold">
-                  {OUTCOME_TEXT[evaluateGoal(goal, snapshot.metrics, snapshot.status)]}
-                </span>
+                <GoalOutcomeLabel outcome={evaluateGoal(goal, snapshot.metrics, snapshot.status)} />
               </li>
             ))}
           </ul>
@@ -400,10 +410,10 @@ export function LabPlayer({ lab, onRunFinished }: Props) {
 
       {lab.experiments.length > 0 && (
         <section aria-labelledby="experiments-heading" className="space-y-3">
-          <h2 id="experiments-heading" className="text-xl font-semibold">
+          <h2 id="experiments-heading" className="font-display text-section font-bold text-ff-heading">
             Things to try
           </h2>
-          <ol className="list-decimal space-y-2 pl-6 text-frontier-text/90">
+          <ol className="max-w-reading list-decimal space-y-2 pl-6">
             {lab.experiments.map((experiment) => (
               <li key={experiment}>{experiment}</li>
             ))}
@@ -411,7 +421,7 @@ export function LabPlayer({ lab, onRunFinished }: Props) {
         </section>
       )}
 
-      <details className="text-sm text-frontier-text/70">
+      <details className="text-caption text-ff-muted">
         <summary className="cursor-pointer">Run record</summary>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono">
           <dt>Model</dt>

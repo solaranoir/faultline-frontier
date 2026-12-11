@@ -1,19 +1,22 @@
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import { LearningRoutes } from "./LearningRoutes";
 import { ProgressProvider } from "../../progress/ProgressProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider";
 
 function renderAt(path: string) {
   return render(
-    <ProgressProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <LearningRoutes />
-      </MemoryRouter>
-    </ProgressProvider>
+    <ThemeProvider>
+      <ProgressProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <LearningRoutes />
+        </MemoryRouter>
+      </ProgressProvider>
+    </ThemeProvider>
   );
 }
 
@@ -50,7 +53,7 @@ describe("LearningRoutes", () => {
     ).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole("link", { name: /all lessons/i })
+      within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Trail" })
     );
     expect(
       screen.getByRole("heading", { level: 1, name: "Faultline Frontier" })
@@ -119,13 +122,13 @@ describe("LearningRoutes", () => {
     ).toBeInTheDocument();
   });
 
-  it("returns from quiz to lesson", async () => {
+  it("returns from quiz to lesson through the breadcrumb", async () => {
     const user = userEvent.setup();
     renderAt(`${lessonPath}/quiz`);
 
     await user.click(
-      screen.getByRole("link", {
-        name: "Back to lesson",
+      within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", {
+        name: "Circuit Breaker Recovery",
       })
     );
 
@@ -155,6 +158,25 @@ describe("LearningRoutes", () => {
         name: "Lost beyond the frontier",
       })
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["/", "Faultline Frontier"],
+    ["/reference", "Field Reference · Faultline Frontier"],
+    [lessonPath, "Circuit Breaker Recovery · Faultline Frontier"],
+    [`${lessonPath}/simulation`, "The Failure Range: Circuit Breaker Recovery · Faultline Frontier"],
+    [`${lessonPath}/quiz`, "Knowledge Check: Circuit Breaker Recovery · Faultline Frontier"],
+    [`${lessonPath}/challenge`, "The Proving Grounds: Circuit Breaker Recovery · Faultline Frontier"],
+    ["/lessons/last-item/lab", "Fault Injection Lab: The Last Item Problem: Invariants Across Rows and Requests · Faultline Frontier"],
+    // A lesson without the activity, or an unknown activity, falls back to the Field Manual (#86).
+    [`${lessonPath}/lab`, "Circuit Breaker Recovery · Faultline Frontier"],
+    [`${lessonPath}/not-an-activity`, "Circuit Breaker Recovery · Faultline Frontier"],
+    ["/lessons/graceful-degradation/challenge", "Fail Closed or Degrade Gracefully? · Faultline Frontier"],
+    ["/lessons/not-a-lesson/quiz", "Page not found · Faultline Frontier"],
+    ["/not-a-real-page", "Page not found · Faultline Frontier"],
+  ])("titles %s as %s", (path, title) => {
+    renderAt(path);
+    expect(document.title).toBe(title);
   });
 });
 

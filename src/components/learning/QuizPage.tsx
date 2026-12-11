@@ -1,5 +1,5 @@
 
-import { Link, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import { QuizPlayer } from "../quizzes/QuizPlayer";
 import { answerDetail } from "../quizzes/quiz-utils";
 import {
@@ -7,27 +7,37 @@ import {
   getLessonPath,
 } from "../../content/registry";
 import { NotFoundPage } from "./NotFoundPage";
+import { MissionWorkspace } from "../workspace/MissionWorkspace";
 import { useProgress } from "../../progress/ProgressProvider";
 import { NextStep } from "./NextStep";
+import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
 
 export function QuizPage() {
   const { slug } = useParams<{ slug: string }>();
   const module = slug ? getLearningModule(slug) : undefined;
   const { recordQuizAttempt } = useProgress();
 
-  if (!module?.quiz) {
+  useDocumentTitle(module?.quiz ? `Knowledge Check: ${module.lesson.title}` : NOT_FOUND_TITLE);
+
+  if (!module) {
     return <NotFoundPage />;
+  }
+  if (!module.quiz) {
+    // A lesson without this activity falls back to its Field Manual (#86).
+    return <Navigate to={getLessonPath(module.lesson.slug)} replace />;
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-4 py-10">
-      <Link
-        to={getLessonPath(module.lesson.slug)}
-        className="text-sm text-teal-400 underline"
-      >
-        Back to lesson
-      </Link>
-
+    <MissionWorkspace
+      module={module}
+      active="quiz"
+      width="reading"
+      breadcrumb={[
+        { label: "Trail", to: "/" },
+        { label: module.lesson.title, to: getLessonPath(module.lesson.slug) },
+        { label: "Knowledge Check" },
+      ]}
+    >
       <QuizPlayer
         key={module.quiz.id}
         quiz={module.quiz}
@@ -42,7 +52,7 @@ export function QuizPage() {
       />
 
       <NextStep module={module} after="quiz" />
-    </main>
+    </MissionWorkspace>
   );
 }
 

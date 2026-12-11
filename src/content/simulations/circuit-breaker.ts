@@ -1,68 +1,72 @@
-
 import { SimulationSchema } from "../../schemas/simulation";
 
+// Follows the Field Manual's worked example: threshold 3, cooldown 30 s,
+// a failed probe at t = 30 and a successful one at t = 60 (#288).
 export const circuitBreakerSimulation = SimulationSchema.parse({
   id: "sim-circuit-breaker",
   title: "Circuit Breaker Recovery",
   description:
-    "Observe how a circuit breaker protects a service during dependency failures.",
+    "Follow one breaker through an outage of the propagation-model API: it opens, fails fast, survives a failed probe, and closes after a successful one.",
   category: "reliability",
   initialState: "CLOSED",
   learningObjective:
-    "Explain how circuit breakers transition through closed, open, and half-open states.",
+    "Explain how circuit breakers transition through closed, open, and half-open states, and why cooldown expiry alone does not close the breaker.",
   steps: [
     {
       id: "dependency-failure",
       title: "The dependency fails",
       description:
-        "A downstream service begins returning errors.",
-      systemState: "CLOSED",
+        "Three consecutive calls to the propagation model time out. The third reaches the threshold of 3, and the breaker opens at t = 0.",
+      systemState: "OPEN",
       metrics: {
-        error_rate_percent: 65,
-        latency_ms: 900,
+        consecutive_failures: 3,
+        downstream_calls: 3,
+        rejected_calls: 0,
       },
       explanation:
-        "The circuit breaker continues observing failures until its threshold is reached.",
+        "The breaker counts consecutive failures while closed; a success would have reset the count. At the threshold it stops calling the dependency.",
     },
     {
       id: "breaker-opens",
-      title: "The circuit opens",
+      title: "The open breaker fails fast",
       description:
-        "The breaker begins rejecting requests without calling the dependency.",
+        "From t = 0 to t = 30, 400 requests arrive. Every one is rejected in about a millisecond, without calling the dependency.",
       systemState: "OPEN",
       metrics: {
-        error_rate_percent: 65,
-        latency_ms: 8,
+        downstream_calls: 3,
+        rejected_calls: 400,
+        rejection_latency_ms: 1,
       },
       explanation:
-        "Fail-fast behavior protects resources and prevents repeated calls to the unhealthy dependency.",
+        "The downstream call count stays at 3: the callers keep their capacity, and the struggling dependency gets room to recover.",
     },
     {
       id: "recovery-probe",
-      title: "Recovery probes begin",
+      title: "A probe fails, and the breaker reopens",
       description:
-        "After a recovery timeout, limited requests are allowed through.",
-      systemState: "HALF-OPEN",
+        "At t = 30 the cooldown expires and the breaker moves to half-open. It admits one probe; the probe times out, so the breaker reopens and restarts the cooldown until t = 60.",
+      systemState: "HALF-OPEN → OPEN",
       metrics: {
-        probe_count: 1,
-        probe_success_count: 1,
+        probes: 1,
+        downstream_calls: 4,
+        next_probe_at_s: 60,
       },
       explanation:
-        "Half-open mode tests recovery while limiting exposure to further failures.",
+        "Cooldown expiry did not prove recovery; only the probe could. Callers arriving while it was in flight were rejected, not queued.",
     },
     {
       id: "recovered",
       title: "The service recovers",
       description:
-        "Successful probes allow normal traffic to resume.",
+        "At t = 60 a new probe succeeds. The breaker closes, the failure count resets to 0, and normal traffic flows.",
       systemState: "CLOSED",
       metrics: {
-        error_rate_percent: 0,
-        latency_ms: 42,
+        consecutive_failures: 0,
+        probes: 2,
+        downstream_calls: 5,
       },
       explanation:
-        "The circuit closes after the configured recovery criteria are satisfied.",
+        "Over the whole outage the dependency saw 5 calls: 3 that opened the breaker and 2 probes.",
     },
   ],
 });
-

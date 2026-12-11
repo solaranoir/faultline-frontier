@@ -1,5 +1,7 @@
 # Artwork production
 
+> The full production brief is [ART-BRIEF.md](../../ART-BRIEF.md). The concepts for `taskgroup` and `testing-assumptions` were swapped in the kit and are corrected here (#71).
+
 Use the supplied hero as approved composition reference. Family SVGs are original editable fallback drafts, not final screen-printed mission art. Generate individual originals in batches by family; review contact sheets before export. No embedded text, numbers or controls. 3:4, 600×800 master minimum, WebP delivery 300×400 and 600×800 where useful; target <100 KB per thumbnail, inspect visual quality. Keep focal subject inside central 80%, strong silhouette, limited palette, restrained grain. Reuse recurring locations and equipment. Do not ship broken URLs; only register actual approved files.
 
 | Slug | Family | Mission concept |
@@ -32,8 +34,8 @@ Use the supplied hero as approved composition reference. Family SVGs are origina
 | snapshot-smuggler | phantom-flats | courier carrying sealed archive |
 | stale-marshal | deadlock-canyon | two competing marshals at a gate |
 | tail-latency-and-isolation | breaker-ridge | parallel isolated relay paths |
-| taskgroup | forge | test instruments at a partitioned network |
-| testing-assumptions | last-outpost | coordinated horseback riders |
+| taskgroup | forge | coordinated horseback riders |
+| testing-assumptions | last-outpost | test instruments at a partitioned network |
 | to-thread | forge | worker at a separate workbench |
 | two-version-frontier | phantom-flats | old and new equipment side by side |
 | vanishing-checkpoint | signal-basin | vanishing trail marker and checkpoint |

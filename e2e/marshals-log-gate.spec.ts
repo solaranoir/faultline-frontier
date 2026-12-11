@@ -276,7 +276,7 @@ test("the dashboard renders a heavy year in under 100 ms (desktop)", async ({ pa
     // The log's code is fetched once the app is idle; a learner reaches the link later than that.
     const prefetched = page.waitForResponse(/MarshalsLogPage-[\w-]+\.js$/);
     await page.goto("/");
-    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Marshal's Log" })).toBeVisible();
     await prefetched;
     runs.push(
       await page.evaluate(
@@ -291,7 +291,7 @@ test("the dashboard renders a heavy year in under 100 ms (desktop)", async ({ pa
               }
             });
             observer.observe(document.body, { childList: true, subtree: true });
-            (document.querySelector('nav[aria-label="Main"] a[href="/log"]') as HTMLAnchorElement).click();
+            (document.querySelector('nav[aria-label="Primary"] a[href="/log"]') as HTMLAnchorElement).click();
           })
       )
     );

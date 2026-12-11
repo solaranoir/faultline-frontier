@@ -38,7 +38,7 @@ export const taskGroupQuiz = QuizSchema.parse({
       type: "true-false",
       prompt: "A cancelled sibling's finally block still runs before the TaskGroup exits.",
       correctAnswer: true,
-      explanation: "Cancellation is delivered as an exception, so finally blocks execute.",
+      explanation: "Cancellation is delivered as an exception at the sibling's next await, so its finally block is entered, and the group waits for it to finish. Cleanup that awaits can still fail, so test that it completed.",
       points: 10,
     },
     {
@@ -52,7 +52,7 @@ export const taskGroupQuiz = QuizSchema.parse({
       ],
       correctAnswers: ["a", "b"],
       explanation:
-        "Default TaskGroup behavior is all-or-nothing. Swallowing CancelledError breaks cancellation.",
+        "Default TaskGroup behavior is all-or-nothing. Swallowing CancelledError doesn't give partial results: the task ignores the cancellation request and the group still raises the original failure.",
       points: 10,
     },
   ],

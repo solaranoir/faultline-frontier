@@ -1,7 +1,9 @@
 
 import { useState } from "react";
 import type { Quiz } from "../../schemas/quiz";
+import { Button } from "../ui/Button";
 import { QuizQuestion } from "./QuizQuestion";
+import { ActivityShell } from "../activities/ActivityShell";
 import { QuizResults } from "./QuizResults";
 import {
   gradeQuiz,
@@ -61,24 +63,17 @@ export function QuizPlayer({ quiz, onSubmit }: Props) {
   };
 
   return (
-    <section
-      aria-label="Knowledge check"
-      className="space-y-6 rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100 [overflow-wrap:anywhere] sm:p-8"
-    >
+    <ActivityShell name="Knowledge Check" icon="check" label="Knowledge check">
       <header className="space-y-3">
-        <p className="text-sm font-semibold uppercase tracking-widest text-amber-400">
-          Knowledge Check
-        </p>
-
-        <h2 className="text-2xl font-bold">
+        <h1 className="font-display text-section font-bold text-ff-heading">
           {quiz.title}
-        </h2>
+        </h1>
 
-        <p className="text-slate-300">
+        <p className="text-body text-ff-muted">
           {quiz.description}
         </p>
 
-        <p className="text-sm text-slate-400">
+        <p className="text-caption text-ff-muted">
           Passing score: {quiz.passingScore}%
         </p>
       </header>
@@ -87,7 +82,7 @@ export function QuizPlayer({ quiz, onSubmit }: Props) {
         <QuizResults result={result} onRetry={retry} />
       ) : (
         <form onSubmit={submit} className="space-y-6">
-          <p className="text-sm text-slate-400">
+          <p className="text-caption text-ff-muted">
             {answeredCount} of {quiz.questions.length} answered
           </p>
 
@@ -104,16 +99,12 @@ export function QuizPlayer({ quiz, onSubmit }: Props) {
             />
           ))}
 
-          <button
-            type="submit"
-            disabled={!allAnswered}
-            className="rounded-lg bg-amber-500 px-5 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
-          >
+          <Button type="submit" disabled={!allAnswered}>
             Submit answers
-          </button>
+          </Button>
         </form>
       )}
-    </section>
+    </ActivityShell>
   );
 }
 

@@ -1,17 +1,253 @@
 @import "tailwindcss";
 
-@theme {
-  --color-frontier-bg: #101820;
-  --color-frontier-panel: #1c2933;
-  --color-frontier-amber: #e8a94d;
-  --color-frontier-teal: #57c6bc;
-  --color-frontier-text: #edf2f4;
+/*
+ * Faultline Frontier visual identity (Phase 7.1).
+ *
+ * Two themes share one layout: Midnight Watch (dark, the default and the
+ * no-JavaScript fallback) and High Noon (light). index.html sets
+ * <html data-theme> before first paint; see docs/adr/0004-themes.md.
+ * Values come from docs/design/phase1/styles/tokens.json; contrast is
+ * recorded in docs/design/contrast.md and enforced by src/theme/contrast.test.ts.
+ *
+ * Fonts are self-hosted from public/fonts (SIL OFL 1.1, see
+ * docs/design/fonts.md). Latin subsets only; other scripts fall back.
+ */
+
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/fraunces/fraunces-latin-wght-normal.woff2") format("woff2-variations"),
+    url("/fonts/fraunces/fraunces-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
 }
 
-body {
-  margin: 0;
-  min-width: 320px;
-  background: var(--color-frontier-bg);
-  color: var(--color-frontier-text);
-  font-family: system-ui, sans-serif;
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/inter/inter-latin-wght-normal.woff2") format("woff2-variations"),
+    url("/fonts/inter/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/ibm-plex-mono/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+@theme {
+  /* Semantic colour roles. These are Midnight Watch; High Noon overrides below. */
+  --color-ff-background: #11191f;
+  --color-ff-surface: #1c2b34;
+  --color-ff-elevated: #263a45;
+  --color-ff-text: #f9e8d3;
+  --color-ff-muted: #b8c7cb;
+  --color-ff-border: #71858b;
+  --color-ff-accent: #54bdb4;
+  --color-ff-accent-foreground: #11191f;
+  --color-ff-heading: #e9a33c;
+  --color-ff-focus: #e9a33c;
+  --color-ff-success: #83d4a4;
+  --color-ff-warning: #f5bd69;
+  --color-ff-danger: #ff9a86;
+  --color-ff-code-surface: #0a1015;
+  --color-ff-code-text: #f9e8d3;
+  --color-ff-syntax-keyword: #54bdb4;
+  --color-ff-syntax-builtin: #83d4a4;
+  --color-ff-syntax-string: #f5bd69;
+  --color-ff-syntax-number: #ff9a86;
+  --color-ff-syntax-comment: #8fa1ab;
+  --color-ff-syntax-decorator: #e9a33c;
+  --color-ff-syntax-definition: #f9e8d3;
+  --color-ff-track: #40545d;
+  --color-ff-progress: #54bdb4;
+  --color-ff-selected: #294b50;
+
+  /* Fonts, with tested fallbacks. --font-sans and --font-mono replace Tailwind's defaults. */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Type scale (rem, so user font-size settings apply). */
+  --text-hero: clamp(2.5rem, 1.75rem + 3.5vw, 4rem);
+  --text-hero--line-height: 1.05;
+  --text-lesson-title: clamp(2rem, 1.6rem + 1.75vw, 2.75rem);
+  --text-lesson-title--line-height: 1.15;
+  --text-section: clamp(1.5rem, 1.35rem + 0.6vw, 1.75rem);
+  --text-section--line-height: 1.25;
+  --text-card: 1.25rem;
+  --text-card--line-height: 1.35;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.7;
+  --text-control: 1rem;
+  --text-control--line-height: 1.5;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.5;
+  --text-meta--letter-spacing: 0.045em;
+  --text-code: 0.875rem;
+  --text-code--line-height: 1.65;
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.5;
+
+  /* Surfaces. Spacing stays Tailwind's 4px (0.25rem) scale. */
+  --radius-panel: 0.75rem;
+  --radius-control: 0.5rem;
+  --container-reading: 75ch;
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+@theme {
+  /* Brand constants: the compass-star mark looks the same in both themes. */
+  --color-ff-brand-star: #e9a33c;
+  --color-ff-brand-core: #11191f;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  :root[data-theme="high-noon"] {
+    color-scheme: light;
+    --color-ff-background: #f9e8d3;
+    --color-ff-surface: #fff7ea;
+    --color-ff-elevated: #ffffff;
+    --color-ff-text: #11191f;
+    --color-ff-muted: #5b5148;
+    --color-ff-border: #897461;
+    --color-ff-accent: #17696b;
+    --color-ff-accent-foreground: #ffffff;
+    --color-ff-heading: #11191f;
+    --color-ff-focus: #17696b;
+    --color-ff-success: #21613e;
+    --color-ff-warning: #854600;
+    --color-ff-danger: #a33123;
+    --color-ff-code-surface: #11191f;
+    --color-ff-code-text: #f9e8d3;
+    --color-ff-syntax-keyword: #54bdb4;
+    --color-ff-syntax-builtin: #83d4a4;
+    --color-ff-syntax-string: #f5bd69;
+    --color-ff-syntax-number: #ff9a86;
+    --color-ff-syntax-comment: #8fa1ab;
+    --color-ff-syntax-decorator: #e9a33c;
+    --color-ff-syntax-definition: #f9e8d3;
+    --color-ff-track: #d8c4aa;
+    --color-ff-progress: #17696b;
+    --color-ff-selected: #d5e9e4;
+  }
+
+  /* Without JavaScript there is no data-theme; follow a light OS setting. */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) {
+      color-scheme: light;
+      --color-ff-background: #f9e8d3;
+      --color-ff-surface: #fff7ea;
+      --color-ff-elevated: #ffffff;
+      --color-ff-text: #11191f;
+      --color-ff-muted: #5b5148;
+      --color-ff-border: #897461;
+      --color-ff-accent: #17696b;
+      --color-ff-accent-foreground: #ffffff;
+      --color-ff-heading: #11191f;
+      --color-ff-focus: #17696b;
+      --color-ff-success: #21613e;
+      --color-ff-warning: #854600;
+      --color-ff-danger: #a33123;
+      --color-ff-code-surface: #11191f;
+      --color-ff-code-text: #f9e8d3;
+      --color-ff-syntax-keyword: #54bdb4;
+      --color-ff-syntax-builtin: #83d4a4;
+      --color-ff-syntax-string: #f5bd69;
+      --color-ff-syntax-number: #ff9a86;
+      --color-ff-syntax-comment: #8fa1ab;
+      --color-ff-syntax-decorator: #e9a33c;
+      --color-ff-syntax-definition: #f9e8d3;
+      --color-ff-track: #d8c4aa;
+      --color-ff-progress: #17696b;
+      --color-ff-selected: #d5e9e4;
+    }
+  }
+
+  :root {
+    accent-color: var(--color-ff-accent);
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: var(--color-ff-background);
+    color: var(--color-ff-text);
+    font-family: var(--font-sans);
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  /* One focus ring everywhere: 3px focus colour, offset onto the surrounding surface. */
+  :focus-visible {
+    outline: 3px solid var(--color-ff-focus);
+    outline-offset: 3px;
+  }
+
+  /*
+   * Progress bars: the track alone is below 3:1 against the page in both
+   * themes, so it carries a border-colour outline (3:1 or better).
+   */
+  progress {
+    appearance: none;
+    height: 0.5rem;
+    overflow: hidden;
+    border: 1px solid var(--color-ff-border);
+    border-radius: 9999px;
+    background: var(--color-ff-track);
+    color: var(--color-ff-progress);
+  }
+
+  progress::-webkit-progress-bar {
+    background: var(--color-ff-track);
+  }
+
+  progress::-webkit-progress-value {
+    background: var(--color-ff-progress);
+  }
+
+  progress::-moz-progress-bar {
+    background: var(--color-ff-progress);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }

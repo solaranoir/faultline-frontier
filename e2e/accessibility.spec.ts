@@ -8,12 +8,21 @@ import {
   expectNoAxeViolations,
   expectNoHorizontalScroll,
   lessonUrl,
+  partialProgress,
+  seedProgress,
 } from "./helpers";
 
 const module = learningPath[0];
 const base = lessonUrl(module.lesson.slug);
 
 test.describe("accessibility and layout", () => {
+  // Each project runs this suite in one theme; confirm which one it got.
+  test("theme follows the project's colour scheme", async ({ page }, testInfo) => {
+    await page.goto("/");
+    const expected = testInfo.project.use.colorScheme === "dark" ? "midnight" : "high-noon";
+    await expect(page.locator("html")).toHaveAttribute("data-theme", expected);
+  });
+
   test("catalog", async ({ page }) => {
     await page.goto("/");
     await expectNoAxeViolations(page);
@@ -100,6 +109,17 @@ test.describe("accessibility and layout", () => {
     await page.goto("/nowhere");
     await expectNoAxeViolations(page);
   });
+
+  test("site header with the menu open", async ({ page }) => {
+    await page.goto("/");
+    const menu = page.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "Menu" });
+    if (await menu.isVisible()) {
+      await menu.click();
+      await expect(menu).toHaveAttribute("aria-expanded", "true");
+    }
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+  });
 });
 
 // WCAG 1.4.10 Reflow: content must fit 320 CSS px without horizontal scrolling.
@@ -112,6 +132,21 @@ test.describe("reflow at 320px", () => {
     await expectNoHorizontalScroll(page);
   });
 
+  for (const path of ["/", base, "/nowhere"]) {
+    test(`site header fits: ${path}`, async ({ page }) => {
+      await page.goto(path);
+      const header = page.getByRole("banner");
+      await expect(header).toBeVisible();
+      const box = await header.boundingBox();
+      expect(box!.width).toBeLessThanOrEqual(320);
+      await expectNoHorizontalScroll(page);
+
+      const menu = header.getByRole("button", { name: "Menu" });
+      await menu.click();
+      await expect(header.getByRole("link", { name: "Field Reference" })).toBeInViewport({ ratio: 1 });
+      await expectNoHorizontalScroll(page);
+    });
+  }
   test("bounty board", async ({ page }) => {
     await page.goto("/bounties");
     await page.getByText("Why this bounty?").click();
@@ -127,7 +162,26 @@ test.describe("reflow at 320px", () => {
     });
   }
 
-  for (const { lesson, simulation, quiz } of learningPath) {
+  // Extended for Phase 7 (#80): home, not-found, every lesson and every challenge.
+  for (const path of ["/", "/nowhere"]) {
+    test(`page: ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await expectNoHorizontalScroll(page);
+    });
+  }
+
+  for (const { lesson, simulation, quiz, challenge } of learningPath) {
+    test(`lesson: ${lesson.slug}`, async ({ page }) => {
+      await page.goto(lessonUrl(lesson.slug));
+      await expectNoHorizontalScroll(page);
+    });
+    if (challenge) {
+      test(`challenge: ${lesson.slug}`, async ({ page }) => {
+        await page.goto(`${lessonUrl(lesson.slug)}/challenge`);
+        await expect(page.locator(".monaco-editor").first()).toBeVisible();
+        await expectNoHorizontalScroll(page);
+      });
+    }
     if (quiz) {
       test(`quiz: ${lesson.slug}`, async ({ page }) => {
         await page.goto(`${lessonUrl(lesson.slug)}/quiz`);
@@ -141,4 +195,26 @@ test.describe("reflow at 320px", () => {
       });
     }
   }
+});
+
+// 7.2's matrix names 375px for mobile; screenshots stay at 360px so the
+// baselines remain comparable (decided in #229). The home page is checked at
+// 375px for both axe and reflow, first visit and returning.
+test.describe("home page at 375px", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("first visit: axe and reflow, footer included", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("contentinfo").getByRole("navigation", { name: "Footer" })).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+  });
+
+  test("returning learner: axe and reflow", async ({ page }) => {
+    await seedProgress(page, partialProgress(learningPath[0].lesson.slug, learningPath[1].lesson.slug));
+    await page.goto("/");
+    await expect(page.locator('[data-variant="compact"]')).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+  });
 });

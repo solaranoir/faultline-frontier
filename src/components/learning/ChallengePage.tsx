@@ -1,11 +1,13 @@
-import { Link, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 
 import { getLearningModule, getLessonPath } from "../../content/registry";
 import { useRunner } from "../../runner/RunnerProvider";
 import { ChallengeWorkspace } from "../challenges/ChallengeWorkspace";
 import { NotFoundPage } from "./NotFoundPage";
+import { MissionWorkspace } from "../workspace/MissionWorkspace";
 import { NextStep } from "./NextStep";
 import { useProgress } from "../../progress/ProgressProvider";
+import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
 
 export function ChallengePage() {
   const { slug } = useParams<{ slug: string }>();
@@ -13,19 +15,27 @@ export function ChallengePage() {
   const runnerConfig = useRunner();
   const { recordChallengeAttempt } = useProgress();
 
-  if (!module?.challenge) {
+  useDocumentTitle(module?.challenge ? `The Proving Grounds: ${module.lesson.title}` : NOT_FOUND_TITLE);
+
+  if (!module) {
     return <NotFoundPage />;
+  }
+  if (!module.challenge) {
+    // A lesson without this activity falls back to its Field Manual (#86).
+    return <Navigate to={getLessonPath(module.lesson.slug)} replace />;
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-4 py-10">
-      <Link
-        to={getLessonPath(module.lesson.slug)}
-        className="text-sm text-teal-400 underline"
-      >
-        Back to lesson
-      </Link>
-
+    <MissionWorkspace
+      module={module}
+      active="challenge"
+      width="standard"
+      breadcrumb={[
+        { label: "Trail", to: "/" },
+        { label: module.lesson.title, to: getLessonPath(module.lesson.slug) },
+        { label: "The Proving Grounds" },
+      ]}
+    >
       <ChallengeWorkspace
         key={module.challenge.id}
         challenge={module.challenge}
@@ -44,6 +54,6 @@ export function ChallengePage() {
       />
 
       <NextStep module={module} after="challenge" />
-    </main>
+    </MissionWorkspace>
   );
 }

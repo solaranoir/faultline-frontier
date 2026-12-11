@@ -1,6 +1,8 @@
 import type { Expedition } from "../../schemas/expedition";
 import type { CompletedExpeditionRun } from "../../schemas/expedition-run";
 import { outcomeIcon, verdictCopy } from "../challenges/result-copy";
+import { Callout } from "../ui/Callout";
+import { Icon } from "../ui/Icon";
 
 type Props = {
   run: CompletedExpeditionRun;
@@ -22,18 +24,20 @@ export function ExpeditionResults({ run, expedition, passedBefore }: Props) {
   return (
     <section
       aria-labelledby="run-results-heading"
-      className={`space-y-5 rounded-xl border-l-4 bg-frontier-panel p-5 ${copy.tone}`}
+      className={`space-y-5 rounded-panel border border-l-4 border-ff-border bg-ff-surface p-5 ${copy.tone}`}
     >
-      <h2 id="run-results-heading" className="text-xl font-bold">
-        {run.verdict === "accepted"
-          ? `Stage ${verified + 1} passed: every test of stages 1 to ${verified + 1} passed`
-          : copy.title}
+      <h2 id="run-results-heading" className="flex items-start gap-2 font-display text-section font-bold text-ff-heading">
+        <Icon name={copy.icon} className={`mt-[0.2em] ${copy.iconTone}`} />
+        <span>
+          {run.verdict === "accepted"
+            ? `Stage ${verified + 1} passed: every test of stages 1 to ${verified + 1} passed`
+            : copy.title}
+        </span>
       </h2>
 
       {regressions.length > 0 && (
-        <div role="note" className="rounded-lg border border-red-400/70 p-3">
-          <p className="font-semibold">Earlier work broke</p>
-          <ul className="mt-1 list-disc pl-5 text-sm">
+        <Callout variant="important" label="Earlier work broke" as="div" role="note">
+          <ul className="mt-1 list-disc pl-5 text-caption">
             {regressions.map((stage) => {
               const index = expedition.stages.indexOf(stage) + 1;
               const count = failing(stage.id).length;
@@ -45,11 +49,14 @@ export function ExpeditionResults({ run, expedition, passedBefore }: Props) {
               );
             })}
           </ul>
-        </div>
+        </Callout>
       )}
 
       {run.message && (
-        <pre tabIndex={0} className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-black/40 p-3 text-sm">
+        <pre
+          tabIndex={0}
+          className="overflow-x-auto whitespace-pre-wrap rounded-control bg-ff-code-surface p-3 font-mono text-code text-ff-code-text"
+        >
           {run.message}
         </pre>
       )}
@@ -62,9 +69,9 @@ export function ExpeditionResults({ run, expedition, passedBefore }: Props) {
           const headingId = `run-stage-${stage.id}`;
           return (
             <section key={stage.id} aria-labelledby={headingId} className="space-y-2">
-              <h3 id={headingId} className="font-semibold">
+              <h3 id={headingId} className="font-display text-card font-bold text-ff-heading">
                 Stage {index + 1}: {stage.title}{" "}
-                <span className="font-normal text-frontier-text/80">
+                <span className="font-mono text-meta font-normal tabular-nums text-ff-muted">
                   ({passed} of {tests.length} passed)
                 </span>
               </h3>
@@ -72,16 +79,16 @@ export function ExpeditionResults({ run, expedition, passedBefore }: Props) {
                 {tests.map((test) => {
                   const described = stage.tests.find((t) => t.testId === test.testId);
                   return (
-                    <li key={test.testId} className="rounded-lg border border-white/10 p-3">
-                      <p className="font-semibold">
-                        <span aria-hidden="true">{outcomeIcon[test.outcome]} </span>
+                    <li key={test.testId} className="rounded-control border border-ff-border p-3">
+                      <p className="flex items-center gap-2 font-semibold [overflow-wrap:anywhere]">
+                        <Icon name={outcomeIcon[test.outcome].name} className={outcomeIcon[test.outcome].tone} />
                         {test.visibility === "hidden" ? "A hidden test" : (described?.name ?? test.testId)}
                         <span className="sr-only">: {test.outcome}</span>
                       </p>
                       {test.visibility === "public" && test.message && (
                         <pre
                           tabIndex={0}
-                          className="mt-2 overflow-x-auto whitespace-pre-wrap rounded bg-black/40 p-2 text-sm"
+                          className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-control bg-ff-code-surface p-2 font-mono text-code text-ff-code-text"
                         >
                           {test.message}
                         </pre>
@@ -96,10 +103,13 @@ export function ExpeditionResults({ run, expedition, passedBefore }: Props) {
 
       {hasOutput && (
         <details>
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-caption font-semibold">
             Program output{run.output.truncated ? " (truncated)" : ""}
           </summary>
-          <pre tabIndex={0} className="mt-2 max-h-64 overflow-auto rounded-lg bg-black/40 p-3 text-sm">
+          <pre
+            tabIndex={0}
+            className="mt-2 max-h-64 overflow-auto rounded-control bg-ff-code-surface p-3 font-mono text-code text-ff-code-text"
+          >
             {run.output.stdout}
             {run.output.stderr}
           </pre>
