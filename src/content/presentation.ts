@@ -104,7 +104,7 @@ export const presentation: Readonly<Record<string, Presentation>> = {
     ],
   },
   "to-thread": {
-    diagrams: [{ diagram: "to-thread-ownership", blockIndex: 0, blockStart: "An asyncio event loop runs one piece of Python" }],
+    diagrams: [{ diagram: "to-thread-ownership", blockIndex: 0, blockStart: "The Legacy Ledger." }],
     // From the explanations: async alone is still blocking; to_thread moves the call off the loop.
     comparisons: [
       { blockIndex: 1, codeStart: "import time", secondStart: "import asyncio", labels: ["Async, but still blocking", "Off the loop with to_thread"] },
