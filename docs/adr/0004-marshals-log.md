@@ -225,7 +225,7 @@ Network: the database sits on an internal network that only the log service join
 
 | Budget | Limit | Measured in |
 |---|---|---|
-| Progress in local storage, worst case: 40 attempts at every quiz and challenge in a year | under 450 KB (raised from 400 KB in #165) | #165, #172 |
+| Progress in local storage, worst case: 40 attempts at every quiz and challenge in a year | under 500 KB (raised from 400 KB in #165, and from 450 KB in #302 when new quiz questions reached 450.1 KB) | #165, #172, #302 |
 | Bounty ledger | unchanged: under 120 KB (ADR 0003 §8) | — |
 | Mastery and mistakes derivation, heavy learner | under 5 ms median | #167 |
 | Dashboard first render after load | under 100 ms on the CI desktop project | #172 |
