@@ -430,13 +430,13 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
   "taskgroup-failure": {
     kind: "sequence",
     reviewedAgainst: [
-      "taskgroup: 'When a child fails' and the fetch_telemetry finally example",
+      "taskgroup (#289): sections 2 (when a child fails) and 3 (cooperative cancellation) and the fetch_telemetry finally example",
       "sim-taskgroup: A raises ConnectionError, the group cancels B, B runs finally, the group raises ExceptionGroup",
     ],
     spec: {
       title: "TaskGroup: one child fails, the sibling cleans up, then the group raises",
       description:
-        "In order: 1. The TaskGroup starts Task A, fetch_forecast. 2. It starts Task B, fetch_telemetry, which begins awaiting readings. 3. Task A raises ConnectionError. 4. The group cancels Task B: CancelledError is thrown in at B's current await. 5. B's finally block runs and closes its connection. 6. B re-raises CancelledError and finishes. 7. Only after every child has finished does the group raise ExceptionGroup containing the ConnectionError to the caller. Cleanup finishes before the group raises.",
+        "In order: 1. The TaskGroup starts Task A, fetch_forecast. 2. It starts Task B, fetch_telemetry, which begins awaiting readings. 3. Task A raises ConnectionError. 4. The group requests cancellation of Task B; the CancelledError is delivered at the await where B is suspended. 5. B's finally block runs, and its connection close completes. 6. B lets CancelledError propagate and finishes. 7. Only after every child has finished does the group raise ExceptionGroup containing the ConnectionError to the caller. Cleanup finishes before the group raises.",
       participants: [
         { id: "caller", label: "Caller", kind: "client" },
         { id: "group", label: "TaskGroup", kind: "service" },
@@ -447,9 +447,9 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
         { from: "group", to: "a", label: "create_task(fetch_forecast())", kind: "normal" },
         { from: "group", to: "b", label: "create_task(fetch_telemetry())", kind: "normal" },
         { from: "a", to: "group", label: "Raises ConnectionError", kind: "failure" },
-        { from: "group", to: "b", label: "Cancel: CancelledError at its await", kind: "failure" },
-        { from: "b", to: "b", label: "finally: close_connection()", kind: "normal" },
-        { from: "b", to: "group", label: "Re-raises CancelledError; done", kind: "normal" },
+        { from: "group", to: "b", label: "cancel(): delivered at B's await", kind: "failure" },
+        { from: "b", to: "b", label: "finally: connection.close() completes", kind: "normal" },
+        { from: "b", to: "group", label: "CancelledError propagates; done", kind: "normal" },
         { from: "group", to: "caller", label: "ExceptionGroup([ConnectionError])", kind: "failure" },
       ],
     },
