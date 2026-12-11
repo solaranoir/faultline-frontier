@@ -18,7 +18,7 @@ export function LabPage() {
 
   const saveRun = useCallback(
     ({ record, controls, goals }: FinishedLabRun) => {
-      if (!module || !lab || record.status === "ready" || record.status === "in-progress") return;
+      if (!module || !lab || record.status !== "completed" && record.status !== "budget-exhausted" && record.status !== "error") return;
       recordLabRun(module.lesson.slug, {
         labId: lab.id,
         model: record.model,

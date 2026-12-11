@@ -1,0 +1,450 @@
+{
+  "lab": "overloaded-outpost-lab",
+  "seed": 40,
+  "change": {
+    "atMs": 10000,
+    "controls": {
+      "workers": 10
+    }
+  },
+  "traceHash": "95fe6c3e",
+  "processedEvents": 8377,
+  "firstEvents": [
+    {
+      "ordinal": 1,
+      "atMs": 0,
+      "priority": 90,
+      "type": "engine:sample",
+      "id": "e1"
+    },
+    {
+      "ordinal": 2,
+      "atMs": 12,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e0"
+    },
+    {
+      "ordinal": 3,
+      "atMs": 15,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e5"
+    },
+    {
+      "ordinal": 4,
+      "atMs": 32,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e8"
+    },
+    {
+      "ordinal": 5,
+      "atMs": 39,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e11"
+    },
+    {
+      "ordinal": 6,
+      "atMs": 56,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e14"
+    },
+    {
+      "ordinal": 7,
+      "atMs": 62,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e17"
+    },
+    {
+      "ordinal": 8,
+      "atMs": 165,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e20"
+    },
+    {
+      "ordinal": 9,
+      "atMs": 170,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e22"
+    },
+    {
+      "ordinal": 10,
+      "atMs": 172,
+      "priority": 10,
+      "type": "complete",
+      "id": "e3"
+    },
+    {
+      "ordinal": 11,
+      "atMs": 181,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e24"
+    },
+    {
+      "ordinal": 12,
+      "atMs": 196,
+      "priority": 10,
+      "type": "complete",
+      "id": "e6"
+    },
+    {
+      "ordinal": 13,
+      "atMs": 213,
+      "priority": 10,
+      "type": "complete",
+      "id": "e12"
+    },
+    {
+      "ordinal": 14,
+      "atMs": 215,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e27"
+    },
+    {
+      "ordinal": 15,
+      "atMs": 220,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e31"
+    },
+    {
+      "ordinal": 16,
+      "atMs": 222,
+      "priority": 10,
+      "type": "complete",
+      "id": "e18"
+    },
+    {
+      "ordinal": 17,
+      "atMs": 250,
+      "priority": 10,
+      "type": "complete",
+      "id": "e15"
+    },
+    {
+      "ordinal": 18,
+      "atMs": 275,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e33"
+    },
+    {
+      "ordinal": 19,
+      "atMs": 285,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e37"
+    },
+    {
+      "ordinal": 20,
+      "atMs": 311,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e39"
+    },
+    {
+      "ordinal": 21,
+      "atMs": 323,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e41"
+    },
+    {
+      "ordinal": 22,
+      "atMs": 331,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e43"
+    },
+    {
+      "ordinal": 23,
+      "atMs": 333,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e45"
+    },
+    {
+      "ordinal": 24,
+      "atMs": 345,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e47"
+    },
+    {
+      "ordinal": 25,
+      "atMs": 350,
+      "priority": 10,
+      "type": "complete",
+      "id": "e25"
+    },
+    {
+      "ordinal": 26,
+      "atMs": 353,
+      "priority": 10,
+      "type": "complete",
+      "id": "e9"
+    },
+    {
+      "ordinal": 27,
+      "atMs": 376,
+      "priority": 10,
+      "type": "complete",
+      "id": "e34"
+    },
+    {
+      "ordinal": 28,
+      "atMs": 393,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e49"
+    },
+    {
+      "ordinal": 29,
+      "atMs": 394,
+      "priority": 10,
+      "type": "complete",
+      "id": "e29"
+    },
+    {
+      "ordinal": 30,
+      "atMs": 402,
+      "priority": 10,
+      "type": "complete",
+      "id": "e35"
+    },
+    {
+      "ordinal": 31,
+      "atMs": 409,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e54"
+    },
+    {
+      "ordinal": 32,
+      "atMs": 428,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e58"
+    },
+    {
+      "ordinal": 33,
+      "atMs": 432,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e60"
+    },
+    {
+      "ordinal": 34,
+      "atMs": 440,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e62"
+    },
+    {
+      "ordinal": 35,
+      "atMs": 461,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e64"
+    },
+    {
+      "ordinal": 36,
+      "atMs": 464,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e66"
+    },
+    {
+      "ordinal": 37,
+      "atMs": 465,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e68"
+    },
+    {
+      "ordinal": 38,
+      "atMs": 477,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e70"
+    },
+    {
+      "ordinal": 39,
+      "atMs": 478,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e72"
+    },
+    {
+      "ordinal": 40,
+      "atMs": 491,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e74"
+    }
+  ],
+  "eventsAroundChange": [
+    {
+      "ordinal": 1864,
+      "atMs": 9963,
+      "priority": 30,
+      "type": "retry",
+      "id": "e1898"
+    },
+    {
+      "ordinal": 1865,
+      "atMs": 9968,
+      "priority": 20,
+      "type": "timeout",
+      "id": "e1725"
+    },
+    {
+      "ordinal": 1866,
+      "atMs": 9968,
+      "priority": 30,
+      "type": "retry",
+      "id": "e1899"
+    },
+    {
+      "ordinal": 1867,
+      "atMs": 9968,
+      "priority": 30,
+      "type": "retry",
+      "id": "e1900"
+    },
+    {
+      "ordinal": 1868,
+      "atMs": 9969,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e1897"
+    },
+    {
+      "ordinal": 1869,
+      "atMs": 9969,
+      "priority": 30,
+      "type": "retry",
+      "id": "e1901"
+    },
+    {
+      "ordinal": 1870,
+      "atMs": 9969,
+      "priority": 30,
+      "type": "retry",
+      "id": "e1903"
+    },
+    {
+      "ordinal": 1871,
+      "atMs": 9986,
+      "priority": 10,
+      "type": "complete",
+      "id": "e1838"
+    },
+    {
+      "ordinal": 1872,
+      "atMs": 9989,
+      "priority": 10,
+      "type": "complete",
+      "id": "e1863"
+    },
+    {
+      "ordinal": 1873,
+      "atMs": 10000,
+      "priority": 90,
+      "type": "engine:sample",
+      "id": "e1734"
+    },
+    {
+      "ordinal": 1874,
+      "atMs": 10014,
+      "priority": 10,
+      "type": "complete",
+      "id": "e1869"
+    },
+    {
+      "ordinal": 1875,
+      "atMs": 10017,
+      "priority": 10,
+      "type": "complete",
+      "id": "e1864"
+    },
+    {
+      "ordinal": 1876,
+      "atMs": 10019,
+      "priority": 20,
+      "type": "timeout",
+      "id": "e1737"
+    },
+    {
+      "ordinal": 1877,
+      "atMs": 10019,
+      "priority": 30,
+      "type": "retry",
+      "id": "e1913"
+    },
+    {
+      "ordinal": 1878,
+      "atMs": 10039,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e1902"
+    },
+    {
+      "ordinal": 1879,
+      "atMs": 10059,
+      "priority": 20,
+      "type": "timeout",
+      "id": "e1739"
+    },
+    {
+      "ordinal": 1880,
+      "atMs": 10059,
+      "priority": 30,
+      "type": "retry",
+      "id": "e1917"
+    },
+    {
+      "ordinal": 1881,
+      "atMs": 10099,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e1916"
+    },
+    {
+      "ordinal": 1882,
+      "atMs": 10110,
+      "priority": 10,
+      "type": "complete",
+      "id": "e1889"
+    },
+    {
+      "ordinal": 1883,
+      "atMs": 10114,
+      "priority": 30,
+      "type": "arrival",
+      "id": "e1920"
+    }
+  ],
+  "finalMetrics": {
+    "queueDepth": 199,
+    "activeWorkers": 10,
+    "p50": null,
+    "p99": null,
+    "succeeded": 60,
+    "failed": 1478,
+    "rejected": 2569,
+    "timedOut": 1900,
+    "retries": 2991,
+    "wasted": 1739,
+    "dropped": 0,
+    "successRate": 3.9
+  }
+}
