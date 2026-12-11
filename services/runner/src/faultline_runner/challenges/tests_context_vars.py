@@ -91,15 +91,29 @@ def test_context_vars_reset_after_request():
         after_success = request_id.get()
         with pytest.raises(ValueError, match="bad claim"):
             await handle_request({"X-Request-ID": "req-2"}, fails)
-        return after_success, request_id.get()
+        after_failure = request_id.get()
+        # A request inside one that already has an ID, in the same task: the
+        # outer ID must come back, not the default.
+        token = request_id.set("outer")
+        try:
+            await handle_request({"X-Request-ID": "req-3"}, _noop)
+            after_nested = request_id.get()
+        finally:
+            request_id.reset(token)
+        return after_success, after_failure, after_nested
 
-    after_success, after_failure = asyncio.run(scenario())
+    after_success, after_failure, after_nested = asyncio.run(scenario())
     assert after_success is None, (
         f"after a request ends, request_id should be back to None, not {after_success!r}: "
         "the next thing logged would be blamed on a finished request"
     )
     assert after_failure is None, (
         f"after a request fails, request_id should be back to None, not {after_failure!r}"
+    )
+    assert after_nested == "outer", (
+        f"a request run while request_id was 'outer' left it at {after_nested!r}. "
+        "Afterwards it must be back to what it was before, not the default: keep the "
+        "token from set() and reset(token) in finally."
     )
 
 
