@@ -1,6 +1,6 @@
 import { DiagramFigure } from "./DiagramFigure";
 import { EdgeLabel, Markers } from "./Schematic";
-import { EDGE_STYLE, edgeLabel, edgeLabelWidth, type SequenceSpec } from "./schematic-types";
+import { EDGE_STYLE, edgeLabel, edgeLabelWidth, readableMinWidth, type SequenceSpec } from "./schematic-types";
 
 const COLUMN = 200;
 const MARGIN = 100;
@@ -26,7 +26,8 @@ export function SequenceDiagram({ spec }: { spec: SequenceSpec }) {
           role="img"
           aria-labelledby={titleId}
           aria-describedby={descriptionId}
-          className="block h-auto w-full min-w-[480px] text-ff-text"
+          className="block h-auto w-full text-ff-text"
+          style={{ minWidth: readableMinWidth(width) }}
         >
           <Markers prefix={markerPrefix} />
           {spec.participants.map((participant) => {

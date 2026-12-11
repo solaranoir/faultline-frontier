@@ -1,6 +1,6 @@
 import { DiagramFigure } from "./DiagramFigure";
 import { Markers } from "./Schematic";
-import type { RingSpec } from "./schematic-types";
+import { readableMinWidth, type RingSpec } from "./schematic-types";
 
 const CX = 245;
 const CY = 215;
@@ -37,7 +37,8 @@ export function Ring({ spec }: { spec: RingSpec }) {
           role="img"
           aria-labelledby={titleId}
           aria-describedby={descriptionId}
-          className="block h-auto w-full min-w-[480px] text-ff-text"
+          className="block h-auto w-full text-ff-text"
+          style={{ minWidth: readableMinWidth(width) }}
         >
           <Markers prefix={markerPrefix} />
           <circle cx={CX} cy={CY} r={R} fill="none" className="stroke-ff-border" strokeWidth={2} />

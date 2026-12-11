@@ -93,6 +93,18 @@ export const EDGE_STYLE: Record<EdgeKind, { dash?: string; className: string; ma
 
 export const LABEL_FONT = 11;
 
+/**
+ * The smallest a diagram's text may render, in CSS px. Every diagram's
+ * smallest text is LABEL_FONT, so a diagram stops shrinking once that text
+ * would fall below this size, and scrolls inside its own box instead (#85,
+ * P3-04-09). At 9 px, an 11 px label renders at no less than 82% scale.
+ */
+export const MIN_TEXT_PX = 9;
+
+/** The narrowest an SVG of this viewBox width may render: at least `floor` px. */
+export const readableMinWidth = (viewBoxWidth: number, floor = 480) =>
+  Math.max(floor, Math.ceil((viewBoxWidth * MIN_TEXT_PX) / LABEL_FONT));
+
 /** The width of an edge label's background, estimated from its length. */
 export const edgeLabelWidth = (text: string) => text.length * LABEL_FONT * 0.58 + 10;
 
