@@ -20,11 +20,7 @@ export const PROCESS_TAIL_MEAN_MS = 30;
 export const CHECKPOINT_WRITE_MS = 30;
 
 type EventType = "produce" | "crash" | "restart" | "processed" | "checkpoint";
-type Payload = {
-  generation: number;
-  offset?: number;
-  commitTo?: number;
-} | null;
+type Payload = { generation: number; offset?: number; commitTo?: number } | null;
 type Context = ModelContext<EventType, Payload>;
 type Event = ScheduledEvent<EventType, Payload>;
 
@@ -49,24 +45,13 @@ type State = {
   counts: { crashes: number; replayed: number; skipped: number };
 };
 
-const PRIORITY = {
-  crash: 0,
-  processed: 10,
-  checkpoint: 15,
-  produce: 20,
-  restart: 25,
-} as const;
+const PRIORITY = { crash: 0, processed: 10, checkpoint: 15, produce: 20, restart: 25 } as const;
 
 function num(controls: ControlValues, id: string): number {
   return Number(controls[id]);
 }
 
-function schedule(
-  context: Context,
-  type: EventType,
-  at: number,
-  payload: Payload,
-): void {
+function schedule(context: Context, type: EventType, at: number, payload: Payload): void {
   context.schedule({ at, priority: PRIORITY[type], type, payload });
 }
 
@@ -97,12 +82,8 @@ function nextOffset(state: State): number | undefined {
   // Read a batch, checkpoint it straight away (like auto-commit on poll),
   // then work through the buffer.
   if (state.buffer.length === 0 && state.nextFetch < state.produced) {
-    const end = Math.min(
-      state.produced,
-      state.nextFetch + num(state.controls, "checkpointEvery"),
-    );
-    for (let offset = state.nextFetch; offset < end; offset++)
-      state.buffer.push(offset);
+    const end = Math.min(state.produced, state.nextFetch + num(state.controls, "checkpointEvery"));
+    for (let offset = state.nextFetch; offset < end; offset++) state.buffer.push(offset);
     state.nextFetch = end;
     moveCheckpoint(state, end);
   }
@@ -122,12 +103,8 @@ function dispatch(state: State, context: Context): void {
     state.inFlight.add(offset);
 
     const duration =
-      PROCESS_FLOOR_MS +
-      exponentialMs(context.random("processing"), PROCESS_TAIL_MEAN_MS);
-    schedule(context, "processed", context.now + duration, {
-      generation: state.generation,
-      offset,
-    });
+      PROCESS_FLOOR_MS + exponentialMs(context.random("processing"), PROCESS_TAIL_MEAN_MS);
+    schedule(context, "processed", context.now + duration, { generation: state.generation, offset });
   }
 }
 
@@ -138,69 +115,32 @@ function scheduleCrash(state: State, context: Context): void {
   schedule(context, "crash", context.now + gap, null);
 }
 
-export const checkpointParadoxModel: SimulationModel<
-  State,
-  EventType,
-  Payload
-> = {
+export const checkpointParadoxModel: SimulationModel<State, EventType, Payload> = {
   id: "checkpoint-paradox",
   version: 1,
 
   controls: [
-    {
-      id: "eventsPerSecond",
-      label: "Incoming events",
-      kind: "range",
-      min: 5,
-      max: 60,
-      step: 5,
-      unit: "events/s",
-      default: 30,
-    },
-    {
-      id: "workers",
-      label: "Workers",
-      kind: "range",
-      min: 1,
-      max: 4,
-      step: 1,
-      unit: "workers",
-      default: 1,
-    },
+    { id: "eventsPerSecond", label: "Incoming events", kind: "range", min: 5, max: 60, step: 5, unit: "events/s", default: 30 },
+    { id: "workers", label: "Workers", kind: "range", min: 1, max: 4, step: 1, unit: "workers", default: 1 },
     {
       id: "mode",
       label: "When the checkpoint moves",
       kind: "choice",
       options: [
-        {
-          value: "before",
-          label: "When the event is read (before the effect)",
-        },
+        { value: "before", label: "When the event is read (before the effect)" },
         { value: "after", label: "After the effect, as a separate write" },
         { value: "atomic", label: "In the same transaction as the effect" },
       ],
       default: "after",
     },
-    {
-      id: "checkpointEvery",
-      label: "Events per checkpoint write",
-      kind: "range",
-      min: 1,
-      max: 50,
-      step: 1,
-      unit: "events",
-      default: 10,
-    },
+    { id: "checkpointEvery", label: "Events per checkpoint write", kind: "range", min: 1, max: 50, step: 1, unit: "events", default: 10 },
     {
       id: "commitRule",
       label: "With several workers, commit up to",
       kind: "choice",
       options: [
         { value: "highest", label: "The highest finished offset" },
-        {
-          value: "contiguous",
-          label: "The end of the contiguous finished range",
-        },
+        { value: "contiguous", label: "The end of the contiguous finished range" },
       ],
       default: "highest",
     },
@@ -210,68 +150,21 @@ export const checkpointParadoxModel: SimulationModel<
       kind: "choice",
       options: [
         { value: "no", label: "No: replayed events apply again" },
-        {
-          value: "yes",
-          label: "Yes: record each event ID with its effect and skip repeats",
-        },
+        { value: "yes", label: "Yes: record each event ID with its effect and skip repeats" },
       ],
       default: "no",
     },
-    {
-      id: "crashesPerMinute",
-      label: "Consumer crashes",
-      kind: "range",
-      min: 0,
-      max: 6,
-      step: 1,
-      unit: "per minute",
-      default: 3,
-    },
+    { id: "crashesPerMinute", label: "Consumer crashes", kind: "range", min: 0, max: 6, step: 1, unit: "per minute", default: 3 },
   ],
 
   metrics: [
-    {
-      id: "committed",
-      label: "Checkpoint",
-      unit: "",
-      description: "The offset a restarted consumer resumes from.",
-    },
-    {
-      id: "lag",
-      label: "Lag",
-      unit: "events",
-      description: "Events produced but not yet behind the checkpoint.",
-    },
-    {
-      id: "lost",
-      label: "Lost events",
-      unit: "events",
-      description: "Events behind the checkpoint whose effect never happened.",
-    },
-    {
-      id: "duplicates",
-      label: "Duplicate effects",
-      unit: "effects",
-      description: "Effects applied more than once.",
-    },
-    {
-      id: "replayed",
-      label: "Replayed reads",
-      unit: "events",
-      description: "Events read again after a restart.",
-    },
-    {
-      id: "skipped",
-      label: "Repeats skipped",
-      unit: "events",
-      description: "Replayed events the applied-events table recognised.",
-    },
-    {
-      id: "crashes",
-      label: "Crashes",
-      unit: "",
-      description: "Consumer crashes so far.",
-    },
+    { id: "committed", label: "Checkpoint", unit: "", description: "The offset a restarted consumer resumes from." },
+    { id: "lag", label: "Lag", unit: "events", description: "Events produced but not yet behind the checkpoint." },
+    { id: "lost", label: "Lost events", unit: "events", description: "Events behind the checkpoint whose effect never happened." },
+    { id: "duplicates", label: "Duplicate effects", unit: "effects", description: "Effects applied more than once." },
+    { id: "replayed", label: "Replayed reads", unit: "events", description: "Events read again after a restart." },
+    { id: "skipped", label: "Repeats skipped", unit: "events", description: "Replayed events the applied-events table recognised." },
+    { id: "crashes", label: "Crashes", unit: "", description: "Consumer crashes so far." },
   ],
 
   init(context, controls) {
@@ -292,10 +185,7 @@ export const checkpointParadoxModel: SimulationModel<
       highestFetched: -1,
       counts: { crashes: 0, replayed: 0, skipped: 0 },
     };
-    const gap = exponentialMs(
-      context.random("produce"),
-      1_000 / num(controls, "eventsPerSecond"),
-    );
+    const gap = exponentialMs(context.random("produce"), 1_000 / num(controls, "eventsPerSecond"));
     schedule(context, "produce", gap, null);
     scheduleCrash(state, context);
     return state;
@@ -308,10 +198,7 @@ export const checkpointParadoxModel: SimulationModel<
       case "produce": {
         state.produced++;
         state.applied.push(0);
-        const gap = exponentialMs(
-          context.random("produce"),
-          1_000 / num(state.controls, "eventsPerSecond"),
-        );
+        const gap = exponentialMs(context.random("produce"), 1_000 / num(state.controls, "eventsPerSecond"));
         schedule(context, "produce", now + gap, null);
         dispatch(state, context);
         return;
@@ -390,8 +277,7 @@ export const checkpointParadoxModel: SimulationModel<
     for (let offset = 0; offset < state.applied.length; offset++) {
       const count = state.applied[offset];
       if (count > 1) duplicates += count - 1;
-      const pending =
-        state.inFlight.has(offset) || state.buffer.includes(offset);
+      const pending = state.inFlight.has(offset) || state.buffer.includes(offset);
       if (count === 0 && offset < state.committed && !pending) lost++;
     }
     return {

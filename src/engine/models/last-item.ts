@@ -53,13 +53,7 @@ type State = {
   };
 };
 
-const PRIORITY = {
-  paid: 10,
-  release: 15,
-  write: 20,
-  retry: 25,
-  arrive: 30,
-} as const;
+const PRIORITY = { paid: 10, release: 15, write: 20, retry: 25, arrive: 30 } as const;
 
 function num(controls: ControlValues, id: string): number {
   return Number(controls[id]);
@@ -69,12 +63,7 @@ function chance(context: Context, stream: string, percent: number): boolean {
   return context.random(stream)() * 100 < percent;
 }
 
-function schedule(
-  context: Context,
-  type: EventType,
-  at: number,
-  payload: Payload,
-): void {
+function schedule(context: Context, type: EventType, at: number, payload: Payload): void {
   context.schedule({ at, priority: PRIORITY[type], type, payload });
 }
 
@@ -117,12 +106,7 @@ function checkout(state: State, buyer: number, context: Context): void {
   readThenWrite(state, buyer, server, context);
 }
 
-function readThenWrite(
-  state: State,
-  buyer: number,
-  server: number,
-  context: Context,
-): void {
+function readThenWrite(state: State, buyer: number, server: number, context: Context): void {
   const seen = state.stock;
   if (seen <= 0) {
     state.counts.soldOut++;
@@ -145,9 +129,7 @@ function unlock(state: State, server: number, context: Context): void {
 }
 
 function release(state: State, buyer: number, context: Context): void {
-  if (
-    chance(context, "release-failure", num(state.controls, "releaseFailure"))
-  ) {
+  if (chance(context, "release-failure", num(state.controls, "releaseFailure"))) {
     if (state.controls.compensation === "durable") {
       state.counts.releaseRetries++;
       schedule(context, "release", context.now + RELEASE_RETRY_MS, { buyer });
@@ -165,79 +147,31 @@ export const lastItemModel: SimulationModel<State, EventType, Payload> = {
   version: 1,
 
   controls: [
-    {
-      id: "servers",
-      label: "App servers",
-      kind: "range",
-      min: 1,
-      max: 4,
-      step: 1,
-      unit: "servers",
-      default: 2,
-    },
+    { id: "servers", label: "App servers", kind: "range", min: 1, max: 4, step: 1, unit: "servers", default: 2 },
     {
       id: "reservation",
       label: "How a checkout takes a unit",
       kind: "choice",
       options: [
-        {
-          value: "check-then-write",
-          label: "Read the stock, check it, write stock − 1",
-        },
-        {
-          value: "lock",
-          label: "The same, under an in-process lock (asyncio.Lock)",
-        },
-        {
-          value: "conditional",
-          label: "One conditional update: UPDATE … WHERE stock > 0",
-        },
+        { value: "check-then-write", label: "Read the stock, check it, write stock − 1" },
+        { value: "lock", label: "The same, under an in-process lock (asyncio.Lock)" },
+        { value: "conditional", label: "One conditional update: UPDATE … WHERE stock > 0" },
       ],
       default: "check-then-write",
     },
-    {
-      id: "paymentFailure",
-      label: "Payments that fail",
-      kind: "range",
-      min: 0,
-      max: 50,
-      step: 5,
-      unit: "%",
-      default: 20,
-    },
-    {
-      id: "releaseFailure",
-      label: "Releases that fail",
-      kind: "range",
-      min: 0,
-      max: 50,
-      step: 5,
-      unit: "%",
-      default: 30,
-    },
+    { id: "paymentFailure", label: "Payments that fail", kind: "range", min: 0, max: 50, step: 5, unit: "%", default: 20 },
+    { id: "releaseFailure", label: "Releases that fail", kind: "range", min: 0, max: 50, step: 5, unit: "%", default: 30 },
     {
       id: "compensation",
       label: "After a failed payment",
       kind: "choice",
       options: [
         { value: "once", label: "Release the unit once" },
-        {
-          value: "durable",
-          label: "Record the release and retry it until it succeeds",
-        },
+        { value: "durable", label: "Record the release and retry it until it succeeds" },
       ],
       default: "once",
     },
-    {
-      id: "lostResponses",
-      label: "Confirmations lost on the way back",
-      kind: "range",
-      min: 0,
-      max: 30,
-      step: 5,
-      unit: "%",
-      default: 10,
-    },
+    { id: "lostResponses", label: "Confirmations lost on the way back", kind: "range", min: 0, max: 30, step: 5, unit: "%", default: 10 },
     {
       id: "idempotencyKey",
       label: "Client retries carry an idempotency key",
@@ -251,54 +185,14 @@ export const lastItemModel: SimulationModel<State, EventType, Payload> = {
   ],
 
   metrics: [
-    {
-      id: "stock",
-      label: "Stock column",
-      unit: "",
-      description: "What the database says is left.",
-    },
-    {
-      id: "sold",
-      label: "Orders confirmed",
-      unit: "orders",
-      description: "Paid and confirmed orders.",
-    },
-    {
-      id: "oversold",
-      label: "Oversold",
-      unit: "units",
-      description: "Units promised beyond the 20 in the warehouse.",
-    },
-    {
-      id: "duplicates",
-      label: "Duplicate orders",
-      unit: "orders",
-      description: "Extra orders from buyers who were charged more than once.",
-    },
-    {
-      id: "stranded",
-      label: "Stranded units",
-      unit: "units",
-      description: "Units held by a failed release that nobody will retry.",
-    },
-    {
-      id: "soldOut",
-      label: "Turned away",
-      unit: "buyers",
-      description: "Checkouts that found no stock.",
-    },
-    {
-      id: "paymentFailures",
-      label: "Failed payments",
-      unit: "",
-      description: "Payments that failed and needed a release.",
-    },
-    {
-      id: "releaseRetries",
-      label: "Release retries",
-      unit: "",
-      description: "Failed releases retried by durable compensation.",
-    },
+    { id: "stock", label: "Stock column", unit: "", description: "What the database says is left." },
+    { id: "sold", label: "Orders confirmed", unit: "orders", description: "Paid and confirmed orders." },
+    { id: "oversold", label: "Oversold", unit: "units", description: "Units promised beyond the 20 in the warehouse." },
+    { id: "duplicates", label: "Duplicate orders", unit: "orders", description: "Extra orders from buyers who were charged more than once." },
+    { id: "stranded", label: "Stranded units", unit: "units", description: "Units held by a failed release that nobody will retry." },
+    { id: "soldOut", label: "Turned away", unit: "buyers", description: "Checkouts that found no stock." },
+    { id: "paymentFailures", label: "Failed payments", unit: "", description: "Payments that failed and needed a release." },
+    { id: "releaseRetries", label: "Release retries", unit: "", description: "Failed releases retried by durable compensation." },
   ],
 
   init(context, controls) {
@@ -310,19 +204,9 @@ export const lastItemModel: SimulationModel<State, EventType, Payload> = {
       locks: Array.from({ length: 4 }, () => ({ busy: false, waiting: [] })),
       orders: new Map(),
       keyed: new Set(),
-      counts: {
-        soldOut: 0,
-        paymentFailures: 0,
-        stranded: 0,
-        releaseRetries: 0,
-      },
+      counts: { soldOut: 0, paymentFailures: 0, stranded: 0, releaseRetries: 0 },
     };
-    schedule(
-      context,
-      "arrive",
-      exponentialMs(context.random("arrivals"), 1_000 / BUYERS_PER_SECOND),
-      null,
-    );
+    schedule(context, "arrive", exponentialMs(context.random("arrivals"), 1_000 / BUYERS_PER_SECOND), null);
     return state;
   },
 
@@ -331,16 +215,7 @@ export const lastItemModel: SimulationModel<State, EventType, Payload> = {
     switch (event.type) {
       case "arrive": {
         checkout(state, state.nextBuyer++, context);
-        schedule(
-          context,
-          "arrive",
-          now +
-            exponentialMs(
-              context.random("arrivals"),
-              1_000 / BUYERS_PER_SECOND,
-            ),
-          null,
-        );
+        schedule(context, "arrive", now + exponentialMs(context.random("arrivals"), 1_000 / BUYERS_PER_SECOND), null);
         return;
       }
       case "write": {
@@ -353,22 +228,14 @@ export const lastItemModel: SimulationModel<State, EventType, Payload> = {
       }
       case "paid": {
         const { buyer } = event.payload!;
-        if (
-          chance(
-            context,
-            "payment-failure",
-            num(state.controls, "paymentFailure"),
-          )
-        ) {
+        if (chance(context, "payment-failure", num(state.controls, "paymentFailure"))) {
           state.counts.paymentFailures++;
           release(state, buyer, context);
           return;
         }
         state.orders.set(buyer, (state.orders.get(buyer) ?? 0) + 1);
         if (state.controls.idempotencyKey === "yes") state.keyed.add(buyer);
-        if (
-          chance(context, "lost-response", num(state.controls, "lostResponses"))
-        ) {
+        if (chance(context, "lost-response", num(state.controls, "lostResponses"))) {
           schedule(context, "retry", now + CLIENT_RETRY_MS, { buyer });
         }
         return;

@@ -7,10 +7,7 @@ import { SimulationRun } from "./run";
 
 const lab = getLab("vanishing-checkpoint")!;
 
-function runLab(
-  controls: Record<string, number | string> = {},
-  seed = lab.seed,
-) {
+function runLab(controls: Record<string, number | string> = {}, seed = lab.seed) {
   const run = new SimulationRun(model, {
     seed,
     durationMs: lab.durationMs,
@@ -28,12 +25,7 @@ describe("The Checkpoint Paradox model", () => {
     const run = new SimulationRun(model, {
       seed: 3,
       durationMs: 30_000,
-      controls: {
-        ...lab.initialControls,
-        workers: 4,
-        crashesPerMinute: 6,
-        mode: "before",
-      },
+      controls: { ...lab.initialControls, workers: 4, crashesPerMinute: 6, mode: "before" },
     });
     let lastCheckpoint = 0;
     while (run.step()) {
@@ -55,10 +47,7 @@ describe("The Checkpoint Paradox model", () => {
   it("an applied-events table never lets an effect repeat", () => {
     for (let seed = 1; seed <= 20; seed++) {
       for (const mode of ["after", "atomic"]) {
-        const m = runLab(
-          { dedup: "yes", workers: 4, mode, crashesPerMinute: 6 },
-          seed,
-        ).metrics();
+        const m = runLab({ dedup: "yes", workers: 4, mode, crashesPerMinute: 6 }, seed).metrics();
         expect(m.duplicates, `seed ${seed} ${mode}`).toBe(0);
       }
     }
@@ -67,10 +56,7 @@ describe("The Checkpoint Paradox model", () => {
   it("contiguous commits never lose an event", () => {
     for (let seed = 1; seed <= 20; seed++) {
       for (const mode of ["after", "atomic"]) {
-        const m = runLab(
-          { commitRule: "contiguous", workers: 4, mode, crashesPerMinute: 6 },
-          seed,
-        ).metrics();
+        const m = runLab({ commitRule: "contiguous", workers: 4, mode, crashesPerMinute: 6 }, seed).metrics();
         expect(m.lost, `seed ${seed} ${mode}`).toBe(0);
       }
     }
@@ -85,23 +71,12 @@ describe("The Checkpoint Paradox model", () => {
     expect(onRead.lost!).toBeGreaterThan(0);
     expect(onRead.duplicates).toBe(0);
 
-    expect(outcomes(runLab({ mode: "atomic" }))).toEqual([
-      "met",
-      "met",
-      "not-met",
-    ]);
-    expect(
-      runLab({ workers: 4, dedup: "yes" }).metrics().lost!,
-    ).toBeGreaterThan(0);
-    expect(
-      runLab({ workers: 4, mode: "atomic", commitRule: "contiguous" }).metrics()
-        .duplicates!,
-    ).toBeGreaterThan(0);
+    expect(outcomes(runLab({ mode: "atomic" }))).toEqual(["met", "met", "not-met"]);
+    expect(runLab({ workers: 4, dedup: "yes" }).metrics().lost!).toBeGreaterThan(0);
+    expect(runLab({ workers: 4, mode: "atomic", commitRule: "contiguous" }).metrics().duplicates!).toBeGreaterThan(0);
 
     for (const workers of [2, 4]) {
-      expect(
-        outcomes(runLab({ workers, commitRule: "contiguous", dedup: "yes" })),
-      ).toEqual(["met", "met", "met"]);
+      expect(outcomes(runLab({ workers, commitRule: "contiguous", dedup: "yes" }))).toEqual(["met", "met", "met"]);
     }
   });
 });

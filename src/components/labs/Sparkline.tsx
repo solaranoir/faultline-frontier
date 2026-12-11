@@ -39,9 +39,7 @@ export function Sparkline({ label, unit, values }: Props) {
     <figure className="rounded-control border border-ff-border bg-ff-surface p-3">
       <figcaption className="flex justify-between text-xs">
         <span className="font-semibold">{label}</span>
-        <span className="font-mono tabular-nums text-ff-muted">
-          peak {known.length ? withUnit(max) : "—"}
-        </span>
+        <span className="font-mono tabular-nums text-ff-muted">peak {known.length ? withUnit(max) : "—"}</span>
       </figcaption>
       <svg
         role="img"
@@ -50,14 +48,7 @@ export function Sparkline({ label, unit, values }: Props) {
         className="mt-2 h-14 w-full"
         preserveAspectRatio="none"
       >
-        <line
-          x1="0"
-          y1={HEIGHT - 1}
-          x2={WIDTH}
-          y2={HEIGHT - 1}
-          stroke="currentColor"
-          strokeOpacity="0.3"
-        />
+        <line x1="0" y1={HEIGHT - 1} x2={WIDTH} y2={HEIGHT - 1} stroke="currentColor" strokeOpacity="0.3" />
         {segments.map((points, index) => (
           <polyline
             key={index}

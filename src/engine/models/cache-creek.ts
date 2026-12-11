@@ -43,13 +43,7 @@ type Context = ModelContext<EventType, Payload>;
 type Event = ScheduledEvent<EventType, Payload>;
 
 /** A database fetch. Background refreshes have no client waiting on them. */
-type Waiter = {
-  id: number;
-  key: number;
-  startedAt: number;
-  probe: boolean;
-  background: boolean;
-};
+type Waiter = { id: number; key: number; startedAt: number; probe: boolean; background: boolean };
 
 type State = {
   controls: ControlValues;
@@ -77,23 +71,13 @@ type State = {
   };
 };
 
-const PRIORITY = {
-  queryDone: 10,
-  poolTimeout: 20,
-  halfOpen: 25,
-  tick: 30,
-} as const;
+const PRIORITY = { queryDone: 10, poolTimeout: 20, halfOpen: 25, tick: 30 } as const;
 
 function num(controls: ControlValues, id: string): number {
   return Number(controls[id]);
 }
 
-function schedule(
-  context: Context,
-  type: EventType,
-  at: number,
-  payload: Payload,
-): void {
+function schedule(context: Context, type: EventType, at: number, payload: Payload): void {
   context.schedule({ at, priority: PRIORITY[type], type, payload });
 }
 
@@ -123,13 +107,7 @@ function pickKey(random: RandomStream): number {
     : HOT_KEYS + Math.floor(random() * (KEYS - HOT_KEYS));
 }
 
-function record(
-  state: State,
-  now: number,
-  ok: boolean,
-  ms: number,
-  hit = false,
-): void {
+function record(state: State, now: number, ok: boolean, ms: number, hit = false): void {
   state.outcomes.push({ atMs: now, ok, ms, hit });
   if (!ok && now >= outageEnd(state)) state.counts.failedAfterRecovery++;
 }
@@ -144,12 +122,7 @@ function openBreaker(state: State, context: Context): void {
   schedule(context, "halfOpen", context.now + BREAKER_COOLDOWN_MS, null);
 }
 
-function onResult(
-  state: State,
-  ok: boolean,
-  probe: boolean,
-  context: Context,
-): void {
+function onResult(state: State, ok: boolean, probe: boolean, context: Context): void {
   const breaker = state.breaker;
   if (probe) breaker.probeInFlight = false;
   if (ok) {
@@ -167,12 +140,7 @@ function onResult(
 }
 
 /** Finish one fetch: the leader and any coalesced followers get the result. */
-function finish(
-  state: State,
-  waiter: Waiter,
-  ok: boolean,
-  context: Context,
-): void {
+function finish(state: State, waiter: Waiter, ok: boolean, context: Context): void {
   const now = context.now;
   if (ok) state.cache.set(waiter.key, now + CACHE_TTL_MS);
   if (waiter.background) state.refreshing.delete(waiter.key);
@@ -200,19 +168,11 @@ function startQuery(state: State, waiter: Waiter, context: Context): void {
     duration = Math.min(duration, STATEMENT_TIMEOUT_MS);
   }
   state.pool.waiters.set(waiter.id, waiter);
-  schedule(context, "queryDone", context.now + duration, {
-    waiterId: waiter.id,
-    ok,
-  });
+  schedule(context, "queryDone", context.now + duration, { waiterId: waiter.id, ok });
 }
 
 /** Pass the breaker, then take a connection or queue for one. */
-function fetch(
-  state: State,
-  key: number,
-  background: boolean,
-  context: Context,
-): boolean {
+function fetch(state: State, key: number, background: boolean, context: Context): boolean {
   const now = context.now;
   const breaker = state.breaker;
   let probe = false;
@@ -224,13 +184,7 @@ function fetch(
     probe = true;
   }
 
-  const waiter: Waiter = {
-    id: state.nextWaiterId++,
-    key,
-    startedAt: now,
-    probe,
-    background,
-  };
+  const waiter: Waiter = { id: state.nextWaiterId++, key, startedAt: now, probe, background };
   if (background) state.refreshing.add(key);
   else if (state.controls.coalesce === "yes") state.followers.set(key, []);
 
@@ -239,9 +193,7 @@ function fetch(
   } else {
     state.pool.queue.push(waiter.id);
     state.pool.waiters.set(waiter.id, waiter);
-    schedule(context, "poolTimeout", now + POOL_TIMEOUT_MS, {
-      waiterId: waiter.id,
-    });
+    schedule(context, "poolTimeout", now + POOL_TIMEOUT_MS, { waiterId: waiter.id });
   }
   return true;
 }
@@ -276,10 +228,7 @@ function request(state: State, key: number, context: Context): void {
 
 function drainPool(state: State, context: Context): void {
   const pool = state.pool;
-  while (
-    pool.active < num(state.controls, "poolSize") &&
-    pool.queue.length > 0
-  ) {
+  while (pool.active < num(state.controls, "poolSize") && pool.queue.length > 0) {
     const id = pool.queue.shift()!;
     const waiter = pool.waiters.get(id);
     if (!waiter) continue; // already timed out
@@ -298,36 +247,15 @@ export const cacheCreekModel: SimulationModel<State, EventType, Payload> = {
   version: 1,
 
   controls: [
-    {
-      id: "requestRate",
-      label: "Incoming requests",
-      kind: "range",
-      min: 50,
-      max: 400,
-      step: 25,
-      unit: "req/s",
-      default: 300,
-    },
-    {
-      id: "poolSize",
-      label: "Connection pool size",
-      kind: "range",
-      min: 5,
-      max: 100,
-      step: 5,
-      unit: "connections",
-      default: 50,
-    },
+    { id: "requestRate", label: "Incoming requests", kind: "range", min: 50, max: 400, step: 25, unit: "req/s", default: 300 },
+    { id: "poolSize", label: "Connection pool size", kind: "range", min: 5, max: 100, step: 5, unit: "connections", default: 50 },
     {
       id: "coalesce",
       label: "Coalesce cache misses",
       kind: "choice",
       options: [
         { value: "no", label: "No: every miss queries the database" },
-        {
-          value: "yes",
-          label: "Yes: one query per key; other requests wait for it",
-        },
+        { value: "yes", label: "Yes: one query per key; other requests wait for it" },
       ],
       default: "no",
     },
@@ -337,94 +265,25 @@ export const cacheCreekModel: SimulationModel<State, EventType, Payload> = {
       kind: "choice",
       options: [
         { value: "no", label: "Wait for the database" },
-        {
-          value: "yes",
-          label: "Serve the stale value; refresh once in the background",
-        },
+        { value: "yes", label: "Serve the stale value; refresh once in the background" },
       ],
       default: "no",
     },
-    {
-      id: "outageSeconds",
-      label: "Database outage",
-      kind: "range",
-      min: 0,
-      max: 20,
-      step: 1,
-      unit: "s",
-      default: 10,
-    },
+    { id: "outageSeconds", label: "Database outage", kind: "range", min: 0, max: 20, step: 1, unit: "s", default: 10 },
   ],
 
   metrics: [
-    {
-      id: "successRate",
-      label: "Success rate",
-      unit: "%",
-      description: "Requests answered successfully, last 5 s.",
-    },
-    {
-      id: "p99",
-      label: "p99 latency",
-      unit: "ms",
-      description: "99th percentile of successful requests, last 5 s.",
-    },
-    {
-      id: "hitRate",
-      label: "Served from cache",
-      unit: "%",
-      description:
-        "Requests answered from the cache (fresh or stale), last 5 s.",
-    },
-    {
-      id: "stale",
-      label: "Stale answers",
-      unit: "requests",
-      description:
-        "Requests answered with an expired value while it refreshed.",
-    },
-    {
-      id: "dbActive",
-      label: "Database queries running",
-      unit: "queries",
-      description: "Connections in use right now.",
-    },
-    {
-      id: "poolWaiting",
-      label: "Waiting for a connection",
-      unit: "requests",
-      description: "Requests queued for the pool.",
-    },
-    {
-      id: "poolTimeouts",
-      label: "Pool timeouts",
-      unit: "requests",
-      description: "Requests that gave up waiting for a connection.",
-    },
-    {
-      id: "breakerOpen",
-      label: "Breaker open",
-      unit: "",
-      description: "1 while the breaker is open, otherwise 0.",
-    },
-    {
-      id: "opens",
-      label: "Breaker openings",
-      unit: "",
-      description: "Times the breaker opened.",
-    },
-    {
-      id: "flaps",
-      label: "Re-opened after recovery",
-      unit: "",
-      description: "Breaker openings after the database came back.",
-    },
-    {
-      id: "failedAfterRecovery",
-      label: "Failed after recovery",
-      unit: "requests",
-      description: "Requests that failed after the database came back.",
-    },
+    { id: "successRate", label: "Success rate", unit: "%", description: "Requests answered successfully, last 5 s." },
+    { id: "p99", label: "p99 latency", unit: "ms", description: "99th percentile of successful requests, last 5 s." },
+    { id: "hitRate", label: "Served from cache", unit: "%", description: "Requests answered from the cache (fresh or stale), last 5 s." },
+    { id: "stale", label: "Stale answers", unit: "requests", description: "Requests answered with an expired value while it refreshed." },
+    { id: "dbActive", label: "Database queries running", unit: "queries", description: "Connections in use right now." },
+    { id: "poolWaiting", label: "Waiting for a connection", unit: "requests", description: "Requests queued for the pool." },
+    { id: "poolTimeouts", label: "Pool timeouts", unit: "requests", description: "Requests that gave up waiting for a connection." },
+    { id: "breakerOpen", label: "Breaker open", unit: "", description: "1 while the breaker is open, otherwise 0." },
+    { id: "opens", label: "Breaker openings", unit: "", description: "Times the breaker opened." },
+    { id: "flaps", label: "Re-opened after recovery", unit: "", description: "Breaker openings after the database came back." },
+    { id: "failedAfterRecovery", label: "Failed after recovery", unit: "requests", description: "Requests that failed after the database came back." },
   ],
 
   init(context, controls) {
@@ -434,22 +293,10 @@ export const cacheCreekModel: SimulationModel<State, EventType, Payload> = {
       followers: new Map(),
       pool: { active: 0, queue: [], waiters: new Map() },
       nextWaiterId: 0,
-      breaker: {
-        state: "closed",
-        failures: 0,
-        probeInFlight: false,
-        opens: 0,
-        flaps: 0,
-      },
+      breaker: { state: "closed", failures: 0, probeInFlight: false, opens: 0, flaps: 0 },
       outcomes: [],
       refreshing: new Set(),
-      counts: {
-        poolTimeouts: 0,
-        queries: 0,
-        failedFast: 0,
-        failedAfterRecovery: 0,
-        stale: 0,
-      },
+      counts: { poolTimeouts: 0, queries: 0, failedFast: 0, failedAfterRecovery: 0, stale: 0 },
     };
     // The cache starts warm.
     for (let key = 0; key < KEYS; key++) {
@@ -464,12 +311,8 @@ export const cacheCreekModel: SimulationModel<State, EventType, Payload> = {
     switch (event.type) {
       case "tick": {
         const random = context.random("arrivals");
-        const count = poisson(
-          random,
-          (num(state.controls, "requestRate") * TICK_MS) / 1_000,
-        );
-        for (let i = 0; i < count; i++)
-          request(state, pickKey(context.random("keys")), context);
+        const count = poisson(random, (num(state.controls, "requestRate") * TICK_MS) / 1_000);
+        for (let i = 0; i < count; i++) request(state, pickKey(context.random("keys")), context);
         schedule(context, "tick", event.at + TICK_MS, null);
         return;
       }
@@ -504,16 +347,12 @@ export const cacheCreekModel: SimulationModel<State, EventType, Payload> = {
   },
 
   measure(state, now) {
-    const recent = state.outcomes.filter(
-      (outcome) => outcome.atMs > now - WINDOW_MS,
-    );
+    const recent = state.outcomes.filter((outcome) => outcome.atMs > now - WINDOW_MS);
     if (recent.length < state.outcomes.length) state.outcomes = recent;
     const ok = recent.filter((outcome) => outcome.ok);
     const latencies = ok.map((outcome) => outcome.ms).sort((a, b) => a - b);
     const pct = (part: number) =>
-      recent.length === 0
-        ? null
-        : Math.round((part / recent.length) * 1000) / 10;
+      recent.length === 0 ? null : Math.round((part / recent.length) * 1000) / 10;
 
     return {
       successRate: pct(ok.length),
