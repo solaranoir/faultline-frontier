@@ -10,6 +10,7 @@ import {
   type Point,
   type SchematicNode,
   type SchematicSpec,
+  readableMinWidth,
 } from "./schematic-types";
 
 const FONT = 13;
@@ -30,7 +31,8 @@ export function Schematic({ spec }: { spec: SchematicSpec }) {
           role="img"
           aria-labelledby={titleId}
           aria-describedby={descriptionId}
-          className="block h-auto w-full min-w-[480px] text-ff-text"
+          className="block h-auto w-full text-ff-text"
+          style={{ minWidth: readableMinWidth(spec.width) }}
         >
           <Markers prefix={markerPrefix} />
           {spec.boundaries?.map((boundary) => (
