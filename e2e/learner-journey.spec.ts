@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { getLab } from "../src/content/labs";
 import { getModuleActivities, learningPath } from "../src/content/registry";
+import { isLessonReady } from "../src/content/release";
 import {
   answerQuizCorrectly,
   completeSimulation,
@@ -12,14 +13,19 @@ import {
  * Sprint definition of done: a learner can complete any lesson, run its
  * simulation, answer its quiz, refresh the page and retain completion state.
  */
-for (const module of learningPath) {
+for (const [index, module] of learningPath.entries()) {
   const { lesson } = module;
 
   test(`learner completes "${lesson.title}" and keeps progress after reload`, async ({
     page,
   }) => {
-    await page.goto("/");
-    await page.getByRole("link", { name: lesson.title, exact: true }).click();
+    if (isLessonReady(index + 1)) {
+      await page.goto("/");
+      await page.getByRole("link", { name: lesson.title, exact: true }).click();
+    } else {
+      // Held back on the trail (no card link yet), but still reachable by URL.
+      await page.goto(lessonUrl(lesson.slug));
+    }
     await expect(
       page.getByRole("heading", { level: 1, name: lesson.title })
     ).toBeVisible();

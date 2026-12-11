@@ -19,7 +19,7 @@ describe("Faultline Frontier", () => {
     ).toBeInTheDocument();
   });
 
-  it("lists the six core lessons", () => {
+  it("lists the six core lessons, linking only the ones that are ready", () => {
     render(<App />);
 
     for (const title of [
@@ -27,10 +27,13 @@ describe("Faultline Frontier", () => {
       "Fail Closed or Degrade Gracefully?",
       "Duplicate Writes: The Phantom POST",
       "TaskGroup: The Posse Stays Together",
-      "to_thread: Don't Block the Trail",
-      "ContextVars: Trace the Outlaws",
     ]) {
       expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
+    }
+    // Held back until their refactors land (src/content/release.ts).
+    for (const title of ["to_thread: Don't Block the Trail", "ContextVars: Trace the Outlaws"]) {
+      expect(screen.getByRole("article", { name: `${title}, not ready yet` })).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: title })).not.toBeInTheDocument();
     }
   });
 });

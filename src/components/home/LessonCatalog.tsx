@@ -10,6 +10,7 @@ import {
   type CatalogFilters,
 } from "../../home/catalog-filters";
 import type { TrailEntry } from "../../home/selectors";
+import { isLessonReady } from "../../content/release";
 import { CatalogEmptyState } from "./CatalogEmptyState";
 import { LessonCard } from "./LessonCard";
 import { LessonFilters } from "./LessonFilters";
@@ -57,7 +58,12 @@ export function LessonCatalog({ entries }: { entries: readonly TrailEntry[] }) {
         <ol className="grid gap-5 lg:grid-cols-2">
           {visible.map(({ module, trailNumber, completion }) => (
             <li key={module.lesson.slug} className="min-w-0">
-              <LessonCard lesson={module.lesson} trailNumber={trailNumber} completion={completion} />
+              <LessonCard
+                lesson={module.lesson}
+                trailNumber={trailNumber}
+                completion={completion}
+                ready={isLessonReady(trailNumber)}
+              />
             </li>
           ))}
         </ol>
