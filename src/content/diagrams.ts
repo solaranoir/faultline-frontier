@@ -227,7 +227,7 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
       ],
       edges: [
         { from: "handler", to: "worker", label: "to_thread(legacy_read)", kind: "normal", labelAt: [390, 98] },
-        { from: "handler", to: "worker", label: "Cancel can't stop a running call", kind: "inactive", via: [[180, 22], [600, 22]], labelAt: [390, 42] },
+        { from: "handler", to: "worker", label: "Cancel can't stop a running call", kind: "inactive", via: [[180, 22], [740, 22], [740, 105]], labelAt: [430, 42] },
         { from: "worker", to: "handler", label: "Result; discarded if cancelled", kind: "failure", via: [[600, 143], [180, 143]], labelAt: [390, 162] },
         { from: "queued", to: "worker", label: "runs when a thread frees", kind: "normal", labelAt: [600, 175] },
       ],
