@@ -7,7 +7,7 @@ export const controllingDownstreamWorkSimulation = SimulationSchema.parse({
     "Follow a Solar Data API outage as retries multiply, a cache expiry triggers a stampede, and a fixed concurrency limit meets a changing dependency.",
   category: "reliability",
   initialState:
-    "Requests flow API Gateway → Propagation Service → Solar Data API. Each layer retries 3 times. The solar flux index is cached for 60 s.",
+    "Requests flow Edge Proxy → API Gateway → Propagation Service → Solar Data API. Each of the three callers retries 3 times. The solar flux index is cached for 60 s.",
   learningObjective:
     "See how work expands downstream, and how retry budgets, coalescing, and adaptive limits keep it in check.",
   steps: [
