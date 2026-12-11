@@ -80,6 +80,7 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "async-def-blocking": ["C-FG-02"],
       "good-fit": ["C-FG-01", "C-FG-02"],
       "pool-limit": ["C-FG-02"],
+      "caller-timeout": ["C-DC-02"],
     },
     tests: {
       "to_thread_returns_result": ["C-FG-02"],

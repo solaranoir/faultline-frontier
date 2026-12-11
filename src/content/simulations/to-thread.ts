@@ -16,7 +16,7 @@ export const toThreadSimulation = SimulationSchema.parse({
       description: "handler() awaits asyncio.to_thread(legacy_read).",
       systemState: "event_loop=free; worker-1=legacy_read (blocking)",
       metrics: { heartbeatTicks: 0, requestsServed: 0, busyThreads: 1 },
-      explanation: "The blocking call now occupies a thread, not the loop.",
+      explanation: "The blocking call now occupies a thread, not the loop. Called directly, it would hold the loop for the full two seconds and nothing else could run.",
     },
     {
       id: "heartbeat",
@@ -32,7 +32,7 @@ export const toThreadSimulation = SimulationSchema.parse({
       description: "Two unrelated requests are handled during the read.",
       systemState: "event_loop=serving; worker-1=blocking",
       metrics: { heartbeatTicks: 10, requestsServed: 2, busyThreads: 1 },
-      explanation: "Without to_thread, these requests would have waited the full two seconds.",
+      explanation: "Without to_thread, these requests would have waited the full two seconds. If every worker were busy, new to_thread calls would wait in a queue with no limit, getting slower rather than failing.",
     },
     {
       id: "cancel-awaiter",
@@ -41,7 +41,7 @@ export const toThreadSimulation = SimulationSchema.parse({
       systemState: "handler=cancelled; worker-1=STILL RUNNING",
       metrics: { heartbeatTicks: 12, requestsServed: 2, busyThreads: 1 },
       explanation:
-        "Cancellation stops the await, not the synchronous code already executing in the thread.",
+        "Cancellation stops the await, not synchronous code already running in a thread. Had the read still been queued, cancelling would have removed it before it started.",
     },
     {
       id: "thread-finishes",
@@ -50,7 +50,7 @@ export const toThreadSimulation = SimulationSchema.parse({
       systemState: "worker-1=idle; result discarded",
       metrics: { heartbeatTicks: 20, requestsServed: 2, busyThreads: 0 },
       explanation:
-        "Any side effects the call performed still happened. Design blocking work so a discarded result is safe.",
+        "Any side effects the call performed still happened, after the caller stopped waiting. Design blocking work so finishing with nobody listening is safe.",
     },
   ],
 });

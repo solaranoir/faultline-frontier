@@ -205,13 +205,13 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
   "to-thread-ownership": {
     kind: "schematic",
     reviewedAgainst: [
-      "to-thread: lesson text (the loop runs one thing at a time; cancelling the awaiting coroutine does not stop the thread; the executor is bounded)",
+      "to-thread (#291): sections 1-3 (cancellation stops queued calls, not running ones; bounded workers, unbounded queue) and the corrected warning",
       "its simulation: legacy_read moves to worker-1; heartbeat and other requests continue; handler cancelled while worker-1 still runs; result discarded",
     ],
     spec: {
       title: "to_thread: who owns what",
       description:
-        "Two places run code. The event loop is one thread: the handler, a 100 ms heartbeat and other requests all take turns on it. The default executor is a bounded pool of worker threads. The handler awaits to_thread(legacy_read), which runs the blocking read on worker-1, so the loop stays free and the heartbeat and other requests keep running. If the handler is cancelled, for example because the client disconnects, the cancellation never reaches the thread: Python cannot interrupt synchronous code, so legacy_read runs to completion and its result is discarded. When every worker thread is busy, new to_thread calls wait in the executor's queue.",
+        "Two places run code. The event loop is one thread: the handler, a 100 ms heartbeat and other requests all take turns on it. The default executor is a bounded pool of worker threads. The handler awaits to_thread(legacy_read), which runs the blocking read on worker-1, so the loop stays free and the heartbeat and other requests keep running. If the handler is cancelled, for example because the client disconnects, the cancellation cannot reach a read that is already running: Python cannot interrupt synchronous code, so legacy_read runs to completion and its result is discarded. When every worker thread is busy, new to_thread calls wait in the executor's queue, which has no size limit; cancelling a call that is still queued does remove it.",
       width: 780,
       height: 330,
       boundaries: [
@@ -223,11 +223,11 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
         { id: "heartbeat", label: "heartbeat\nticks every 100 ms", kind: "worker", x: 180, y: 195, width: 200 },
         { id: "others", label: "other requests\nkeep being served", kind: "service", x: 180, y: 270, width: 200 },
         { id: "worker", label: "worker-1\nlegacy_read(), blocking", kind: "worker", x: 600, y: 105, width: 220 },
-        { id: "queued", label: "queued to_thread calls\nwait if all are busy", kind: "queue", x: 600, y: 235, width: 220 },
+        { id: "queued", label: "queued calls (no limit)\ncancel removes them", kind: "queue", x: 600, y: 235, width: 220 },
       ],
       edges: [
         { from: "handler", to: "worker", label: "to_thread(legacy_read)", kind: "normal", labelAt: [390, 98] },
-        { from: "handler", to: "worker", label: "Cancel never stops the thread", kind: "inactive", via: [[180, 22], [600, 22]], labelAt: [390, 42] },
+        { from: "handler", to: "worker", label: "Cancel can't stop a running call", kind: "inactive", via: [[180, 22], [600, 22]], labelAt: [390, 42] },
         { from: "worker", to: "handler", label: "Result; discarded if cancelled", kind: "failure", via: [[600, 143], [180, 143]], labelAt: [390, 162] },
         { from: "queued", to: "worker", label: "runs when a thread frees", kind: "normal", labelAt: [600, 175] },
       ],
