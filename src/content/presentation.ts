@@ -129,7 +129,7 @@ export const presentation: Readonly<Record<string, Presentation>> = {
     diagrams: [{ diagram: "version-conflict", blockIndex: 1, blockStart: "1. Optimistic concurrency control (OCC)." }],
   },
   taskgroup: {
-    diagrams: [{ diagram: "taskgroup-failure", blockIndex: 2, blockStart: "When a child fails:" }],
+    diagrams: [{ diagram: "taskgroup-failure", blockIndex: 3, blockStart: "2. When a child fails." }],
   },
   "out-of-order": {
     diagrams: [{ diagram: "version-guard", blockIndex: 1, blockStart: "1. Arrival order is not event order." }],

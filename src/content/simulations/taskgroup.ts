@@ -24,7 +24,7 @@ export const taskGroupSimulation = SimulationSchema.parse({
       description: "fetch_telemetry() is created and begins awaiting readings.",
       systemState: "A=running; B=running",
       metrics: { running: 2, cancelled: 0, failed: 0 },
-      explanation: "Both tasks run concurrently on the same event loop.",
+      explanation: "Both tasks run concurrently on one event loop: they interleave at awaits, never at the same instant.",
     },
     {
       id: "a-fails",
@@ -36,20 +36,20 @@ export const taskGroupSimulation = SimulationSchema.parse({
     },
     {
       id: "cancel-b",
-      title: "Group cancels Task B",
-      description: "CancelledError is thrown into B at its current await.",
+      title: "Group requests cancellation of Task B",
+      description: "The group calls cancel() on B. B is suspended at an await, so the CancelledError is delivered there the next time the loop runs B.",
       systemState: "A=failed; B=cancelling",
       metrics: { running: 1, cancelled: 1, failed: 1 },
       explanation:
-        "Siblings are cancelled because the group's result can no longer be complete.",
+        "Cancellation is a request; it takes effect only at a cancellation point. Siblings are cancelled because the group's result can no longer be complete.",
     },
     {
       id: "b-cleanup",
       title: "Task B runs its finally block",
-      description: "B closes its connection, then the CancelledError propagates.",
+      description: "B's finally block runs and its connection close completes; then the CancelledError propagates and B finishes.",
       systemState: "A=failed; B=cancelled (cleaned up)",
       metrics: { running: 0, cancelled: 1, failed: 1 },
-      explanation: "The group waits for this cleanup before exiting the async with block.",
+      explanation: "The group waits for B to finish, cleanup included, before leaving the async with block. Entering finally is not enough: the cleanup has to complete.",
     },
     {
       id: "exception-group",
@@ -58,7 +58,7 @@ export const taskGroupSimulation = SimulationSchema.parse({
       systemState: "TaskGroup exited; raised ExceptionGroup",
       metrics: { running: 0, cancelled: 1, failed: 1 },
       explanation:
-        "Callers handle it with except* ConnectionError. B's cancellation is not reported as an error.",
+        "Callers handle it with except* ConnectionError. B's cancellation is not reported as an error, and nothing B already did is rolled back.",
     },
   ],
 });
