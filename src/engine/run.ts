@@ -1,14 +1,40 @@
-import { validateControls, type AnyModel, type ControlValues, type MetricValues } from "./model";
+import {
+  validateControls,
+  type AnyModel,
+  type ControlValues,
+  type MetricValues,
+} from "./model";
 import { RANDOM_ALGORITHM, randomStream, type RandomStream } from "./random";
 import {
   BudgetExceeded,
   DEFAULT_BUDGETS,
+  PRIORITY,
   Scheduler,
   type Budgets,
   type ScheduledEvent,
 } from "./scheduler";
 
-export type RunStatus = "ready" | "in-progress" | "completed" | "budget-exhausted" | "error";
+/**
+ * The core run's status. The worker host adds "idle" (no run yet) and
+ * "paused" on top (ENGINE.md lifecycle). Saved lab runs only ever hold the
+ * last three: a cancelled run is never saved.
+ */
+export type RunStatus =
+  | "ready"
+  | "running"
+  | "completed"
+  | "cancelled"
+  | "budget-exhausted"
+  | "error";
+
+/** A processed event, normalized for golden traces and replay comparison. */
+export type TraceEntry = {
+  ordinal: number;
+  atMs: number;
+  priority: number;
+  type: string;
+  id: string;
+};
 
 export type RunOptions = {
   seed: number;
@@ -16,12 +42,18 @@ export type RunOptions = {
   controls?: ControlValues;
   sampleEveryMs?: number;
   budgets?: Budgets;
+  /** Keep every processed event in `trace` (tests and golden fixtures). */
+  captureTrace?: boolean;
 };
 
 export type Sample = { atMs: number; metrics: MetricValues };
 
 /** A control change, applied at an event boundary and kept for replay. */
-export type ControlCommand = { atMs: number; ordinal: number; controls: ControlValues };
+export type ControlCommand = {
+  atMs: number;
+  ordinal: number;
+  controls: ControlValues;
+};
 
 export type RunRecord = {
   model: { id: string; version: number };
@@ -36,7 +68,7 @@ export type RunRecord = {
 };
 
 // Engine bookkeeping runs after model events at the same instant.
-const SAMPLE_PRIORITY = 90;
+const SAMPLE_PRIORITY = PRIORITY.engine;
 const SAMPLE = "engine:sample";
 
 /**
@@ -48,6 +80,7 @@ export class SimulationRun {
   readonly scheduler: Scheduler;
   readonly samples: Sample[] = [];
   readonly commands: ControlCommand[] = [];
+  readonly trace: TraceEntry[] = [];
   readonly initialControls: ControlValues;
   status: RunStatus = "ready";
   error: string | null = null;
@@ -56,6 +89,8 @@ export class SimulationRun {
   private readonly state: unknown;
   private readonly streams = new Map<string, RandomStream>();
   private hash = 0x811c9dc5;
+  /** Serialized bytes of samples and commands kept so far. */
+  private retained = 0;
 
   readonly model: AnyModel;
   readonly options: RunOptions;
@@ -79,7 +114,12 @@ export class SimulationRun {
   }
 
   get finished(): boolean {
-    return this.status !== "ready" && this.status !== "in-progress";
+    return this.status !== "ready" && this.status !== "running";
+  }
+
+  /** Serialized size of what this run keeps, counted as it grows. */
+  get retainedBytes(): number {
+    return this.retained;
   }
 
   metrics(): MetricValues {
@@ -89,20 +129,38 @@ export class SimulationRun {
   /** Apply new control values at the current event boundary. */
   setControls(values: ControlValues): void {
     if (this.finished) throw new Error("run has finished");
-    const controls = validateControls(this.model.controls, { ...this.controls, ...values });
+    const controls = validateControls(this.model.controls, {
+      ...this.controls,
+      ...values,
+    });
     this.controls = controls;
-    this.commands.push({
+    const command = {
       atMs: this.now,
       ordinal: this.scheduler.processed,
       controls,
-    });
+    };
+    this.commands.push(command);
+    try {
+      this.retain(command);
+    } catch (error) {
+      if (!(error instanceof BudgetExceeded)) throw error;
+      this.status = "budget-exhausted";
+      this.error = error.message;
+      return;
+    }
     this.model.applyControls(this.state, controls, this.context());
+  }
+
+  /** Stop the run where it is. Cancelled runs are never judged or saved. */
+  cancel(): void {
+    if (this.finished) return;
+    this.status = "cancelled";
   }
 
   /** Process exactly one event. Returns false when the run has finished. */
   step(): boolean {
     if (this.finished) return false;
-    this.status = "in-progress";
+    this.status = "running";
 
     const nextAt = this.scheduler.peekTime();
     if (nextAt === undefined || nextAt > this.options.durationMs) {
@@ -113,8 +171,19 @@ export class SimulationRun {
     try {
       const event = this.scheduler.next()!;
       this.mix(`${event.at}:${event.type}`);
+      if (this.options.captureTrace) {
+        this.trace.push({
+          ordinal: this.scheduler.processed,
+          atMs: event.at,
+          priority: event.priority,
+          type: event.type,
+          id: event.id,
+        });
+      }
       if (event.type === SAMPLE) {
-        this.samples.push({ atMs: event.at, metrics: this.metrics() });
+        const sample = { atMs: event.at, metrics: this.metrics() };
+        this.retain(sample);
+        this.samples.push(sample);
         this.scheduleSample(event.at + this.sampleEvery);
       } else {
         this.model.handle(this.state, event, this.context());
@@ -184,9 +253,22 @@ export class SimulationRun {
     }
   }
 
+  /** Count what the run keeps; stop explicitly past the budget, never truncate. */
+  private retain(value: unknown): void {
+    this.retained += JSON.stringify(value).length;
+    if (this.retained > this.scheduler.budgets.maxRetainedBytes) {
+      throw new BudgetExceeded("maxRetainedBytes");
+    }
+  }
+
   private scheduleSample(atMs: number): void {
     if (atMs <= this.options.durationMs) {
-      this.scheduler.schedule({ at: atMs, priority: SAMPLE_PRIORITY, type: SAMPLE, payload: null });
+      this.scheduler.schedule({
+        at: atMs,
+        priority: SAMPLE_PRIORITY,
+        type: SAMPLE,
+        payload: null,
+      });
     }
   }
 
@@ -199,9 +281,9 @@ export class SimulationRun {
   private context() {
     return {
       now: this.scheduler.now,
-      schedule: (draft: Omit<ScheduledEvent, "sequence" | "id">) => {
-        this.scheduler.schedule(draft);
-      },
+      schedule: (draft: Omit<ScheduledEvent, "sequence" | "id">) =>
+        this.scheduler.schedule(draft).id,
+      cancel: (id: string) => this.scheduler.cancel(id),
       random: (name: string) => {
         let stream = this.streams.get(name);
         if (!stream) {

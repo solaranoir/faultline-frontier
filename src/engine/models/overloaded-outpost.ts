@@ -65,14 +65,25 @@ function num(controls: ControlValues, id: string): number {
 function scheduleArrival(state: State, context: Context): void {
   const rate = num(state.controls, "requestRate");
   const gap = exponentialMs(context.random("arrivals"), 1_000 / rate);
-  context.schedule({ at: context.now + gap, priority: 30, type: "arrival", payload: null });
+  context.schedule({
+    at: context.now + gap,
+    priority: 30,
+    type: "arrival",
+    payload: null,
+  });
 }
 
 function startService(state: State, attempt: Attempt, context: Context): void {
   state.busy++;
   const duration =
-    SERVICE_FLOOR_MS + exponentialMs(context.random("service"), SERVICE_TAIL_MEAN_MS);
-  context.schedule({ at: context.now + duration, priority: 10, type: "complete", payload: attempt });
+    SERVICE_FLOOR_MS +
+    exponentialMs(context.random("service"), SERVICE_TAIL_MEAN_MS);
+  context.schedule({
+    at: context.now + duration,
+    priority: 10,
+    type: "complete",
+    payload: attempt,
+  });
 }
 
 /** The client gives up on this attempt: retry or fail the request. */
@@ -89,11 +100,22 @@ function giveUp(state: State, attempt: Attempt, context: Context): void {
     policy === "immediate"
       ? 0
       : Math.round(
-          context.random("backoff")() * BACKOFF_BASE_MS * 2 ** (attempt.attempt - 1)
+          context.random("backoff")() *
+            BACKOFF_BASE_MS *
+            2 ** (attempt.attempt - 1),
         );
-  const next: Attempt = { ...attempt, attempt: attempt.attempt + 1, sentAt: context.now + delay };
+  const next: Attempt = {
+    ...attempt,
+    attempt: attempt.attempt + 1,
+    sentAt: context.now + delay,
+  };
   state.counts.retries++;
-  context.schedule({ at: context.now + delay, priority: 30, type: "retry", payload: next });
+  context.schedule({
+    at: context.now + delay,
+    priority: 30,
+    type: "retry",
+    payload: next,
+  });
 }
 
 function send(state: State, attempt: Attempt, context: Context): void {
@@ -120,7 +142,10 @@ function send(state: State, attempt: Attempt, context: Context): void {
 }
 
 function pullNext(state: State, context: Context): void {
-  while (state.busy < num(state.controls, "workers") && state.queue.length > 0) {
+  while (
+    state.busy < num(state.controls, "workers") &&
+    state.queue.length > 0
+  ) {
     const attempt = state.queue.shift()!;
     if (state.controls.dropExpired === "yes") {
       const waiting = state.waiting.has(key(attempt));
@@ -143,7 +168,11 @@ function percentile(sorted: number[], q: number): number | null {
   return sorted[Math.max(rank, 1) - 1];
 }
 
-export const overloadedOutpostModel: SimulationModel<State, EventType, Payload> = {
+export const overloadedOutpostModel: SimulationModel<
+  State,
+  EventType,
+  Payload
+> = {
   id: "overloaded-outpost",
   version: 1,
 
@@ -195,25 +224,90 @@ export const overloadedOutpostModel: SimulationModel<State, EventType, Payload> 
       kind: "choice",
       options: [
         { value: "no", label: "No: process every queued request" },
-        { value: "yes", label: "Yes: drop requests that would finish after the client gives up" },
+        {
+          value: "yes",
+          label:
+            "Yes: drop requests that would finish after the client gives up",
+        },
       ],
       default: "no",
     },
   ],
 
   metrics: [
-    { id: "queueDepth", label: "Queue depth", unit: "requests", description: "Requests waiting for a worker." },
-    { id: "activeWorkers", label: "Busy workers", unit: "workers", description: "Workers processing a request right now." },
-    { id: "p50", label: "p50 latency", unit: "ms", description: "Median time to a successful answer, last 10 s." },
-    { id: "p99", label: "p99 latency", unit: "ms", description: "99th percentile time to a successful answer, last 10 s." },
-    { id: "succeeded", label: "Succeeded", unit: "requests", description: "Requests answered before the client gave up." },
-    { id: "failed", label: "Failed", unit: "requests", description: "Requests that gave up after their last attempt." },
-    { id: "rejected", label: "Rejected (queue full)", unit: "attempts", description: "Attempts turned away because the queue was full." },
-    { id: "timedOut", label: "Timed out", unit: "attempts", description: "Attempts the client stopped waiting for after 1 s." },
-    { id: "retries", label: "Retries sent", unit: "attempts", description: "Extra attempts made by clients." },
-    { id: "wasted", label: "Wasted work", unit: "requests", description: "Requests the server finished after the client gave up." },
-    { id: "dropped", label: "Skipped", unit: "requests", description: "Queued requests skipped because they could not finish in time." },
-    { id: "successRate", label: "Success rate", unit: "%", description: "Succeeded out of finished requests." },
+    {
+      id: "queueDepth",
+      label: "Queue depth",
+      unit: "requests",
+      description: "Requests waiting for a worker.",
+    },
+    {
+      id: "activeWorkers",
+      label: "Busy workers",
+      unit: "workers",
+      description: "Workers processing a request right now.",
+    },
+    {
+      id: "p50",
+      label: "p50 latency",
+      unit: "ms",
+      description: "Median time to a successful answer, last 10 s.",
+    },
+    {
+      id: "p99",
+      label: "p99 latency",
+      unit: "ms",
+      description: "99th percentile time to a successful answer, last 10 s.",
+    },
+    {
+      id: "succeeded",
+      label: "Succeeded",
+      unit: "requests",
+      description: "Requests answered before the client gave up.",
+    },
+    {
+      id: "failed",
+      label: "Failed",
+      unit: "requests",
+      description: "Requests that gave up after their last attempt.",
+    },
+    {
+      id: "rejected",
+      label: "Rejected (queue full)",
+      unit: "attempts",
+      description: "Attempts turned away because the queue was full.",
+    },
+    {
+      id: "timedOut",
+      label: "Timed out",
+      unit: "attempts",
+      description: "Attempts the client stopped waiting for after 1 s.",
+    },
+    {
+      id: "retries",
+      label: "Retries sent",
+      unit: "attempts",
+      description: "Extra attempts made by clients.",
+    },
+    {
+      id: "wasted",
+      label: "Wasted work",
+      unit: "requests",
+      description: "Requests the server finished after the client gave up.",
+    },
+    {
+      id: "dropped",
+      label: "Skipped",
+      unit: "requests",
+      description:
+        "Queued requests skipped because they could not finish in time.",
+    },
+    {
+      id: "successRate",
+      label: "Success rate",
+      unit: "%",
+      description: "Succeeded out of finished requests.",
+    },
   ],
 
   init(context, controls) {
@@ -245,7 +339,16 @@ export const overloadedOutpostModel: SimulationModel<State, EventType, Payload> 
       case "arrival": {
         state.counts.requests++;
         const id = state.nextRequestId++;
-        send(state, { requestId: id, attempt: 1, firstSentAt: event.at, sentAt: event.at }, context);
+        send(
+          state,
+          {
+            requestId: id,
+            attempt: 1,
+            firstSentAt: event.at,
+            sentAt: event.at,
+          },
+          context,
+        );
         scheduleArrival(state, context);
         return;
       }
@@ -257,7 +360,10 @@ export const overloadedOutpostModel: SimulationModel<State, EventType, Payload> 
         const attempt = event.payload!;
         if (state.waiting.delete(key(attempt))) {
           state.counts.succeeded++;
-          state.latencies.push({ atMs: event.at, ms: event.at - attempt.firstSentAt });
+          state.latencies.push({
+            atMs: event.at,
+            ms: event.at - attempt.firstSentAt,
+          });
         } else {
           state.counts.wasted++;
         }
@@ -282,7 +388,9 @@ export const overloadedOutpostModel: SimulationModel<State, EventType, Payload> 
   },
 
   measure(state, now) {
-    const recent = state.latencies.filter((sample) => sample.atMs > now - LATENCY_WINDOW_MS);
+    const recent = state.latencies.filter(
+      (sample) => sample.atMs > now - LATENCY_WINDOW_MS,
+    );
     if (recent.length < state.latencies.length) {
       state.latencies = recent; // keep the window bounded
     }
@@ -301,7 +409,10 @@ export const overloadedOutpostModel: SimulationModel<State, EventType, Payload> 
       retries: state.counts.retries,
       wasted: state.counts.wasted,
       dropped: state.counts.dropped,
-      successRate: finished === 0 ? null : Math.round((state.counts.succeeded / finished) * 1000) / 10,
+      successRate:
+        finished === 0
+          ? null
+          : Math.round((state.counts.succeeded / finished) * 1000) / 10,
     };
   },
 };

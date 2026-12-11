@@ -7,7 +7,10 @@ import { SimulationRun } from "./run";
 
 const lab = getLab("cache-creek")!;
 
-function runLab(controls: Record<string, number | string> = {}, seed = lab.seed) {
+function runLab(
+  controls: Record<string, number | string> = {},
+  seed = lab.seed,
+) {
   const run = new SimulationRun(model, {
     seed,
     durationMs: lab.durationMs,
@@ -39,7 +42,11 @@ describe("The Stampede at Cache Creek model", () => {
 
   it("is healthy with no outage at moderate load", () => {
     const m = runLab({ outageSeconds: 0, requestRate: 150 }).metrics();
-    expect(m).toMatchObject({ failedAfterRecovery: 0, opens: 0, successRate: 100 });
+    expect(m).toMatchObject({
+      failedAfterRecovery: 0,
+      opens: 0,
+      successRate: 100,
+    });
   });
 
   it("serving stale values hides the recovery from clients on every seed", () => {
@@ -56,13 +63,15 @@ describe("The Stampede at Cache Creek model", () => {
     expect(defaults.metrics().flaps!).toBeGreaterThan(0);
 
     const bigPool = runLab({ poolSize: 100 }).metrics();
-    expect(bigPool.failedAfterRecovery!).toBeGreaterThan(defaults.metrics().failedAfterRecovery!);
+    expect(bigPool.failedAfterRecovery!).toBeGreaterThan(
+      defaults.metrics().failedAfterRecovery!,
+    );
 
     expect(outcomes(runLab({ poolSize: 10 }))).toEqual(["not-met", "not-met"]);
 
     const coalesced = runLab({ coalesce: "yes" });
     expect(coalesced.metrics().failedAfterRecovery!).toBeLessThan(
-      defaults.metrics().failedAfterRecovery!
+      defaults.metrics().failedAfterRecovery!,
     );
     expect(outcomes(coalesced)).toEqual(["not-met", "met"]);
 

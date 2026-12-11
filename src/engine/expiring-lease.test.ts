@@ -7,7 +7,10 @@ import { SimulationRun } from "./run";
 
 const lab = getLab("expiring-claim")!;
 
-function runLab(controls: Record<string, number | string> = {}, seed = lab.seed) {
+function runLab(
+  controls: Record<string, number | string> = {},
+  seed = lab.seed,
+) {
   const run = new SimulationRun(model, {
     seed,
     durationMs: lab.durationMs,
@@ -48,14 +51,22 @@ describe("The Lease Expiration model", () => {
       ];
       for (const extra of extras) {
         const run = runLab({ fencing: "yes", ...extra }, seed);
-        expect(run.metrics().unsafe, `seed ${seed} ${JSON.stringify(extra)}`).toBe(0);
+        expect(
+          run.metrics().unsafe,
+          `seed ${seed} ${JSON.stringify(extra)}`,
+        ).toBe(0);
       }
     }
   });
 
   it("without pauses or skew, one worker keeps the lease and does all the work", () => {
     const m = runLab({ pausesPerMinute: 0 }).metrics();
-    expect(m).toMatchObject({ token: 1, handovers: 0, unsafe: 0, productivity: 100 });
+    expect(m).toMatchObject({
+      token: 1,
+      handovers: 0,
+      unsafe: 0,
+      productivity: 100,
+    });
   });
 
   it("the documented outcomes hold for the lab's seed", () => {
@@ -70,14 +81,24 @@ describe("The Lease Expiration model", () => {
     expect(fenced.metrics().fenced!).toBeGreaterThan(0);
     expect(outcomes(fenced)).toEqual(["met", "not-met"]);
 
-    expect(outcomes(runLab({ fencing: "yes", leaseTtl: 4 }))).toEqual(["met", "met"]);
-    expect(outcomes(runLab({ fencing: "yes", leaseTtl: 30 }))).toEqual(["met", "not-met"]);
+    expect(outcomes(runLab({ fencing: "yes", leaseTtl: 4 }))).toEqual([
+      "met",
+      "met",
+    ]);
+    expect(outcomes(runLab({ fencing: "yes", leaseTtl: 30 }))).toEqual([
+      "met",
+      "not-met",
+    ]);
   });
 
   it("a slow clock on A causes stale writes that fencing rejects", () => {
     const slow = runLab({ pausesPerMinute: 0, skewA: -20 }).metrics();
     expect(slow.unsafe!).toBeGreaterThan(0);
-    const fenced = runLab({ pausesPerMinute: 0, skewA: -20, fencing: "yes" }).metrics();
+    const fenced = runLab({
+      pausesPerMinute: 0,
+      skewA: -20,
+      fencing: "yes",
+    }).metrics();
     expect(fenced.unsafe).toBe(0);
     expect(fenced.fenced!).toBeGreaterThan(0);
   });
