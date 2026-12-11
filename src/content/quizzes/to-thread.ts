@@ -17,7 +17,7 @@ export const toThreadQuiz = QuizSchema.parse({
       ],
       correctAnswer: "b",
       explanation:
-        "Cancellation does not forcibly stop synchronous code already executing in a thread.",
+        "Cancellation does not forcibly stop synchronous code already executing in a thread; it only removes a call that is still queued. A running call finishes, side effects included, and its result is discarded.",
       points: 10,
     },
     {
@@ -52,7 +52,21 @@ export const toThreadQuiz = QuizSchema.parse({
         { id: "c", text: "It runs directly on the event loop" },
       ],
       correctAnswer: "a",
-      explanation: "The default executor is bounded; extra work queues behind busy threads.",
+      explanation: "The default executor has a bounded number of workers, but its queue is unbounded: extra work waits behind busy threads, getting slower rather than failing.",
+      points: 10,
+    },
+    {
+      id: "caller-timeout",
+      type: "single-choice",
+      prompt: "A handler runs await asyncio.wait_for(asyncio.to_thread(post_to_ledger, entry), 2). The legacy write takes 5 seconds. What happens?",
+      options: [
+        { id: "a", text: "The write is stopped after 2 seconds and nothing is recorded" },
+        { id: "b", text: "The handler gets a timeout after 2 seconds, but the write keeps running and may still be recorded" },
+        { id: "c", text: "wait_for waits the full 5 seconds, because threads ignore timeouts" },
+      ],
+      correctAnswer: "b",
+      explanation:
+        "A caller's timeout ends the wait, not the work: the thread finishes the write after the handler has reported a timeout. Only a timeout the blocking code enforces itself, such as the driver's own timeout argument, stops the operation.",
       points: 10,
     },
   ],

@@ -188,6 +188,11 @@
         "id": "pool-limit",
         "type": "single-choice",
         "answer": "a"
+      },
+      {
+        "id": "caller-timeout",
+        "type": "single-choice",
+        "answer": "b"
       }
     ],
     "passingScore": 75,
