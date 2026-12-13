@@ -5,7 +5,7 @@
 - the service failure, latency and response-loss model (P4-03-05/06);
 - the atomic idempotency model (P4-03-08).
 
-**The second part** adds the circuit breaker (Gate D). Later parts add task cancellation, retry capacity and the poison queue (Gate E); and the incident dependency (Gate F).
+**The second part** (#310) adds the circuit breaker (Gate D). **The third part** adds task cancellation, retry capacity and the poison queue (Gate E). The last part adds the incident dependency (Gate F).
 
 These are **teaching models, not production implementations.** A model reviewer approves the assumptions below before the lab UI uses them (#103's acceptance criteria).
 
@@ -177,6 +177,99 @@ This is for the pilot `half-open-stampede` on the lesson `recovery-stampede` (Br
 
 Every transition has its own unit test in `src/engine/models/half-open-stampede.test.ts`.
 
+## Structured cancellation (`posse-stays-together@1`, part 3)
+
+This is for the pilot `posse-stays-together` on the lesson `taskgroup` (Deadlock Canyon). A parent starts four riders, and rider 1 fails partway. It's a teaching model of asyncio's cancellation rules, not Python execution. **Its assumptions are not yet reviewed** (see "Model review, part 3" below).
+
+**Assumptions:**
+- Each rider works in steps. Between steps is an `await`, its only cancellation point. A cancellation is a request delivered at the next `await`, never in the middle of a step.
+- **independent** (`create_task` with `gather`): the first failure reaches the parent at once, and the parent leaves the scope while the other riders keep running, unwatched.
+- **structured** (`TaskGroup`): the first failure requests cancellation of every unfinished rider. The scope waits until each has finished, cleanup included, then raises one ExceptionGroup with every failure. Cancelled riders aren't failures, and nothing is rolled back.
+- A cancelled rider runs its `finally` cleanup for `cleanupMs`, then ends cancelled.
+- If rider 4 catches CancelledError, it ignores the request and works to its natural end. The group still waits for it.
+- A failure during cleanup isn't modelled: cleanup always finishes.
+
+| Event | Priority | Effect |
+|---|---|---|
+| `start` | dispatch | the four riders start; rider 1's failure is scheduled |
+| `step` | dispatch | a step ends at an `await`: take a pending cancellation, finish, or step again |
+| `fail` | fault | a rider raises: the scope reacts per its policy |
+| `cleanupDone` | dispatch | a cancelled rider's `finally` has finished (dispatch, so a zero-length cleanup lands at the same instant) |
+
+- **Targets and faults:** `rider-1` … `rider-4`, with `raise` (the rider fails at once) and `stall` (a longer stretch without an `await`, so a cancellation waits longer to land).
+- **Controls:** independent or structured (independent); work per rider 1–10 s (6 s); time between awaits 0.1–2 s (0.5 s); rider 1 fails at 0.5–9.5 s (1.5 s); cleanup 0–2 s (0.3 s); rider 4 catches CancelledError, no or yes (no).
+- **Metrics:** riders still active; scope exited and when; riders still active when it exited; work done after it exited; riders completed, failed and cancelled; cleanups started and finished; cancellations ignored.
+
+| Kit requirement | Test |
+|---|---|
+| Independent tasks (counterexample) | The scope exits at 1.5 s with three riders still running; over 10 s of work happens after it. |
+| Structured scope (passing) | No rider is active when it exits, and all three cleanups finish. |
+| No active child after the scope exits; cleanup finishes | A property test over 40 random seeds, settings and stalls. |
+
+## Retry capacity (`retry-stampede@1`, part 3)
+
+This is for the pilot `retry-stampede` on the lesson `retries-and-shutdown` (Signal Basin). Clients call a service that has a fixed number of workers and a bounded queue, and retry what fails. **Its assumptions are not yet reviewed.**
+
+**Assumptions:**
+- **Capacity:** `workers` attempts in service at once, each taking the service time (±25%), and up to `queueLimit` more waiting in a FIFO queue. An attempt that finds the queue full is rejected at once (a 503).
+- **Timeout:** the client stops waiting at `timeoutMs` and may retry. The abandoned attempt stays queued or in service and still uses a worker; that time is counted as wasted work.
+- **Outage:** new attempts are rejected at once. When it starts, every queued and in-service attempt fails at the same moment, which is how real failures line clients up.
+- **Retry delay** after attempt n is the lesson's `retry_delay`: immediate (0 ms); exponential, min(30 s, 0.5 s × 2^(n−1)); or full jitter, a random point between 0 and that cap.
+- A request makes at most 1 + `retryLimit` attempts, then gives up.
+- **Load** is counted in fixed 100 ms windows of attempts arriving at the service, from 0 ms.
+- **No universal claim for jitter.** In the fixture, plain exponential backoff has a slightly lower peak than full jitter, because requests already arrive spread out. Both peaks are well under immediate retry's.
+
+| Event | Priority | Effect |
+|---|---|---|
+| `arrival` | dispatch | a new request: its first attempt, then the next request |
+| `retry` | dispatch | the request's next attempt |
+| `serviceDone` | response | a worker finishes: the client gets the answer unless it gave up on that attempt; the next queued attempt starts |
+| `rejected` | response | a rejected attempt's answer reaches the client |
+| `timeout` | timeout | the client abandons its current attempt: retry or give up |
+
+- **Target and faults:** `service` (outage, latency, errors).
+- **Controls:** retry delay immediate, exponential or jitter (immediate); retries per request 0–5 (3); requests 10–200/s (80); workers 1–20 (10); service time 20–500 ms (100 ms); queue limit 0–200 (50); client timeout 0.2–5 s (1 s).
+- **Metrics:** requests, succeeded and gave up; attempts and attempts per request; the most attempts by one request; peak load per 100 ms and when; attempts timed out, rejected and failed, kept apart; wasted work; queue depth; busy workers.
+- At the busiest settings a run can reach the engine's 25,000-event budget before 20 s. The run stops explicitly, as the engine design requires; the defaults finish well inside it.
+
+| Kit requirement | Test |
+|---|---|
+| Immediate retries (counterexample) | A brownout then a 1 s outage: the peak is at the outage and more than 1.5× backoff's; over twice as many requests give up. |
+| Bounded exponential backoff with jitter (passing) | A lower peak than immediate retry, across five seeds. |
+| Attempts per request ≤ 1 + retry limit | A property test over 40 random seeds, settings and faults, which also checks that no request is lost and the workers and queue stay within their limits. |
+
+## Poison queue (`poisoned-dispatch@1`, part 3)
+
+This is for the pilot `poisoned-dispatch` on the lesson `poison-messages-and-shedding` (The Forge). Observations arrive on an ordered, partitioned queue, and some are malformed and fail every time. **Its assumptions are not yet reviewed.**
+
+**Assumptions:**
+- Each partition is consumed in order by one worker. A message stays at the head of its partition until it is acknowledged, so a message that keeps failing blocks everything behind it.
+- A malformed message fails validation (10 ms) every time: a permanent failure. A valid one is written to the store; store errors and outages are transient failures.
+- **Policies:**
+  - **naive:** retry the head message after 100 ms, forever.
+  - **bounded:** up to 1 + `retryBudget` attempts, then quarantine, without telling permanent from transient. A store outage can therefore quarantine good messages.
+  - **classify** (the lesson's `handle`): validate first. A permanent failure is quarantined at once. A transient one gets 1 + `retryBudget` attempts, then is left unacknowledged and redelivered 1 s later.
+- Acknowledge only after the outcome is durable: processed in the store, or written to quarantine with its reason. A failed quarantine write is retried, and the message stays pending.
+- Nothing is dropped: produced = processed + quarantined + pending, always.
+
+| Event | Priority | Effect |
+|---|---|---|
+| `produce` | dispatch | a new message joins partition id mod N; the next message |
+| `attemptDone` | response | a processing attempt ends: acknowledge, or apply the policy |
+| `quarantineDone` | response | the quarantine write ends: acknowledge, or retry it |
+| `resume` | dispatch | a paused partition tries its head message again |
+
+- **Targets and faults:** `producer` (`malformed`: a burst of bad messages), `store` (outage, latency, errors), `quarantine` (outage, errors).
+- **Controls:** policy naive, bounded or classify (naive); retries per message 0–5 (3); partitions 1–8 (4); malformed 0–20% (2%); messages 5–100/s (20); processing time 10–500 ms (50 ms).
+- **Metrics:** produced, processed, quarantined, valid messages quarantined; pending and valid pending; the oldest pending message's age; blocked partitions; attempts on malformed messages, and the most on one; transient failures; redeliveries.
+
+| Kit requirement | Test |
+|---|---|
+| A malformed message blocks a naive worker (counterexample) | All four partitions blocked, over 400 valid messages waiting, over 100 attempts on one bad message. |
+| Bounded retry and quarantine (passing) | Classify: one attempt per bad message, no good message quarantined, at most one valid message pending. A store outage shows bounded retry quarantining good messages and classify not. |
+| Valid messages finish under adequate capacity; poison attempts bounded | A property test over 40 random seeds, settings and faults: nothing lost, attempts ≤ the bound, and, wherever each worker is at most half busy, every valid message from before 20 s finished by 30 s. |
+| A retry budget still costs capacity | One partition at 25 messages/s with 6 attempts per bad message starves valid messages; classify on the same load doesn't. |
+
 ## Tests
 
 - `src/engine/faults.test.ts`: registry validation (every rejection), mutability, overlap rejection, the lifecycle and its event priorities, runtime injection and replay, target scoping, `onFault`, and the overlap rules.
@@ -201,3 +294,12 @@ Every transition has its own unit test in `src/engine/models/half-open-stampede.
 3. Results that arrive while OPEN don't move the breaker.
 4. Callers don't retry in this model.
 5. The default numbers: 50 callers/s, 1% background failures, 5 failures to open, a 2 s cooldown, 1 probe, 5 successes to close.
+
+## Model review, part 3
+
+`posse-stays-together@1`, `retry-stampede@1` and `poisoned-dispatch@1` need review. Please confirm or adjust:
+1. **Posse:** cancellation lands only at an `await` between steps; a failure during cleanup isn't modelled; only rider 4 can be set to catch CancelledError.
+2. **Retry:** an abandoned attempt still uses its worker; an outage fails everything queued and in service at the same moment; load is counted in fixed 100 ms windows.
+3. **Retry:** the three delay policies follow the lesson's `retry_delay` (0.5 s base, doubling, 30 s cap, full jitter), and the fixture makes no claim that jitter always wins.
+4. **Poison:** one in-order worker per partition; "bounded" quarantines without classifying, so it can quarantine good messages in an outage; "classify" redelivers a transient failure after 1 s rather than quarantining it.
+5. The default numbers in each model's Controls list above.
