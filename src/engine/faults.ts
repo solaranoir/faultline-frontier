@@ -30,6 +30,12 @@ export type FaultTypeSpec = {
   overlap: FaultOverlap;
   /** Whether a lab may schedule it before the run, and inject it while running. */
   mutability: { scheduled: boolean; runtime: boolean };
+  /**
+   * A scenario's hidden cause: the learner view must not list or name this
+   * fault before the reveal. An export may include it. The engine treats it
+   * like any other fault.
+   */
+  concealed?: boolean;
 };
 
 export type TargetSpec = { id: string; label: string };
