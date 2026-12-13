@@ -171,6 +171,122 @@ describe("engine host (worker protocol)", () => {
     ).toMatchObject({ ok: false, reason: "invalid" });
   });
 
+  it("schedules faults from the config and injects them at runtime; bad faults change nothing", () => {
+    const service: LabRunConfig = {
+      modelId: "service-call",
+      modelVersion: 1,
+      seed: 5,
+      durationMs: 10_000,
+      controls: {},
+    };
+    const h = harness();
+    expect(
+      h.ack(
+        h.send({
+          type: "initialize",
+          config: {
+            ...service,
+            faults: [
+              {
+                id: "slow",
+                type: "latency",
+                target: "alpha",
+                atMs: 1_000,
+                durationMs: 1_000,
+                params: {},
+              },
+            ],
+          },
+        }),
+      ),
+    ).toMatchObject({
+      ok: true,
+      snapshot: {
+        record: { faults: [{ id: "slow", params: { extraMs: 500 } }] },
+      },
+    });
+
+    h.send({ type: "run", untilMs: 3_000 });
+    h.drain();
+    const outage = {
+      id: "down",
+      type: "outage",
+      target: "bravo",
+      atMs: 3_000,
+      durationMs: 2_000,
+      params: {},
+    };
+    const ack = h.ack(
+      h.send({ type: "inject", change: { kind: "fault", fault: outage } }),
+    );
+    expect(ack).toMatchObject({
+      ok: true,
+      snapshot: { record: { commands: [{ fault: { id: "down" } }] } },
+    });
+
+    const commands = h.last().record.commands.length;
+    for (const bad of [
+      { ...outage, id: "again", target: "nowhere" },
+      { ...outage, id: "down" },
+      { ...outage, id: "late", atMs: 1_000 },
+    ]) {
+      expect(
+        h.ack(
+          h.send({ type: "inject", change: { kind: "fault", fault: bad } }),
+        ),
+      ).toMatchObject({ ok: false, reason: "invalid" });
+    }
+    expect(
+      h.ack(
+        h.send({
+          type: "inject",
+          change: { kind: "fault", fault: { ...outage, script: "x" } },
+        }),
+      ),
+    ).toMatchObject({
+      ok: false,
+      reason: "malformed",
+    });
+    expect(h.last().record.commands).toHaveLength(commands);
+
+    h.send({ type: "run" });
+    h.drain();
+    expect(h.last()).toMatchObject({ status: "completed" });
+    expect(h.last().metrics.bravoRejected).toBeGreaterThan(0);
+  });
+
+  it("refuses a fault type the lab doesn't offer", () => {
+    const h = harness();
+    const ack = h.ack(
+      h.send({
+        type: "initialize",
+        config: {
+          modelId: "service-call",
+          modelVersion: 1,
+          seed: 5,
+          durationMs: 10_000,
+          controls: {},
+          allowedFaultTypes: ["latency"],
+          faults: [
+            {
+              id: "down",
+              type: "outage",
+              target: "alpha",
+              atMs: 0,
+              durationMs: null,
+              params: {},
+            },
+          ],
+        },
+      }),
+    );
+    expect(ack).toMatchObject({
+      ok: false,
+      reason: "invalid",
+      message: "this lab doesn't offer outage",
+    });
+  });
+
   it("step processes exactly one event", () => {
     const h = harness();
     h.send({ type: "initialize", config });

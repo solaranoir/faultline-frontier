@@ -18,6 +18,18 @@ const controlValues = z.record(
   z.union([z.number().finite(), z.string().max(64)]),
 );
 
+/** A fault as data (src/engine/faults.ts). The run validates it against the model. */
+export const FaultPolicySchema = z
+  .object({
+    id: z.string().min(1).max(48),
+    type: z.string().min(1).max(48),
+    target: z.string().min(1).max(48),
+    atMs: z.number().int().nonnegative(),
+    durationMs: z.number().int().positive().nullable(),
+    params: controlValues,
+  })
+  .strict();
+
 const base = {
   runGeneration: z.number().int().nonnegative(),
   commandId: z.string().min(1).max(64),
@@ -31,6 +43,10 @@ export const LabRunConfigSchema = z
     durationMs: z.number().int().positive(),
     controls: controlValues,
     sampleEveryMs: z.number().int().positive().optional(),
+    /** Faults scheduled before the run starts. */
+    faults: z.array(FaultPolicySchema).max(30).optional(),
+    /** The fault types this lab offers (lab-specific mutability). */
+    allowedFaultTypes: z.array(z.string().min(1).max(48)).max(30).optional(),
     /** Tighter budgets than the defaults (tests). Never looser: the host rejects that. */
     budgets: z
       .object({
@@ -67,16 +83,21 @@ export const CommandSchema = z.discriminatedUnion("type", [
   /** Process exactly one event. */
   z.object({ ...base, type: z.literal("step") }).strict(),
   /**
-   * A runtime change at the next event boundary, recorded for replay. Only
-   * control changes exist so far; fault injection arrives with #103.
+   * A runtime change at the next event boundary, recorded for replay: new
+   * control values, or a fault the model allows at runtime.
    */
   z
     .object({
       ...base,
       type: z.literal("inject"),
-      change: z
-        .object({ kind: z.literal("controls"), controls: controlValues })
-        .strict(),
+      change: z.discriminatedUnion("kind", [
+        z
+          .object({ kind: z.literal("controls"), controls: controlValues })
+          .strict(),
+        z
+          .object({ kind: z.literal("fault"), fault: FaultPolicySchema })
+          .strict(),
+      ]),
     })
     .strict(),
   z.object({ ...base, type: z.literal("inspect") }).strict(),

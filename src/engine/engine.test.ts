@@ -210,6 +210,10 @@ describe("labs", () => {
 
   it("reject unknown models, versions and fields", () => {
     expect(() => getModel("overloaded-outpost", 2)).toThrow(/unknown simulation model/);
+    expect(() => getModel("phantom-post", 2)).toThrow(/unknown simulation model/);
+    expect(() => getModel("service-call", 0)).toThrow(/unknown simulation model/);
+    expect(() => getModel("posse-stays-together", 1)).toThrow(/unknown simulation model/);
+    expect(getModel("phantom-post", 1).id).toBe("phantom-post");
     expect(() => LabSchema.parse({ ...lab, script: "alert(1)" })).toThrow();
   });
 

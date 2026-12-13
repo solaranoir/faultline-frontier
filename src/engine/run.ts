@@ -4,7 +4,21 @@ import {
   type ControlValues,
   type MetricValues,
 } from "./model";
-import { RANDOM_ALGORITHM, randomStream, type RandomStream } from "./random";
+import {
+  FAULT_ACTIVATE,
+  FAULT_RESOLVE,
+  validateFault,
+  type ActiveFault,
+  type FaultEventPayload,
+  type FaultPhase,
+  type FaultPolicy,
+} from "./faults";
+import {
+  RANDOM_ALGORITHM,
+  keyedDraw,
+  randomStream,
+  type RandomStream,
+} from "./random";
 import {
   BudgetExceeded,
   DEFAULT_BUDGETS,
@@ -44,6 +58,10 @@ export type RunOptions = {
   budgets?: Budgets;
   /** Keep every processed event in `trace` (tests and golden fixtures). */
   captureTrace?: boolean;
+  /** Faults scheduled before the run starts (7.4). */
+  faults?: FaultPolicy[];
+  /** The fault types this lab offers. Omitted: every type the model declares. */
+  allowedFaultTypes?: string[];
 };
 
 export type Sample = { atMs: number; metrics: MetricValues };
@@ -55,13 +73,24 @@ export type ControlCommand = {
   controls: ControlValues;
 };
 
+/** A fault injected while running, at an event boundary, kept for replay. */
+export type FaultCommand = {
+  atMs: number;
+  ordinal: number;
+  fault: FaultPolicy;
+};
+
+export type RunCommand = ControlCommand | FaultCommand;
+
 export type RunRecord = {
   model: { id: string; version: number };
   randomAlgorithm: string;
   seed: number;
   durationMs: number;
   initialControls: ControlValues;
-  commands: ControlCommand[];
+  /** Faults scheduled before the run started. */
+  faults: FaultPolicy[];
+  commands: RunCommand[];
   status: RunStatus;
   processedEvents: number;
   traceHash: string;
@@ -79,7 +108,8 @@ const SAMPLE = "engine:sample";
 export class SimulationRun {
   readonly scheduler: Scheduler;
   readonly samples: Sample[] = [];
-  readonly commands: ControlCommand[] = [];
+  readonly commands: RunCommand[] = [];
+  readonly scheduledFaults: FaultPolicy[] = [];
   readonly trace: TraceEntry[] = [];
   readonly initialControls: ControlValues;
   status: RunStatus = "ready";
@@ -88,6 +118,9 @@ export class SimulationRun {
   private controls: ControlValues;
   private readonly state: unknown;
   private readonly streams = new Map<string, RandomStream>();
+  private readonly faultPolicies = new Map<string, FaultPolicy>();
+  private readonly faultPhase = new Map<string, FaultPhase>();
+  private readonly activeFaults = new Map<string, ActiveFault>();
   private hash = 0x811c9dc5;
   /** Serialized bytes of samples and commands kept so far. */
   private retained = 0;
@@ -103,6 +136,122 @@ export class SimulationRun {
     this.controls = this.initialControls;
     this.state = model.init(this.context(), this.controls);
     this.scheduleSample(0);
+    // After the model's own start-up events, so a run without faults keeps
+    // exactly the sequence numbers (and trace) it had before faults existed.
+    for (const policy of options.faults ?? []) {
+      const fault = this.checkFault(policy, "scheduled");
+      this.scheduledFaults.push(fault);
+      this.addFault(fault);
+    }
+  }
+
+  /** The model's own state. Tests only: the UI reads metrics, never this. */
+  get modelStateForTests(): unknown {
+    return this.state;
+  }
+
+  /** Each configured fault's phase: configured → scheduled → active → resolved. */
+  faultPhases(): Record<string, FaultPhase> {
+    return Object.fromEntries(this.faultPhase);
+  }
+
+  /** Every fault active now, on any target (for observation, never for models). */
+  currentFaults(): ActiveFault[] {
+    return [...this.activeFaults.values()];
+  }
+
+  /**
+   * Inject a fault at the current event boundary (runtime mutability). It
+   * is recorded as a command, so replay injects it at the same boundary.
+   */
+  injectFault(policy: FaultPolicy): void {
+    if (this.finished) throw new Error("run has finished");
+    const fault = this.checkFault(policy, "runtime");
+    const command: FaultCommand = {
+      atMs: this.now,
+      ordinal: this.scheduler.processed,
+      fault,
+    };
+    this.commands.push(command);
+    try {
+      this.retain(command);
+    } catch (error) {
+      if (!(error instanceof BudgetExceeded)) throw error;
+      this.status = "budget-exhausted";
+      this.error = error.message;
+      return;
+    }
+    this.addFault(fault);
+  }
+
+  private checkFault(
+    policy: FaultPolicy,
+    when: "scheduled" | "runtime",
+  ): FaultPolicy {
+    return validateFault(
+      this.model.faultTypes ?? [],
+      this.model.targets ?? [],
+      policy,
+      [...this.faultPolicies.values()],
+      {
+        when,
+        nowMs: this.now,
+        horizonMs: this.options.durationMs,
+        allowedTypes: this.options.allowedFaultTypes,
+      },
+    );
+  }
+
+  private addFault(fault: FaultPolicy): void {
+    this.faultPolicies.set(fault.id, fault);
+    this.faultPhase.set(fault.id, "configured");
+    const payload: FaultEventPayload = { faultId: fault.id };
+    if (fault.atMs === this.now && this.scheduler.processed > 0) {
+      // A runtime fault starting now: an event at the fault priority would
+      // run before events already processed at this instant, which the
+      // scheduler rightly refuses. It starts here, at this boundary.
+      this.mix(`${this.now}:${FAULT_ACTIVATE}`);
+      this.activate(fault.id);
+    } else {
+      this.scheduler.schedule({
+        at: fault.atMs,
+        priority: PRIORITY.fault,
+        type: FAULT_ACTIVATE,
+        payload,
+      });
+      this.faultPhase.set(fault.id, "scheduled");
+    }
+    if (fault.durationMs !== null) {
+      this.scheduler.schedule({
+        at: fault.atMs + fault.durationMs,
+        priority: PRIORITY.fault,
+        type: FAULT_RESOLVE,
+        payload,
+      });
+    }
+  }
+
+  private activate(faultId: string): void {
+    const fault = this.faultPolicies.get(faultId)!;
+    const active: ActiveFault = {
+      id: fault.id,
+      type: fault.type,
+      target: fault.target,
+      params: fault.params,
+      sinceMs: this.now,
+      untilMs: fault.durationMs === null ? null : fault.atMs + fault.durationMs,
+    };
+    this.activeFaults.set(faultId, active);
+    this.faultPhase.set(faultId, "active");
+    this.model.onFault?.(this.state, active, "active", this.context());
+  }
+
+  private resolve(faultId: string): void {
+    const active = this.activeFaults.get(faultId);
+    if (!active) return;
+    this.activeFaults.delete(faultId);
+    this.faultPhase.set(faultId, "resolved");
+    this.model.onFault?.(this.state, active, "resolved", this.context());
   }
 
   get now(): number {
@@ -180,7 +329,11 @@ export class SimulationRun {
           id: event.id,
         });
       }
-      if (event.type === SAMPLE) {
+      if (event.type === FAULT_ACTIVATE) {
+        this.activate((event.payload as FaultEventPayload).faultId);
+      } else if (event.type === FAULT_RESOLVE) {
+        this.resolve((event.payload as FaultEventPayload).faultId);
+      } else if (event.type === SAMPLE) {
         const sample = { atMs: event.at, metrics: this.metrics() };
         this.retain(sample);
         this.samples.push(sample);
@@ -233,6 +386,7 @@ export class SimulationRun {
       seed: this.options.seed,
       durationMs: this.options.durationMs,
       initialControls: this.initialControls,
+      faults: this.scheduledFaults,
       commands: this.commands,
       status: this.status,
       processedEvents: this.scheduler.processed,
@@ -292,6 +446,12 @@ export class SimulationRun {
         }
         return stream;
       },
+      draw: (name: string, key: string) =>
+        keyedDraw(this.options.seed, name, key),
+      faults: (target: string) =>
+        [...this.activeFaults.values()].filter(
+          (fault) => fault.target === target,
+        ),
     };
   }
 }
