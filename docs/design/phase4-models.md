@@ -127,9 +127,9 @@ This is for the pilot `phantom-post` on the lesson `duplicate-writes` (Phantom F
 - `src/engine/models/phantom-post.test.ts`: every transition, including the race and abandoned attempts, the kit's experiment as a counterexample and a passing case, the protection comparison, the property test, and determinism.
 - `src/engine/worker/worker.test.ts`: faults through the protocol, both scheduled and runtime, with invalid, malformed and not-offered faults rejected and not applied.
 
-## For the reviewer
+## Model review
 
-Please confirm or adjust these before the pilot lab (#90) is built on them:
+**Approved as written by the owner on 2026-12-13 (#309).** The assumptions approved:
 1. The response-loss semantics: the work happened, and only the answer is lost.
 2. Abandoned attempts ignore late responses.
 3. Definite errors are retried within the same budget as timeouts.
