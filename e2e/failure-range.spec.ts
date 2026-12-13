@@ -69,7 +69,7 @@ test.describe("The Failure Range: interactive lab", () => {
     page,
   }) => {
     await page.goto(labUrl);
-    await page.getByRole("button", { name: "Run" }).click();
+    await page.getByRole("button", { name: "Run", exact: true }).click();
     await expect(
       page.getByText(/[1-9]\d*\.\d s of 40\.0 s · Running/),
     ).toBeVisible();

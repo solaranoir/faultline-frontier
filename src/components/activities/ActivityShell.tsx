@@ -20,13 +20,15 @@ type ActivityShellProps = {
  * Engineering Bench in the 7.3 contracts. A dark title band in the Operations
  * Terminal style names the activity; the body is the existing player, whose
  * behaviour the shell never touches. Code-text on the code surface is the
- * band's only colour pair (14.8:1 or better, contrast.test.ts).
+ * band's only colour pair (14.8:1 or better, contrast.test.ts). It clips its
+ * corners with overflow: clip, not hidden, so a sticky bar inside it (the
+ * lab's run controls) still sticks.
  */
 export function ActivityShell({ name, icon, detail, label, compact = false, children }: ActivityShellProps) {
   return (
     <section
       aria-label={label}
-      className="min-w-0 overflow-hidden rounded-panel border border-ff-border bg-ff-surface [overflow-wrap:anywhere]"
+      className="min-w-0 overflow-clip rounded-panel border border-ff-border bg-ff-surface [overflow-wrap:anywhere]"
     >
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-ff-code-surface px-5 py-3 font-mono text-meta font-medium uppercase text-ff-code-text">
         <Icon name={icon} className="size-4" />

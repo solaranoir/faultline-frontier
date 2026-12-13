@@ -1,0 +1,342 @@
+import { useMemo } from "react";
+import { Link } from "react-router-dom";
+
+import { evaluateGoal } from "../../engine/goals";
+import type { MetricSpec, MetricValues } from "../../engine/model";
+import { getModel } from "../../engine/registry";
+import { TERMINAL_STATUSES } from "../../engine/worker/protocol";
+import { defaultTransport, workerTransport, type TransportFactory } from "../../engine/worker/transport";
+import type { Lab } from "../../schemas/lab";
+import { ActivityShell } from "../activities/ActivityShell";
+import { ControlPanel } from "./ControlPanel";
+import { FaultPanel } from "./FaultPanel";
+import { GoalOutcomeLabel } from "./GoalOutcomeLabel";
+import { faultRows, visibleFaultTypes } from "./lab-faults";
+import { BUTTON, formatValue, SECTION_HEADING, seconds, STATUS_TEXT } from "./lab-format";
+import type { LabMode, LabModeId } from "./lab-modes";
+import { LabReport } from "./LabReport";
+import { Sparkline } from "./Sparkline";
+import { TopologyView } from "./TopologyView";
+import { SPEEDS, useLabRun, type FinishedLabRun, type LabRun, type Speed } from "./use-lab-run";
+
+export type { FinishedLabRun } from "./use-lab-run";
+
+const NO_METRICS: MetricValues = {};
+
+function MetricTable({ specs, metrics }: { specs: MetricSpec[]; metrics: MetricValues }) {
+  return (
+    <table className="w-full text-sm">
+      <caption className="sr-only">Current readings</caption>
+      <tbody>
+        {specs.map((spec) => (
+          <tr key={spec.id} className="border-b border-ff-border">
+            <th scope="row" className="py-1.5 pr-3 text-left font-normal">
+              <span title={spec.description}>{spec.label}</span>
+            </th>
+            <td className="py-1.5 text-right font-mono tabular-nums">{formatValue(metrics[spec.id] ?? null, spec.unit)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** The lab's modes as links: only the ones this lesson has (P4-04-02). */
+function ModeNav({ modes, active }: { modes: LabMode[]; active: LabModeId }) {
+  if (modes.length < 2) return null;
+  return (
+    <nav aria-label="Lab modes">
+      <ul className="flex flex-wrap gap-2">
+        {modes.map((mode) => (
+          <li key={mode.id}>
+            <Link
+              to={mode.path}
+              aria-current={mode.id === active ? "page" : undefined}
+              className="inline-flex min-h-11 items-center rounded-control border border-ff-border px-4 font-semibold text-ff-text hover:border-ff-accent aria-[current=page]:border-ff-accent aria-[current=page]:bg-ff-accent aria-[current=page]:text-ff-accent-foreground"
+            >
+              {mode.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** Below 768px the workspace is one column: these links jump between its sections (P4-04-11). */
+function SectionNav({ sections }: { sections: { id: string; label: string }[] }) {
+  return (
+    <nav aria-label="Lab sections" className="md:hidden">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {sections.map((section) => (
+          <li key={section.id}>
+            <a href={`#${section.id}`} className="inline-flex min-h-11 items-center text-ff-accent underline">
+              {section.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/**
+ * Execution controls and the clock (P4-04-08, P4-04-09). Each button is one
+ * engine command, enabled only in the lifecycle states the engine accepts it
+ * in. The bar sticks to the top of the screen so the clock stays in reach.
+ */
+function ExecutionBar({ run, durationMs, onRestart }: { run: LabRun; durationMs: number; onRestart: () => void }) {
+  const { status, playing, nowMs, speed, actions, stoppedOutside } = run;
+  const finished = TERMINAL_STATUSES.has(status) || stoppedOutside !== null;
+  const preparing = status === "idle";
+  const idle = finished || preparing;
+  return (
+    <div id="lab-run" className="sticky top-0 z-10 -mx-1 scroll-mt-4 space-y-2 border-b border-ff-border bg-ff-surface px-1 py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-lg font-bold text-ff-heading">Run</h2>
+        <p className="font-mono text-sm tabular-nums">
+          {seconds(nowMs)} of {seconds(durationMs)} · {playing ? STATUS_TEXT.running : STATUS_TEXT[status]}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {playing ? (
+          <button type="button" onClick={actions.pause} className={BUTTON.primary}>
+            Pause
+          </button>
+        ) : (
+          <button type="button" disabled={idle} onClick={actions.play} className={BUTTON.primary}>
+            {status === "paused" ? "Resume" : "Run"}
+          </button>
+        )}
+        <button type="button" disabled={idle || playing} onClick={actions.stepEvent} className={BUTTON.secondary}>
+          Step 1 event
+        </button>
+        <button type="button" disabled={idle || playing} onClick={actions.stepSecond} className={BUTTON.secondary}>
+          Step 1 s
+        </button>
+        <button type="button" disabled={idle} onClick={actions.skipToEnd} className={BUTTON.secondary}>
+          Skip to end
+        </button>
+        <button type="button" disabled={idle || status === "ready"} onClick={actions.cancel} className={BUTTON.secondary}>
+          Cancel run
+        </button>
+        <button type="button" disabled={preparing && stoppedOutside === null} onClick={onRestart} className={BUTTON.secondary}>
+          Restart
+        </button>
+        <label className="ml-auto flex items-center gap-2 text-sm">
+          Speed
+          <select value={speed} onChange={(event) => actions.setSpeed(Number(event.target.value) as Speed)} className={BUTTON.select}>
+            {SPEEDS.map((value) => (
+              <option key={value} value={value}>
+                {value}×
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {/* The lab's one polite live region: announcements on pause, step, finish and changes, never per event. */}
+      <p role="status" aria-live="polite" className="min-h-6 text-caption text-ff-muted">
+        {run.announcement}
+      </p>
+    </div>
+  );
+}
+
+type Props = {
+  lab: Lab;
+  /** The lesson's modes; the workspace shows tabs only when there is more than one. */
+  modes?: LabMode[];
+  /** Called once per run when it finishes (completed, out of budget, or error). */
+  onRunFinished?: (run: FinishedLabRun) => void;
+  /** Where the engine runs. Defaults to a Web Worker when the browser has one. */
+  transport?: TransportFactory;
+};
+
+/**
+ * The 7.4 lab workspace (#87), inside the 7.3 Systems Lab shell: modes,
+ * the run's clock and execution controls, the system's topology, its
+ * readings, and the controls and faults rail, then the report. At 1280px and
+ * up the main area and a controls rail sit side by side; 1024–1279px uses two
+ * compact columns; below that the sections stack, with section links under
+ * 768px. Every control still works at 320px.
+ */
+export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Props) {
+  const model = getModel(lab.model.id, lab.model.version);
+  const highlights = useMemo(() => lab.highlights.map((id) => model.metrics.find((spec) => spec.id === id)!), [lab.highlights, model]);
+  const run = useLabRun({ lab, model, highlights, transport, onRunFinished });
+  const { snapshot, status, nowMs, actions, stoppedOutside } = run;
+
+  const metrics = snapshot?.metrics ?? NO_METRICS;
+  const finished = TERMINAL_STATUSES.has(status) || stoppedOutside !== null;
+  const preparing = status === "idle";
+  const faultTypes = visibleFaultTypes(model);
+  const targets = model.targets ?? [];
+  const rows = faultRows(snapshot?.record, run.plannedFaults, nowMs);
+  const record = snapshot?.record;
+  const activeMode = modes.find((mode) => mode.id === "incident") ? "incident" : "experimental";
+  const engineWhere = (transport ?? defaultTransport()) === workerTransport ? "Web Worker" : "In page";
+
+  const restartWithPending = () => actions.restart(run.pending, run.plannedFaults);
+  const restartAsBefore = () => actions.restart(record?.initialControls ?? lab.initialControls, record?.faults ?? []);
+
+  const sections = [
+    { id: "lab-run", label: "Run" },
+    ...(model.topology ? [{ id: "lab-topology", label: "Topology" }] : []),
+    { id: "lab-readings", label: "Readings" },
+    { id: "lab-controls", label: "Controls" },
+    ...(faultTypes.length > 0 ? [{ id: "lab-faults", label: "Faults" }] : []),
+    ...(lab.goals.length > 0 ? [{ id: "lab-goals", label: "Goals" }] : []),
+    ...(finished && snapshot ? [{ id: "lab-report", label: "Report" }] : []),
+  ];
+
+  const injectReason = preparing ? "The lab is starting." : finished ? "The run has ended. Restart to inject faults." : null;
+
+  return (
+    <ActivityShell name="Systems Lab" icon="breaker" detail={activeMode === "incident" ? "Incident Drill" : "Experimental"} label="Fault Injection Lab">
+      <header className="space-y-3">
+        <p className="font-mono text-meta font-medium uppercase text-ff-accent">Fault Injection Lab</p>
+        <h1 id="lab-heading" className="font-display text-lesson-title font-bold text-ff-heading [overflow-wrap:anywhere]">
+          {lab.title}
+        </h1>
+        <p className="max-w-reading text-body text-ff-muted">{lab.summary}</p>
+      </header>
+
+      <ModeNav modes={modes} active={activeMode} />
+      <SectionNav sections={sections} />
+
+      <ExecutionBar run={run} durationMs={lab.durationMs} onRestart={restartAsBefore} />
+
+      {stoppedOutside && (
+        <p role="alert" className="rounded-control border-l-4 border-ff-danger bg-ff-surface p-3 text-caption">
+          {stoppedOutside}
+        </p>
+      )}
+      {snapshot?.error && status === "error" && (
+        <p role="alert" className="rounded-control border-l-4 border-ff-danger bg-ff-surface p-3 text-caption">
+          {snapshot.error}. Results so far are shown, but goals are not judged.
+        </p>
+      )}
+      {status === "budget-exhausted" && (
+        <p role="alert" className="rounded-control border-l-4 border-ff-warning bg-ff-surface p-3 text-caption">
+          {snapshot?.error ?? "A simulation budget ran out"}. The engine stopped the run at {seconds(nowMs)} so the page stays responsive. Readings cover only what ran.
+        </p>
+      )}
+      {status === "cancelled" && (
+        <p className="rounded-control border-l-4 border-ff-border bg-ff-surface p-3 text-caption">
+          This run was cancelled at {seconds(nowMs)} and isn't saved. Restart to run again.
+        </p>
+      )}
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-8">
+          {model.topology && <TopologyView topology={model.topology} metrics={metrics} metricSpecs={model.metrics} faults={rows} faultTypes={faultTypes} />}
+
+          <section id="lab-readings" aria-labelledby="readings-heading" className="scroll-mt-24 space-y-4">
+            <h2 id="readings-heading" className={SECTION_HEADING}>
+              Readings
+            </h2>
+            {preparing && <p className="text-caption text-ff-muted">Preparing the lab…</p>}
+            {status === "ready" && <p className="text-caption text-ff-muted">Nothing has run yet, so there are no readings. Run, step or skip to start.</p>}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {highlights.map((spec) => (
+                <Sparkline key={spec.id} label={spec.label} unit={spec.unit} values={(snapshot?.samples ?? []).map((sample) => sample.metrics[spec.id] ?? null)} />
+              ))}
+            </div>
+            <MetricTable specs={model.metrics} metrics={metrics} />
+          </section>
+
+          {lab.goals.length > 0 && (
+            <section id="lab-goals" aria-labelledby="goals-heading" className="scroll-mt-24 space-y-3">
+              <h2 id="goals-heading" className={SECTION_HEADING}>
+                Goals
+              </h2>
+              <p className="text-caption text-ff-muted">Judged when the run finishes.</p>
+              <ul className="space-y-2">
+                {lab.goals.map((goal) => (
+                  <li key={goal.id} className="flex flex-wrap justify-between gap-2 rounded-control border border-ff-border bg-ff-surface p-3 text-caption">
+                    <span>{goal.description}</span>
+                    <GoalOutcomeLabel outcome={evaluateGoal(goal, metrics, status)} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-8">
+          <ControlPanel
+            specs={model.controls}
+            pending={run.pending}
+            applied={run.applied}
+            changes={run.changes}
+            disabledReason={preparing ? "The lab is starting." : null}
+            canApply={!finished && !preparing}
+            onChange={actions.setControl}
+            onApply={actions.applyLive}
+            onRestart={restartWithPending}
+            onResetToLab={() => actions.restart(lab.initialControls, [])}
+          />
+          {faultTypes.length > 0 && (
+            <FaultPanel
+              types={faultTypes}
+              targets={targets}
+              rows={rows}
+              durationMs={lab.durationMs}
+              injectDisabledReason={injectReason}
+              onPlan={actions.planFault}
+              onUnplan={actions.unplanFault}
+              onInject={actions.injectNow}
+            />
+          )}
+        </div>
+      </div>
+
+      {lab.experiments.length > 0 && (
+        <section aria-labelledby="experiments-heading" className="space-y-3">
+          <h2 id="experiments-heading" className={SECTION_HEADING}>
+            Things to try
+          </h2>
+          <ol className="max-w-reading list-decimal space-y-2 pl-6">
+            {lab.experiments.map((experiment) => (
+              <li key={experiment}>{experiment}</li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {finished && snapshot && (
+        <LabReport snapshot={snapshot} goals={lab.goals} highlights={highlights} controls={model.controls} faultTypes={faultTypes} targets={targets} />
+      )}
+
+      {record && (
+        <details className="text-caption text-ff-muted">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center">Run record</summary>
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono [overflow-wrap:anywhere]">
+            <dt>Model</dt>
+            <dd>
+              {record.model.id}@{record.model.version}
+            </dd>
+            <dt>Seed</dt>
+            <dd>{record.seed}</dd>
+            <dt>Random</dt>
+            <dd>{record.randomAlgorithm}</dd>
+            <dt>Events</dt>
+            <dd>{record.processedEvents}</dd>
+            <dt>Changes</dt>
+            <dd>{record.commands.length}</dd>
+            <dt>Trace</dt>
+            <dd>{record.traceHash}</dd>
+            <dt>Engine</dt>
+            <dd>{engineWhere}</dd>
+            {run.skipMs !== null && (
+              <>
+                <dt>Skip time</dt>
+                <dd>{run.skipMs} ms</dd>
+              </>
+            )}
+          </dl>
+        </details>
+      )}
+    </ActivityShell>
+  );
+}
