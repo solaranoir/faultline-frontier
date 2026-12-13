@@ -23,7 +23,11 @@ import {
   type LabRunConfig,
   type RunSnapshot,
 } from "../../engine/worker/protocol";
-import type { TransportFactory } from "../../engine/worker/transport";
+import {
+  defaultTransport,
+  workerTransport,
+  type TransportFactory,
+} from "../../engine/worker/transport";
 import type { Lab } from "../../schemas/lab";
 import { Icon } from "../ui/Icon";
 import { Sparkline } from "./Sparkline";
@@ -231,6 +235,13 @@ export function LabPlayer({ lab, onRunFinished, transport }: Props) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(4);
   const [announcement, setAnnouncement] = useState("");
+  // Wall-clock time of the last "Skip to end", measured on the page, outside
+  // the engine: it never feeds the run, its record or its trace (#102).
+  const [skipMs, setSkipMs] = useState<number | null>(null);
+  const engineWhere =
+    (transport ?? defaultTransport()) === workerTransport
+      ? "Web Worker"
+      : "In page";
 
   // Snapshot handling runs outside React's render, so it reads these refs.
   const playingRef = useRef(playing);
@@ -356,9 +367,14 @@ export function LabPlayer({ lab, onRunFinished, transport }: Props) {
   const skipToEnd = async () => {
     playingRef.current = false;
     setPlaying(false);
+    const started = performance.now();
     const next = await command((controller) => controller.advance());
-    if (next)
+    if (next) {
+      if (next.status === "completed" || next.status === "budget-exhausted") {
+        setSkipMs(Math.round(performance.now() - started));
+      }
       setAnnouncement(describe(next, highlights, STATUS_TEXT[next.status]));
+    }
   };
 
   const apply = async () => {
@@ -612,6 +628,14 @@ export function LabPlayer({ lab, onRunFinished, transport }: Props) {
             <dd>{record.commands.length}</dd>
             <dt>Trace</dt>
             <dd>{record.traceHash}</dd>
+            <dt>Engine</dt>
+            <dd>{engineWhere}</dd>
+            {skipMs !== null && (
+              <>
+                <dt>Skip time</dt>
+                <dd>{skipMs} ms</dd>
+              </>
+            )}
           </dl>
         </details>
       )}

@@ -70,7 +70,14 @@ It skips each lab to its end through the real Web Worker, unthrottled and with t
 - The page's JS heap stayed between 9 and 12 MiB.
 - A run that exhausts the full 25,000-event budget takes about 15 ms in the core (Node, same machine), and retains 21 KB against the 32 MiB budget.
 
-**Not yet measured:** a real phone. The 4× throttle is a stand-in. The acceptance criterion asks for a representative mobile device, so the owner should run the benchmark on one before 7.4's release (#107).
+**Not yet measured:** a real phone. The 4× throttle is a stand-in, and the acceptance criterion asks for a representative mobile device. To measure one, without cables or developer tools:
+
+1. On the Mac, run `npm run build && npx vite preview --host`. Note the "Network" address it prints.
+2. Join the phone to the same network, not a guest network, and turn off any VPN on it. Open the address with `http://` written out.
+3. Open a lab (Cache Creek is the largest) and tap **Skip to end**. Then open **Run record**. It shows **Engine** (it should say "Web Worker"), **Events** and **Skip time**.
+4. Tap **Restart with these settings** and repeat, three times in all. Record the best and middle times with the phone model.
+
+The skip time is wall-clock time measured on the page, outside the engine. It never affects the run, its record or its trace.
 
 ## Tests
 

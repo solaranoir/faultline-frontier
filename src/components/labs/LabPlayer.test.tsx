@@ -153,4 +153,18 @@ describe("LabPlayer", () => {
       Object.values(second.goals).every((outcome) => outcome === "met"),
     ).toBe(true);
   });
+
+  it("shows where the engine ran and how long Skip to end took", async () => {
+    const user = userEvent.setup();
+    render(<LabPlayer lab={lab} />);
+    await user.click(await ready("Skip to end"));
+    await screen.findByText(/40\.0 s of 40\.0 s · Finished/);
+    const record = within(screen.getByText("Run record").closest("details")!);
+    expect(record.getByText("Engine").nextElementSibling).toHaveTextContent(
+      "In page",
+    );
+    expect(record.getByText("Skip time").nextElementSibling).toHaveTextContent(
+      /^\d+ ms$/,
+    );
+  });
 });

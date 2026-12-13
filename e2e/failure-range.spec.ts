@@ -107,6 +107,12 @@ test.describe("The Failure Range: interactive lab", () => {
     await expect(page.locator("dt:text('Events') + dd")).toHaveText(
       String(core.record().processedEvents),
     );
+    await expect(page.locator("dt:text('Engine') + dd")).toHaveText(
+      "Web Worker",
+    );
+    await expect(page.locator("dt:text('Skip time') + dd")).toHaveText(
+      /^\d+ ms$/,
+    );
   });
 
   test("the same settings give the same run every time", async ({ page }) => {
