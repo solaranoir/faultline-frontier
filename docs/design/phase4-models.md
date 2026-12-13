@@ -179,7 +179,7 @@ Every transition has its own unit test in `src/engine/models/half-open-stampede.
 
 ## Structured cancellation (`posse-stays-together@1`, part 3)
 
-This is for the pilot `posse-stays-together` on the lesson `taskgroup` (Deadlock Canyon). A parent starts four riders, and rider 1 fails partway. It's a teaching model of asyncio's cancellation rules, not Python execution. **Its assumptions are not yet reviewed** (see "Model review, part 3" below).
+This is for the pilot `posse-stays-together` on the lesson `taskgroup` (Deadlock Canyon). A parent starts four riders, and rider 1 fails partway. It's a teaching model of asyncio's cancellation rules, not Python execution. Its assumptions were approved on 2026-12-13 (see "Model review, part 3" below).
 
 **Assumptions:**
 - Each rider works in steps. Between steps is an `await`, its only cancellation point. A cancellation is a request delivered at the next `await`, never in the middle of a step.
@@ -208,7 +208,7 @@ This is for the pilot `posse-stays-together` on the lesson `taskgroup` (Deadlock
 
 ## Retry capacity (`retry-stampede@1`, part 3)
 
-This is for the pilot `retry-stampede` on the lesson `retries-and-shutdown` (Signal Basin). Clients call a service that has a fixed number of workers and a bounded queue, and retry what fails. **Its assumptions are not yet reviewed.**
+This is for the pilot `retry-stampede` on the lesson `retries-and-shutdown` (Signal Basin). Clients call a service that has a fixed number of workers and a bounded queue, and retry what fails. Its assumptions were approved on 2026-12-13.
 
 **Assumptions:**
 - **Capacity:** `workers` attempts in service at once, each taking the service time (±25%), and up to `queueLimit` more waiting in a FIFO queue. An attempt that finds the queue full is rejected at once (a 503).
@@ -240,7 +240,7 @@ This is for the pilot `retry-stampede` on the lesson `retries-and-shutdown` (Sig
 
 ## Poison queue (`poisoned-dispatch@1`, part 3)
 
-This is for the pilot `poisoned-dispatch` on the lesson `poison-messages-and-shedding` (The Forge). Observations arrive on an ordered, partitioned queue, and some are malformed and fail every time. **Its assumptions are not yet reviewed.**
+This is for the pilot `poisoned-dispatch` on the lesson `poison-messages-and-shedding` (The Forge). Observations arrive on an ordered, partitioned queue, and some are malformed and fail every time. Its assumptions were approved on 2026-12-13.
 
 **Assumptions:**
 - Each partition is consumed in order by one worker. A message stays at the head of its partition until it is acknowledged, so a message that keeps failing blocks everything behind it.
@@ -297,7 +297,7 @@ This is for the pilot `poisoned-dispatch` on the lesson `poison-messages-and-she
 
 ## Model review, part 3
 
-`posse-stays-together@1`, `retry-stampede@1` and `poisoned-dispatch@1` need review. Please confirm or adjust:
+**Approved as written by the owner on 2026-12-13 (#311).** The assumptions approved for `posse-stays-together@1`, `retry-stampede@1` and `poisoned-dispatch@1`:
 1. **Posse:** cancellation lands only at an `await` between steps; a failure during cleanup isn't modelled; only rider 4 can be set to catch CancelledError.
 2. **Retry:** an abandoned attempt still uses its worker; an outage fails everything queued and in service at the same moment; load is counted in fixed 100 ms windows.
 3. **Retry:** the three delay policies follow the lesson's `retry_delay` (0.5 s base, doubling, 30 s cap, full jitter), and the fixture makes no claim that jitter always wins.
