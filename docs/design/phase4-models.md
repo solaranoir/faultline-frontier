@@ -1,11 +1,11 @@
 # 7.4 fault registry and system models (#103)
 
-#103 is built in the gate's order (`phase4-gate.md`). **This first part** covers what the Phantom POST slice (Gate C) needs:
+#103 is built in the gate's order (`phase4-gate.md`). **The first part** (#309) covers what the Phantom POST slice (Gate C) needs:
 - the fault registry, lifecycle, target isolation and overlap rules (P4-03-01 to -04);
 - the service failure, latency and response-loss model (P4-03-05/06);
 - the atomic idempotency model (P4-03-08).
 
-Later parts add the circuit breaker (Gate D); task cancellation, retry capacity and the poison queue (Gate E); and the incident dependency (Gate F).
+**The second part** adds the circuit breaker (Gate D). Later parts add task cancellation, retry capacity and the poison queue (Gate E); and the incident dependency (Gate F).
 
 These are **teaching models, not production implementations.** A model reviewer approves the assumptions below before the lab UI uses them (#103's acceptance criteria).
 
@@ -120,6 +120,63 @@ This is for the pilot `phantom-post` on the lesson `duplicate-writes` (Phantom F
 | A protected retry returns the original outcome | `mismatchedReplays` = 0 and `replayed` > 0. |
 | The lesson's race | Check-then-insert has no duplicates while the store is fast, and duplicates once a latency fault makes commits outlast the timeout. The unique key has none in both cases. |
 
+## Circuit breaker (`half-open-stampede@1`, part 2)
+
+This is for the pilot `half-open-stampede` on the lesson `recovery-stampede` (Breaker Ridge). Callers reach a dependency through a breaker. The dependency has an outage, comes back **cold**, and recovery becomes a workload of its own. **Its assumptions are not yet reviewed** (see "Model review, part 2" below).
+
+**Assumptions:**
+- **Breaker:**
+  - CLOSED opens after `failureThreshold` consecutive failures.
+  - OPEN rejects at once, without calling the dependency, for `cooldownMs`, then goes HALF_OPEN.
+  - A failed probe reopens it at once. It closes only after `successesToClose` successful probes.
+  - Results that arrive while OPEN are counted but don't move the breaker.
+  - Each half-open period has an epoch, so a late probe from an earlier period never counts toward a later one.
+- **Half-open policy:**
+  - **naive** lets every caller through: every half-open call is a probe, as in the lesson's `NaiveBreaker`.
+  - **bounded** admits at most `probeLimit` probes in flight and rejects everyone else at once. They fail fast and are never queued, as the lesson's warning says.
+- **Dependency:**
+  - 100 ms ±25% per call, and a full capacity of 20 concurrent calls.
+  - After an outage or a crash it comes back **cold**: 2 concurrent calls, plus one for each success, up to 20.
+  - A call that finds it at capacity fails at once and **knocks it over**. It's down for 1.5 s, every call in flight fails, and it comes back cold.
+  - An outage fault loses the calls in flight when it starts.
+- **Callers** arrive on a fixed schedule and don't retry, so any stampede comes from the breaker's admission policy alone.
+
+| Event | Priority | Effect |
+|---|---|---|
+| `arrive` | dispatch | the breaker admits (closed, or a free probe slot) or rejects at once; the next caller |
+| `callDone` | response | the dependency answers: a success warms it; the breaker counts the result |
+| `halfOpen` | timeout | the cooldown ends: OPEN → HALF_OPEN. A stale cooldown is cancelled by its token. |
+| `restarted` | fault | a crashed dependency is back, cold |
+
+- **Target and faults:** `dependency` (outage, latency, errors).
+- **Initial state:** CLOSED, the dependency up at full capacity, the first caller at 0 ms.
+- **Controls:**
+  - callers 10–100/s (default 50);
+  - calls that fail anyway 0–20% (1);
+  - failures in a row to open 1–10 (5);
+  - cooldown 0.5–10 s (2 s);
+  - half-open policy naive or bounded (naive);
+  - probe limit 1–5 (1);
+  - successes to close 1–10 (5).
+- **Metrics:**
+  - breaker state (0 closed, 1 half-open, 2 open);
+  - calls succeeded, failed, and rejected by the breaker, kept apart;
+  - probes, the most probes at once, failed probes, reopens and closes;
+  - closed too early (zero by design, kept as evidence);
+  - dependency crashes and current capacity;
+  - the success rate: succeeded ÷ all callers, rejected included, with no data before the first answer.
+
+**What the kit asks for, and the test that shows it.** All rows use a 7-second outage from 5 s.
+
+| Kit requirement | Test |
+|---|---|
+| Naive recovery (counterexample) | It stampedes the cold dependency and never recovers: no closes, more than five crashes. |
+| Bounded probes (passing) | One probe at a time with five successes recovers: it closes once, never crashes, and ends warm. |
+| Closing too early | One success to close makes the breaker flap: several closes and crashes. |
+| Concurrent probes never exceed the limit; a failed probe reopens; closes only after the configured successes | A property test over 40 random seeds, settings and faults. The most probes at once ≤ the limit, reopens = failed probes, and closed-too-early = 0. |
+
+Every transition has its own unit test in `src/engine/models/half-open-stampede.test.ts`.
+
 ## Tests
 
 - `src/engine/faults.test.ts`: registry validation (every rejection), mutability, overlap rejection, the lifecycle and its event priorities, runtime injection and replay, target scoping, `onFault`, and the overlap rules.
@@ -135,3 +192,12 @@ This is for the pilot `phantom-post` on the lesson `duplicate-writes` (Phantom F
 3. Definite errors are retried within the same budget as timeouts.
 4. Check-then-insert reads on arrival and inserts at commit.
 5. The default numbers: an operation every 2 s, 800 ms timeout, 120 ms commit, 20% baseline loss, 30 ms network. The kit says numeric defaults and exact SLOs need model review before release.
+
+## Model review, part 2
+
+`half-open-stampede@1` needs review. Please confirm or adjust:
+1. The dependency comes back cold (2 calls, plus one per success, up to 20), and an overload knocks it over for 1.5 s.
+2. Bounded half-open rejects the callers beyond the probe limit at once, rather than queueing them.
+3. Results that arrive while OPEN don't move the breaker.
+4. Callers don't retry in this model.
+5. The default numbers: 50 callers/s, 1% background failures, 5 failures to open, a 2 s cooldown, 1 probe, 5 successes to close.
