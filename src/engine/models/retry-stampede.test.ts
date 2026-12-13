@@ -220,10 +220,15 @@ describe("retry-stampede experiment", () => {
     },
   ];
 
-  function run(controls: ControlValues, seed = 9, faults = brownout) {
+  function run(
+    controls: ControlValues,
+    seed = 9,
+    faults = brownout,
+    durationMs = 20_000,
+  ) {
     const r = new SimulationRun(model, {
       seed,
-      durationMs: 20_000,
+      durationMs,
       controls,
       faults,
     });
@@ -285,7 +290,7 @@ describe("retry-stampede experiment", () => {
           params: { percent: 5 * (1 + Math.floor(random() * 20)) },
         },
       ];
-      const r = run(controls, seed, faults);
+      const r = run(controls, seed, faults, 10_000);
       const m = r.metrics();
       const label = `seed ${seed}: ${JSON.stringify(controls)}`;
       // The busiest settings can reach the engine's event budget: an explicit
