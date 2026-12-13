@@ -236,7 +236,7 @@ export function LabPlayer({ lab, onRunFinished, transport }: Props) {
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(4);
   const [announcement, setAnnouncement] = useState("");
   // Wall-clock time of the last "Skip to end", measured on the page, outside
-  // the engine: it never feeds the run, its record or its trace (#102).
+  // the engine: it never feeds the run, its record or its trace (ticket 102).
   const [skipMs, setSkipMs] = useState<number | null>(null);
   const engineWhere =
     (transport ?? defaultTransport()) === workerTransport
