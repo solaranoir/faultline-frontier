@@ -70,7 +70,9 @@ It skips each lab to its end through the real Web Worker, unthrottled and with t
 - The page's JS heap stayed between 9 and 12 MiB.
 - A run that exhausts the full 25,000-event budget takes about 15 ms in the core (Node, same machine), and retains 21 KB against the 32 MiB budget.
 
-**Not yet measured:** a real phone. The 4× throttle is a stand-in, and the acceptance criterion asks for a representative mobile device. To measure one, without cables or developer tools:
+**On a real phone (iPhone 15, Safari, 2026-12-13):** Cache Creek, the largest lab, ran in the Web Worker. Skip to end took 38, 40 and 41 ms over three runs (best 38 ms, middle 40 ms). It processed 7,948 events, the same count as on desktop Chromium, so Safari's JavaScript engine gave the same run. These times are faster than the desktop rows above, because the in-page "Skip time" leaves out Playwright's click-and-check round trip.
+
+To repeat the phone measurement, without cables or developer tools:
 
 1. On the Mac, run `npm run build && npx vite preview --host`. Note the "Network" address it prints.
 2. Join the phone to the same network, not a guest network, and turn off any VPN on it. Open the address with `http://` written out.
