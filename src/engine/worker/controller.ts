@@ -1,3 +1,4 @@
+import type { FaultPolicy } from "../faults";
 import type { ControlValues } from "../model";
 import type {
   Acknowledgement,
@@ -123,6 +124,11 @@ export class LabController {
 
   setControls(controls: ControlValues): Promise<OkAcknowledgement> {
     return this.send("inject", { change: { kind: "controls", controls } });
+  }
+
+  /** Inject a fault at the next event boundary (only types the model allows at runtime). */
+  injectFault(fault: FaultPolicy): Promise<OkAcknowledgement> {
+    return this.send("inject", { change: { kind: "fault", fault } });
   }
 
   inspect(): Promise<OkAcknowledgement> {

@@ -1,3 +1,4 @@
+import type { ActiveFault, FaultTypeSpec, TargetSpec } from "./faults";
 import type { RandomStream } from "./random";
 import type { EventDraft, ScheduledEvent } from "./scheduler";
 
@@ -40,6 +41,10 @@ export type ModelContext<Type extends string, Payload> = {
   /** Cancel a pending event, such as a timeout whose response arrived. */
   cancel(id: string): boolean;
   random(stream: string): RandomStream;
+  /** A keyed draw in [0, 1): the same for the same stream and key in any run with this seed. */
+  draw(stream: string, key: string): number;
+  /** Faults active now on this target, and only this target. */
+  faults(target: string): ActiveFault[];
 };
 
 /**
@@ -52,6 +57,10 @@ export type SimulationModel<State, Type extends string, Payload> = {
   version: number;
   controls: ControlSpec[];
   metrics: MetricSpec[];
+  /** Parts of the system a fault can be placed on (7.4). */
+  targets?: TargetSpec[];
+  /** The faults this model understands (7.4). None means it takes no faults. */
+  faultTypes?: FaultTypeSpec[];
   init(context: ModelContext<Type, Payload>, controls: ControlValues): State;
   handle(
     state: State,
@@ -64,6 +73,13 @@ export type SimulationModel<State, Type extends string, Payload> = {
     context: ModelContext<Type, Payload>,
   ): void;
   measure(state: State, now: number): MetricValues;
+  /** Called when a fault on one of its targets starts or ends, before events at that instant. */
+  onFault?(
+    state: State,
+    fault: ActiveFault,
+    phase: "active" | "resolved",
+    context: ModelContext<Type, Payload>,
+  ): void;
 };
 
 // The registry stores models with their types erased.

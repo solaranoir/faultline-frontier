@@ -145,6 +145,8 @@ export class EngineHost {
           controls: config.controls,
           sampleEveryMs: config.sampleEveryMs,
           budgets,
+          faults: config.faults,
+          allowedFaultTypes: config.allowedFaultTypes,
         });
         this.status = "ready";
         this.acknowledge(command, true);
@@ -181,7 +183,9 @@ export class EngineHost {
 
       case "inject": {
         const run = this.requireRun(["ready", "running", "paused"]);
-        run.setControls(command.change.controls);
+        if (command.change.kind === "controls")
+          run.setControls(command.change.controls);
+        else run.injectFault(command.change.fault);
         if (run.finished) this.status = run.status;
         this.acknowledge(command, true);
         return;
