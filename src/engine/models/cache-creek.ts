@@ -294,9 +294,9 @@ export const cacheCreekModel: SimulationModel<State, EventType, Payload> = {
   ],
 
   metrics: [
-    { id: "successRate", label: "Success rate", unit: "%", description: "Requests answered successfully, last 5 s." },
+    { id: "successRate", label: "Success rate", unit: "%", description: "Requests answered successfully, last 5 s.", denominator: "requests that finished in the last 5 s" },
     { id: "p99", label: "p99 latency", unit: "ms", description: "99th percentile of successful requests, last 5 s." },
-    { id: "hitRate", label: "Served from cache", unit: "%", description: "Requests answered from the cache (fresh or stale), last 5 s." },
+    { id: "hitRate", label: "Served from cache", unit: "%", description: "Requests answered from the cache (fresh or stale), last 5 s.", denominator: "requests that finished in the last 5 s" },
     { id: "stale", label: "Stale answers", unit: "requests", description: "Requests answered with an expired value while it refreshed." },
     { id: "dbActive", label: "Database queries running", unit: "queries", description: "Connections in use right now." },
     { id: "poolWaiting", label: "Waiting for a connection", unit: "requests", description: "Requests queued for the pool." },

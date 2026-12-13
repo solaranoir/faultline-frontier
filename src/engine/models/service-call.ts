@@ -169,6 +169,7 @@ const metrics: MetricSpec[] = SERVICES.flatMap((name) => {
       unit: "%",
       description:
         "Succeeded calls as a share of settled calls (in-flight calls excluded). No data until a call settles.",
+      denominator: "settled calls: succeeded, failed, rejected and timed out",
     },
   ];
 });

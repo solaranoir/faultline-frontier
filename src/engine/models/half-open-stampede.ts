@@ -377,6 +377,7 @@ export const halfOpenStampedeModel: SimulationModel<
       unit: "%",
       description:
         "Succeeded ÷ all callers so far (rejected included). No data before the first answer.",
+      denominator: "every caller so far, rejected ones included",
     },
   ],
 
