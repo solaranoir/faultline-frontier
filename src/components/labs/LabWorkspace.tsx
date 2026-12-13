@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { evaluateGoal } from "../../engine/goals";
 import type { MetricSpec, MetricValues } from "../../engine/model";
+import type { Sample } from "../../engine/run";
 import { getModel } from "../../engine/registry";
 import { TERMINAL_STATUSES } from "../../engine/worker/protocol";
 import { defaultTransport, workerTransport, type TransportFactory } from "../../engine/worker/transport";
@@ -11,12 +12,14 @@ import { ActivityShell } from "../activities/ActivityShell";
 import { ControlPanel } from "./ControlPanel";
 import { FaultPanel } from "./FaultPanel";
 import { GoalOutcomeLabel } from "./GoalOutcomeLabel";
+import { EventLog, InspectionBanner, MetricSources, TimelineCursor } from "./HistoryPanel";
 import { faultRows, visibleFaultTypes } from "./lab-faults";
 import { BUTTON, formatValue, SECTION_HEADING, seconds, STATUS_TEXT } from "./lab-format";
 import type { LabMode, LabModeId } from "./lab-modes";
 import { LabReport } from "./LabReport";
 import { Sparkline } from "./Sparkline";
 import { TopologyView } from "./TopologyView";
+import { useHistory, type LabHistory } from "./use-history";
 import { SPEEDS, useLabRun, type FinishedLabRun, type LabRun, type Speed } from "./use-lab-run";
 
 export type { FinishedLabRun } from "./use-lab-run";
@@ -38,6 +41,45 @@ function MetricTable({ specs, metrics }: { specs: MetricSpec[]; metrics: MetricV
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** The sparklines' values as a table (P4-05-09): the same samples, values and units. */
+function SampleTable({ specs, samples }: { specs: MetricSpec[]; samples: Sample[] }) {
+  if (samples.length === 0) return null;
+  return (
+    <details className="text-sm">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold">Readings over time as a table</summary>
+      <div className="max-h-80 overflow-auto" tabIndex={0} role="group" aria-label="Readings over time">
+        <table className="w-full">
+          <caption className="sr-only">Readings over time, one row per sample</caption>
+          <thead className="sticky top-0 bg-ff-surface">
+            <tr className="border-b border-ff-border text-left">
+              <th scope="col" className="p-1.5">Time</th>
+              {specs.map((spec) => (
+                <th key={spec.id} scope="col" className="p-1.5 text-right">
+                  {spec.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="font-mono tabular-nums">
+            {samples.map((sample) => (
+              <tr key={sample.atMs} className="border-b border-ff-border">
+                <th scope="row" className="p-1.5 text-left font-normal">
+                  {seconds(sample.atMs)}
+                </th>
+                {specs.map((spec) => (
+                  <td key={spec.id} className="p-1.5 text-right">
+                    {formatValue(sample.metrics[spec.id] ?? null, spec.unit)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }
 
@@ -85,8 +127,22 @@ function SectionNav({ sections }: { sections: { id: string; label: string }[] })
  * engine command, enabled only in the lifecycle states the engine accepts it
  * in. The bar sticks to the top of the screen so the clock stays in reach.
  */
-function ExecutionBar({ run, durationMs, onRestart }: { run: LabRun; durationMs: number; onRestart: () => void }) {
-  const { status, playing, nowMs, speed, actions, stoppedOutside } = run;
+function ExecutionBar({ run, history, durationMs, onRestart }: { run: LabRun; history: LabHistory; durationMs: number; onRestart: () => void }) {
+  const { status, playing, nowMs, speed, stoppedOutside } = run;
+  // Any run command returns to live first: commands act on the live run, never on history.
+  const live = <A extends unknown[]>(action: (...args: A) => unknown) => (...args: A) => {
+    history.returnToLive();
+    void action(...args);
+  };
+  const actions = {
+    ...run.actions,
+    play: live(run.actions.play),
+    pause: live(run.actions.pause),
+    stepEvent: live(run.actions.stepEvent),
+    stepSecond: live(run.actions.stepSecond),
+    skipToEnd: live(run.actions.skipToEnd),
+    cancel: live(run.actions.cancel),
+  };
   const finished = TERMINAL_STATUSES.has(status) || stoppedOutside !== null;
   const preparing = status === "idle";
   const idle = finished || preparing;
@@ -120,7 +176,7 @@ function ExecutionBar({ run, durationMs, onRestart }: { run: LabRun; durationMs:
         <button type="button" disabled={idle || status === "ready"} onClick={actions.cancel} className={BUTTON.secondary}>
           Cancel run
         </button>
-        <button type="button" disabled={preparing && stoppedOutside === null} onClick={onRestart} className={BUTTON.secondary}>
+        <button type="button" disabled={preparing && stoppedOutside === null} onClick={live(onRestart)} className={BUTTON.secondary}>
           Restart
         </button>
         <label className="ml-auto flex items-center gap-2 text-sm">
@@ -134,6 +190,7 @@ function ExecutionBar({ run, durationMs, onRestart }: { run: LabRun; durationMs:
           </select>
         </label>
       </div>
+      <InspectionBanner history={history} liveNowMs={nowMs} />
       {/* The lab's one polite live region: announcements on pause, step, finish and changes, never per event. */}
       <p role="status" aria-live="polite" className="min-h-6 text-caption text-ff-muted">
         {run.announcement}
@@ -166,30 +223,48 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
   const run = useLabRun({ lab, model, highlights, transport, onRunFinished });
   const { snapshot, status, nowMs, actions, stoppedOutside } = run;
 
-  const metrics = snapshot?.metrics ?? NO_METRICS;
+  const record = snapshot?.record;
+  const history = useHistory(record, run.playing);
+  // While inspecting, every panel shows the replayed moment, never the live run.
+  const shown = history.inspecting && history.view ? history.view : null;
+  const metrics = shown?.metrics ?? snapshot?.metrics ?? NO_METRICS;
+  const samples: Sample[] = shown?.samples ?? snapshot?.samples ?? [];
+  const shownStatus = shown ? "paused" : status;
   const finished = TERMINAL_STATUSES.has(status) || stoppedOutside !== null;
   const preparing = status === "idle";
   const faultTypes = visibleFaultTypes(model);
   const targets = model.targets ?? [];
-  const rows = faultRows(snapshot?.record, run.plannedFaults, nowMs);
-  const record = snapshot?.record;
+  const rows = shown ? faultRows(record, [], shown.nowMs, shown.ordinal) : faultRows(record, run.plannedFaults, nowMs);
   const activeMode = modes.find((mode) => mode.id === "incident") ? "incident" : "experimental";
   const engineWhere = (transport ?? defaultTransport()) === workerTransport ? "Web Worker" : "In page";
 
-  const restartWithPending = () => actions.restart(run.pending, run.plannedFaults);
-  const restartAsBefore = () => actions.restart(record?.initialControls ?? lab.initialControls, record?.faults ?? []);
+  const restart = (...args: Parameters<typeof actions.restart>) => {
+    history.clear();
+    return actions.restart(...args);
+  };
+  const restartWithPending = () => restart(run.pending, run.plannedFaults);
+  const restartAsBefore = () => restart(record?.initialControls ?? lab.initialControls, record?.faults ?? []);
 
   const sections = [
     { id: "lab-run", label: "Run" },
+    { id: "lab-timeline", label: "Timeline" },
     ...(model.topology ? [{ id: "lab-topology", label: "Topology" }] : []),
     { id: "lab-readings", label: "Readings" },
+    { id: "lab-log", label: "Event log" },
     { id: "lab-controls", label: "Controls" },
     ...(faultTypes.length > 0 ? [{ id: "lab-faults", label: "Faults" }] : []),
     ...(lab.goals.length > 0 ? [{ id: "lab-goals", label: "Goals" }] : []),
     ...(finished && snapshot ? [{ id: "lab-report", label: "Report" }] : []),
   ];
 
-  const injectReason = preparing ? "The lab is starting." : finished ? "The run has ended. Restart to inject faults." : null;
+  const inspectingReason = "You're inspecting history. Return to live to change the run.";
+  const injectReason = preparing
+    ? "The lab is starting."
+    : finished
+      ? "The run has ended. Restart to inject faults."
+      : history.inspecting
+        ? inspectingReason
+        : null;
 
   return (
     <ActivityShell name="Systems Lab" icon="breaker" detail={activeMode === "incident" ? "Incident Drill" : "Experimental"} label="Fault Injection Lab">
@@ -204,7 +279,9 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
       <ModeNav modes={modes} active={activeMode} />
       <SectionNav sections={sections} />
 
-      <ExecutionBar run={run} durationMs={lab.durationMs} onRestart={restartAsBefore} />
+      <ExecutionBar run={run} history={history} durationMs={lab.durationMs} onRestart={restartAsBefore} />
+
+      <TimelineCursor history={history} playing={run.playing} finished={finished} />
 
       {stoppedOutside && (
         <p role="alert" className="rounded-control border-l-4 border-ff-danger bg-ff-surface p-3 text-caption">
@@ -239,11 +316,15 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
             {status === "ready" && <p className="text-caption text-ff-muted">Nothing has run yet, so there are no readings. Run, step or skip to start.</p>}
             <div className="grid gap-3 sm:grid-cols-2">
               {highlights.map((spec) => (
-                <Sparkline key={spec.id} label={spec.label} unit={spec.unit} values={(snapshot?.samples ?? []).map((sample) => sample.metrics[spec.id] ?? null)} />
+                <Sparkline key={spec.id} label={spec.label} unit={spec.unit} values={samples.map((sample) => sample.metrics[spec.id] ?? null)} />
               ))}
             </div>
+            <SampleTable specs={highlights} samples={samples} />
             <MetricTable specs={model.metrics} metrics={metrics} />
+            <MetricSources record={record} ordinal={history.cursor} specs={model.metrics} disabled={run.playing || history.liveOrdinal === 0} />
           </section>
+
+          <EventLog history={history} playing={run.playing} />
 
           {lab.goals.length > 0 && (
             <section id="lab-goals" aria-labelledby="goals-heading" className="scroll-mt-24 space-y-3">
@@ -255,7 +336,7 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
                 {lab.goals.map((goal) => (
                   <li key={goal.id} className="flex flex-wrap justify-between gap-2 rounded-control border border-ff-border bg-ff-surface p-3 text-caption">
                     <span>{goal.description}</span>
-                    <GoalOutcomeLabel outcome={evaluateGoal(goal, metrics, status)} />
+                    <GoalOutcomeLabel outcome={evaluateGoal(goal, metrics, shownStatus)} />
                   </li>
                 ))}
               </ul>
@@ -269,12 +350,12 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
             pending={run.pending}
             applied={run.applied}
             changes={run.changes}
-            disabledReason={preparing ? "The lab is starting." : null}
-            canApply={!finished && !preparing}
+            disabledReason={preparing ? "The lab is starting." : history.inspecting ? inspectingReason : null}
+            canApply={!finished && !preparing && !history.inspecting}
             onChange={actions.setControl}
             onApply={actions.applyLive}
             onRestart={restartWithPending}
-            onResetToLab={() => actions.restart(lab.initialControls, [])}
+            onResetToLab={() => restart(lab.initialControls, [])}
           />
           {faultTypes.length > 0 && (
             <FaultPanel
@@ -305,7 +386,15 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
       )}
 
       {finished && snapshot && (
-        <LabReport snapshot={snapshot} goals={lab.goals} highlights={highlights} controls={model.controls} faultTypes={faultTypes} targets={targets} />
+        <LabReport
+          snapshot={snapshot}
+          goals={lab.goals}
+          highlights={highlights}
+          controls={model.controls}
+          faultTypes={faultTypes}
+          targets={targets}
+          observations={history.observations}
+        />
       )}
 
       {record && (

@@ -32,15 +32,17 @@ const same = (a: FaultPolicy, b: FaultPolicy) => a.id === b.id;
 /**
  * Every fault the workspace knows: those in the run (scheduled before it, or
  * injected during it, both from the record) and those planned for the next
- * restart that the run doesn't have.
+ * restart that the run doesn't have. `uptoOrdinal` leaves out faults
+ * injected after that event, for inspecting history.
  */
-export function faultRows(record: RunRecord | undefined, planned: FaultPolicy[], nowMs: number): FaultRow[] {
+export function faultRows(record: RunRecord | undefined, planned: FaultPolicy[], nowMs: number, uptoOrdinal = Infinity): FaultRow[] {
   const rows: FaultRow[] = [];
   for (const policy of record?.faults ?? []) {
     rows.push({ policy, source: "scheduled", phase: phaseAt(policy, nowMs), droppedOnRestart: !planned.some((p) => same(p, policy)) });
   }
   for (const command of record?.commands ?? []) {
-    if ("fault" in command) rows.push({ policy: command.fault, source: "injected", phase: phaseAt(command.fault, nowMs), droppedOnRestart: true });
+    // Inspecting history: a fault injected after the cursor wasn't there yet.
+    if ("fault" in command && command.ordinal <= uptoOrdinal) rows.push({ policy: command.fault, source: "injected", phase: phaseAt(command.fault, nowMs), droppedOnRestart: true });
   }
   for (const policy of planned) {
     if (!(record?.faults ?? []).some((p) => same(p, policy))) rows.push({ policy, source: "planned", phase: "configured" });

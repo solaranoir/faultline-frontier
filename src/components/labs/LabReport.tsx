@@ -1,6 +1,7 @@
 import type { FaultTypeSpec, TargetSpec } from "../../engine/faults";
 import { evaluateGoal } from "../../engine/goals";
 import type { ControlSpec, ControlValues, MetricSpec } from "../../engine/model";
+import type { Observation } from "../../engine/telemetry/observations";
 import type { RunSnapshot } from "../../engine/worker/protocol";
 import type { LabGoal } from "../../schemas/lab";
 import { faultWindow } from "./lab-faults";
@@ -46,9 +47,9 @@ function describeChanges(
 
 /**
  * The report shell (P4-04-12): what this run did, from its own record and
- * final snapshot only, never a stock success message. Observations and
- * assertions join it with tickets 104 and 105. A lab result never changes the
- * lesson's completion.
+ * final snapshot only, never a stock success message, with the learner's
+ * observations and the events they cite (ticket 104). Assertions join it
+ * with ticket 105. A lab result never changes the lesson's completion.
  */
 export function LabReport({
   snapshot,
@@ -57,6 +58,7 @@ export function LabReport({
   controls,
   faultTypes,
   targets,
+  observations,
 }: {
   snapshot: RunSnapshot;
   goals: LabGoal[];
@@ -64,6 +66,7 @@ export function LabReport({
   controls: ControlSpec[];
   faultTypes: FaultTypeSpec[];
   targets: TargetSpec[];
+  observations: Observation[];
 }) {
   const { record } = snapshot;
   const controlLabel = (id: string) => controls.find((spec) => spec.id === id)?.label ?? id;
@@ -113,6 +116,20 @@ export function LabReport({
           ))}
         </ul>
       )}
+      <div className="space-y-1 text-sm">
+        <h3 className="font-semibold">Observations</h3>
+        {observations.length === 0 ? (
+          <p className="text-ff-muted">None recorded. Add one from the event log, citing the events that show it.</p>
+        ) : (
+          <ul className="space-y-1">
+            {observations.map((observation) => (
+              <li key={observation.id}>
+                {observation.text} <span className="text-ff-muted">(event {observation.ordinal}, {seconds(observation.atMs)}; evidence {observation.evidence.join(", ")})</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <p className="text-caption text-ff-muted">
         This report covers this one run, with this seed. Lab results are kept apart from the lesson: they never mark it complete or incomplete.
       </p>
