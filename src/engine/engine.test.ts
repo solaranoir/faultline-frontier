@@ -214,6 +214,8 @@ describe("labs", () => {
     expect(() => getModel("service-call", 0)).toThrow(/unknown simulation model/);
     expect(() => getModel("posse-stays-together", 1)).toThrow(/unknown simulation model/);
     expect(getModel("phantom-post", 1).id).toBe("phantom-post");
+    expect(getModel("half-open-stampede", 1).id).toBe("half-open-stampede");
+    expect(() => getModel("half-open-stampede", 2)).toThrow(/unknown simulation model/);
     expect(() => LabSchema.parse({ ...lab, script: "alert(1)" })).toThrow();
   });
 
