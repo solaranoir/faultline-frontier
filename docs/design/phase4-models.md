@@ -5,7 +5,7 @@
 - the service failure, latency and response-loss model (P4-03-05/06);
 - the atomic idempotency model (P4-03-08).
 
-**The second part** adds the circuit breaker (Gate D). Later parts add task cancellation, retry capacity and the poison queue (Gate E); and the incident dependency (Gate F).
+**The second part** (#310) adds the circuit breaker (Gate D). **The third part** (#311) adds task cancellation, retry capacity and the poison queue (Gate E). **The fourth part** adds the incident dependency (Gate F), which completes the models #103 lists.
 
 These are **teaching models, not production implementations.** A model reviewer approves the assumptions below before the lab UI uses them (#103's acceptance criteria).
 
@@ -177,6 +177,143 @@ This is for the pilot `half-open-stampede` on the lesson `recovery-stampede` (Br
 
 Every transition has its own unit test in `src/engine/models/half-open-stampede.test.ts`.
 
+## Structured cancellation (`posse-stays-together@1`, part 3)
+
+This is for the pilot `posse-stays-together` on the lesson `taskgroup` (Deadlock Canyon). A parent starts four riders, and rider 1 fails partway. It's a teaching model of asyncio's cancellation rules, not Python execution. Its assumptions were approved on 2026-12-13 (see "Model review, part 3" below).
+
+**Assumptions:**
+- Each rider works in steps. Between steps is an `await`, its only cancellation point. A cancellation is a request delivered at the next `await`, never in the middle of a step.
+- **independent** (`create_task` with `gather`): the first failure reaches the parent at once, and the parent leaves the scope while the other riders keep running, unwatched.
+- **structured** (`TaskGroup`): the first failure requests cancellation of every unfinished rider. The scope waits until each has finished, cleanup included, then raises one ExceptionGroup with every failure. Cancelled riders aren't failures, and nothing is rolled back.
+- A cancelled rider runs its `finally` cleanup for `cleanupMs`, then ends cancelled.
+- If rider 4 catches CancelledError, it ignores the request and works to its natural end. The group still waits for it.
+- A failure during cleanup isn't modelled: cleanup always finishes.
+
+| Event | Priority | Effect |
+|---|---|---|
+| `start` | dispatch | the four riders start; rider 1's failure is scheduled |
+| `step` | dispatch | a step ends at an `await`: take a pending cancellation, finish, or step again |
+| `fail` | fault | a rider raises: the scope reacts per its policy |
+| `cleanupDone` | dispatch | a cancelled rider's `finally` has finished (dispatch, so a zero-length cleanup lands at the same instant) |
+
+- **Targets and faults:** `rider-1` … `rider-4`, with `raise` (the rider fails at once) and `stall` (a longer stretch without an `await`, so a cancellation waits longer to land).
+- **Controls:** independent or structured (independent); work per rider 1–10 s (6 s); time between awaits 0.1–2 s (0.5 s); rider 1 fails at 0.5–9.5 s (1.5 s); cleanup 0–2 s (0.3 s); rider 4 catches CancelledError, no or yes (no).
+- **Metrics:** riders still active; scope exited and when; riders still active when it exited; work done after it exited; riders completed, failed and cancelled; cleanups started and finished; cancellations ignored.
+
+| Kit requirement | Test |
+|---|---|
+| Independent tasks (counterexample) | The scope exits at 1.5 s with three riders still running; over 10 s of work happens after it. |
+| Structured scope (passing) | No rider is active when it exits, and all three cleanups finish. |
+| No active child after the scope exits; cleanup finishes | A property test over 40 random seeds, settings and stalls. |
+
+## Retry capacity (`retry-stampede@1`, part 3)
+
+This is for the pilot `retry-stampede` on the lesson `retries-and-shutdown` (Signal Basin). Clients call a service that has a fixed number of workers and a bounded queue, and retry what fails. Its assumptions were approved on 2026-12-13.
+
+**Assumptions:**
+- **Capacity:** `workers` attempts in service at once, each taking the service time (±25%), and up to `queueLimit` more waiting in a FIFO queue. An attempt that finds the queue full is rejected at once (a 503).
+- **Timeout:** the client stops waiting at `timeoutMs` and may retry. The abandoned attempt stays queued or in service and still uses a worker; that time is counted as wasted work.
+- **Outage:** new attempts are rejected at once. When it starts, every queued and in-service attempt fails at the same moment, which is how real failures line clients up.
+- **Retry delay** after attempt n is the lesson's `retry_delay`: immediate (0 ms); exponential, min(30 s, 0.5 s × 2^(n−1)); or full jitter, a random point between 0 and that cap.
+- A request makes at most 1 + `retryLimit` attempts, then gives up.
+- **Load** is counted in fixed 100 ms windows of attempts arriving at the service, from 0 ms.
+- **No universal claim for jitter.** In the fixture, plain exponential backoff has a slightly lower peak than full jitter, because requests already arrive spread out. Both peaks are well under immediate retry's.
+
+| Event | Priority | Effect |
+|---|---|---|
+| `arrival` | dispatch | a new request: its first attempt, then the next request |
+| `retry` | dispatch | the request's next attempt |
+| `serviceDone` | response | a worker finishes: the client gets the answer unless it gave up on that attempt; the next queued attempt starts |
+| `rejected` | response | a rejected attempt's answer reaches the client |
+| `timeout` | timeout | the client abandons its current attempt: retry or give up |
+
+- **Target and faults:** `service` (outage, latency, errors).
+- **Controls:** retry delay immediate, exponential or jitter (immediate); retries per request 0–5 (3); requests 10–200/s (80); workers 1–20 (10); service time 20–500 ms (100 ms); queue limit 0–200 (50); client timeout 0.2–5 s (1 s).
+- **Metrics:** requests, succeeded and gave up; attempts and attempts per request; the most attempts by one request; peak load per 100 ms and when; attempts timed out, rejected and failed, kept apart; wasted work; queue depth; busy workers.
+- At the busiest settings a run can reach the engine's 25,000-event budget before 20 s. The run stops explicitly, as the engine design requires; the defaults finish well inside it.
+
+| Kit requirement | Test |
+|---|---|
+| Immediate retries (counterexample) | A brownout then a 1 s outage: the peak is at the outage and more than 1.5× backoff's; over twice as many requests give up. |
+| Bounded exponential backoff with jitter (passing) | A lower peak than immediate retry, across five seeds. |
+| Attempts per request ≤ 1 + retry limit | A property test over 40 random seeds, settings and faults, which also checks that no request is lost and the workers and queue stay within their limits. |
+
+## Poison queue (`poisoned-dispatch@1`, part 3)
+
+This is for the pilot `poisoned-dispatch` on the lesson `poison-messages-and-shedding` (The Forge). Observations arrive on an ordered, partitioned queue, and some are malformed and fail every time. Its assumptions were approved on 2026-12-13.
+
+**Assumptions:**
+- Each partition is consumed in order by one worker. A message stays at the head of its partition until it is acknowledged, so a message that keeps failing blocks everything behind it.
+- A malformed message fails validation (10 ms) every time: a permanent failure. A valid one is written to the store; store errors and outages are transient failures.
+- **Policies:**
+  - **naive:** retry the head message after 100 ms, forever.
+  - **bounded:** up to 1 + `retryBudget` attempts, then quarantine, without telling permanent from transient. A store outage can therefore quarantine good messages.
+  - **classify** (the lesson's `handle`): validate first. A permanent failure is quarantined at once. A transient one gets 1 + `retryBudget` attempts, then is left unacknowledged and redelivered 1 s later.
+- Acknowledge only after the outcome is durable: processed in the store, or written to quarantine with its reason. A failed quarantine write is retried, and the message stays pending.
+- Nothing is dropped: produced = processed + quarantined + pending, always.
+
+| Event | Priority | Effect |
+|---|---|---|
+| `produce` | dispatch | a new message joins partition id mod N; the next message |
+| `attemptDone` | response | a processing attempt ends: acknowledge, or apply the policy |
+| `quarantineDone` | response | the quarantine write ends: acknowledge, or retry it |
+| `resume` | dispatch | a paused partition tries its head message again |
+
+- **Targets and faults:** `producer` (`malformed`: a burst of bad messages), `store` (outage, latency, errors), `quarantine` (outage, errors).
+- **Controls:** policy naive, bounded or classify (naive); retries per message 0–5 (3); partitions 1–8 (4); malformed 0–20% (2%); messages 5–100/s (20); processing time 10–500 ms (50 ms).
+- **Metrics:** produced, processed, quarantined, valid messages quarantined; pending and valid pending; the oldest pending message's age; blocked partitions; attempts on malformed messages, and the most on one; transient failures; redeliveries.
+
+| Kit requirement | Test |
+|---|---|
+| A malformed message blocks a naive worker (counterexample) | All four partitions blocked, over 400 valid messages waiting, over 100 attempts on one bad message. |
+| Bounded retry and quarantine (passing) | Classify: one attempt per bad message, no good message quarantined, at most one valid message pending. A store outage shows bounded retry quarantining good messages and classify not. |
+| Valid messages finish under adequate capacity; poison attempts bounded | A property test over 40 random seeds, settings and faults: nothing lost, attempts ≤ the bound, and, wherever each worker is at most half busy, every valid message from before 20 s finished by 30 s. |
+| A retry budget still costs capacity | One partition at 25 messages/s with 6 attempts per bad message starves valid messages; classify on the same load doesn't. |
+
+## Incident dependency (`silent-outpost@1`, part 4)
+
+This is for the pilot `silent-outpost` on the lesson `green-dashboard` (The Last Outpost). The dashboard's average is green while users feel a slow tail. One dependency is slow for a few calls; the learner inspects traces to find it, then applies a predefined mitigation. **Its assumptions are not yet reviewed** (see "Model review, part 4" below).
+
+**Assumptions:**
+- Each request runs the API's own work (10 ms), then calls auth (5 ms), catalog (20 ms) and ledger (15 ms) in turn, each ±25%. Its latency is the sum.
+- Capacity is ample, with no queueing, so the tail comes only from the dependencies.
+- **The hidden cause** is a scenario fault, `slow-tail`, scheduled by the lab: a share of calls to one dependency take much longer.
+  - It's marked `concealed` (a new optional field on `FaultTypeSpec`): the learner view must not list or name it before the reveal. An export may include it.
+  - It's scheduled only, so a learner can't inject it at runtime.
+  - No metric names it. The per-span breakdown of the slowest recent request appears only once the learner inspects traces.
+- **Objectives** (scenario-defined): a request is good if it succeeded within 300 ms, and the objective is 99% good with p99 ≤ 300 ms.
+- **Burn rate** = the bad share ÷ the 1% budget, over a short (5 s) and a long (30 s) window, in fixed 1 s buckets.
+- **Percentiles** are nearest-rank (the value at rank ⌈p/100 × n⌉) over requests finished in the last 10 s. For the lesson's hundred requests that gives p95 = 80 ms, where interpolation gives about 101 ms; the lesson asks you to say which method you use.
+- **Mitigations:**
+  - more API workers: no effect, since capacity was never the problem;
+  - timeout and fallback on one dependency: a call taking over 100 ms is cut off there and answered from the fallback (degraded, but a success). A fast error still fails.
+- **The post-mitigation window** starts when the mitigation last changed and runs to the end. The objectives are judged over every request that started in it.
+
+| Event | Priority | Effect |
+|---|---|---|
+| `arrival` | dispatch | a request starts its API work; the next request |
+| `spanDone` | response | one span ends: call the next dependency, fail the request on an error, or finish it |
+
+- **Targets and faults:** `auth`, `catalog`, `ledger`, with `slow-tail` (concealed, scheduled only) and `errors`.
+- **Initial state:** no requests; the first arrives at 0 ms.
+- **Controls:** requests 10–200/s (50); inspect the dashboard, or the dashboard and traces (dashboard); mitigation none, more workers, or timeout and fallback (none); the dependency for the fallback (auth).
+- **Metrics:**
+  - requests finished; mean, p50, p95 and p99 latency; the share over 300 ms; good requests;
+  - burn rate over 5 s and 30 s; failed requests; requests answered from the fallback;
+  - the slowest trace's spans (API, auth, catalog, ledger), shown only when inspecting traces;
+  - when the mitigation was applied; p99 and good share since then; objectives met since then.
+- A 60 s run at the default rate finishes inside the engine's event budget. At 200 requests/s a run that long reaches the budget and stops explicitly.
+
+**What the kit asks for, and the test that shows it.** All rows use the default scenario: ledger slow on 3% of calls by 800 ms, with the mitigation at 20 s of a 60 s run.
+
+| Kit requirement | Test |
+|---|---|
+| A hidden slow dependency causes tail latency | The mean and p95 stay under 100 ms while p99 is over 300 ms and the long burn rate is over 1×. Inspecting traces shows ledger's span over 300 ms. |
+| Mitigation that misses (counterexample) | More workers, or a fallback on catalog: the objectives are still missed after the mitigation. |
+| The right mitigation (passing) | A fallback on ledger: p99 ≤ 300 ms and at least 99% good over the whole window after it. |
+| Objectives met over the full post-mitigation window; the cause stays hidden | A property test over 30 random seeds, culprits and tail sizes: only a fallback on the culprit meets the objectives, and the dashboard view never shows spans. |
+| Horizon and budget | A 60 s default run completes inside the budget. |
+
 ## Tests
 
 - `src/engine/faults.test.ts`: registry validation (every rejection), mutability, overlap rejection, the lifecycle and its event priorities, runtime injection and replay, target scoping, `onFault`, and the overlap rules.
@@ -201,3 +338,22 @@ Every transition has its own unit test in `src/engine/models/half-open-stampede.
 3. Results that arrive while OPEN don't move the breaker.
 4. Callers don't retry in this model.
 5. The default numbers: 50 callers/s, 1% background failures, 5 failures to open, a 2 s cooldown, 1 probe, 5 successes to close.
+
+## Model review, part 3
+
+**Approved as written by the owner on 2026-12-13 (#311).** The assumptions approved for `posse-stays-together@1`, `retry-stampede@1` and `poisoned-dispatch@1`:
+1. **Posse:** cancellation lands only at an `await` between steps; a failure during cleanup isn't modelled; only rider 4 can be set to catch CancelledError.
+2. **Retry:** an abandoned attempt still uses its worker; an outage fails everything queued and in service at the same moment; load is counted in fixed 100 ms windows.
+3. **Retry:** the three delay policies follow the lesson's `retry_delay` (0.5 s base, doubling, 30 s cap, full jitter), and the fixture makes no claim that jitter always wins.
+4. **Poison:** one in-order worker per partition; "bounded" quarantines without classifying, so it can quarantine good messages in an outage; "classify" redelivers a transient failure after 1 s rather than quarantining it.
+5. The default numbers in each model's Controls list above.
+
+## Model review, part 4
+
+`silent-outpost@1` needs review. Please confirm or adjust:
+1. Dependencies are called in turn, and capacity is ample, so the tail comes only from the slow dependency.
+2. The hidden cause is a concealed, scheduled-only fault. The learner view must hide it until the reveal (enforced in the lab screens), and an export may show it.
+3. The objectives: 99% of requests good (succeeded within 300 ms), and p99 ≤ 300 ms, judged over every request started after the mitigation.
+4. Nearest-rank percentiles over the last 10 s; burn rate over 5 s and 30 s in 1 s buckets.
+5. The two mitigations: more workers (no effect), and a 100 ms timeout with a fallback that counts as a degraded success.
+6. The default numbers: 50 requests/s, and the scenario's 3% of ledger calls slowed by 800 ms.

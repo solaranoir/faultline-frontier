@@ -212,9 +212,10 @@ describe("labs", () => {
     expect(() => getModel("overloaded-outpost", 2)).toThrow(/unknown simulation model/);
     expect(() => getModel("phantom-post", 2)).toThrow(/unknown simulation model/);
     expect(() => getModel("service-call", 0)).toThrow(/unknown simulation model/);
-    expect(() => getModel("posse-stays-together", 1)).toThrow(/unknown simulation model/);
+    expect(() => getModel("no-such-model", 1)).toThrow(/unknown simulation model/);
     expect(getModel("phantom-post", 1).id).toBe("phantom-post");
     expect(getModel("half-open-stampede", 1).id).toBe("half-open-stampede");
+    for (const id of ["posse-stays-together", "retry-stampede", "poisoned-dispatch", "silent-outpost"]) expect(getModel(id, 1).id).toBe(id);
     expect(() => getModel("half-open-stampede", 2)).toThrow(/unknown simulation model/);
     expect(() => LabSchema.parse({ ...lab, script: "alert(1)" })).toThrow();
   });
