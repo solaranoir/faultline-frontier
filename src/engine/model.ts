@@ -35,7 +35,10 @@ export type MetricValues = Record<string, number | null>;
 
 export type ModelContext<Type extends string, Payload> = {
   readonly now: number;
-  schedule(draft: EventDraft<Type, Payload>): void;
+  /** Schedule an event. Returns its id, the token for `cancel`. */
+  schedule(draft: EventDraft<Type, Payload>): string;
+  /** Cancel a pending event, such as a timeout whose response arrived. */
+  cancel(id: string): boolean;
   random(stream: string): RandomStream;
 };
 
@@ -53,12 +56,12 @@ export type SimulationModel<State, Type extends string, Payload> = {
   handle(
     state: State,
     event: ScheduledEvent<Type, Payload>,
-    context: ModelContext<Type, Payload>
+    context: ModelContext<Type, Payload>,
   ): void;
   applyControls(
     state: State,
     controls: ControlValues,
-    context: ModelContext<Type, Payload>
+    context: ModelContext<Type, Payload>,
   ): void;
   measure(state: State, now: number): MetricValues;
 };
@@ -70,7 +73,7 @@ export type AnyModel = SimulationModel<any, string, any>;
 /** Fill defaults and reject unknown, out-of-range or off-step values. */
 export function validateControls(
   specs: ControlSpec[],
-  values: ControlValues = {}
+  values: ControlValues = {},
 ): ControlValues {
   const known = new Set(specs.map((spec) => spec.id));
   for (const key of Object.keys(values)) {
