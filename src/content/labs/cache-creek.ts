@@ -1,6 +1,6 @@
-import type { Lab } from "../../schemas/lab";
+import type { LabDefinition } from "../../schemas/lab";
 
-export const cacheCreekLab: Lab = {
+export const cacheCreekLab: LabDefinition = {
   id: "cache-creek-lab",
   lessonSlug: "cache-creek",
   title: "The Stampede at Cache Creek",

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { FaultTypeSpec, TargetSpec } from "../../engine/faults";
 import { evaluateGoal } from "../../engine/goals";
 import type { ControlSpec, ControlValues, MetricSpec } from "../../engine/model";
@@ -59,6 +61,7 @@ export function LabReport({
   faultTypes,
   targets,
   observations,
+  children,
 }: {
   snapshot: RunSnapshot;
   goals: LabGoal[];
@@ -67,6 +70,8 @@ export function LabReport({
   faultTypes: FaultTypeSpec[];
   targets: TargetSpec[];
   observations: Observation[];
+  /** Further results from the record, such as assertions (ticket 105). */
+  children?: ReactNode;
 }) {
   const { record } = snapshot;
   const controlLabel = (id: string) => controls.find((spec) => spec.id === id)?.label ?? id;
@@ -116,6 +121,7 @@ export function LabReport({
           ))}
         </ul>
       )}
+      {children}
       <div className="space-y-1 text-sm">
         <h3 className="font-semibold">Observations</h3>
         {observations.length === 0 ? (

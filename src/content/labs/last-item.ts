@@ -1,6 +1,6 @@
-import type { Lab } from "../../schemas/lab";
+import type { LabDefinition } from "../../schemas/lab";
 
-export const lastItemLab: Lab = {
+export const lastItemLab: LabDefinition = {
   id: "last-item-lab",
   lessonSlug: "last-item",
   title: "The Last Antenna Kit",

@@ -1,6 +1,6 @@
-import type { Lab } from "../../schemas/lab";
+import type { LabDefinition } from "../../schemas/lab";
 
-export const vanishingCheckpointLab: Lab = {
+export const vanishingCheckpointLab: LabDefinition = {
   id: "checkpoint-paradox-lab",
   lessonSlug: "vanishing-checkpoint",
   title: "The Checkpoint Paradox",
