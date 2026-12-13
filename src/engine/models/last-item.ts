@@ -1,3 +1,4 @@
+import type { TopologySpec } from "../topology";
 import { exponentialMs } from "../random";
 import type { ControlValues, ModelContext, SimulationModel } from "../model";
 import type { ScheduledEvent } from "../scheduler";
@@ -142,6 +143,24 @@ function release(state: State, buyer: number, context: Context): void {
   state.claimed--;
 }
 
+/** What the lab workspace draws (#87). Presentation only: runs never read it. */
+const LAST_ITEM_TOPOLOGY: TopologySpec = {
+  description: "Buyers check out through several app servers. A checkout reserves a unit of stock, then charges a payment; a failed payment releases the unit.",
+  width: 700,
+  height: 220,
+  nodes: [
+    { id: "buyers", label: "Buyers", kind: "client", x: 90, y: 110, metrics: ["soldOut"] },
+    { id: "servers", label: "App servers", kind: "service", x: 320, y: 110, metrics: ["duplicates"] },
+    { id: "stock", label: "Stock", kind: "database", x: 570, y: 50, metrics: ["stock", "sold", "oversold", "stranded"] },
+    { id: "payments", label: "Payments", kind: "service", x: 570, y: 170, metrics: ["paymentFailures", "releaseRetries"] },
+  ],
+  edges: [
+    { from: "buyers", to: "servers", label: "checkout", kind: "normal" },
+    { from: "servers", to: "stock", label: "reserve, release", kind: "normal" },
+    { from: "servers", to: "payments", label: "charge", kind: "normal" },
+  ],
+};
+
 export const lastItemModel: SimulationModel<State, EventType, Payload> = {
   id: "last-item",
   version: 1,
@@ -195,6 +214,7 @@ export const lastItemModel: SimulationModel<State, EventType, Payload> = {
     { id: "releaseRetries", label: "Release retries", unit: "", description: "Failed releases retried by durable compensation." },
   ],
 
+  topology: LAST_ITEM_TOPOLOGY,
   init(context, controls) {
     const state: State = {
       controls,

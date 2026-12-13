@@ -1,11 +1,21 @@
 import type { ActiveFault, FaultTypeSpec, TargetSpec } from "./faults";
+import type { TopologySpec } from "./topology";
 import type { RandomStream } from "./random";
 import type { EventDraft, ScheduledEvent } from "./scheduler";
+
+/**
+ * When a control change takes effect (7.4, #87). "live" applies at the next
+ * event boundary; "restart" is fixed for a run, so changing it means starting
+ * again. The engine rejects a live change to a restart control, not just the UI.
+ */
+export type ControlApplies = "live" | "restart";
 
 export type RangeControl = {
   id: string;
   label: string;
   kind: "range";
+  /** Defaults to "live". */
+  applies?: ControlApplies;
   min: number;
   max: number;
   step: number;
@@ -17,6 +27,8 @@ export type ChoiceControl = {
   id: string;
   label: string;
   kind: "choice";
+  /** Defaults to "live". */
+  applies?: ControlApplies;
   options: { value: string; label: string }[];
   default: string;
 };
@@ -61,6 +73,11 @@ export type SimulationModel<State, Type extends string, Payload> = {
   targets?: TargetSpec[];
   /** The faults this model understands (7.4). None means it takes no faults. */
   faultTypes?: FaultTypeSpec[];
+  /**
+   * The system drawn in the lab workspace (7.4, #87): presentation only. It
+   * never affects a run, so adding or changing it leaves every trace hash alone.
+   */
+  topology?: TopologySpec;
   init(context: ModelContext<Type, Payload>, controls: ControlValues): State;
   handle(
     state: State,
@@ -85,6 +102,8 @@ export type SimulationModel<State, Type extends string, Payload> = {
 // The registry stores models with their types erased.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyModel = SimulationModel<any, string, any>;
+
+export const controlApplies = (spec: ControlSpec): ControlApplies => spec.applies ?? "live";
 
 /** Fill defaults and reject unknown, out-of-range or off-step values. */
 export function validateControls(

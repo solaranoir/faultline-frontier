@@ -1,3 +1,4 @@
+import type { TopologySpec } from "../topology";
 import { exponentialMs } from "../random";
 import type { ControlValues, ModelContext, SimulationModel } from "../model";
 import type { ScheduledEvent } from "../scheduler";
@@ -143,6 +144,25 @@ function percentile(sorted: number[], q: number): number | null {
   return sorted[Math.max(rank, 1) - 1];
 }
 
+/** What the lab workspace draws (#87). Presentation only: runs never read it. */
+const OVERLOADED_OUTPOST_TOPOLOGY: TopologySpec = {
+  description: "Clients send requests into a bounded queue. Workers take requests from the queue in order and reply. A client that waits too long gives up and may retry, which sends another request into the queue.",
+  width: 760,
+  height: 210,
+  nodes: [
+    { id: "clients", label: "Clients", kind: "client", x: 90, y: 90, metrics: ["retries", "timedOut"] },
+    { id: "queue", label: "Bounded queue", kind: "queue", x: 290, y: 90, metrics: ["queueDepth", "rejected", "dropped"] },
+    { id: "workers", label: "Worker pool", kind: "worker", x: 490, y: 90, metrics: ["activeWorkers", "wasted"] },
+    { id: "answers", label: "Answers", kind: "outcome", x: 680, y: 90, metrics: ["succeeded", "failed", "p99", "successRate"] },
+  ],
+  edges: [
+    { from: "clients", to: "queue", label: "request", kind: "normal" },
+    { from: "queue", to: "workers", label: "next", kind: "normal" },
+    { from: "workers", to: "answers", label: "reply", kind: "normal" },
+    { from: "answers", to: "clients", label: "timed out: retry", kind: "retry", via: [[680, 175], [90, 175]] },
+  ],
+};
+
 export const overloadedOutpostModel: SimulationModel<State, EventType, Payload> = {
   id: "overloaded-outpost",
   version: 1,
@@ -216,6 +236,7 @@ export const overloadedOutpostModel: SimulationModel<State, EventType, Payload> 
     { id: "successRate", label: "Success rate", unit: "%", description: "Succeeded out of finished requests." },
   ],
 
+  topology: OVERLOADED_OUTPOST_TOPOLOGY,
   init(context, controls) {
     const state: State = {
       controls,
