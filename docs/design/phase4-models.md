@@ -5,7 +5,7 @@
 - the service failure, latency and response-loss model (P4-03-05/06);
 - the atomic idempotency model (P4-03-08).
 
-**The second part** (#310) adds the circuit breaker (Gate D). **The third part** adds task cancellation, retry capacity and the poison queue (Gate E). The last part adds the incident dependency (Gate F).
+**The second part** (#310) adds the circuit breaker (Gate D). **The third part** (#311) adds task cancellation, retry capacity and the poison queue (Gate E). **The fourth part** adds the incident dependency (Gate F), which completes the models #103 lists.
 
 These are **teaching models, not production implementations.** A model reviewer approves the assumptions below before the lab UI uses them (#103's acceptance criteria).
 
@@ -270,6 +270,50 @@ This is for the pilot `poisoned-dispatch` on the lesson `poison-messages-and-she
 | Valid messages finish under adequate capacity; poison attempts bounded | A property test over 40 random seeds, settings and faults: nothing lost, attempts ≤ the bound, and, wherever each worker is at most half busy, every valid message from before 20 s finished by 30 s. |
 | A retry budget still costs capacity | One partition at 25 messages/s with 6 attempts per bad message starves valid messages; classify on the same load doesn't. |
 
+## Incident dependency (`silent-outpost@1`, part 4)
+
+This is for the pilot `silent-outpost` on the lesson `green-dashboard` (The Last Outpost). The dashboard's average is green while users feel a slow tail. One dependency is slow for a few calls; the learner inspects traces to find it, then applies a predefined mitigation. **Its assumptions are not yet reviewed** (see "Model review, part 4" below).
+
+**Assumptions:**
+- Each request runs the API's own work (10 ms), then calls auth (5 ms), catalog (20 ms) and ledger (15 ms) in turn, each ±25%. Its latency is the sum.
+- Capacity is ample, with no queueing, so the tail comes only from the dependencies.
+- **The hidden cause** is a scenario fault, `slow-tail`, scheduled by the lab: a share of calls to one dependency take much longer.
+  - It's marked `concealed` (a new optional field on `FaultTypeSpec`): the learner view must not list or name it before the reveal. An export may include it.
+  - It's scheduled only, so a learner can't inject it at runtime.
+  - No metric names it. The per-span breakdown of the slowest recent request appears only once the learner inspects traces.
+- **Objectives** (scenario-defined): a request is good if it succeeded within 300 ms, and the objective is 99% good with p99 ≤ 300 ms.
+- **Burn rate** = the bad share ÷ the 1% budget, over a short (5 s) and a long (30 s) window, in fixed 1 s buckets.
+- **Percentiles** are nearest-rank (the value at rank ⌈p/100 × n⌉) over requests finished in the last 10 s. For the lesson's hundred requests that gives p95 = 80 ms, where interpolation gives about 101 ms; the lesson asks you to say which method you use.
+- **Mitigations:**
+  - more API workers: no effect, since capacity was never the problem;
+  - timeout and fallback on one dependency: a call taking over 100 ms is cut off there and answered from the fallback (degraded, but a success). A fast error still fails.
+- **The post-mitigation window** starts when the mitigation last changed and runs to the end. The objectives are judged over every request that started in it.
+
+| Event | Priority | Effect |
+|---|---|---|
+| `arrival` | dispatch | a request starts its API work; the next request |
+| `spanDone` | response | one span ends: call the next dependency, fail the request on an error, or finish it |
+
+- **Targets and faults:** `auth`, `catalog`, `ledger`, with `slow-tail` (concealed, scheduled only) and `errors`.
+- **Initial state:** no requests; the first arrives at 0 ms.
+- **Controls:** requests 10–200/s (50); inspect the dashboard, or the dashboard and traces (dashboard); mitigation none, more workers, or timeout and fallback (none); the dependency for the fallback (auth).
+- **Metrics:**
+  - requests finished; mean, p50, p95 and p99 latency; the share over 300 ms; good requests;
+  - burn rate over 5 s and 30 s; failed requests; requests answered from the fallback;
+  - the slowest trace's spans (API, auth, catalog, ledger), shown only when inspecting traces;
+  - when the mitigation was applied; p99 and good share since then; objectives met since then.
+- A 60 s run at the default rate finishes inside the engine's event budget. At 200 requests/s a run that long reaches the budget and stops explicitly.
+
+**What the kit asks for, and the test that shows it.** All rows use the default scenario: ledger slow on 3% of calls by 800 ms, with the mitigation at 20 s of a 60 s run.
+
+| Kit requirement | Test |
+|---|---|
+| A hidden slow dependency causes tail latency | The mean and p95 stay under 100 ms while p99 is over 300 ms and the long burn rate is over 1×. Inspecting traces shows ledger's span over 300 ms. |
+| Mitigation that misses (counterexample) | More workers, or a fallback on catalog: the objectives are still missed after the mitigation. |
+| The right mitigation (passing) | A fallback on ledger: p99 ≤ 300 ms and at least 99% good over the whole window after it. |
+| Objectives met over the full post-mitigation window; the cause stays hidden | A property test over 30 random seeds, culprits and tail sizes: only a fallback on the culprit meets the objectives, and the dashboard view never shows spans. |
+| Horizon and budget | A 60 s default run completes inside the budget. |
+
 ## Tests
 
 - `src/engine/faults.test.ts`: registry validation (every rejection), mutability, overlap rejection, the lifecycle and its event priorities, runtime injection and replay, target scoping, `onFault`, and the overlap rules.
@@ -303,3 +347,13 @@ This is for the pilot `poisoned-dispatch` on the lesson `poison-messages-and-she
 3. **Retry:** the three delay policies follow the lesson's `retry_delay` (0.5 s base, doubling, 30 s cap, full jitter), and the fixture makes no claim that jitter always wins.
 4. **Poison:** one in-order worker per partition; "bounded" quarantines without classifying, so it can quarantine good messages in an outage; "classify" redelivers a transient failure after 1 s rather than quarantining it.
 5. The default numbers in each model's Controls list above.
+
+## Model review, part 4
+
+`silent-outpost@1` needs review. Please confirm or adjust:
+1. Dependencies are called in turn, and capacity is ample, so the tail comes only from the slow dependency.
+2. The hidden cause is a concealed, scheduled-only fault. The learner view must hide it until the reveal (enforced in the lab screens), and an export may show it.
+3. The objectives: 99% of requests good (succeeded within 300 ms), and p99 ≤ 300 ms, judged over every request started after the mitigation.
+4. Nearest-rank percentiles over the last 10 s; burn rate over 5 s and 30 s in 1 s buckets.
+5. The two mitigations: more workers (no effect), and a 100 ms timeout with a fallback that counts as a degraded success.
+6. The default numbers: 50 requests/s, and the scenario's 3% of ledger calls slowed by 800 ms.

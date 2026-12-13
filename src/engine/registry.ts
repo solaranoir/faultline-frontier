@@ -8,11 +8,12 @@ import { overloadedOutpostModel } from "./models/overloaded-outpost";
 import { poisonedDispatchModel } from "./models/poisoned-dispatch";
 import { posseStaysTogetherModel } from "./models/posse-stays-together";
 import { retryStampedeModel } from "./models/retry-stampede";
+import { silentOutpostModel } from "./models/silent-outpost";
 import { phantomPostModel } from "./models/phantom-post";
 import { serviceCallModel } from "./models/service-call";
 
 /** Allowlist of simulation models. Lab data can only name these. */
-const MODELS: AnyModel[] = [overloadedOutpostModel, expiringLeaseModel, checkpointParadoxModel, cacheCreekModel, lastItemModel, serviceCallModel, phantomPostModel, halfOpenStampedeModel, posseStaysTogetherModel, retryStampedeModel, poisonedDispatchModel];
+const MODELS: AnyModel[] = [overloadedOutpostModel, expiringLeaseModel, checkpointParadoxModel, cacheCreekModel, lastItemModel, serviceCallModel, phantomPostModel, halfOpenStampedeModel, posseStaysTogetherModel, retryStampedeModel, poisonedDispatchModel, silentOutpostModel];
 
 export function getModel(id: string, version: number): AnyModel {
   const model = MODELS.find((m) => m.id === id && m.version === version);
