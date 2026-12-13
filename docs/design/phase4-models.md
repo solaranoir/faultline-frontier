@@ -122,7 +122,7 @@ This is for the pilot `phantom-post` on the lesson `duplicate-writes` (Phantom F
 
 ## Circuit breaker (`half-open-stampede@1`, part 2)
 
-This is for the pilot `half-open-stampede` on the lesson `recovery-stampede` (Breaker Ridge). Callers reach a dependency through a breaker. The dependency has an outage, comes back **cold**, and recovery becomes a workload of its own. **Its assumptions are not yet reviewed** (see "Model review, part 2" below).
+This is for the pilot `half-open-stampede` on the lesson `recovery-stampede` (Breaker Ridge). Callers reach a dependency through a breaker. The dependency has an outage, comes back **cold**, and recovery becomes a workload of its own. Its assumptions were approved on 2026-12-13 (see "Model review, part 2" below).
 
 **Assumptions:**
 - **Breaker:**
@@ -195,7 +195,7 @@ Every transition has its own unit test in `src/engine/models/half-open-stampede.
 
 ## Model review, part 2
 
-`half-open-stampede@1` needs review. Please confirm or adjust:
+**Approved as written by the owner on 2026-12-13 (#310).** The assumptions approved for `half-open-stampede@1`:
 1. The dependency comes back cold (2 calls, plus one per success, up to 20), and an overload knocks it over for 1.5 s.
 2. Bounded half-open rejects the callers beyond the probe limit at once, rather than queueing them.
 3. Results that arrive while OPEN don't move the breaker.
