@@ -19,7 +19,7 @@ Versions:
 | Unit | `npx vitest run` | 98 files, 1950 tests passed |
 | Build | `npx vite build` | pass |
 | End to end | `npx playwright test` (projects: desktop, mobile, desktop-midnight, mobile-midnight) | 1491 passed, 311 skipped (by design: per-project skips and the opt-in benchmark and baseline specs) |
-| Visual | `sh e2e/visual-docker.sh` (CI: "Visual regression") | run in CI; the 16 new baselines come from its Docker image and need owner approval before they're committed |
+| Visual | `sh e2e/visual-docker.sh` (CI: "Visual regression") | 136 passed (120 existing and 16 new baselines, approved by the owner) |
 | Engine benchmark | `ENGINE_BENCH=1 npx playwright test e2e/engine-benchmark.spec.ts --project=desktop` | 22 passed; numbers below |
 
 **Not run locally:** the runner and learner log API suites, and the container jobs (runc and runsc). This PR changes none of their code, and CI runs them on every PR.
@@ -130,7 +130,7 @@ Every lab stays well inside the run budgets (25,000 processed events; the larges
 
 - **Every item above has evidence:** yes. Real-device measurements are a stand-in (CPU throttling), as in #102.
 - **A release report with commands and results, screenshots, performance measurements, reviewed fixtures and open blockers:** this document.
-- **No release claim with a failed gate:** every gate, A to G, is passed: A (#101, #243), B (#102), C to F (#103, #104, #105, #87, #90), integration (#106) and G (this report). The visual check passes once the 16 new baselines are approved and committed; until then this PR's visual job fails by design, on the new shots only.
+- **No release claim with a failed gate:** every gate, A to G, is passed: A (#101, #243), B (#102), C to F (#103, #104, #105, #87, #90), integration (#106) and G (this report).
 
 ## Findings
 
@@ -138,7 +138,7 @@ Every lab stays well inside the run budgets (25,000 processed events; the larges
 |---|---|---|
 | No browser test of the full lab journey (inspect, compare, export and import, cancel, reset, incident diagnosis) | Low (test coverage) | Fixed in this PR: `e2e/lab-journey.spec.ts` |
 | No test that model decisions don't read a clock | Low (test coverage) | Fixed in this PR: `engine-core.test.ts` |
-| Visual baselines covered one lab | Low (test coverage) | Fixed in this PR: the Phantom POST and the Incident Drill (16 baselines, owner approval required) |
+| Visual baselines covered one lab | Low (test coverage) | Fixed in this PR: the Phantom POST and the Incident Drill (16 baselines, approved by the owner) |
 | `phase4-models.md` gave the kit's territory for three pilots, not the #241 decision | Low (docs) | Fixed in this PR: `taskgroup` → The Forge, `retries-and-shutdown` → Breaker Ridge, `poison-messages-and-shedding` → Signal Basin |
 | #106 asked for lab status under its own storage key; the approved contract (#242) keeps `labRuns` inside lesson progress, apart from completion | Info | Contract followed; completion never reads `labRuns` (tested). A move would be a separate decision. |
 | The Incident Drill's event log still shows an unnamed "engine fault-activate" event before the reveal | Low | Open; the cause's type and target are hidden. Raised with the owner in #320. |
@@ -150,4 +150,4 @@ Every lab stays well inside the run budgets (25,000 processed events; the larges
 
 ## Sign-off
 
-Ready for owner sign-off once the new visual baselines are approved.
+Ready for owner sign-off. The 16 new visual baselines were approved by the owner and committed (2026-12-14).
