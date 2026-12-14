@@ -29,9 +29,10 @@ import {
  * can be assigned; they never lock content.
  *
  * Version history: 1, the 4.2 catalog; 2, adds the three warm-ups (#136);
- * 3, adds the to_thread and ContextVars challenges (#188).
+ * 3, adds the to_thread and ContextVars challenges (#188); 4, adds the
+ * Phantom POST pilot lab (ticket 90).
  */
-export const BOUNTY_CATALOG_VERSION = 3;
+export const BOUNTY_CATALOG_VERSION = 4;
 
 const quiz = (ref: string, rank: BountyRank, reward: string, requires: string[]): BountyInput => ({
   id: `bounty.quiz.${ref}`,
@@ -80,6 +81,7 @@ export const bountyInputs: readonly BountyInput[] = [
   // Duplicate Writes
   quiz("duplicate-writes", "greenhorn", "Phantom Spotter", []),
   warmup("duplicate-writes", "Key Keeper"),
+  lab("duplicate-writes", "marshal", "Phantom Buster", []),
   // TaskGroup
   quiz("taskgroup", "greenhorn", "Posse Organizer", []),
   // to_thread

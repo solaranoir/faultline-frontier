@@ -39,6 +39,36 @@ export const LabAssertionSchema = z.discriminatedUnion("kind", [
  * An interactive lab: data only. The model is named by ID and version and
  * resolved against the engine's allowlist; nothing here is executed.
  */
+const controlValues = z.record(z.string(), z.union([z.number(), z.string()]));
+
+/** A fault the scenario plans before the run starts (the engine's FaultPolicy). */
+export const LabFaultSchema = z
+  .object({
+    id: z.string().regex(/^[a-z0-9-]+$/),
+    type: z.string().min(1),
+    target: z.string().min(1),
+    atMs: z.number().int().nonnegative(),
+    durationMs: z.number().int().positive().nullable(),
+    params: controlValues.default({}),
+  })
+  .strict();
+
+/**
+ * A named starting point: the lab's controls with these overrides, plus a
+ * fault plan. Every pilot has a baseline, a failure and a mitigation, and
+ * each is pinned by a golden fixture (src/content/labs/pilots.test.ts).
+ */
+export const LabScenarioSchema = z
+  .object({
+    id: z.string().regex(/^[a-z0-9-]+$/),
+    role: z.enum(["baseline", "failure", "mitigation"]),
+    label: z.string().min(1),
+    description: z.string().min(1),
+    controls: controlValues.default({}),
+    faults: z.array(LabFaultSchema).max(8).default([]),
+  })
+  .strict();
+
 export const LabSchema = z
   .object({
     id: z.string().regex(/^[a-z0-9-]+$/),
@@ -58,12 +88,23 @@ export const LabSchema = z
     experiments: z.array(z.string().min(1)).default([]),
     /** Experimental assertions (ticket 105): reported, never counted toward completion. */
     assertions: z.array(LabAssertionSchema).max(20).default([]),
+    scenarios: z.array(LabScenarioSchema).max(6).default([]),
   })
   .strict()
   .superRefine((lab, context) => {
     for (const assertion of lab.assertions) {
       if (assertion.kind === "liveness" && assertion.withinMs > lab.durationMs) {
         context.addIssue({ code: "custom", message: `assertion ${assertion.id} waits past the lab's horizon`, path: ["assertions"] });
+      }
+    }
+    const ids = new Set<string>();
+    for (const scenario of lab.scenarios) {
+      if (ids.has(scenario.id)) context.addIssue({ code: "custom", message: `scenario ${scenario.id} appears twice`, path: ["scenarios"] });
+      ids.add(scenario.id);
+      for (const fault of scenario.faults) {
+        if (fault.atMs >= lab.durationMs) {
+          context.addIssue({ code: "custom", message: `scenario ${scenario.id}: fault ${fault.id} starts after the lab ends`, path: ["scenarios"] });
+        }
       }
     }
   });
@@ -73,3 +114,4 @@ export type Lab = z.infer<typeof LabSchema>;
 export type LabDefinition = z.input<typeof LabSchema>;
 export type LabGoal = z.infer<typeof LabGoalSchema>;
 export type LabAssertion = z.infer<typeof LabAssertionSchema>;
+export type LabScenario = z.infer<typeof LabScenarioSchema>;

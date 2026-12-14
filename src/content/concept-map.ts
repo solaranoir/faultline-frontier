@@ -60,7 +60,10 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "warmup_dedupe_failure_not_remembered": ["C-PF-01", "C-PF-02"],
       "warmup_dedupe_concurrent_retries": ["C-DC-03", "C-PF-01"],
     },
-    goals: {},
+    goals: {
+      "one-row-each": ["C-PF-01", "C-DC-03"],
+      "original-answers": ["C-PF-01"],
+    },
   },
   "taskgroup": {
     lesson: ["C-DC-01", "C-DC-02"],

@@ -206,3 +206,42 @@ describe("faults", () => {
     expect(within(faults).getByRole("button", { name: "Inject now" })).toHaveAccessibleDescription("The run has ended. Restart to inject faults.");
   });
 });
+
+describe("scenarios (ticket 90)", () => {
+  it("loads a scenario: its controls and fault plan, then a fresh run", async () => {
+    const user = userEvent.setup();
+    const lab = getLab("duplicate-writes")!;
+    renderLab(lab);
+    await ready(lab);
+    const scenarios = screen.getByRole("region", { name: "Scenarios" });
+    expect(within(scenarios).getAllByRole("listitem").map((item) => item.querySelector("p")?.textContent)).toEqual([
+      "Baseline",
+      "Failure",
+      "Mitigation",
+    ]);
+
+    await user.click(within(scenarios).getByRole("button", { name: "Load and restart: Lose the first answer, unprotected" }));
+    await ready(lab);
+    const faults = screen.getByRole("region", { name: "Faults" });
+    await waitFor(() => expect(within(faults).getByRole("row", { name: /Lost responses/ })).toHaveTextContent("0.0 s to 0.5 sActive"));
+    expect(within(scenarios).getByRole("button", { name: "Load and restart: Lose the first answer, unprotected" })).toHaveTextContent(
+      "Loaded: restart again",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Skip to end" }));
+    const report = await screen.findByRole("region", { name: "Run report" });
+    expect(within(report).getByText("At most one committed row per logical operation").closest("li")).toHaveTextContent("Failed");
+  });
+
+  it("can't load a scenario while you inspect history", async () => {
+    const lab = getLab("duplicate-writes")!;
+    renderLab(lab);
+    await ready(lab);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Skip to end" }));
+    await screen.findByRole("region", { name: "Run report" });
+    fireEvent.click(screen.getByRole("button", { name: "Back 1 event" }));
+    const scenarios = screen.getByRole("region", { name: "Scenarios" });
+    expect(within(scenarios).getByRole("button", { name: /Healthy network/ })).toBeDisabled();
+    expect(within(scenarios).getByText(/inspecting history/)).toBeInTheDocument();
+  });
+});

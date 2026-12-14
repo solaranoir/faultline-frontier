@@ -1,0 +1,81 @@
+{
+  "lab": "phantom-post",
+  "labVersion": 1,
+  "model": "phantom-post@1",
+  "engine": "7.4.0",
+  "seed": 7,
+  "scenarios": {
+    "baseline": {
+      "traceHash": "438fc626",
+      "processedEvents": 92,
+      "finalMetrics": {
+        "operations": 16,
+        "committedRows": 15,
+        "duplicateRows": 0,
+        "succeeded": 15,
+        "gaveUp": 0,
+        "unconfirmedCommits": 0,
+        "failed": 0,
+        "retries": 0,
+        "lostResponses": 0,
+        "replayed": 0,
+        "mismatchedReplays": 0,
+        "inFlight": 1,
+        "attemptsTimedOut": 0
+      },
+      "assertions": {
+        "at-most-one-row": "passed",
+        "original-outcome": "passed",
+        "keeps-recording": "passed"
+      }
+    },
+    "lost-first-answer": {
+      "traceHash": "fed6dd2b",
+      "processedEvents": 97,
+      "finalMetrics": {
+        "operations": 16,
+        "committedRows": 16,
+        "duplicateRows": 1,
+        "succeeded": 15,
+        "gaveUp": 0,
+        "unconfirmedCommits": 0,
+        "failed": 0,
+        "retries": 1,
+        "lostResponses": 1,
+        "replayed": 0,
+        "mismatchedReplays": 1,
+        "inFlight": 1,
+        "attemptsTimedOut": 1
+      },
+      "assertions": {
+        "at-most-one-row": "failed",
+        "original-outcome": "failed",
+        "keeps-recording": "passed"
+      }
+    },
+    "unique-key": {
+      "traceHash": "fed6dd2b",
+      "processedEvents": 97,
+      "finalMetrics": {
+        "operations": 16,
+        "committedRows": 15,
+        "duplicateRows": 0,
+        "succeeded": 15,
+        "gaveUp": 0,
+        "unconfirmedCommits": 0,
+        "failed": 0,
+        "retries": 1,
+        "lostResponses": 1,
+        "replayed": 1,
+        "mismatchedReplays": 0,
+        "inFlight": 1,
+        "attemptsTimedOut": 1
+      },
+      "assertions": {
+        "at-most-one-row": "passed",
+        "original-outcome": "passed",
+        "keeps-recording": "passed"
+      }
+    }
+  }
+}
