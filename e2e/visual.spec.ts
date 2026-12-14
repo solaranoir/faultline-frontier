@@ -86,7 +86,7 @@ const pages: Shot[] = [
       await page.getByRole("button", { name: "Skip to end" }).click();
       await expect(page.getByText("Run record")).toBeVisible();
     },
-    anchor: (page) => page.getByRole("heading", { name: "Live status" }),
+    anchor: (page) => page.getByRole("heading", { name: "Run", exact: true }),
   },
   { name: "reference", open: async (page) => void (await page.goto("/reference")) },
   { name: "not-found", open: async (page) => void (await page.goto("/nowhere")) },  {
