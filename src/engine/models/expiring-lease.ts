@@ -169,7 +169,7 @@ export const expiringLeaseModel: SimulationModel<State, EventType, Payload> = {
     { id: "fenced", label: "Stale writes rejected", unit: "writes", description: "Writes storage rejected for an old fencing token." },
     { id: "handovers", label: "Lease handovers", unit: "", description: "Times the lease moved to a different worker." },
     { id: "pauses", label: "Worker pauses", unit: "", description: "Stop-the-world pauses so far." },
-    { id: "productivity", label: "Useful work", unit: "%", description: "Safe accepted writes out of the most one worker could make." },
+    { id: "productivity", label: "Useful work", unit: "%", description: "Safe accepted writes out of the most one worker could make.", denominator: "the most safe writes one worker could make in the time so far" },
   ],
 
   topology: EXPIRING_LEASE_TOPOLOGY,

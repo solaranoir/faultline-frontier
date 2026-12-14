@@ -311,12 +311,14 @@ export const silentOutpostModel: SimulationModel<
       unit: "%",
       description:
         "Share of requests in the last 10 s slower than the 300 ms threshold.",
+      denominator: "requests that finished in the last 10 s",
     },
     {
       id: "goodPercent",
       label: "Good requests",
       unit: "%",
       description: "Succeeded within 300 ms, of all finished. Objective: 99%.",
+      denominator: "every finished request",
     },
     {
       id: "burnRateShort",
@@ -373,6 +375,7 @@ export const silentOutpostModel: SimulationModel<
       label: "Good since the mitigation",
       unit: "%",
       description: "Every request started since. No data without one.",
+      denominator: "requests started since the mitigation",
     },
     {
       id: "objectivesMet",

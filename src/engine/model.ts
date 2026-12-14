@@ -36,11 +36,21 @@ export type ChoiceControl = {
 export type ControlSpec = RangeControl | ChoiceControl;
 export type ControlValues = Record<string, number | string>;
 
+/**
+ * Which outcome a count belongs to (7.4 ticket 104, ENGINE.md: "distinguish
+ * rejected, failed, timed out, succeeded and in-flight"), so the workspace
+ * never lumps them together.
+ */
+export type MetricOutcome = "succeeded" | "failed" | "rejected" | "timed-out" | "in-flight";
+
 export type MetricSpec = {
   id: string;
   label: string;
   unit: string;
   description: string;
+  /** What a rate or share is out of, in words: required for "%" metrics. */
+  denominator?: string;
+  outcome?: MetricOutcome;
 };
 
 /** null means "no samples yet", never a made-up zero. */

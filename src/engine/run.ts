@@ -61,11 +61,32 @@ export type RunOptions = {
   captureTrace?: boolean;
   /** Faults scheduled before the run starts (7.4). */
   faults?: FaultPolicy[];
+  /**
+   * Keep the causal event log (ticket 104): each processed event with the
+   * event that scheduled it and its trace. Replays for inspection turn it
+   * on; the live run doesn't need it. It never changes the run or its hash.
+   */
+  captureLog?: boolean;
   /** The fault types this lab offers. Omitted: every type the model declares. */
   allowedFaultTypes?: string[];
 };
 
 export type Sample = { atMs: number; metrics: MetricValues };
+
+/**
+ * One processed event in the causal log (ticket 104, P4-05-01, P4-05-04).
+ * `causeId` is the event whose handling scheduled it (null when the model's
+ * start-up, a command or the engine scheduled it), and `traceId` is the first
+ * event of its causal chain, so every event of one request shares a trace.
+ */
+export type LogEntry = {
+  ordinal: number;
+  id: string;
+  atMs: number;
+  type: string;
+  causeId: string | null;
+  traceId: string;
+};
 
 /** A control change, applied at an event boundary and kept for replay. */
 export type ControlCommand = {
@@ -112,6 +133,7 @@ export class SimulationRun {
   readonly commands: RunCommand[] = [];
   readonly scheduledFaults: FaultPolicy[] = [];
   readonly trace: TraceEntry[] = [];
+  readonly log: LogEntry[] = [];
   readonly initialControls: ControlValues;
   status: RunStatus = "ready";
   error: string | null = null;
@@ -123,6 +145,10 @@ export class SimulationRun {
   private readonly faultPhase = new Map<string, FaultPhase>();
   private readonly activeFaults = new Map<string, ActiveFault>();
   private hash = 0x811c9dc5;
+  /** For the causal log: the event being handled, and each scheduled event's cause and trace. */
+  private handling: string | null = null;
+  private readonly causes = new Map<string, { causeId: string | null; traceId: string }>();
+  private readonly traceOf = new Map<string, string>();
   /** Serialized bytes of samples and commands kept so far. */
   private retained = 0;
 
@@ -335,6 +361,12 @@ export class SimulationRun {
           id: event.id,
         });
       }
+      if (this.options.captureLog) {
+        const cause = this.causes.get(event.id) ?? { causeId: null, traceId: event.id };
+        this.causes.delete(event.id);
+        this.log.push({ ordinal: this.scheduler.processed, id: event.id, atMs: event.at, type: event.type, ...cause });
+        this.handling = event.id;
+      }
       if (event.type === FAULT_ACTIVATE) {
         this.activate((event.payload as FaultEventPayload).faultId);
       } else if (event.type === FAULT_RESOLVE) {
@@ -347,6 +379,7 @@ export class SimulationRun {
       } else {
         this.model.handle(this.state, event, this.context());
       }
+      this.handling = null;
     } catch (error) {
       if (error instanceof BudgetExceeded) {
         this.status = "budget-exhausted";
@@ -441,8 +474,16 @@ export class SimulationRun {
   private context() {
     return {
       now: this.scheduler.now,
-      schedule: (draft: Omit<ScheduledEvent, "sequence" | "id">) =>
-        this.scheduler.schedule(draft).id,
+      schedule: (draft: Omit<ScheduledEvent, "sequence" | "id">) => {
+        const id = this.scheduler.schedule(draft).id;
+        if (this.options.captureLog) {
+          const causeId = this.handling;
+          const traceId = causeId ? (this.traceOf.get(causeId) ?? causeId) : id;
+          this.causes.set(id, { causeId, traceId });
+          this.traceOf.set(id, traceId);
+        }
+        return id;
+      },
       cancel: (id: string) => this.scheduler.cancel(id),
       random: (name: string) => {
         let stream = this.streams.get(name);

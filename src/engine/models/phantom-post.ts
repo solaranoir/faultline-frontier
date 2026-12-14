@@ -291,6 +291,7 @@ export const phantomPostModel: SimulationModel<
       label: "Operations answered",
       unit: "operations",
       description: "The client got a success answer.",
+      outcome: "succeeded",
     },
     {
       id: "gaveUp",
@@ -311,6 +312,7 @@ export const phantomPostModel: SimulationModel<
       label: "Operations failed",
       unit: "operations",
       description: "Ended with a definite error after the last retry.",
+      outcome: "failed",
     },
     {
       id: "retries",
@@ -342,12 +344,14 @@ export const phantomPostModel: SimulationModel<
       label: "Attempts in flight",
       unit: "attempts",
       description: "Attempts the client is still waiting on.",
+      outcome: "in-flight",
     },
     {
       id: "attemptsTimedOut",
       label: "Attempts timed out",
       unit: "attempts",
       description: "Attempts the client abandoned at its timeout.",
+      outcome: "timed-out",
     },
   ],
 
