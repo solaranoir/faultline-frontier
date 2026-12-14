@@ -14,6 +14,7 @@ import type { Lab, LabScenario } from "../../schemas/lab";
 import { ActivityShell } from "../activities/ActivityShell";
 import { ControlPanel } from "./ControlPanel";
 import { FaultPanel } from "./FaultPanel";
+import { IncidentReveal } from "./IncidentReveal";
 import { ScenarioPanel } from "./ScenarioPanel";
 import { GoalOutcomeLabel } from "./GoalOutcomeLabel";
 import { EventLog, InspectionBanner, MetricSources, TimelineCursor } from "./HistoryPanel";
@@ -239,7 +240,18 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
   const preparing = status === "idle";
   const faultTypes = visibleFaultTypes(model);
   const targets = model.targets ?? [];
-  const rows = shown ? faultRows(record, [], shown.nowMs, shown.ordinal) : faultRows(record, run.plannedFaults, nowMs);
+  // The Incident Drill's cause (ticket 90): concealed fault types stay out of
+  // every panel, and so does any scenario that would name them, until revealed.
+  const [revealed, setRevealed] = useState(false);
+  const concealedTypes = (model.faultTypes ?? []).filter((type) => type.concealed).map((type) => type.id);
+  const hidden = revealed ? [] : concealedTypes;
+  const isHidden = (fault: { type: string }) => hidden.includes(fault.type);
+  const causes = [...(record?.faults ?? run.plannedFaults)].filter((fault) => concealedTypes.includes(fault.type));
+  const rows = (shown ? faultRows(record, [], shown.nowMs, shown.ordinal) : faultRows(record, run.plannedFaults, nowMs)).filter(
+    (row) => !isHidden(row.policy),
+  );
+  const reportSnapshot = snapshot && hidden.length > 0 ? { ...snapshot, record: { ...snapshot.record, faults: snapshot.record.faults.filter((fault) => !isHidden(fault)) } } : snapshot;
+  const scenarios = lab.scenarios.filter((scenario) => !(scenario.role === "mitigation" && scenario.faults.some(isHidden)));
   const activeMode = modes.find((mode) => mode.id === "incident") ? "incident" : "experimental";
   const engineWhere = (transport ?? defaultTransport()) === workerTransport ? "Web Worker" : "In page";
 
@@ -272,7 +284,8 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
     ...(model.topology ? [{ id: "lab-topology", label: "Topology" }] : []),
     { id: "lab-readings", label: "Readings" },
     { id: "lab-log", label: "Event log" },
-    ...(lab.scenarios.length > 0 ? [{ id: "lab-scenarios", label: "Scenarios" }] : []),
+    ...(causes.length > 0 ? [{ id: "lab-incident", label: "The cause" }] : []),
+    ...(scenarios.length > 0 ? [{ id: "lab-scenarios", label: "Scenarios" }] : []),
     { id: "lab-controls", label: "Controls" },
     ...(faultTypes.length > 0 ? [{ id: "lab-faults", label: "Faults" }] : []),
     ...(lab.goals.length > 0 ? [{ id: "lab-goals", label: "Goals" }] : []),
@@ -329,7 +342,7 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-8">
-          {model.topology && <TopologyView topology={model.topology} metrics={metrics} metricSpecs={model.metrics} faults={rows} faultTypes={faultTypes} />}
+          {model.topology && <TopologyView topology={model.topology} metrics={metrics} metricSpecs={model.metrics} faults={rows} faultTypes={model.faultTypes ?? []} />}
 
           <section id="lab-readings" aria-labelledby="readings-heading" className="scroll-mt-24 space-y-4">
             <h2 id="readings-heading" className={SECTION_HEADING}>
@@ -368,9 +381,12 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
         </div>
 
         <div className="min-w-0 space-y-8">
-          {lab.scenarios.length > 0 && (
+          {causes.length > 0 && (
+            <IncidentReveal causes={causes} types={model.faultTypes ?? []} targets={targets} revealed={revealed} onReveal={() => setRevealed(true)} />
+          )}
+          {scenarios.length > 0 && (
             <ScenarioPanel
-              scenarios={lab.scenarios}
+              scenarios={scenarios}
               loaded={loadedScenario}
               disabledReason={preparing ? "The lab is starting." : history.inspecting ? inspectingReason : null}
               onLoad={loadScenario}
@@ -394,6 +410,7 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
           {faultTypes.length > 0 && (
             <FaultPanel
               types={faultTypes}
+              labelTypes={model.faultTypes}
               targets={targets}
               rows={rows}
               durationMs={lab.durationMs}
@@ -419,13 +436,13 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
         </section>
       )}
 
-      {finished && snapshot && (
+      {finished && reportSnapshot && (
         <LabReport
-          snapshot={snapshot}
+          snapshot={reportSnapshot}
           goals={lab.goals}
           highlights={highlights}
           controls={model.controls}
-          faultTypes={faultTypes}
+          faultTypes={model.faultTypes ?? []}
           targets={targets}
           observations={history.observations}
         >
@@ -433,7 +450,7 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
         </LabReport>
       )}
 
-      <RecordsPanel lab={lab} current={labRecord} metricSpecs={model.metrics} controlSpecs={model.controls} />
+      <RecordsPanel lab={lab} current={labRecord} metricSpecs={model.metrics} controlSpecs={model.controls} hiddenFaultTypes={hidden} />
 
       {record && (
         <details className="text-caption text-ff-muted">

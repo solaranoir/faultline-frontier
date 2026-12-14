@@ -30,9 +30,9 @@ import {
  *
  * Version history: 1, the 4.2 catalog; 2, adds the three warm-ups (#136);
  * 3, adds the to_thread and ContextVars challenges (#188); 4, adds the
- * 7.4 pilot labs (ticket 90).
+ * 7.4 pilot labs (ticket 90); 5, adds the Silent Outpost lab (ticket 90).
  */
-export const BOUNTY_CATALOG_VERSION = 4;
+export const BOUNTY_CATALOG_VERSION = 5;
 
 const quiz = (ref: string, rank: BountyRank, reward: string, requires: string[]): BountyInput => ({
   id: `bounty.quiz.${ref}`,
@@ -165,6 +165,7 @@ export const bountyInputs: readonly BountyInput[] = [
   // The Green Dashboard Incident
   quiz("green-dashboard", "greenhorn", "Signal Reader", ["adaptive-limits", "service-boundaries"]),
   challenge("green-dashboard", "deputy", "Incident Unmasker", ["adaptive-limits", "service-boundaries"]),
+  lab("green-dashboard", "marshal", "Tail Tracker", ["adaptive-limits", "service-boundaries"]),
   // The Two-Version Frontier
   quiz("two-version-frontier", "greenhorn", "Migration Guide", ["testing-assumptions", "service-boundaries"]),
   challenge("two-version-frontier", "deputy", "Rollback Ranger", ["testing-assumptions", "service-boundaries"]),

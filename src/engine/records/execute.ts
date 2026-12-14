@@ -128,6 +128,10 @@ export function execute(inputs: RunInputs, termination: Termination, assertions:
     captureLog: assertions.length > 0,
   });
   const judges = assertions.map((assertion) => new Judge(assertion));
+  // Safety and liveness are judged after every event. End-of-run checks need
+  // the readings once, so when they're alone the run skips per-event readings
+  // (a 60 s Silent Outpost run would otherwise spend seconds on percentiles).
+  const perEvent = judges.some((judge) => judge.assertion.kind !== "performance") ? judges : [];
   let next = 0;
   for (;;) {
     while (next < inputs.commands.length && inputs.commands[next].ordinal === run.scheduler.processed) {
@@ -140,10 +144,10 @@ export function execute(inputs: RunInputs, termination: Termination, assertions:
       break;
     }
     if (!run.step()) break;
-    if (judges.length > 0) {
+    if (perEvent.length > 0) {
       const metrics = run.metrics();
       const event = run.log.at(-1)!;
-      for (const judge of judges) judge.feed(metrics, event);
+      for (const judge of perEvent) judge.feed(metrics, event);
     }
   }
   if (next < inputs.commands.length) {
@@ -151,6 +155,9 @@ export function execute(inputs: RunInputs, termination: Termination, assertions:
   }
   const record = run.record();
   const metrics = run.metrics();
+  if (perEvent.length === 0 && run.log.length > 0) {
+    for (const judge of judges) judge.feed(metrics, run.log.at(-1)!);
+  }
   return {
     record,
     metrics,

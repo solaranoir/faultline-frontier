@@ -16,6 +16,7 @@ const defaults = (type: FaultTypeSpec): ControlValues => validateControls(type.p
  */
 export function FaultPanel({
   types,
+  labelTypes,
   targets,
   rows,
   durationMs,
@@ -25,6 +26,8 @@ export function FaultPanel({
   onInject,
 }: {
   types: FaultTypeSpec[];
+  /** Every type the rows may name, a revealed cause included; defaults to `types`. */
+  labelTypes?: FaultTypeSpec[];
   targets: TargetSpec[];
   rows: FaultRow[];
   durationMs: number;
@@ -44,7 +47,7 @@ export function FaultPanel({
   const [untilEnd, setUntilEnd] = useState(false);
 
   const targetLabel = (targetId: string) => targets.find((t) => t.id === targetId)?.label ?? targetId;
-  const typeLabel = (faultType: string) => types.find((t) => t.id === faultType)?.label ?? faultType;
+  const typeLabel = (faultType: string) => (labelTypes ?? types).find((t) => t.id === faultType)?.label ?? faultType;
   const horizonS = durationMs / 1000;
 
   const chooseType = (next: string) => {

@@ -1,6 +1,6 @@
 # 7.4 pilot labs (#90)
 
-Six pilot labs, one per territory, each on a model from #103. The build order follows the gates: **Phantom POST first** (the vertical slice), then the half-open stampede, then posse, retry stampede and poisoned dispatch, then the Silent Outpost.
+Six pilot labs, one per territory (the first five in PR #319, the Silent Outpost after), each on a model from #103. The build order follows the gates: **Phantom POST first** (the vertical slice), then the half-open stampede, then posse, retry stampede and poisoned dispatch, then the Silent Outpost.
 
 Each model's assumptions, events and metrics are in `phase4-models.md`. This file covers what the lab adds on top: its starting controls, its checks, its scenarios and their golden results.
 
@@ -97,9 +97,28 @@ Each run starts 16 operations and confirms 15; the 16th starts at 30 s, as the r
 | Quarantine bad messages at once | mitigation | 0 | 1 | 1 | 0 | all pass |
 | The same, store outage | mitigation | 0 | 1 | 1 | 0 | all pass (10 redelivered) |
 
-## The Silent Outpost: not in this PR
+## The Silent Outpost (`silent-outpost@1`, lesson `green-dashboard`): the Incident Drill
 
-Its model was approved on 2026-12-13 (#318). It needs a reveal step: the hidden cause must stay out of the learner view, including the fault table, until the learner reveals it. It follows in its own PR.
+**Starting point:** the incident as it reaches you: 50 requests/s, the dashboard view, no fix, and the hidden cause planned (3% of ledger calls take 800 ms longer, for the whole run). Seed 4, 60 s. Its model was approved on 2026-12-13 (#318).
+
+**Checks** (both end of run): p99 over the last 10 s at most 300 ms; and since the fix, 99% good with p99 at most 300 ms. With no fix there's nothing to judge, so the second is inconclusive, never passed.
+
+| Scenario | Role | Mean | p99 | Long burn rate | Since the fix | Checks |
+|---|---|---|---|---|---|---|
+| A quiet day | baseline | 50 ms | 58 ms | 0× | no fix | p99 passes; objectives inconclusive |
+| The incident | failure | 75 ms | 853 ms | 2.76× | no fix | p99 fails |
+| More API workers | failure | 75 ms | 853 ms | 2.76× | p99 851 ms, 96.9% good | both fail |
+| Fallback on ledger | mitigation | 53 ms | 138 ms | 0× | p99 137 ms, 100% good (96 degraded) | both pass |
+
+**The reveal.** The cause is a concealed fault (`FaultTypeSpec.concealed`). Until the learner presses "Reveal the cause":
+- it's absent from the fault picker (since #103), the fault table, the system drawing's fault badges, the run report and the record comparison;
+- the mitigation scenario is hidden, since its label names the culprit.
+
+The "The cause" panel then names it, with its numbers and window, and the fix scenario appears. A downloaded record still contains the cause, as the kit allows. The event log shows the engine's unnamed fault-start event at 0 ms; it names neither the fault nor the target.
+
+**Judging cost.** Silent Outpost readings compute percentiles, which is slow to do after each of a run's 15,000 events (about 3 s). When a lab's checks are all end-of-run checks, the judge now reads the metrics once at the end instead; a test shows the verdicts are identical.
+
+**Bounty:** Tail Tracker, Marshal rank, the lesson's prerequisites. Catalog version 5; the golden 30-day schedule changes on 16 of 30 days.
 
 ## Decisions (#318)
 

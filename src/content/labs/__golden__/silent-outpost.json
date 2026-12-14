@@ -1,0 +1,125 @@
+{
+  "lab": "silent-outpost",
+  "labVersion": 1,
+  "model": "silent-outpost@1",
+  "engine": "7.4.0",
+  "seed": 4,
+  "scenarios": {
+    "quiet-day": {
+      "traceHash": "f5cc94cc",
+      "processedEvents": 15059,
+      "finalMetrics": {
+        "requests": 2998,
+        "meanMs": 50,
+        "p50Ms": 50,
+        "p95Ms": 56,
+        "p99Ms": 58,
+        "overThresholdPercent": 0,
+        "goodPercent": 100,
+        "burnRateShort": 0,
+        "burnRateLong": 0,
+        "failed": 0,
+        "degraded": 0,
+        "traceApiMs": 10,
+        "traceAuthMs": 6,
+        "traceCatalogMs": 25,
+        "traceLedgerMs": 19,
+        "mitigatedAtMs": null,
+        "postP99Ms": null,
+        "postGoodPercent": null,
+        "objectivesMet": null
+      },
+      "assertions": {
+        "p99-within-objective": "passed",
+        "objectives-met": "inconclusive"
+      }
+    },
+    "incident": {
+      "traceHash": "01942d36",
+      "processedEvents": 15057,
+      "finalMetrics": {
+        "requests": 2995,
+        "meanMs": 75,
+        "p50Ms": 50,
+        "p95Ms": 57,
+        "p99Ms": 853,
+        "overThresholdPercent": 3.2,
+        "goodPercent": 96.86,
+        "burnRateShort": 2.03,
+        "burnRateLong": 2.76,
+        "failed": 0,
+        "degraded": 0,
+        "traceApiMs": 10,
+        "traceAuthMs": 6,
+        "traceCatalogMs": 22,
+        "traceLedgerMs": 818,
+        "mitigatedAtMs": null,
+        "postP99Ms": null,
+        "postGoodPercent": null,
+        "objectivesMet": null
+      },
+      "assertions": {
+        "p99-within-objective": "failed",
+        "objectives-met": "inconclusive"
+      }
+    },
+    "more-workers": {
+      "traceHash": "01942d36",
+      "processedEvents": 15057,
+      "finalMetrics": {
+        "requests": 2995,
+        "meanMs": 75,
+        "p50Ms": 50,
+        "p95Ms": 57,
+        "p99Ms": 853,
+        "overThresholdPercent": 3.2,
+        "goodPercent": 96.86,
+        "burnRateShort": 2.03,
+        "burnRateLong": 2.76,
+        "failed": 0,
+        "degraded": 0,
+        "traceApiMs": 10,
+        "traceAuthMs": 6,
+        "traceCatalogMs": 22,
+        "traceLedgerMs": 818,
+        "mitigatedAtMs": 0,
+        "postP99Ms": 851,
+        "postGoodPercent": 96.86,
+        "objectivesMet": 0
+      },
+      "assertions": {
+        "p99-within-objective": "failed",
+        "objectives-met": "failed"
+      }
+    },
+    "fallback-on-cause": {
+      "traceHash": "d94524b6",
+      "processedEvents": 15059,
+      "finalMetrics": {
+        "requests": 2997,
+        "meanMs": 53,
+        "p50Ms": 50,
+        "p95Ms": 57,
+        "p99Ms": 138,
+        "overThresholdPercent": 0,
+        "goodPercent": 100,
+        "burnRateShort": 0,
+        "burnRateLong": 0,
+        "failed": 0,
+        "degraded": 96,
+        "traceApiMs": 10,
+        "traceAuthMs": 6,
+        "traceCatalogMs": 24,
+        "traceLedgerMs": 100,
+        "mitigatedAtMs": 0,
+        "postP99Ms": 137,
+        "postGoodPercent": 100,
+        "objectivesMet": 1
+      },
+      "assertions": {
+        "p99-within-objective": "passed",
+        "objectives-met": "passed"
+      }
+    }
+  }
+}

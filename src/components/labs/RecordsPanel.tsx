@@ -75,14 +75,18 @@ export function RecordsPanel({
   current,
   metricSpecs,
   controlSpecs,
+  hiddenFaultTypes = [],
 }: {
   lab: Lab;
   /** This run's record, once it has finished. */
   current: LabRecord | null;
   metricSpecs: MetricSpec[];
   controlSpecs: ControlSpec[];
+  /** Concealed fault types not yet revealed: left out of the comparison's fault lists (ticket 90). */
+  hiddenFaultTypes?: string[];
 }) {
   const id = useId();
+  const shownFault = (key: string) => !hiddenFaultTypes.some((type) => key.startsWith(`${type} on `));
   const [baseline, setBaseline] = useState<{ record: LabRecord; source: string } | null>(null);
   const [message, setMessage] = useState<{ kind: "error" | "info"; text: string; details?: string[] } | null>(null);
 
@@ -189,8 +193,8 @@ export function RecordsPanel({
                 {comparison.controls.length === 0
                   ? "Same starting settings."
                   : `Changed: ${comparison.controls.map((c) => `${c.label} from ${c.baseline} to ${c.current}`).join("; ")}.`}{" "}
-                {comparison.faults.added.length > 0 && `Faults added: ${comparison.faults.added.join("; ")}. `}
-                {comparison.faults.removed.length > 0 && `Faults removed: ${comparison.faults.removed.join("; ")}. `}
+                {comparison.faults.added.filter(shownFault).length > 0 && `Faults added: ${comparison.faults.added.filter(shownFault).join("; ")}. `}
+                {comparison.faults.removed.filter(shownFault).length > 0 && `Faults removed: ${comparison.faults.removed.filter(shownFault).join("; ")}. `}
                 Mid-run changes: {comparison.commands.baseline} in the baseline, {comparison.commands.current} in this run.
               </p>
               <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Final readings compared">

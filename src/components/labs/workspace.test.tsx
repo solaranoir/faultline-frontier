@@ -245,3 +245,41 @@ describe("scenarios (ticket 90)", () => {
     expect(within(scenarios).getByText(/inspecting history/)).toBeInTheDocument();
   });
 });
+
+describe("the Incident Drill's reveal (ticket 90)", () => {
+  const drill = () => getLab("green-dashboard")!;
+
+  it("keeps the cause out of every panel until it's revealed", async () => {
+    const user = userEvent.setup();
+    const lab = drill();
+    const { container } = renderLab(lab, { modes: labModes("/lessons/green-dashboard", true, lab) });
+    await ready(lab);
+    await user.click(screen.getByRole("button", { name: "Skip to end" }));
+    await screen.findByRole("region", { name: "Run report" });
+
+    expect(container).not.toHaveTextContent(/slow tail/i);
+    expect(within(screen.getByRole("region", { name: "Faults" })).queryAllByRole("row").filter((row) => /ledger/i.test(row.textContent ?? ""))).toEqual([]);
+    const scenarios = screen.getByRole("region", { name: "Scenarios" });
+    expect(within(scenarios).queryByText(/fallback on ledger/i)).toBeNull();
+    expect(within(screen.getByRole("region", { name: "The cause" })).getByRole("button", { name: "Reveal the cause" })).toBeEnabled();
+  });
+
+  it("reveals the cause, with its numbers, and the fix scenario that names it", async () => {
+    const user = userEvent.setup();
+    const lab = drill();
+    renderLab(lab);
+    await ready(lab);
+    await user.click(screen.getByRole("button", { name: "Reveal the cause" }));
+    const cause = screen.getByRole("region", { name: "The cause" });
+    expect(cause).toHaveTextContent("Slow tail on Ledger");
+    expect(cause).toHaveTextContent(/3%.*800 ms.*from 0\.0 s to the end/);
+    expect(within(screen.getByRole("region", { name: "Scenarios" })).getByText("The incident, with a fallback on ledger")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Faults" })).getByRole("row", { name: /Slow tail on Ledger/ })).toBeInTheDocument();
+  });
+
+  it("doesn't offer a reveal in a lab without a hidden cause", async () => {
+    renderLab(phantom);
+    await ready(phantom);
+    expect(screen.queryByRole("region", { name: "The cause" })).toBeNull();
+  });
+});
