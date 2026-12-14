@@ -16,6 +16,7 @@ Each model's assumptions, events and metrics are in `phase4-models.md`. This fil
   - every check states its assumptions, and every metric has a unit.
 
   Regenerate only for an intended change, with your approval: `UPDATE_GOLDEN_TRACE=1 npx vitest run src/content/labs/pilots.test.ts`.
+- **Reviewed models.** Phantom POST's model was approved with #309, and the other four on 2026-12-13 (parts 2 and 3 of `phase4-models.md`). The lab-level numbers (seeds, horizons, fault windows, thresholds) still need your sign-off before release, as the kit asks.
 - **No completion coupling.** Lab results never complete a lesson. Like the five existing labs, a pilot gets a Marshal lab bounty and its goals are mapped in the concept map.
 
 ## Phantom POST (`phantom-post@1`, lesson `duplicate-writes`)
@@ -39,8 +40,6 @@ Each model's assumptions, events and metrics are in `phase4-models.md`. This fil
 | Lose the first answer, unique key | mitigation | unique key; the same lost answer | 0 | 1 | 0 | all pass |
 
 Each run starts 16 operations and confirms 15; the 16th starts at 30 s, as the run ends.
-
-The model reviews for the half-open stampede, posse, retry stampede and poisoned dispatch were approved on 2026-12-13 (parts 2 and 3). As for Phantom POST, the lab-level numbers below need your sign-off.
 
 **Model review:** the model's assumptions were approved with #309. The lab's numbers (the starting controls, the 10-in-30 s liveness bound, the 0.5 s loss window) need your sign-off before release, as the kit asks.
 
