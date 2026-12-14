@@ -1,3 +1,4 @@
+import type { TopologySpec } from "../topology";
 import { exponentialMs } from "../random";
 import type { ControlValues, ModelContext, SimulationModel } from "../model";
 import type { ScheduledEvent } from "../scheduler";
@@ -100,6 +101,25 @@ function schedulePause(state: State, worker: Worker, context: Context): void {
   schedule(context, "pause", context.now + gap, { worker: worker.id });
 }
 
+/** What the lab workspace draws (#87). Presentation only: runs never read it. */
+const EXPIRING_LEASE_TOPOLOGY: TopologySpec = {
+  description: "Two workers compete for one lease held by a coordinator, acquiring and renewing it by their own clocks. Each worker writes its results to storage with its fencing token.",
+  width: 760,
+  height: 240,
+  nodes: [
+    { id: "worker-a", label: "Worker A", kind: "worker", x: 100, y: 60 },
+    { id: "worker-b", label: "Worker B", kind: "worker", x: 100, y: 180 },
+    { id: "lease", label: "Lease coordinator", kind: "state", x: 380, y: 120, metrics: ["token", "handovers", "pauses"] },
+    { id: "storage", label: "Storage", kind: "database", x: 660, y: 120, metrics: ["accepted", "unsafe", "fenced", "productivity"] },
+  ],
+  edges: [
+    { from: "worker-a", to: "lease", label: "acquire, renew", kind: "normal" },
+    { from: "worker-b", to: "lease", label: "acquire, renew", kind: "normal" },
+    { from: "worker-a", to: "storage", label: "write + token", kind: "normal", via: [[660, 30]], labelAt: [520, 30] },
+    { from: "worker-b", to: "storage", label: "write + token", kind: "normal", via: [[660, 215]], labelAt: [520, 215] },
+  ],
+};
+
 export const expiringLeaseModel: SimulationModel<State, EventType, Payload> = {
   id: "expiring-lease",
   version: 1,
@@ -152,6 +172,7 @@ export const expiringLeaseModel: SimulationModel<State, EventType, Payload> = {
     { id: "productivity", label: "Useful work", unit: "%", description: "Safe accepted writes out of the most one worker could make." },
   ],
 
+  topology: EXPIRING_LEASE_TOPOLOGY,
   init(context, controls) {
     const worker = (id: WorkerId): Worker => ({ id, pausedUntil: 0, token: null, expiresAt: 0, working: false });
     const state: State = {

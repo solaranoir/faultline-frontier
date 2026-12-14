@@ -1,3 +1,4 @@
+import type { TopologySpec } from "../topology";
 import { exponentialMs } from "../random";
 import type { ControlValues, ModelContext, SimulationModel } from "../model";
 import type { ScheduledEvent } from "../scheduler";
@@ -115,6 +116,25 @@ function scheduleCrash(state: State, context: Context): void {
   schedule(context, "crash", context.now + gap, null);
 }
 
+/** What the lab workspace draws (#87). Presentation only: runs never read it. */
+const CHECKPOINT_PARADOX_TOPOLOGY: TopologySpec = {
+  description: "A consumer reads events from a log, applies each event's effect to a database, and records a checkpoint. After a crash it restarts from the last durable checkpoint.",
+  width: 720,
+  height: 240,
+  nodes: [
+    { id: "log", label: "Event log", kind: "queue", x: 100, y: 70, metrics: ["lag"] },
+    { id: "consumer", label: "Consumer", kind: "worker", x: 360, y: 70, metrics: ["crashes", "replayed", "skipped"] },
+    { id: "database", label: "Database", kind: "database", x: 620, y: 70, metrics: ["duplicates", "lost"] },
+    { id: "checkpoint", label: "Checkpoint", kind: "state", x: 360, y: 190, metrics: ["committed"] },
+  ],
+  edges: [
+    { from: "log", to: "consumer", label: "read next", kind: "normal" },
+    { from: "consumer", to: "database", label: "apply effect", kind: "normal" },
+    { from: "consumer", to: "checkpoint", label: "record offset", kind: "normal" },
+    { from: "checkpoint", to: "log", label: "restart from", kind: "retry", via: [[100, 190]] },
+  ],
+};
+
 export const checkpointParadoxModel: SimulationModel<State, EventType, Payload> = {
   id: "checkpoint-paradox",
   version: 1,
@@ -167,6 +187,7 @@ export const checkpointParadoxModel: SimulationModel<State, EventType, Payload> 
     { id: "crashes", label: "Crashes", unit: "", description: "Consumer crashes so far." },
   ],
 
+  topology: CHECKPOINT_PARADOX_TOPOLOGY,
   init(context, controls) {
     const state: State = {
       controls,

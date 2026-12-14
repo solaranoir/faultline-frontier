@@ -4,7 +4,8 @@ import { Navigate, useParams } from "react-router-dom";
 import { getLab } from "../../content/labs";
 import { getLearningModule, getLessonPath } from "../../content/registry";
 import { useProgress } from "../../progress/ProgressProvider";
-import { LabPlayer, type FinishedLabRun } from "../labs/LabPlayer";
+import { labModes } from "../labs/lab-modes";
+import { LabWorkspace, type FinishedLabRun } from "../labs/LabWorkspace";
 import { NextStep } from "./NextStep";
 import { NotFoundPage } from "./NotFoundPage";
 import { MissionWorkspace } from "../workspace/MissionWorkspace";
@@ -54,7 +55,7 @@ export function LabPage() {
         { label: "Fault Injection Lab" },
       ]}
     >
-      <LabPlayer key={lab.id} lab={lab} onRunFinished={saveRun} />
+      <LabWorkspace key={lab.id} lab={lab} modes={labModes(getLessonPath(module.lesson.slug), Boolean(module.simulation), lab)} onRunFinished={saveRun} />
 
       <NextStep module={module} after="lab" />
     </MissionWorkspace>

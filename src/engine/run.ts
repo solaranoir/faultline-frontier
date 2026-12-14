@@ -1,4 +1,5 @@
 import {
+  controlApplies,
   validateControls,
   type AnyModel,
   type ControlValues,
@@ -282,6 +283,11 @@ export class SimulationRun {
       ...this.controls,
       ...values,
     });
+    for (const spec of this.model.controls) {
+      if (controlApplies(spec) === "restart" && controls[spec.id] !== this.controls[spec.id]) {
+        throw new Error(`${spec.id} can only change on a restart`);
+      }
+    }
     this.controls = controls;
     const command = {
       atMs: this.now,

@@ -1,3 +1,4 @@
+import type { TopologySpec } from "../topology";
 import type { ControlValues, ModelContext, SimulationModel } from "../model";
 import { PRIORITY, type ScheduledEvent } from "../scheduler";
 import { serviceCall, serviceFaultTypes } from "./shared/service";
@@ -186,6 +187,23 @@ function finish(
   operation.timeoutId = null;
 }
 
+/** What the lab workspace draws (#87). Presentation only: runs never read it. */
+const PHANTOM_POST_TOPOLOGY: TopologySpec = {
+  description: "A field station POSTs each observation to the API with an idempotency key. The API commits it to the database and replies. If the reply is lost or slow, the station times out and retries with the same key.",
+  width: 760,
+  height: 200,
+  nodes: [
+    { id: "station", label: "Field station", kind: "client", x: 90, y: 100, metrics: ["operations", "succeeded", "gaveUp", "retries"] },
+    { id: "api", label: "API", kind: "service", x: 380, y: 100, metrics: ["inFlight", "replayed", "mismatchedReplays"] },
+    { id: "store", label: "Database", kind: "database", x: 660, y: 100, target: "store", metrics: ["committedRows", "duplicateRows", "unconfirmedCommits"] },
+  ],
+  edges: [
+    { from: "station", to: "api", label: "POST + key", kind: "normal", target: "request-path", via: [[90, 30], [380, 30]] },
+    { from: "api", to: "station", label: "response", kind: "normal", target: "response-path", via: [[380, 170], [90, 170]] },
+    { from: "api", to: "store", label: "commit", kind: "normal" },
+  ],
+};
+
 export const phantomPostModel: SimulationModel<
   PhantomState,
   EventType,
@@ -346,6 +364,7 @@ export const phantomPostModel: SimulationModel<
     outage: ["store"],
   }),
 
+  topology: PHANTOM_POST_TOPOLOGY,
   init(context, controls) {
     schedule(context, "operation", 0, { op: 0 });
     return {

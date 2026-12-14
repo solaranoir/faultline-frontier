@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { getLab } from "../../content/labs";
-import { LabPlayer, type FinishedLabRun } from "./LabPlayer";
+import { LabWorkspace, type FinishedLabRun } from "./LabWorkspace";
 
 const lab = getLab("overloaded-outpost")!;
 
@@ -27,13 +27,13 @@ async function ready(name: string) {
   return button;
 }
 
-describe("LabPlayer", () => {
+describe("LabWorkspace", () => {
   it("starts ready with no data rather than zeros", async () => {
-    render(<LabPlayer lab={lab} />);
+    render(<LabWorkspace lab={lab} />);
     expect(
       await screen.findByText(/0\.0 s of 40\.0 s · Ready/),
     ).toBeInTheDocument();
-    expect(screen.getByRole("row", { name: /p99 latency/ })).toHaveTextContent(
+    expect(within(screen.getByRole("region", { name: "Readings" })).getByRole("row", { name: /p99 latency/ })).toHaveTextContent(
       "no data",
     );
     expect(
@@ -43,7 +43,7 @@ describe("LabPlayer", () => {
 
   it("steps one virtual second and announces the state", async () => {
     const user = userEvent.setup();
-    render(<LabPlayer lab={lab} />);
+    render(<LabWorkspace lab={lab} />);
     await user.click(await ready("Step 1 s"));
     expect(await screen.findByText(/1\.0 s of 40\.0 s/)).toBeInTheDocument();
     await waitFor(() =>
@@ -53,7 +53,7 @@ describe("LabPlayer", () => {
 
   it("distinguishes pending settings from applied ones", async () => {
     const user = userEvent.setup();
-    render(<LabPlayer lab={lab} />);
+    render(<LabWorkspace lab={lab} />);
     await user.click(await ready("Step 1 s"));
     await screen.findByText(/1\.0 s of 40\.0 s/);
 
@@ -77,7 +77,7 @@ describe("LabPlayer", () => {
 
   it("judges goals at the end, and a restart with more workers meets them", async () => {
     const user = userEvent.setup();
-    render(<LabPlayer lab={lab} />);
+    render(<LabWorkspace lab={lab} />);
 
     await user.click(await ready("Skip to end"));
     expect(
@@ -120,7 +120,7 @@ describe("LabPlayer", () => {
     const user = userEvent.setup();
     const onRunFinished = vi.fn<(run: FinishedLabRun) => void>();
     const { rerender } = render(
-      <LabPlayer lab={lab} onRunFinished={onRunFinished} />,
+      <LabWorkspace lab={lab} onRunFinished={onRunFinished} />,
     );
 
     await user.click(await ready("Step 1 s"));
@@ -129,7 +129,7 @@ describe("LabPlayer", () => {
 
     await user.click(screen.getByRole("button", { name: "Skip to end" }));
     await screen.findByText(/40\.0 s of 40\.0 s · Finished/);
-    rerender(<LabPlayer lab={lab} onRunFinished={onRunFinished} />);
+    rerender(<LabWorkspace lab={lab} onRunFinished={onRunFinished} />);
     expect(onRunFinished).toHaveBeenCalledTimes(1);
     const first = onRunFinished.mock.calls[0][0];
     expect(first.record.status).toBe("completed");
@@ -156,7 +156,7 @@ describe("LabPlayer", () => {
 
   it("shows where the engine ran and how long Skip to end took", async () => {
     const user = userEvent.setup();
-    render(<LabPlayer lab={lab} />);
+    render(<LabWorkspace lab={lab} />);
     await user.click(await ready("Skip to end"));
     await screen.findByText(/40\.0 s of 40\.0 s · Finished/);
     const record = within(screen.getByText("Run record").closest("details")!);
