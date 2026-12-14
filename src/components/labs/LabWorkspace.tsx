@@ -388,7 +388,7 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
             onRestart={restartWithPending}
             onResetToLab={() => {
               setLoadedScenario(null);
-              return restart(lab.initialControls, []);
+              return restart(lab.initialControls, lab.initialFaults);
             }}
           />
           {faultTypes.length > 0 && (

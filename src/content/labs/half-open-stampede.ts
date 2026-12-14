@@ -32,6 +32,7 @@ export const halfOpenStampedeLab: LabDefinition = {
     probeLimit: 1,
     successesToClose: 5,
   },
+  initialFaults: [outage],
   highlights: ["breakerState", "crashes", "successRate"],
   goals: [
     { id: "ends-closed", description: "The breaker ends closed", metric: "breakerState", comparison: "<=", value: 0 },

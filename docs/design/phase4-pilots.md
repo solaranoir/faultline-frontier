@@ -8,6 +8,7 @@ Each model's assumptions, events and metrics are in `phase4-models.md`. This fil
 
 - **A versioned definition** in `src/content/labs/<pilot>.ts`. Bump `version` when a change alters the pilot's runs (decision 7 in #315).
 - **Scenarios** (`LabSchema.scenarios`, new here): a **baseline**, a **failure** and a **mitigation**. Each is the lab's controls with overrides, plus a fault plan. Learners load them from the Scenarios panel, which restarts the run.
+- **A starting point that misses a goal**, like every lab. The half-open stampede and retry stampede start with their outage already planned (`LabSchema.initialFaults`, new here, empty by default); it's also what "Reset to the lab's settings" restores.
 - **Golden fixtures** in `src/content/labs/__golden__/<pilot>.json`: for each scenario, the trace hash, event count, final readings and every check's outcome. `src/content/labs/pilots.test.ts` pins them and checks:
   - the failure scenario fails at least one check, and the mitigation passes every check;
   - the baseline fails none;
@@ -104,7 +105,7 @@ Its model review (part 4 in `phase4-models.md`) is still open, and it needs a re
 
 Raised in a `phase-7` + `question` ticket, each with a working default:
 
-1. **Scenarios in the lab schema** and a Scenarios panel above the controls, instead of fixtures only tests can see.
+1. **Scenarios in the lab schema** and a Scenarios panel above the controls, instead of fixtures only tests can see. Also `initialFaults`, a starting fault plan, so a lab whose problem is a fault can open with it planned.
 2. **Five lab bounties**, all Marshal rank with each lesson's existing prerequisites: Phantom Buster, Probe Marshal, Posse Keeper, Stampede Spreader, Quarantine Officer. They bump the bounty catalog to version 4, which changes 23 of the 30 days in the golden schedule (as versions 2 and 3 did).
 3. **The registry baseline** records the five new lab ids; nothing else in it changes.
 4. **Each pilot's numbers** above: seeds, horizons, fault windows and check thresholds (notably the retry peak bound of 60).

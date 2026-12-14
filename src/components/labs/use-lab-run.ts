@@ -63,7 +63,7 @@ export function useLabRun({
   const [snapshot, setSnapshot] = useState<RunSnapshot | null>(null);
   const [pending, setPending] = useState<ControlValues>(() => ({ ...lab.initialControls }));
   /** Faults planned for the next restart: configured, not yet part of a run. */
-  const [plannedFaults, setPlannedFaults] = useState<FaultPolicy[]>([]);
+  const [plannedFaults, setPlannedFaults] = useState<FaultPolicy[]>(() => [...lab.initialFaults]);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>(4);
   const [announcement, setAnnouncement] = useState("");
@@ -125,12 +125,12 @@ export function useLabRun({
       },
     });
     controllerRef.current = controller;
-    controller.initialize(configFor(lab.initialControls, [])).catch((error) => handleRejection(error, "The lab could not start"));
+    controller.initialize(configFor(lab.initialControls, lab.initialFaults)).catch((error) => handleRejection(error, "The lab could not start"));
     return () => {
       controller.dispose();
       if (controllerRef.current === controller) controllerRef.current = null;
     };
-  }, [transport, configFor, lab.initialControls, handleRejection]);
+  }, [transport, configFor, lab.initialControls, lab.initialFaults, handleRejection]);
 
   /** Send a command; on a rejection, say why it didn't apply. */
   const command = useCallback(

@@ -93,6 +93,7 @@ describe.each(pilots().map((lab) => [lab.id, lab] as const))("pilot %s", (_id, l
     const metrics = new Set(model.metrics.map((metric) => metric.id));
     const faults = new Map((model.faultTypes ?? []).map((fault) => [fault.id, fault]));
     for (const key of Object.keys(lab.initialControls)) expect(controls, key).toContain(key);
+    for (const fault of lab.initialFaults) expect(faults.get(fault.type)?.targets, `initial: ${fault.type}`).toContain(fault.target);
     for (const scenario of lab.scenarios) {
       for (const key of Object.keys(scenario.controls)) expect(controls, `${scenario.id}: ${key}`).toContain(key);
       for (const fault of scenario.faults) {
@@ -133,6 +134,18 @@ describe.each(pilots().map((lab) => [lab.id, lab] as const))("pilot %s", (_id, l
     };
     const cut = execute(config, { status: "cancelled", atOrdinal: 5 }, liveness);
     for (const result of cut.assertions) expect(result.outcome, result.id).not.toBe("passed");
+  });
+
+  it("starts where at least one goal is missed, as every lab does", () => {
+    const start = execute(
+      { model: lab.model, seed: lab.seed, durationMs: lab.durationMs, initialControls: lab.initialControls, faults: lab.initialFaults, commands: [] },
+      { status: "completed", atOrdinal: 0 },
+    );
+    const missed = lab.goals.filter((goal) => {
+      const value = start.metrics[goal.metric];
+      return value === null || value === undefined || (goal.comparison === "<=" ? value > goal.value : value < goal.value);
+    });
+    expect(missed.length).toBeGreaterThan(0);
   });
 
   it("matches its golden scenarios", () => {

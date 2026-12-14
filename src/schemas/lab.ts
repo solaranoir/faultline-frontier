@@ -81,6 +81,8 @@ export const LabSchema = z
     seed: z.number().int().nonnegative(),
     durationMs: z.number().int().positive().max(600_000),
     initialControls: z.record(z.string(), z.union([z.number(), z.string()])).default({}),
+    /** Faults planned for the first run and for "Reset to the lab's settings" (ticket 90). */
+    initialFaults: z.array(LabFaultSchema).max(8).default([]),
     goals: z.array(LabGoalSchema).default([]),
     /** Metrics drawn as sparklines and read out on pause, step and finish. */
     highlights: z.array(z.string().min(1)).min(1).max(3),
@@ -96,6 +98,9 @@ export const LabSchema = z
       if (assertion.kind === "liveness" && assertion.withinMs > lab.durationMs) {
         context.addIssue({ code: "custom", message: `assertion ${assertion.id} waits past the lab's horizon`, path: ["assertions"] });
       }
+    }
+    for (const fault of lab.initialFaults) {
+      if (fault.atMs >= lab.durationMs) context.addIssue({ code: "custom", message: `initial fault ${fault.id} starts after the lab ends`, path: ["initialFaults"] });
     }
     const ids = new Set<string>();
     for (const scenario of lab.scenarios) {

@@ -28,6 +28,7 @@ export const retryStampedeLab: LabDefinition = {
     queueLimit: 50,
     timeoutMs: 1_000,
   },
+  initialFaults: brownout,
   highlights: ["peakLoad", "amplification", "gaveUp"],
   goals: [
     { id: "small-peak", description: "Peak load at most 60 attempts per 100 ms", metric: "peakLoad", comparison: "<=", value: 60 },
