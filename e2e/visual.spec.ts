@@ -88,6 +88,28 @@ const pages: Shot[] = [
     },
     anchor: (page) => page.getByRole("heading", { name: "Run", exact: true }),
   },
+  // 7.4 release (#107): the vertical-slice pilot after a run, and the
+  // Incident Drill once its cause is revealed.
+  {
+    name: "lab-phantom-post",
+    open: async (page) => {
+      await page.goto(`${lessonUrl("duplicate-writes")}/lab`);
+      await page.getByRole("button", { name: "Skip to end" }).click();
+      await expect(page.getByText("Run record")).toBeVisible();
+    },
+    anchor: (page) => page.getByRole("heading", { name: "Run", exact: true }),
+  },
+  {
+    name: "lab-incident-drill",
+    open: async (page) => {
+      await page.goto(`${lessonUrl("green-dashboard")}/lab`);
+      await page.getByRole("button", { name: "Skip to end" }).click();
+      await expect(page.getByText("Run record")).toBeVisible();
+      await page.getByRole("button", { name: "Reveal the cause" }).click();
+      await expect(page.getByRole("region", { name: "The cause", exact: true })).toContainText("Slow tail on Ledger");
+    },
+    anchor: (page) => page.getByRole("heading", { name: "The cause", exact: true }),
+  },
   { name: "reference", open: async (page) => void (await page.goto("/reference")) },
   { name: "not-found", open: async (page) => void (await page.goto("/nowhere")) },  {
     name: "bounty-board",
