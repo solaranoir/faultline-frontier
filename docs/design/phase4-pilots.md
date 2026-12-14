@@ -40,13 +40,74 @@ Each model's assumptions, events and metrics are in `phase4-models.md`. This fil
 
 Each run starts 16 operations and confirms 15; the 16th starts at 30 s, as the run ends.
 
+The model reviews for the half-open stampede, posse, retry stampede and poisoned dispatch were approved on 2026-12-13 (parts 2 and 3). As for Phantom POST, the lab-level numbers below need your sign-off.
+
 **Model review:** the model's assumptions were approved with #309. The lab's numbers (the starting controls, the 10-in-30 s liveness bound, the 0.5 s loss window) need your sign-off before release, as the kit asks.
+
+## Half-open stampede (`half-open-stampede@1`, lesson `recovery-stampede`)
+
+**Starting point:** the model's defaults (50 callers/s, 1% stray failures, 5 failures to open, 2 s cooldown, naive half-open, probe limit 1, 5 successes to close). Seed 21, 40 s. A 7 s outage from 5 s in every failure and mitigation scenario.
+
+**Checks:** never more than 1 probe in flight (safety); closes only after the configured successes (safety, `closedEarly` ≤ 0); recovery never knocks the dependency over (safety, crashes ≤ 0); the run ends with the breaker closed (end of run). A liveness "closes again" check doesn't fit: a healthy run never opens the breaker, so it would fail the baseline.
+
+| Scenario | Role | Closes | Crashes | Most probes at once | Ends | Checks |
+|---|---|---|---|---|---|---|
+| Healthy dependency | baseline | 0 | 0 | 0 | closed | all pass |
+| Outage, naive half-open | failure | 0 | 14 | 3 | open | probes, crashes, end state fail |
+| Outage, close after one success | failure | 12 | 12 | 1 | half-open | crashes, end state fail |
+| Outage, one probe at a time | mitigation | 1 | 0 | 1 | closed | all pass |
+
+## Posse stays together (`posse-stays-together@1`, lesson `taskgroup`)
+
+**Starting point:** the model's defaults (independent tasks, 6 s of work in 0.5 s steps, rider 1 fails at 1.5 s, 0.3 s cleanup). Seed 3, 20 s. No faults: the failure is part of the model.
+
+**Checks:** no rider active when the scope exits, which also means every cleanup finished (safety); no orphan work (safety); the parent leaves within 20 s (liveness).
+
+| Scenario | Role | Exit | Active at exit | Orphan work | Cleanups finished | Checks |
+|---|---|---|---|---|---|---|
+| Nobody fails (failure at 9.5 s) | baseline | 6.0 s | 0 | 0 ms | 0 | all pass |
+| Independent tasks | failure | 1.5 s | 3 | 13.5 s | 0 | both safety checks fail |
+| Structured scope (TaskGroup) | mitigation | 1.8 s | 0 | 0 ms | 3 | all pass |
+
+## Retry stampede (`retry-stampede@1`, lesson `retries-and-shutdown`)
+
+**Starting point:** the model's defaults (immediate retries, limit 3, 80 requests/s, 10 workers, 100 ms service, queue 50, 1 s timeout). Seed 9, 20 s. A brownout (+400 ms from 3 s for 2 s) then a 1 s outage at 5 s.
+
+**Checks:** no request makes more than 4 attempts (safety; always holds, by design, and kept as evidence); the busiest 100 ms sees at most 60 attempts (end of run).
+
+| Scenario | Role | Peak (attempts/100 ms) | Peak at | Gave up | Checks |
+|---|---|---|---|---|---|
+| Healthy service | baseline | 8 | 0 s | 0 | all pass |
+| Brownout, retry at once | failure | 87 | 5.0 s | 211 | peak fails |
+| Brownout, backoff with jitter | mitigation | 49 | 5.2 s | 97 | all pass |
+
+**For model review:** plain exponential backoff *without* jitter does better than full jitter on this seed (peak 35 at 6.5 s, 57 gave up). Full jitter draws some delays near zero, so a few retries land early. I left "no jitter" out of the failure scenarios rather than claim it's worse, and the experiments invite learners to compare.
+
+## Poisoned dispatch (`poisoned-dispatch@1`, lesson `poison-messages-and-shedding`)
+
+**Starting point:** the model's defaults (retry until it works, budget 3, 4 partitions, 2% malformed, 20 messages/s, 50 ms each). Seed 9, 30 s. The store is down from 10 s to 13 s in the outage scenarios.
+
+**Checks:** no bad message attempted more than 4 times (safety); no good message quarantined (safety); at the end nothing has waited over 1 s (end of run).
+
+| Scenario | Role | Blocked partitions | Good messages waiting | Most attempts on a bad one | Good ones quarantined | Checks |
+|---|---|---|---|---|---|---|
+| No bad messages | baseline | 0 | 1 | 0 | 0 | all pass |
+| Retry until it works | failure | 4 | 457 | 256 | 0 | attempts, flow fail |
+| Retry a few times, store outage | failure | 0 | 1 | 4 | 33 | quarantine fails |
+| Quarantine bad messages at once | mitigation | 0 | 1 | 1 | 0 | all pass |
+| The same, store outage | mitigation | 0 | 1 | 1 | 0 | all pass (10 redelivered) |
+
+## The Silent Outpost: not in this PR
+
+Its model review (part 4 in `phase4-models.md`) is still open, and it needs a reveal step: the hidden cause must stay out of the learner view, including the fault table, until the learner reveals it. Both are raised in the decision ticket.
 
 ## Needs your decision
 
 Raised in a `phase-7` + `question` ticket, each with a working default:
 
 1. **Scenarios in the lab schema** and a Scenarios panel above the controls, instead of fixtures only tests can see.
-2. **Phantom POST's bounty:** Marshal rank, "Phantom Buster", no prerequisites. Adding it bumps the bounty catalog to version 4, which changes 21 of the 30 days in the golden schedule (as versions 2 and 3 did).
-3. **The registry baseline** now records `duplicate-writes` → lab `phantom-post`. That's the only line that changes.
-4. **The pilot's numbers** above.
+2. **Five lab bounties**, all Marshal rank with each lesson's existing prerequisites: Phantom Buster, Probe Marshal, Posse Keeper, Stampede Spreader, Quarantine Officer. They bump the bounty catalog to version 4, which changes 23 of the 30 days in the golden schedule (as versions 2 and 3 did).
+3. **The registry baseline** records the five new lab ids; nothing else in it changes.
+4. **Each pilot's numbers** above: seeds, horizons, fault windows and check thresholds (notably the retry peak bound of 60).
+5. **The jitter finding** in the retry stampede.
+6. **The Silent Outpost:** approve its model (part 4), and approve a reveal step that hides the concealed fault everywhere in the learner view until it's used.

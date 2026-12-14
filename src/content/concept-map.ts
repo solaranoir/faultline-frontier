@@ -74,7 +74,10 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "partial-success": ["C-DC-01"],
     },
     tests: {},
-    goals: {},
+    goals: {
+      "none-left-behind": ["C-DC-01", "C-DC-02"],
+      "no-orphan-work": ["C-DC-01"],
+    },
   },
   "to-thread": {
     lesson: ["C-FG-02", "C-DC-02"],
@@ -263,7 +266,10 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "monkeypatch": ["C-FG-03"],
     },
     tests: {},
-    goals: {},
+    goals: {
+      "nothing-stuck": ["C-SB-03", "C-XT-04"],
+      "no-good-quarantined": ["C-SB-03"],
+    },
   },
   "retries-and-shutdown": {
     lesson: ["C-SB-01", "C-PF-01"],
@@ -277,7 +283,10 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "stateful": ["C-XT-06"],
     },
     tests: {},
-    goals: {},
+    goals: {
+      "small-peak": ["C-SB-01", "C-XT-04"],
+      "bounded-attempts": ["C-SB-01"],
+    },
   },
   "tail-latency-and-isolation": {
     lesson: ["C-XT-04", "C-SB-02"],
@@ -327,7 +336,10 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "half_open_single_probe_under_concurrency": ["C-BR-03", "C-DC-03"],
       "half_open_stampede_after_failed_probe": ["C-BR-03"],
     },
-    goals: {},
+    goals: {
+      "ends-closed": ["C-BR-01", "C-BR-03"],
+      "no-crashes": ["C-BR-03"],
+    },
   },
   "last-item": {
     lesson: ["C-DC-03", "C-PF-02"],

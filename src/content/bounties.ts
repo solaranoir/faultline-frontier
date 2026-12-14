@@ -30,7 +30,7 @@ import {
  *
  * Version history: 1, the 4.2 catalog; 2, adds the three warm-ups (#136);
  * 3, adds the to_thread and ContextVars challenges (#188); 4, adds the
- * Phantom POST pilot lab (ticket 90).
+ * 7.4 pilot labs (ticket 90).
  */
 export const BOUNTY_CATALOG_VERSION = 4;
 
@@ -84,6 +84,7 @@ export const bountyInputs: readonly BountyInput[] = [
   lab("duplicate-writes", "marshal", "Phantom Buster", []),
   // TaskGroup
   quiz("taskgroup", "greenhorn", "Posse Organizer", []),
+  lab("taskgroup", "marshal", "Posse Keeper", []),
   // to_thread
   quiz("to-thread", "greenhorn", "Trail Clearer", []),
   challenge("to-thread", "deputy", "Trail Keeper", []),
@@ -112,8 +113,10 @@ export const bountyInputs: readonly BountyInput[] = [
   quiz("testing-assumptions", "deputy", "Assumption Tester", ["data-distribution-and-repair", "taskgroup"]),
   // A Controlled Outcome for Every Message
   quiz("poison-messages-and-shedding", "greenhorn", "Poison Taster", ["backpressure-and-failures", "outbox-and-replay-safety", "duplicate-writes"]),
+  lab("poison-messages-and-shedding", "marshal", "Quarantine Officer", ["backpressure-and-failures", "outbox-and-replay-safety", "duplicate-writes"]),
   // The Success Nobody Heard About
   quiz("retries-and-shutdown", "greenhorn", "Storm Watcher", ["duplicate-writes", "distributed-systems-failure-recovery-01", "poison-messages-and-shedding"]),
+  lab("retries-and-shutdown", "marshal", "Stampede Spreader", ["duplicate-writes", "distributed-systems-failure-recovery-01", "poison-messages-and-shedding"]),
   // Slow Is Not Down
   quiz("tail-latency-and-isolation", "deputy", "Bulkhead Builder", ["retries-and-shutdown", "circuit-breaker-recovery", "stale-marshal"]),
   // Don't Multiply the Damage
@@ -121,6 +124,7 @@ export const bountyInputs: readonly BountyInput[] = [
   // The Half-Open Stampede
   quiz("recovery-stampede", "deputy", "Stampede Scout", ["circuit-breaker-recovery", "to-thread", "controlling-downstream-work"]),
   challenge("recovery-stampede", "marshal", "Stampede Tamer", ["circuit-breaker-recovery", "to-thread", "controlling-downstream-work"]),
+  lab("recovery-stampede", "marshal", "Probe Marshal", ["circuit-breaker-recovery", "to-thread", "controlling-downstream-work"]),
   // The Last Item Problem
   quiz("last-item", "deputy", "Stockkeeper", ["service-boundaries", "sagas-and-clock-skew", "duplicate-writes"]),
   challenge("last-item", "marshal", "Last Kit Guardian", ["service-boundaries", "sagas-and-clock-skew", "duplicate-writes"]),

@@ -115,3 +115,4 @@ export type LabDefinition = z.input<typeof LabSchema>;
 export type LabGoal = z.infer<typeof LabGoalSchema>;
 export type LabAssertion = z.infer<typeof LabAssertionSchema>;
 export type LabScenario = z.infer<typeof LabScenarioSchema>;
+export type LabFaultDefinition = z.input<typeof LabFaultSchema>;

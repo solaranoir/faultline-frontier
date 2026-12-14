@@ -14,7 +14,7 @@ import { labsByLesson } from "./index";
 // `version` when its runs change:
 //   UPDATE_GOLDEN_TRACE=1 npx vitest run src/content/labs/pilots.test.ts
 
-const PILOTS = ["phantom-post"];
+const PILOTS = ["phantom-post", "half-open-stampede", "posse-stays-together", "retry-stampede", "poisoned-dispatch"];
 
 type ScenarioGolden = {
   traceHash: string;
@@ -107,7 +107,8 @@ describe.each(pilots().map((lab) => [lab.id, lab] as const))("pilot %s", (_id, l
 
   it("states its assumptions and units", () => {
     for (const assertion of lab.assertions) expect(assertion.assumptions.length, assertion.id).toBeGreaterThan(0);
-    for (const metric of model.metrics) expect(metric.unit, metric.id).toBeTruthy();
+    // A unitless metric is a state code, and must say what its values mean.
+    for (const metric of model.metrics) expect(metric.unit || metric.description, metric.id).toBeTruthy();
   });
 
   it("fails a check in the failure scenario and passes every check in the mitigation", () => {
@@ -119,8 +120,8 @@ describe.each(pilots().map((lab) => [lab.id, lab] as const))("pilot %s", (_id, l
     }
   });
 
-  it("never passes a liveness check on a run cut short", () => {
-    const liveness = lab.assertions.filter((assertion) => assertion.kind === "liveness");
+  it("never passes a liveness or end-of-run check on a run cut short", () => {
+    const liveness = lab.assertions.filter((assertion) => assertion.kind !== "safety");
     const mitigation = lab.scenarios.find((scenario) => scenario.role === "mitigation")!;
     const config = {
       model: lab.model,

@@ -1,0 +1,81 @@
+{
+  "lab": "retry-stampede",
+  "labVersion": 1,
+  "model": "retry-stampede@1",
+  "engine": "7.4.0",
+  "seed": 9,
+  "scenarios": {
+    "baseline": {
+      "traceHash": "e9f5b24c",
+      "processedEvents": 3092,
+      "finalMetrics": {
+        "requests": 1539,
+        "succeeded": 1532,
+        "gaveUp": 0,
+        "attempts": 1539,
+        "amplification": 1,
+        "maxAttemptsPerRequest": 1,
+        "peakLoad": 8,
+        "peakAtMs": 0,
+        "timedOut": 0,
+        "rejected": 0,
+        "failed": 0,
+        "wastedWorkMs": 0,
+        "queueDepth": 0,
+        "busyWorkers": 7
+      },
+      "assertions": {
+        "attempts-bounded": "passed",
+        "peak-load": "passed"
+      }
+    },
+    "immediate": {
+      "traceHash": "83405f27",
+      "processedEvents": 4362,
+      "finalMetrics": {
+        "requests": 1539,
+        "succeeded": 1321,
+        "gaveUp": 211,
+        "attempts": 2172,
+        "amplification": 1.41,
+        "maxAttemptsPerRequest": 4,
+        "peakLoad": 87,
+        "peakAtMs": 5000,
+        "timedOut": 50,
+        "rejected": 773,
+        "failed": 21,
+        "wastedWorkMs": 5465,
+        "queueDepth": 0,
+        "busyWorkers": 7
+      },
+      "assertions": {
+        "attempts-bounded": "passed",
+        "peak-load": "failed"
+      }
+    },
+    "jitter": {
+      "traceHash": "cbce3ba3",
+      "processedEvents": 4408,
+      "finalMetrics": {
+        "requests": 1539,
+        "succeeded": 1435,
+        "gaveUp": 97,
+        "attempts": 2195,
+        "amplification": 1.43,
+        "maxAttemptsPerRequest": 4,
+        "peakLoad": 49,
+        "peakAtMs": 5200,
+        "timedOut": 50,
+        "rejected": 682,
+        "failed": 21,
+        "wastedWorkMs": 5465,
+        "queueDepth": 0,
+        "busyWorkers": 7
+      },
+      "assertions": {
+        "attempts-bounded": "passed",
+        "peak-load": "passed"
+      }
+    }
+  }
+}

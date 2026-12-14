@@ -1,0 +1,109 @@
+{
+  "lab": "half-open-stampede",
+  "labVersion": 1,
+  "model": "half-open-stampede@1",
+  "engine": "7.4.0",
+  "seed": 21,
+  "scenarios": {
+    "baseline": {
+      "traceHash": "122487c0",
+      "processedEvents": 4038,
+      "finalMetrics": {
+        "breakerState": 0,
+        "succeeded": 1977,
+        "failed": 19,
+        "rejected": 0,
+        "probes": 0,
+        "maxProbesInFlight": 0,
+        "failedProbes": 0,
+        "reopens": 0,
+        "closes": 0,
+        "closedEarly": 0,
+        "crashes": 0,
+        "dependencyCapacity": 20,
+        "successRate": 99
+      },
+      "assertions": {
+        "probes-within-limit": "passed",
+        "closes-after-successes": "passed",
+        "no-crashes": "passed",
+        "ends-closed": "passed"
+      }
+    },
+    "naive-recovery": {
+      "traceHash": "001b86c7",
+      "processedEvents": 2371,
+      "finalMetrics": {
+        "breakerState": 2,
+        "succeeded": 244,
+        "failed": 53,
+        "rejected": 1703,
+        "probes": 45,
+        "maxProbesInFlight": 3,
+        "failedProbes": 17,
+        "reopens": 17,
+        "closes": 0,
+        "closedEarly": 0,
+        "crashes": 14,
+        "dependencyCapacity": 0,
+        "successRate": 12.2
+      },
+      "assertions": {
+        "probes-within-limit": "failed",
+        "closes-after-successes": "passed",
+        "no-crashes": "failed",
+        "ends-closed": "failed"
+      }
+    },
+    "closes-too-early": {
+      "traceHash": "48a3f0af",
+      "processedEvents": 2416,
+      "finalMetrics": {
+        "breakerState": 1,
+        "succeeded": 256,
+        "failed": 88,
+        "rejected": 1656,
+        "probes": 16,
+        "maxProbesInFlight": 1,
+        "failedProbes": 3,
+        "reopens": 3,
+        "closes": 12,
+        "closedEarly": 0,
+        "crashes": 12,
+        "dependencyCapacity": 2,
+        "successRate": 12.8
+      },
+      "assertions": {
+        "probes-within-limit": "passed",
+        "closes-after-successes": "passed",
+        "no-crashes": "failed",
+        "ends-closed": "failed"
+      }
+    },
+    "bounded-probes": {
+      "traceHash": "a87428be",
+      "processedEvents": 3624,
+      "finalMetrics": {
+        "breakerState": 0,
+        "succeeded": 1550,
+        "failed": 26,
+        "rejected": 420,
+        "probes": 8,
+        "maxProbesInFlight": 1,
+        "failedProbes": 3,
+        "reopens": 3,
+        "closes": 1,
+        "closedEarly": 0,
+        "crashes": 0,
+        "dependencyCapacity": 20,
+        "successRate": 77.7
+      },
+      "assertions": {
+        "probes-within-limit": "passed",
+        "closes-after-successes": "passed",
+        "no-crashes": "passed",
+        "ends-closed": "passed"
+      }
+    }
+  }
+}

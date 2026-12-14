@@ -155,7 +155,7 @@
     ],
     "passingScore": 75,
     "challengeId": null,
-    "labId": null
+    "labId": "posse-stays-together"
   },
   {
     "slug": "to-thread",
@@ -749,7 +749,7 @@
     ],
     "passingScore": 80,
     "challengeId": null,
-    "labId": null
+    "labId": "poisoned-dispatch"
   },
   {
     "slug": "retries-and-shutdown",
@@ -802,7 +802,7 @@
     ],
     "passingScore": 80,
     "challengeId": null,
-    "labId": null
+    "labId": "retry-stampede"
   },
   {
     "slug": "tail-latency-and-isolation",
@@ -963,7 +963,7 @@
     ],
     "passingScore": 80,
     "challengeId": "challenge-half-open-stampede",
-    "labId": null
+    "labId": "half-open-stampede"
   },
   {
     "slug": "last-item",
