@@ -94,6 +94,20 @@ The kit's order is kept:
 
 **The five existing labs** move onto the 7.4 workspace at Gate C, as regression coverage for the extended engine.
 
+## P4-08 Labs in lessons (#106)
+
+All 11 labs are registered by lesson slug (`src/content/labs/index.ts`). `src/components/learning/lab-integration.test.tsx` covers each task:
+
+| Task | How it holds |
+|---|---|
+| P4-08-01 Guided player regression | Every lesson with a guided simulation still plays it from "Ready to begin" to its last step. |
+| P4-08-02 Optional lab registry | 11 labs, each on a real lesson. The Fault Injection Lab activity appears exactly on those lessons. |
+| P4-08-03 Route integration | Each lab opens at `/lessons/:slug/lab`. |
+| P4-08-04 Missing lab fallback | A lesson without a lab shows no lab mode (and no empty one). Its `/lab` goes to the Field Manual. |
+| P4-08-05 Separate lab status | Runs are saved as `labRuns` on the lesson's progress, as this gate's contract specifies. No completion field reads them. |
+| P4-08-06 Preserve completion | For every lab lesson, runs of every status and goal outcome leave `getLessonCompletion` unchanged. |
+| P4-08-07 Navigation continuity | Leaving a running lab terminates its engine: in-process in the unit test, and the real Web Worker closes in `e2e/failure-range.spec.ts`. |
+
 ## Open decisions
 
 | Ticket | Decision |
