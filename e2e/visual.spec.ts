@@ -48,6 +48,8 @@ type Shot = {
   open: (page: Page) => Promise<void>;
   /** Scrolled to the top of the viewport; otherwise the page top is shown. */
   anchor?: (page: Page) => Locator;
+  /** Where the anchor lands; "center" keeps it clear of the lab's sticky Run bar. */
+  block?: ScrollLogicalPosition;
 };
 
 const pages: Shot[] = [
@@ -87,6 +89,29 @@ const pages: Shot[] = [
       await expect(page.getByText("Run record")).toBeVisible();
     },
     anchor: (page) => page.getByRole("heading", { name: "Run", exact: true }),
+  },
+  // 7.4 release (#107): the vertical-slice pilot after a run, and the
+  // Incident Drill once its cause is revealed.
+  {
+    name: "lab-phantom-post",
+    open: async (page) => {
+      await page.goto(`${lessonUrl("duplicate-writes")}/lab`);
+      await page.getByRole("button", { name: "Skip to end" }).click();
+      await expect(page.getByText("Run record")).toBeVisible();
+    },
+    anchor: (page) => page.getByRole("heading", { name: "Run", exact: true }),
+  },
+  {
+    name: "lab-incident-drill",
+    open: async (page) => {
+      await page.goto(`${lessonUrl("green-dashboard")}/lab`);
+      await page.getByRole("button", { name: "Skip to end" }).click();
+      await expect(page.getByText("Run record")).toBeVisible();
+      await page.getByRole("button", { name: "Reveal the cause" }).click();
+      await expect(page.getByRole("region", { name: "The cause", exact: true })).toContainText("Slow tail on Ledger");
+    },
+    anchor: (page) => page.locator("#lab-incident"),
+    block: "center",
   },
   { name: "reference", open: async (page) => void (await page.goto("/reference")) },
   { name: "not-found", open: async (page) => void (await page.goto("/nowhere")) },  {
@@ -183,7 +208,8 @@ for (const theme of THEMES) {
           await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
           // Clicks scroll the page by amounts that vary run to run; pin it.
           if (shot.anchor) {
-            await shot.anchor(page).evaluate((element) => element.scrollIntoView({ block: "start" }));
+            const block = shot.block ?? "start";
+            await shot.anchor(page).evaluate((element, at) => element.scrollIntoView({ block: at }), block);
           } else {
             await page.evaluate(() => window.scrollTo(0, 0));
           }

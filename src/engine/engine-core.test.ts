@@ -1,5 +1,5 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -25,6 +25,27 @@ const lab = getLab("overloaded-outpost")!;
 function draft(at: number, priority: number, type = "x") {
   return { at, priority, type, payload: null };
 }
+
+describe("no wall clock in model decisions (#107)", () => {
+  // Everything that decides what happens in a run. The worker host and
+  // controller may use timers, only to yield and for the watchdog; neither
+  // feeds the run.
+  const decisionCode = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return entry.name === "worker" ? [] : decisionCode(path);
+      return entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts") ? [path] : [];
+    });
+
+  it("reads no clock, timer or unseeded randomness anywhere a run is decided", () => {
+    const files = decisionCode(resolve(__dirname));
+    expect(files.length).toBeGreaterThan(20);
+    for (const file of files) {
+      const source = readFileSync(file, "utf8");
+      expect(source, file).not.toMatch(/\bDate\b|performance\.now|Math\.random|setTimeout|setInterval|requestAnimationFrame/);
+    }
+  });
+});
 
 describe("the kit's starter smoke checks (#102)", () => {
   it("a response at the exact deadline wins over the timeout", () => {
