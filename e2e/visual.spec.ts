@@ -48,6 +48,8 @@ type Shot = {
   open: (page: Page) => Promise<void>;
   /** Scrolled to the top of the viewport; otherwise the page top is shown. */
   anchor?: (page: Page) => Locator;
+  /** Where the anchor lands; "center" keeps it clear of the lab's sticky Run bar. */
+  block?: ScrollLogicalPosition;
 };
 
 const pages: Shot[] = [
@@ -108,7 +110,8 @@ const pages: Shot[] = [
       await page.getByRole("button", { name: "Reveal the cause" }).click();
       await expect(page.getByRole("region", { name: "The cause", exact: true })).toContainText("Slow tail on Ledger");
     },
-    anchor: (page) => page.getByRole("heading", { name: "The cause", exact: true }),
+    anchor: (page) => page.locator("#lab-incident"),
+    block: "center",
   },
   { name: "reference", open: async (page) => void (await page.goto("/reference")) },
   { name: "not-found", open: async (page) => void (await page.goto("/nowhere")) },  {
@@ -205,7 +208,8 @@ for (const theme of THEMES) {
           await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
           // Clicks scroll the page by amounts that vary run to run; pin it.
           if (shot.anchor) {
-            await shot.anchor(page).evaluate((element) => element.scrollIntoView({ block: "start" }));
+            const block = shot.block ?? "start";
+            await shot.anchor(page).evaluate((element, at) => element.scrollIntoView({ block: at }), block);
           } else {
             await page.evaluate(() => window.scrollTo(0, 0));
           }
