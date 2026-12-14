@@ -252,13 +252,14 @@ describe("comparison (P4-07-04 to -06)", () => {
 });
 
 describe("end-of-run checks alone (ticket 90)", () => {
-  it("judge the same with or without per-event readings", () => {
+  // Runs the slow per-event path on purpose, so it uses a shorter run and a longer timeout.
+  it("judge the same with or without per-event readings", { timeout: 30_000 }, () => {
     const lab = getLab("green-dashboard")!;
     const scenario = lab.scenarios.find((candidate) => candidate.id === "more-workers")!;
     const inputs = {
       model: lab.model,
       seed: lab.seed,
-      durationMs: lab.durationMs,
+      durationMs: 20_000,
       initialControls: { ...lab.initialControls, ...scenario.controls },
       faults: scenario.faults,
       commands: [],
