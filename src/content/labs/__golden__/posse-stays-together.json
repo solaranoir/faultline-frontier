@@ -1,0 +1,75 @@
+{
+  "lab": "posse-stays-together",
+  "labVersion": 1,
+  "model": "posse-stays-together@1",
+  "engine": "7.4.0",
+  "seed": 3,
+  "scenarios": {
+    "baseline": {
+      "traceHash": "27a0e619",
+      "processedEvents": 71,
+      "finalMetrics": {
+        "activeRiders": 0,
+        "scopeExited": 1,
+        "scopeExitedAtMs": 6000,
+        "activeAtExit": 0,
+        "orphanWorkMs": 0,
+        "completed": 4,
+        "failed": 0,
+        "cancelled": 0,
+        "cleanupsStarted": 0,
+        "cleanupsFinished": 0,
+        "ignoredCancels": 0
+      },
+      "assertions": {
+        "no-active-after-exit": "passed",
+        "no-orphan-work": "passed",
+        "scope-exits": "passed"
+      }
+    },
+    "independent": {
+      "traceHash": "fe424c9d",
+      "processedEvents": 61,
+      "finalMetrics": {
+        "activeRiders": 0,
+        "scopeExited": 1,
+        "scopeExitedAtMs": 1500,
+        "activeAtExit": 3,
+        "orphanWorkMs": 13500,
+        "completed": 3,
+        "failed": 1,
+        "cancelled": 0,
+        "cleanupsStarted": 0,
+        "cleanupsFinished": 0,
+        "ignoredCancels": 0
+      },
+      "assertions": {
+        "no-active-after-exit": "failed",
+        "no-orphan-work": "failed",
+        "scope-exits": "passed"
+      }
+    },
+    "structured": {
+      "traceHash": "cd7d0eaa",
+      "processedEvents": 37,
+      "finalMetrics": {
+        "activeRiders": 0,
+        "scopeExited": 1,
+        "scopeExitedAtMs": 1800,
+        "activeAtExit": 0,
+        "orphanWorkMs": 0,
+        "completed": 0,
+        "failed": 1,
+        "cancelled": 3,
+        "cleanupsStarted": 3,
+        "cleanupsFinished": 3,
+        "ignoredCancels": 0
+      },
+      "assertions": {
+        "no-active-after-exit": "passed",
+        "no-orphan-work": "passed",
+        "scope-exits": "passed"
+      }
+    }
+  }
+}

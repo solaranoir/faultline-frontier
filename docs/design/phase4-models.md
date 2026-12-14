@@ -272,7 +272,7 @@ This is for the pilot `poisoned-dispatch` on the lesson `poison-messages-and-she
 
 ## Incident dependency (`silent-outpost@1`, part 4)
 
-This is for the pilot `silent-outpost` on the lesson `green-dashboard` (The Last Outpost). The dashboard's average is green while users feel a slow tail. One dependency is slow for a few calls; the learner inspects traces to find it, then applies a predefined mitigation. **Its assumptions are not yet reviewed** (see "Model review, part 4" below).
+This is for the pilot `silent-outpost` on the lesson `green-dashboard` (The Last Outpost). The dashboard's average is green while users feel a slow tail. One dependency is slow for a few calls; the learner inspects traces to find it, then applies a predefined mitigation. Its assumptions were approved on 2026-12-13 (see "Model review, part 4" below).
 
 **Assumptions:**
 - Each request runs the API's own work (10 ms), then calls auth (5 ms), catalog (20 ms) and ledger (15 ms) in turn, each ±25%. Its latency is the sum.
@@ -350,7 +350,7 @@ This is for the pilot `silent-outpost` on the lesson `green-dashboard` (The Last
 
 ## Model review, part 4
 
-`silent-outpost@1` needs review. Please confirm or adjust:
+**Approved as written by the owner on 2026-12-13 (#318).** The assumptions approved:
 1. Dependencies are called in turn, and capacity is ample, so the tail comes only from the slow dependency.
 2. The hidden cause is a concealed, scheduled-only fault. The learner view must hide it until the reveal (enforced in the lab screens), and an export may show it.
 3. The objectives: 99% of requests good (succeeded within 300 ms), and p99 ≤ 300 ms, judged over every request started after the mitigation.

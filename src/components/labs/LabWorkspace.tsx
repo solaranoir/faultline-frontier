@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { evaluateGoal } from "../../engine/goals";
@@ -10,10 +10,11 @@ import { inputsOf } from "../../engine/telemetry/history";
 import { getModel } from "../../engine/registry";
 import { TERMINAL_STATUSES } from "../../engine/worker/protocol";
 import { defaultTransport, workerTransport, type TransportFactory } from "../../engine/worker/transport";
-import type { Lab } from "../../schemas/lab";
+import type { Lab, LabScenario } from "../../schemas/lab";
 import { ActivityShell } from "../activities/ActivityShell";
 import { ControlPanel } from "./ControlPanel";
 import { FaultPanel } from "./FaultPanel";
+import { ScenarioPanel } from "./ScenarioPanel";
 import { GoalOutcomeLabel } from "./GoalOutcomeLabel";
 import { EventLog, InspectionBanner, MetricSources, TimelineCursor } from "./HistoryPanel";
 import { faultRows, visibleFaultTypes } from "./lab-faults";
@@ -254,7 +255,15 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
     history.clear();
     return actions.restart(...args);
   };
-  const restartWithPending = () => restart(run.pending, run.plannedFaults);
+  const [loadedScenario, setLoadedScenario] = useState<string | null>(null);
+  const restartWithPending = () => {
+    setLoadedScenario(null);
+    return restart(run.pending, run.plannedFaults);
+  };
+  const loadScenario = (scenario: LabScenario) => {
+    setLoadedScenario(scenario.id);
+    return restart({ ...lab.initialControls, ...scenario.controls }, scenario.faults);
+  };
   const restartAsBefore = () => restart(record?.initialControls ?? lab.initialControls, record?.faults ?? []);
 
   const sections = [
@@ -263,6 +272,7 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
     ...(model.topology ? [{ id: "lab-topology", label: "Topology" }] : []),
     { id: "lab-readings", label: "Readings" },
     { id: "lab-log", label: "Event log" },
+    ...(lab.scenarios.length > 0 ? [{ id: "lab-scenarios", label: "Scenarios" }] : []),
     { id: "lab-controls", label: "Controls" },
     ...(faultTypes.length > 0 ? [{ id: "lab-faults", label: "Faults" }] : []),
     ...(lab.goals.length > 0 ? [{ id: "lab-goals", label: "Goals" }] : []),
@@ -358,6 +368,14 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
         </div>
 
         <div className="min-w-0 space-y-8">
+          {lab.scenarios.length > 0 && (
+            <ScenarioPanel
+              scenarios={lab.scenarios}
+              loaded={loadedScenario}
+              disabledReason={preparing ? "The lab is starting." : history.inspecting ? inspectingReason : null}
+              onLoad={loadScenario}
+            />
+          )}
           <ControlPanel
             specs={model.controls}
             pending={run.pending}
@@ -368,7 +386,10 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
             onChange={actions.setControl}
             onApply={actions.applyLive}
             onRestart={restartWithPending}
-            onResetToLab={() => restart(lab.initialControls, [])}
+            onResetToLab={() => {
+              setLoadedScenario(null);
+              return restart(lab.initialControls, lab.initialFaults);
+            }}
           />
           {faultTypes.length > 0 && (
             <FaultPanel
