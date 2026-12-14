@@ -1,6 +1,6 @@
-import type { Lab } from "../../schemas/lab";
+import type { LabDefinition } from "../../schemas/lab";
 
-export const expiringClaimLab: Lab = {
+export const expiringClaimLab: LabDefinition = {
   id: "lease-expiration-lab",
   lessonSlug: "expiring-claim",
   title: "The Lease Expiration Lab",

@@ -1,6 +1,6 @@
-import type { Lab } from "../../schemas/lab";
+import type { LabDefinition } from "../../schemas/lab";
 
-export const overloadedOutpostLab: Lab = {
+export const overloadedOutpostLab: LabDefinition = {
   id: "overloaded-outpost-lab",
   lessonSlug: "overloaded-outpost",
   title: "The Overloaded Outpost Lab",

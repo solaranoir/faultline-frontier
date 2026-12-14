@@ -3,7 +3,10 @@ import { Link } from "react-router-dom";
 
 import { evaluateGoal } from "../../engine/goals";
 import type { MetricSpec, MetricValues } from "../../engine/model";
+import { execute } from "../../engine/records/execute";
+import { buildRecord } from "../../engine/records/record";
 import type { Sample } from "../../engine/run";
+import { inputsOf } from "../../engine/telemetry/history";
 import { getModel } from "../../engine/registry";
 import { TERMINAL_STATUSES } from "../../engine/worker/protocol";
 import { defaultTransport, workerTransport, type TransportFactory } from "../../engine/worker/transport";
@@ -17,6 +20,7 @@ import { faultRows, visibleFaultTypes } from "./lab-faults";
 import { BUTTON, formatValue, SECTION_HEADING, seconds, STATUS_TEXT } from "./lab-format";
 import type { LabMode, LabModeId } from "./lab-modes";
 import { LabReport } from "./LabReport";
+import { AssertionResults, RecordsPanel } from "./RecordsPanel";
 import { Sparkline } from "./Sparkline";
 import { TopologyView } from "./TopologyView";
 import { useHistory, type LabHistory } from "./use-history";
@@ -238,6 +242,14 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
   const activeMode = modes.find((mode) => mode.id === "incident") ? "incident" : "experimental";
   const engineWhere = (transport ?? defaultTransport()) === workerTransport ? "Web Worker" : "In page";
 
+  // The finished run's record (ticket 105): its inputs re-executed here, with
+  // the lab's assertions judged on the events that produces.
+  const labRecord = useMemo(() => {
+    if (!snapshot || !TERMINAL_STATUSES.has(snapshot.status) || stoppedOutside) return null;
+    const termination = { status: snapshot.record.status, atOrdinal: snapshot.record.processedEvents };
+    return buildRecord(lab, execute(inputsOf(snapshot.record), termination, lab.assertions), termination);
+  }, [snapshot, stoppedOutside, lab]);
+
   const restart = (...args: Parameters<typeof actions.restart>) => {
     history.clear();
     return actions.restart(...args);
@@ -255,6 +267,7 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
     ...(faultTypes.length > 0 ? [{ id: "lab-faults", label: "Faults" }] : []),
     ...(lab.goals.length > 0 ? [{ id: "lab-goals", label: "Goals" }] : []),
     ...(finished && snapshot ? [{ id: "lab-report", label: "Report" }] : []),
+    { id: "lab-records", label: "Records" },
   ];
 
   const inspectingReason = "You're inspecting history. Return to live to change the run.";
@@ -394,8 +407,12 @@ export function LabWorkspace({ lab, modes = [], onRunFinished, transport }: Prop
           faultTypes={faultTypes}
           targets={targets}
           observations={history.observations}
-        />
+        >
+          {labRecord && <AssertionResults lab={lab} record={labRecord} />}
+        </LabReport>
       )}
+
+      <RecordsPanel lab={lab} current={labRecord} metricSpecs={model.metrics} controlSpecs={model.controls} />
 
       {record && (
         <details className="text-caption text-ff-muted">
