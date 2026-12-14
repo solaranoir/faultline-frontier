@@ -115,6 +115,27 @@ test.describe("The Failure Range: interactive lab", () => {
     );
   });
 
+  test("leaving a running lab closes its Web Worker (#106)", async ({ page }) => {
+    const open = new Set<import("@playwright/test").Worker>();
+    page.on("worker", (worker) => {
+      if (!worker.url().includes("engine.worker")) return;
+      open.add(worker);
+      worker.on("close", () => open.delete(worker));
+    });
+    await page.goto(labUrl);
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.getByText(/· Running$/)).toBeVisible();
+    expect(open.size).toBe(1);
+
+    // Leave by an in-app link, as a learner would: no page reload.
+    await page
+      .getByRole("navigation", { name: "Breadcrumb" })
+      .getByRole("link", { name: "Overloaded Outpost", exact: false })
+      .click();
+    await expect(page).toHaveURL(lessonUrl("overloaded-outpost"));
+    await expect.poll(() => open.size).toBe(0);
+  });
+
   test("the same settings give the same run every time", async ({ page }) => {
     await page.goto(labUrl);
     await page.getByRole("button", { name: "Skip to end" }).click();
