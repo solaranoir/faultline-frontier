@@ -99,15 +99,14 @@ Each run starts 16 operations and confirms 15; the 16th starts at 30 s, as the r
 
 ## The Silent Outpost: not in this PR
 
-Its model review (part 4 in `phase4-models.md`) is still open, and it needs a reveal step: the hidden cause must stay out of the learner view, including the fault table, until the learner reveals it. Both are raised in the decision ticket.
+Its model was approved on 2026-12-13 (#318). It needs a reveal step: the hidden cause must stay out of the learner view, including the fault table, until the learner reveals it. It follows in its own PR.
 
-## Needs your decision
+## Decisions (#318)
 
-Raised in a `phase-7` + `question` ticket, each with a working default:
-
-1. **Scenarios in the lab schema** and a Scenarios panel above the controls, instead of fixtures only tests can see. Also `initialFaults`, a starting fault plan, so a lab whose problem is a fault can open with it planned.
+All approved as built by the owner on 2026-12-13:
+1. **Scenarios and `initialFaults`** in the lab schema, with the Scenarios panel.
 2. **Five lab bounties**, all Marshal rank with each lesson's existing prerequisites: Phantom Buster, Probe Marshal, Posse Keeper, Stampede Spreader, Quarantine Officer. They bump the bounty catalog to version 4, which changes 23 of the 30 days in the golden schedule (as versions 2 and 3 did).
 3. **The registry baseline** records the five new lab ids; nothing else in it changes.
-4. **Each pilot's numbers** above: seeds, horizons, fault windows and check thresholds (notably the retry peak bound of 60).
-5. **The jitter finding** in the retry stampede.
-6. **The Silent Outpost:** approve its model (part 4), and approve a reveal step that hides the concealed fault everywhere in the learner view until it's used.
+4. **Each pilot's numbers** above, signed off (recorded in PR #319).
+5. **The jitter finding** stays as something to explore; the model is unchanged.
+6. **The Silent Outpost:** its model is approved (part 4 of `phase4-models.md`). It follows in its own PR with a "Reveal the cause" step that hides the concealed fault everywhere in the learner view until it's used.
