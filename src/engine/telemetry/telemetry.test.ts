@@ -145,7 +145,8 @@ describe("state history and the timeline cursor (P4-05-05 to -08)", () => {
 });
 
 describe("metric evidence (P4-05-02)", () => {
-  it("every metric that moved in each lab traces to the events that moved it", () => {
+  // Whole runs of every lab, with per-event readings: it grows with each lab, so it gets a longer timeout.
+  it("every metric that moved in each lab traces to the events that moved it", { timeout: 30_000 }, () => {
     labs.forEach((lab, index) => {
       const run = liveRun(index);
       run.runToEnd();

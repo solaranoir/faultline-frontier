@@ -594,7 +594,10 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "green_dashboard_burn_rate": ["C-LO-01", "C-LO-03"],
       "green_dashboard_randomized": ["C-XT-06"],
     },
-    goals: {},
+    goals: {
+      "p99-within-objective": ["C-LO-01", "C-LO-03"],
+      "objectives-met": ["C-LO-03", "C-XT-04"],
+    },
   },
   "two-version-frontier": {
     lesson: ["C-XT-02", "C-PF-03"],

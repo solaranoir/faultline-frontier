@@ -14,7 +14,7 @@ import { labsByLesson } from "./index";
 // `version` when its runs change:
 //   UPDATE_GOLDEN_TRACE=1 npx vitest run src/content/labs/pilots.test.ts
 
-const PILOTS = ["phantom-post", "half-open-stampede", "posse-stays-together", "retry-stampede", "poisoned-dispatch"];
+const PILOTS = ["phantom-post", "half-open-stampede", "posse-stays-together", "retry-stampede", "poisoned-dispatch", "silent-outpost"];
 
 type ScenarioGolden = {
   traceHash: string;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { labsByLesson } from "../../content/labs";
+import { getLab, labsByLesson } from "../../content/labs";
 import { LabSchema, type Lab, type LabDefinition } from "../../schemas/lab";
 import type { MetricSpec } from "../model";
 import { getModel } from "../registry";
@@ -248,5 +248,29 @@ describe("comparison (P4-07-04 to -06)", () => {
     expect(compareRecords(baseline, otherModel, specs, model.controls)).toMatchObject({ comparable: false, metrics: [] });
     const otherEngine = { ...current, engineVersion: "9.9.9" };
     expect(compareRecords(baseline, otherEngine, specs, model.controls).comparable).toBe(false);
+  });
+});
+
+describe("end-of-run checks alone (ticket 90)", () => {
+  // Runs the slow per-event path on purpose, so it uses a shorter run and a longer timeout.
+  it("judge the same with or without per-event readings", { timeout: 30_000 }, () => {
+    const lab = getLab("green-dashboard")!;
+    const scenario = lab.scenarios.find((candidate) => candidate.id === "more-workers")!;
+    const inputs = {
+      model: lab.model,
+      seed: lab.seed,
+      durationMs: 20_000,
+      initialControls: { ...lab.initialControls, ...scenario.controls },
+      faults: scenario.faults,
+      commands: [],
+    };
+    const done = { status: "completed" as const, atOrdinal: 0 };
+    const alone = execute(inputs, done, lab.assertions);
+    const safety = { kind: "safety" as const, id: "always", description: "Always", metric: "requests", comparison: ">=" as const, value: 0, assumptions: [] };
+    const mixed = execute(inputs, done, [...lab.assertions, safety]);
+    expect(alone.assertions.map((result) => [result.id, result.outcome, result.detail])).toEqual(
+      mixed.assertions.slice(0, lab.assertions.length).map((result) => [result.id, result.outcome, result.detail]),
+    );
+    expect(alone.record.traceHash).toBe(mixed.record.traceHash);
   });
 });
