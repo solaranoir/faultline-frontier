@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { LEVELS, type Level } from "../definitions/types";
 import { canonicalId } from "../evidence/identity";
 import type { EvidenceRecord } from "../evidence/types";
 
@@ -32,28 +33,50 @@ export const ReflectionSchema = z
   })
   .strict();
 
+/** A rule's outcome when the award was earned (issue 118's four outcomes). */
+const RuleStatus = z.enum(["satisfied", "unsatisfied", "insufficient-evidence", "not-applicable"]);
+
 /**
- * An award, recorded once per definition version (DESIGN-FREEZE 19, 23): a
- * snapshot of the evidence it was earned with. A later deletion marks it
- * affected and redacts the reference; it never disappears silently.
+ * What the award was earned with (REQUIREMENT-EVALUATOR: "evaluation
+ * snapshot"): each rule's outcome by rule id, and the other awards it relied
+ * on, such as the competency levels a qualification requires. Compact on
+ * purpose: the evidence it cites is `evidenceIds`.
+ */
+export const SnapshotSchema = z
+  .object({
+    rules: z.record(z.string().min(1).max(256), RuleStatus),
+    relies: z.array(Id).max(100),
+  })
+  .strict();
+
+/**
+ * An award, recorded once per definition version, and for a competency once
+ * per level (DESIGN-FREEZE 19, 23): a snapshot of the evidence it was earned
+ * with. A later deletion marks it affected and redacts the reference; it
+ * never disappears silently, and it never expires.
  */
 export const AwardSchema = z
   .object({
-    /** `definitionId@version`: the ledger's unique award key. */
+    /** `definitionId@version`, plus `/level` for a competency: the ledger's unique award key. */
     id: Id,
+    kind: z.enum(["competency", "qualification"]),
     definitionId: z.string().min(1).max(128),
     version: z.number().int().positive(),
+    /** A competency endorsement's level; absent for a qualification. */
+    level: z.enum(LEVELS).optional(),
     /** The definition's SHA-256 digest when it was earned (decision issue 365, item 6). */
     digest: z.string().regex(/^[a-f0-9]{64}$/),
     recordedAt: Time,
     evidenceIds: z.array(Id).max(10_000),
+    snapshot: SnapshotSchema,
     affected: z.boolean(),
     /** How many evidence references were redacted after deletions. */
     redacted: z.number().int().nonnegative(),
     origin: z.enum(["native", "imported"]),
   })
   .strict()
-  .refine((award) => award.id === awardId(award.definitionId, award.version), "an award's id is definitionId@version");
+  .refine((award) => (award.kind === "competency") === (award.level !== undefined), "a level exactly when it is a competency")
+  .refine((award) => award.id === awardId(award.definitionId, award.version, award.level), "an award's id is definitionId@version[/level]");
 
 /** Hides one derived evidence record without touching the progress it came from. */
 export const SuppressionSchema = z.object({ evidenceId: Id, at: Time }).strict();
@@ -87,11 +110,12 @@ export const emptyLedger = (): Ledger => ({
   suppressions: [],
 });
 
-export const awardId = (definitionId: string, version: number) => `${definitionId}@${version}`;
+export const awardId = (definitionId: string, version: number, level?: Level) =>
+  level === undefined ? `${definitionId}@${version}` : `${definitionId}@${version}/${level}`;
 
 /** Records an award; recording the same definition version again changes nothing (idempotent). */
 export function recordAward(ledger: Ledger, award: Omit<Award, "id" | "affected" | "redacted">): Ledger {
-  const id = awardId(award.definitionId, award.version);
+  const id = awardId(award.definitionId, award.version, award.level);
   if (ledger.awards.some((existing) => existing.id === id)) return ledger;
   return { ...ledger, awards: [...ledger.awards, { ...award, id, affected: false, redacted: 0 }] };
 }
@@ -129,7 +153,7 @@ export function deleteEvidence(ledger: Ledger, evidenceId: string, at: string): 
   const reflections = reflection ? ledger.reflections.filter((each) => each !== reflection) : ledger.reflections;
   const suppressed = reflection || ledger.suppressions.some((each) => each.evidenceId === evidenceId);
   const suppressions = suppressed ? ledger.suppressions : [...ledger.suppressions, { evidenceId, at }];
-  const awards = ledger.awards.map((award) =>
+  const cited = ledger.awards.map((award) =>
     award.evidenceIds.includes(evidenceId)
       ? {
           ...award,
@@ -139,7 +163,18 @@ export function deleteEvidence(ledger: Ledger, evidenceId: string, at: string): 
         }
       : award,
   );
-  return { ...ledger, reflections, suppressions, awards };
+  return { ...ledger, reflections, suppressions, awards: propagateAffected(cited) };
+}
+
+/** An award that relied on an affected award (a qualification on a competency level) is affected too. */
+export function propagateAffected(awards: Award[]): Award[] {
+  let current = awards;
+  for (;;) {
+    const affected = new Set(current.filter((award) => award.affected).map((award) => award.id));
+    const next = current.map((award) => (!award.affected && award.snapshot.relies.some((id) => affected.has(id)) ? { ...award, affected: true } : award));
+    if (next.every((award, index) => award === current[index])) return current;
+    current = next;
+  }
 }
 
 /** P6-04-13: what a reset says, since derived evidence comes back from progress. */
