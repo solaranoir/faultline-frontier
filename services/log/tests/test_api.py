@@ -90,12 +90,16 @@ class TestPushAndPull:
         assert got["expedition-run"] == records[6]
 
     def test_lab_run_assertions_round_trip_and_older_runs_have_none(self, client, learner):
-        judged = lab_run(assertions={"probes-within-limit": "passed", "no-crashes": "failed"})
+        judged = lab_run(
+            assertions={"probes-within-limit": "passed", "no-crashes": "failed"},
+            workload="9f8e7d6c",
+        )
         older = lab_run()
         assert push(client, learner, judged, older).json()["created"] == 2
         bodies = {r["body"]["id"]: r["body"] for r in pull(client, learner)["records"]}
         assert bodies[judged["body"]["id"]] == judged["body"]
         assert "assertions" not in bodies[older["body"]["id"]]
+        assert "workload" not in bodies[older["body"]["id"]]
 
     def test_expedition_runs_never_carry_files(self, client, learner):
         response = push(client, learner, expedition_run(files={"app/main.py": "print(1)"}))
@@ -212,6 +216,7 @@ class TestValidation:
                 **lab_run(),
                 "body": {**lab_run()["body"], "assertions": {f"a{n}": "passed" for n in range(21)}},
             },
+            {**lab_run(), "body": {**lab_run()["body"], "workload": "not-hex!"}},
             {**assignment(), "body": {**assignment()["body"], "status": "stolen"}},
             {"kind": "bounty-seed", "body": {"learnerSeed": -1}},
             {"kind": "surprise", "body": {}},
@@ -226,6 +231,7 @@ class TestValidation:
             "hash",
             "assertion",
             "assertions",
+            "workload",
             "status",
             "seed",
             "kind",

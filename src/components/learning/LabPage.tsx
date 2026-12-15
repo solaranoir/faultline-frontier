@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { Navigate, useParams } from "react-router-dom";
 
 import { getLab } from "../../content/labs";
+import { workloadHash } from "../../engine/records/workload";
 import { getLearningModule, getLessonPath } from "../../content/registry";
 import { useProgress } from "../../progress/ProgressProvider";
 import { labModes } from "../labs/lab-modes";
@@ -29,6 +30,7 @@ export function LabPage() {
         goals,
         ...(assertions ? { assertions } : {}),
         traceHash: record.traceHash,
+        workload: workloadHash(record),
         completedAt: new Date().toISOString(),
       });
     },

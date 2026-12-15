@@ -45,12 +45,12 @@ export const ChallengeAttemptSchema = z.object({
 });
 
 /** Drops per-item detail from all but the most recent attempts. Never rejects. */
-function keepRecentDetail<T extends object>(attempts: T[], detail: keyof T): T[] {
+function keepRecentDetail<T extends object>(attempts: T[], ...detail: (keyof T)[]): T[] {
   const firstDetailed = attempts.length - MAX_DETAILED_ATTEMPTS;
   return attempts.map((attempt, index) => {
-    if (index >= firstDetailed || !(detail in attempt)) return attempt;
+    if (index >= firstDetailed || !detail.some((key) => key in attempt)) return attempt;
     const outcome = { ...attempt };
-    delete outcome[detail];
+    for (const key of detail) delete outcome[key];
     return outcome;
   });
 }
@@ -79,6 +79,13 @@ export const LabRunSchema = z.object({
    */
   assertions: z.record(z.string(), z.enum(["passed", "failed", "inconclusive", "not-evaluated"])).optional(),
   traceHash: z.string().regex(/^[0-9a-f]{8}$/),
+  /**
+   * The faults the run ran and its length, fingerprinted (decision issue 372,
+   * item 4): runs with the same workload and different settings are a
+   * controlled comparison. Added in 7.6; older runs have none. Kept, like
+   * `assertions`, on the MAX_DETAILED_ATTEMPTS most recent runs.
+   */
+  workload: z.string().regex(/^[0-9a-f]{8}$/).optional(),
   completedAt: z.string().datetime(),
 });
 
@@ -125,7 +132,7 @@ export const LessonProgressSchema = z.object({
   // Over-long lists are trimmed, not rejected: a failed parse resets all progress.
   labRuns: z
     .array(LabRunSchema)
-    .transform((runs) => keepRecentDetail(runs.slice(-MAX_LAB_RUNS), "assertions"))
+    .transform((runs) => keepRecentDetail(runs.slice(-MAX_LAB_RUNS), "assertions", "workload"))
     .optional(),
 });
 

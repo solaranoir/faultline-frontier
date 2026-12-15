@@ -36,6 +36,7 @@ const progress = (): Progress => ({
           goals: { g1: "met" },
           assertions: { a1: "passed", a2: "inconclusive" },
           traceHash: "0a1b2c3d",
+          workload: "9f8e7d6c",
           completedAt: at(3),
         },
       ],

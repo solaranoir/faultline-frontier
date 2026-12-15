@@ -54,6 +54,7 @@ export function heavyYear(): Progress {
             }
           : {}),
         traceHash: "0123abcd",
+        workload: "4567cdef",
         completedAt: time(n++),
       })),
     };

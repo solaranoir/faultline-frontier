@@ -91,7 +91,7 @@ The records panel re-executes assertions from a downloaded run record. Since #11
 
 The lab's records panel compares a baseline record with the current run (ticket 105). It holds at most two records, in memory, and **saves nothing**. So no comparison is evidence today.
 
-#372 item 4 (approved) **derives** a controlled comparison from the saved run history, the 20 most recent runs per lab: two completed runs of the same lab, model version and seed, with different settings, where the earlier run missed a goal and the later one met them all.
+#372 item 4 (approved) **derives** a controlled comparison from the saved run history: two completed runs of the same lab, model version, seed and **workload**, with different settings, where the earlier run missed a goal and the later one met them all. The workload is a fingerprint of the faults the run ran, saved with each run since #117. Without it, a switch from an outage to the healthy baseline would look like a fix. Only the 10 most recent runs per lab keep it, so comparisons come from those runs.
 
 ## P6-03-06 Expedition scope
 

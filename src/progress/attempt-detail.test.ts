@@ -80,7 +80,7 @@ describe("detail retention", () => {
     expect(parsed.challengeAttempts.slice(5).every((a) => a.tests)).toBe(true);
   });
 
-  it(`keeps lab assertion outcomes on the ${MAX_DETAILED_ATTEMPTS} most recent runs, and every goal`, () => {
+  it(`keeps lab assertion outcomes and workloads on the ${MAX_DETAILED_ATTEMPTS} most recent runs, and every goal`, () => {
     const runs = Array.from({ length: MAX_LAB_RUNS + 3 }, (_, index) => ({
       id: newAttemptId(),
       labId: "lab",
@@ -91,14 +91,16 @@ describe("detail retention", () => {
       goals: { g: "met" as const },
       assertions: { a: "passed" as const },
       traceHash: "0123abcd",
+      workload: "4567cdef",
       completedAt: at(index),
     }));
     const parsed = ProgressSchema.parse({ version: 1, lessons: { x: { quizAttempts: [], labRuns: runs } } }).lessons.x.labRuns!;
 
     expect(parsed).toHaveLength(MAX_LAB_RUNS);
     expect(parsed.every((run) => run.goals.g === "met")).toBe(true);
-    const kept = parsed.filter((run) => "assertions" in run);
-    expect(kept.map((run) => run.id)).toEqual(runs.slice(-MAX_DETAILED_ATTEMPTS).map((run) => run.id));
+    const recent = runs.slice(-MAX_DETAILED_ATTEMPTS).map((run) => run.id);
+    expect(parsed.filter((run) => "assertions" in run).map((run) => run.id)).toEqual(recent);
+    expect(parsed.filter((run) => "workload" in run).map((run) => run.id)).toEqual(recent);
   });
 });
 

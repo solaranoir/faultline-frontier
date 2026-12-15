@@ -81,6 +81,8 @@ class LabRun(Strict):
         dict[ItemId, Literal["passed", "failed", "inconclusive", "not-evaluated"]] | None
     ) = Field(default=None, max_length=20)
     traceHash: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{8}$")]
+    # Added in 7.6 (decision issue 372, item 4): the run's faults, fingerprinted.
+    workload: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{8}$")] | None = None
     completedAt: IsoTime
 
 

@@ -65,6 +65,7 @@ test.describe("The Failure Range: interactive lab", () => {
     expect(lesson.lessonCompletedAt).toBeUndefined();
     // This lab has no assertions, so its run claims none.
     expect(lesson.labRuns[0]).not.toHaveProperty("assertions");
+    expect(lesson.labRuns[0].workload).toMatch(/^[0-9a-f]{8}$/);
   });
 
   test("a saved run records each assertion's outcome (decision issue 372)", async ({
