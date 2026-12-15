@@ -145,6 +145,19 @@ test.describe("map alternatives (gate E)", () => {
     await expect(page).toHaveURL(/\/atlas\/territories\/phantom-flats$/);
   });
 
+  test("territory names stay inside the overview map at narrow widths", async ({ page }) => {
+    for (const width of [320, 375]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/atlas");
+      if (width < 768) await page.getByRole("button", { name: "Map", exact: true }).click();
+      const frame = (await page.getByRole("group", { name: "Map of the Frontier" }).boundingBox())!;
+      for (const box of await page.getByRole("list", { name: "Territories" }).getByRole("link").evaluateAll((els) => els.map((el) => el.getBoundingClientRect()))) {
+        expect(box.left, `${width}px`).toBeGreaterThanOrEqual(frame.x - 0.5);
+        expect(box.right, `${width}px`).toBeLessThanOrEqual(frame.x + frame.width + 0.5);
+      }
+    }
+  });
+
   test("reduced motion: the map changes view without animating", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/atlas");

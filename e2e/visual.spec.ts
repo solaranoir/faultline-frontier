@@ -143,10 +143,22 @@ const pages: Shot[] = [
       await expect(page.locator(".monaco-editor .view-lines").first()).toContainText(/\w/);
     },
   },  // 7.5 Frontier Territories (#113). Baselines wait for the owner's approval (issue 359).
-  { name: "atlas", open: atlasShot("/atlas?territory=breaker-ridge&route=surviving-the-cascade") },
+  {
+    name: "atlas",
+    open: atlasShot("/atlas?territory=breaker-ridge&route=surviving-the-cascade"),
+    // The map and its route overlay, not just the page top.
+    anchor: (page) => page.getByRole("group", { name: "Map of the Frontier" }),
+    block: "center",
+  },
   { name: "atlas-territory", open: atlasShot("/atlas/territories/breaker-ridge?destination=mission:circuit-breaker-recovery") },
   { name: "atlas-directory", open: atlasShot("/atlas/directory") },
-  { name: "atlas-network", open: atlasShot("/atlas/network?focus=concept:C-BR-01") },
+  {
+    name: "atlas-network",
+    open: atlasShot("/atlas/network?focus=concept:C-BR-01"),
+    // The drawing (the only SVG with arrowhead markers), not just the page top.
+    anchor: (page) => page.locator("main svg:has(marker)"),
+    block: "center",
+  },
   { name: "atlas-routes", open: atlasShot("/atlas/routes") },
   { name: "atlas-route", open: atlasShot("/atlas/routes/surviving-the-cascade") },
 ];

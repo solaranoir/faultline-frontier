@@ -81,7 +81,7 @@ export default function AtlasPage() {
       id: territory.id,
       u: territory.anchor.x,
       v: territory.anchor.y,
-      node: <TerritoryMarker title={territory.title} to={hrefWith({ territory: territory.id })} selected={territory.id === selected?.id} />,
+      node: <TerritoryMarker title={territory.title} to={hrefWith({ territory: territory.id })} selected={territory.id === selected?.id} u={territory.anchor.x} />,
     })),
     ...stops.map((stop) => ({
       id: `stop-${stop.number}`,
