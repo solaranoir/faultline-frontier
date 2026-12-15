@@ -1,0 +1,113 @@
+import type { ConceptId } from "../../content/concepts";
+
+/**
+ * The shape of passport definitions (7.6, issue 116), following the kit's
+ * evaluation contract (phase6/docs/REQUIREMENT-EVALUATOR.md): recursive all,
+ * any, at-least, evidence and competency rules. The evaluator (issue 118)
+ * gives each rule one of four outcomes; nothing here is numeric mastery.
+ */
+
+/** Lifecycle (DESIGN-FREEZE 20). Only `published` definitions can award. */
+export type DefinitionStatus = "draft" | "review" | "published" | "retired";
+
+/** Four descriptive, cumulative levels (DESIGN-FREEZE 4, 17); "not yet assessed" is the absence of all four. */
+export const LEVELS = [
+  "introduced",
+  "assessed",
+  "applied",
+  "demonstrated",
+] as const;
+export type Level = (typeof LEVELS)[number];
+
+export const LEVEL_LABELS: Readonly<Record<Level, string>> = {
+  introduced: "Introduced",
+  assessed: "Assessed",
+  applied: "Applied",
+  demonstrated: "Demonstrated",
+};
+
+/**
+ * What an evidence leaf matches:
+ * - `lesson-completed`: items are lesson slugs; completion is participation, the lowest level only.
+ * - `item-correct`: items are item keys (`slug/kind/itemId`, as `src/mastery/evidence.ts` builds
+ *   them): a correct quiz answer, a passed challenge test, a met lab goal (completed runs only)
+ *   or a passed expedition test. Optional warm-up tests are never listed (issue 158).
+ * - `lab-run-all-goals`: items are lesson slugs; a completed run of that lesson's lab with every goal met.
+ * - `challenge-accepted`: items are lesson slugs; a runner-graded attempt the runner accepted.
+ * - `lab-assertions-held`: items are `slug/assertionId`; a completed run in which the lab's
+ *   assertion held. Not recorded yet, so always unknown until issue 117 records it.
+ * - `controlled-comparison`: items are lesson slugs; two completed runs of the same lab, model
+ *   version and seed, with different controls: an earlier one that missed a goal and a later one
+ *   that met them all. Derived from the run history; proposed in decision issue 372.
+ */
+export type EvidenceMatch =
+  | "lesson-completed"
+  | "item-correct"
+  | "lab-run-all-goals"
+  | "challenge-accepted"
+  | "lab-assertions-held"
+  | "controlled-comparison";
+
+export type EvidenceRule = {
+  type: "evidence";
+  id: string;
+  match: EvidenceMatch;
+  items: readonly string[];
+  atLeast: number;
+  /** Count distinct items, or distinct activities (`slug/kind`: a lesson's quiz, challenge or lab, or an expedition). */
+  distinct: "item" | "activity";
+};
+
+export type CompetencyRule = {
+  type: "competency";
+  id: string;
+  competency: ConceptId;
+  level: Level;
+};
+
+export type GroupRule = {
+  type: "all" | "any";
+  id: string;
+  children: readonly Rule[];
+  /** Children may count the same evidence (the contract forbids reuse unless authored). */
+  reuseEvidence?: boolean;
+};
+
+export type AtLeastRule = {
+  type: "at-least";
+  id: string;
+  count: number;
+  children: readonly Rule[];
+  reuseEvidence?: boolean;
+};
+
+/** A requirement no current content can meet. It evaluates as insufficient evidence, never as met. */
+export type UnavailableRule = {
+  type: "unavailable";
+  id: string;
+  reason: string;
+};
+
+export type Rule =
+  EvidenceRule | CompetencyRule | GroupRule | AtLeastRule | UnavailableRule;
+
+export type CompetencyDefinition = {
+  id: ConceptId;
+  version: number;
+  status: DefinitionStatus;
+  title: string;
+  domain: string;
+  /** Cumulative: a learner holds the highest level whose rule, and every lower one, is satisfied. */
+  levels: Readonly<Record<Level, Rule>>;
+};
+
+export type QualificationDefinition = {
+  id: string;
+  version: number;
+  status: DefinitionStatus;
+  title: string;
+  /** The root requirement: all of it, never a weaker substitute (phase6/qualifications). */
+  requirement: Rule;
+  /** Why it is still a draft, when it is. */
+  draftReasons: readonly string[];
+};
