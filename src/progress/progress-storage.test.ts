@@ -4,10 +4,12 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from "vitest";
 
 import {
   loadProgress,
+  readProgress,
   saveProgress,
   PROGRESS_STORAGE_KEY,
 } from "./progress-storage";
@@ -219,5 +221,37 @@ describe("progress storage", () => {
     expect(withoutChallenge).toMatchObject({ completed: 1, total: 3 });
     expect(getBestChallengeScore(progress)).toBe(100);
     expect(getBestChallengeScore(undefined)).toBeNull();
+  });
+});
+
+describe("progress load status (#348: unknown is not zero)", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it("is loaded when nothing has been saved yet, because that really is zero", () => {
+    expect(readProgress()).toEqual({ progress: EMPTY_PROGRESS, status: "loaded" });
+  });
+
+  it("is loaded when saved progress reads back", () => {
+    const progress = { version: 1 as const, lessons: { "circuit-breaker-recovery": { quizAttempts: [], challengeAttempts: [] } } };
+    saveProgress(progress);
+    expect(readProgress()).toEqual({ progress, status: "loaded" });
+  });
+
+  it("is unavailable when the saved progress is malformed or invalid", () => {
+    localStorage.setItem(PROGRESS_STORAGE_KEY, "{broken-json");
+    expect(readProgress()).toEqual({ progress: EMPTY_PROGRESS, status: "unavailable" });
+    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify({ version: 99, lessons: [] }));
+    expect(readProgress()).toEqual({ progress: EMPTY_PROGRESS, status: "unavailable" });
+  });
+
+  it("is unavailable when storage can't be read at all", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    expect(readProgress()).toEqual({ progress: EMPTY_PROGRESS, status: "unavailable" });
+    expect(loadProgress()).toEqual(EMPTY_PROGRESS);
   });
 });
