@@ -21,6 +21,7 @@ const ExpeditionPage = lazy(() => import("../expeditions/ExpeditionPage"));
 const AtlasPage = lazy(() => import("../atlas/AtlasPage"));
 const TerritoryPage = lazy(() => import("../atlas/TerritoryPage"));
 const FrontierDirectoryPage = lazy(() => import("../atlas/FrontierDirectoryPage"));
+const NetworkPage = lazy(() => import("../atlas/NetworkPage"));
 
 function AtlasLoading() {
   return (
@@ -102,6 +103,14 @@ export function LearningRoutes() {
           element={
             <Suspense fallback={<AtlasLoading />}>
               <TerritoryPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/atlas/network"
+          element={
+            <Suspense fallback={<AtlasLoading />}>
+              <NetworkPage />
             </Suspense>
           }
         />
