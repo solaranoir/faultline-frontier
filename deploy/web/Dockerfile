@@ -13,6 +13,8 @@ COPY public ./public
 COPY src ./src
 # Lesson artwork and its manifest, bundled by src/content/artwork-manifest.ts (#76).
 COPY docs/design/phase2/assets ./docs/design/phase2/assets
+# The atlas's cartography manifest and art, read by src/content/atlas and src/atlas (7.5).
+COPY docs/design/phase5/assets ./docs/design/phase5/assets
 # Type-checking and tests run in CI; the image only needs the bundle.
 RUN npx vite build
 
