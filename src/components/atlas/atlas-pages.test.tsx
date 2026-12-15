@@ -172,3 +172,92 @@ describe("Frontier Directory (P5-05-07, P5-05-08)", () => {
     expect(screen.queryByText(/missions cleared/)).toBeNull();
   });
 });
+
+describe("Frontier Atlas overview (#89)", () => {
+  it("shows the six territories on the map, and selecting one never navigates", async () => {
+    const user = userEvent.setup();
+    renderAt("/atlas");
+    expect(await screen.findByRole("heading", { level: 1, name: "Frontier Atlas" })).toBeInTheDocument();
+    const markers = screen.getByRole("list", { name: "Territories" });
+    expect(within(markers).getAllByRole("link")).toHaveLength(6);
+
+    await user.click(within(markers).getByRole("link", { name: "Signal Basin" }));
+    expect(screen.getByTestId("location")).toHaveTextContent("/atlas?territory=signal-basin");
+    const summary = screen.getByRole("region", { name: "Signal Basin summary" });
+    expect(within(summary).getByRole("link", { name: /Enter Signal Basin/ })).toHaveAttribute("href", "/atlas/territories/signal-basin");
+    expect(within(markers).getByRole("link", { name: "Signal Basin", current: true })).toBeInTheDocument();
+  });
+
+  it("zooms and pans by keyboard and buttons without changing the URL", async () => {
+    const user = userEvent.setup();
+    renderAt("/atlas");
+    const map = await screen.findByRole("group", { name: "Map of the Frontier" });
+    map.focus();
+    await user.keyboard("+");
+    expect(screen.getByText("Zoom 150%")).toBeInTheDocument();
+    const art = screen.getByTestId("map-art");
+    const before = art.style.transform;
+    await user.keyboard("{ArrowRight}");
+    expect(art.style.transform).not.toBe(before);
+    await user.keyboard("0");
+    expect(screen.getByText("Zoom 100%")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Zoom in" }));
+    await user.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(screen.getByText("Zoom 225%")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Fit map" }));
+    expect(screen.getByText("Zoom 100%")).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/atlas$/);
+  });
+
+  it("overlays an Atlas Route with numbered stops and a text equivalent", async () => {
+    const user = userEvent.setup();
+    renderAt("/atlas");
+    await user.selectOptions(await screen.findByRole("combobox", { name: "Show an Atlas Route" }), "surviving-the-cascade");
+    expect(screen.getByTestId("location")).toHaveTextContent("route=surviving-the-cascade");
+    expect(screen.getByRole("link", { name: "Stop 1: Circuit Breaker Recovery" })).toHaveAttribute("href", expect.stringContaining("/atlas/territories/breaker-ridge?destination="));
+    const details = screen.getByRole("region", { name: "Surviving the Cascade route" });
+    expect(within(details).getAllByRole("listitem").length).toBeGreaterThanOrEqual(4);
+    expect(within(details).getByText("0 of 4 required missions cleared")).toBeInTheDocument();
+  });
+
+  it("ignores an unknown territory or route in the URL", async () => {
+    renderAt("/atlas?territory=atlantis&route=nowhere");
+    expect(await screen.findByRole("heading", { name: "Choose a territory" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Stop 1/ })).toBeNull();
+  });
+
+  it("switches to an equivalent list on small screens", async () => {
+    const user = userEvent.setup();
+    renderAt("/atlas");
+    await user.click(await screen.findByRole("button", { name: "List" }));
+    const list = screen.getByRole("region", { name: "Territories" });
+    expect(within(list).getAllByRole("heading", { level: 3 })).toHaveLength(6);
+    expect(screen.queryByRole("group", { name: "Map of the Frontier" })).toBeNull();
+  });
+});
+
+describe("territory map (#89)", () => {
+  it("places every destination as a marker and selects through the URL", async () => {
+    wideScreen();
+    const user = userEvent.setup();
+    renderAt("/atlas/territories/breaker-ridge");
+    const markers = await screen.findByRole("list", { name: "Destinations" });
+    expect(within(markers).getAllByRole("link")).toHaveLength(ridge.length);
+    await user.click(within(markers).getByRole("link", { name: `${first.title}, Mission, Not started` }));
+    expect(screen.getByTestId("location")).toHaveTextContent(`destination=${encodeURIComponent(first.nodeId)}`);
+    const inspector = screen.getByRole("complementary", { name: "Destination inspector" });
+    expect(within(inspector).getByRole("heading", { level: 2, name: first.title })).toBeInTheDocument();
+  });
+
+  it("filters the markers and the list together, keeping the selection", async () => {
+    wideScreen();
+    const user = userEvent.setup();
+    renderAt(`/atlas/territories/breaker-ridge?destination=${encodeURIComponent(first.nodeId)}`);
+    await user.selectOptions(await screen.findByRole("combobox", { name: "Kind" }), "lab");
+    const labs = ridge.filter((d) => d.kind === "lab");
+    expect(within(screen.getByRole("list", { name: "Destinations" })).getAllByRole("link")).toHaveLength(labs.length);
+    expect(screen.getByText(`Showing ${labs.length} of ${ridge.length} destinations`)).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("kind=lab");
+    expect(screen.getByTestId("location")).toHaveTextContent("destination=");
+  });
+});
