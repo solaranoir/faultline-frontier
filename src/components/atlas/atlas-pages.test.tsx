@@ -316,13 +316,13 @@ describe("Engineering Network (#111)", () => {
 });
 
 describe("Atlas Routes and the Trail Guide (#112)", () => {
-  it("lists the five routes with progress, marked as drafts, with a Trail Guide", async () => {
+  it("lists the five routes with progress and a Trail Guide, with no draft notice once reviewed (#350)", async () => {
     renderAt("/atlas/routes");
     expect(await screen.findByRole("heading", { level: 1, name: "Atlas Routes" })).toBeInTheDocument();
     const list = screen.getByRole("region", { name: "Routes" });
     expect(within(list).getAllByRole("heading", { level: 3 })).toHaveLength(5);
     expect(within(list).getByRole("link", { name: "Surviving the Cascade" })).toHaveAttribute("href", "/atlas/routes/surviving-the-cascade");
-    expect(screen.getByText(/Draft routes\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Draft routes\./)).toBeNull();
     const guide = screen.getByRole("region", { name: "Trail Guide" });
     expect(within(guide).getByText("Start here")).toBeInTheDocument();
     expect(within(guide).getByText("It's where the trail begins.")).toBeInTheDocument();
