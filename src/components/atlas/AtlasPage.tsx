@@ -130,7 +130,8 @@ export default function AtlasPage() {
         <h1 className="font-display text-lesson-title font-bold text-ff-heading">Frontier Atlas</h1>
         <p className="max-w-3xl text-body text-ff-muted">
           The six territories of the Frontier, and every mission and lab in them. Choose a territory to explore it, or
-          show an Atlas Route across the map.
+          show an Atlas Route across the map. The <TextLink to="/atlas/network">Engineering Network</TextLink> shows how
+          the concepts connect, and the <TextLink to={DIRECTORY_PATH}>Frontier Directory</TextLink> lists everything.
         </p>
         <form role="search" aria-label="Search the atlas" onSubmit={search} className="flex max-w-xl flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1 space-y-1">

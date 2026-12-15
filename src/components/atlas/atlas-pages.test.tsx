@@ -261,3 +261,56 @@ describe("territory map (#89)", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("destination=");
   });
 });
+
+describe("Engineering Network (#111)", () => {
+  it("offers starting concepts when nothing is in focus", async () => {
+    renderAt("/atlas/network");
+    expect(await screen.findByRole("heading", { level: 1, name: "Engineering Network" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Circuit breaker behavior" })).toHaveAttribute("href", "/atlas/network?focus=concept%3AC-BR-01");
+  });
+
+  it("says when the focus isn't in the network", async () => {
+    renderAt("/atlas/network?focus=concept:C-ZZ-99");
+    expect(await screen.findByText(/That starting point isn't in the network/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "browse the Frontier Directory" })).toHaveAttribute("href", "/atlas/directory");
+  });
+
+  it("lists every drawn connection as text, and centres on a node only when chosen", async () => {
+    const user = userEvent.setup();
+    const { networkView } = await import("../../atlas/network");
+    const { atlasIndex } = await import("../../content/atlas");
+    const view = networkView(atlasIndex, "concept:C-BR-01", { depth: 1 })!;
+    renderAt("/atlas/network?focus=concept:C-BR-01");
+    const list = await screen.findByRole("region", { name: "Connections in this view" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(view.edges.length);
+    expect(screen.getByText(new RegExp(`${view.rings.flat().length} nodes and ${view.edges.length} connections`))).toBeInTheDocument();
+
+    await user.click(within(list).getAllByRole("link", { name: /Circuit Breaker Recovery \(mission\)/ })[0]);
+    expect(screen.getByTestId("location")).toHaveTextContent("focus=mission%3Acircuit-breaker-recovery");
+    expect(screen.getByRole("heading", { level: 2, name: "Circuit Breaker Recovery" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Test: back" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Circuit breaker behavior" })).toBeInTheDocument();
+  });
+
+  it("switches depth and filters relationships through the URL", async () => {
+    const user = userEvent.setup();
+    renderAt("/atlas/network?focus=concept:C-BR-01");
+    await user.click(await screen.findByRole("link", { name: "Two hops" }));
+    expect(screen.getByTestId("location")).toHaveTextContent("depth=2");
+    expect(screen.getByRole("link", { name: "Two hops", current: true })).toBeInTheDocument();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Relationship" }), "applied-in");
+    expect(screen.getByTestId("location")).toHaveTextContent("relationship=applied-in");
+    const list = screen.getByRole("region", { name: "Connections in this view" });
+    for (const item of within(list).getAllByRole("listitem")) expect(item).toHaveTextContent("is applied in");
+  });
+
+  it("explains truncation and lists every direct connection when the budget cuts", async () => {
+    const { networkView, directRelationships } = await import("../../atlas/network");
+    const { atlasIndex, atlasGraph } = await import("../../content/atlas");
+    const big = atlasGraph.nodes.find((n) => networkView(atlasIndex, n.id, { depth: 2 })!.truncated)!;
+    renderAt(`/atlas/network?focus=${encodeURIComponent(big.id)}&depth=2`);
+    expect(await screen.findByText(/This view is limited to 40 nodes and 80 connections/)).toBeInTheDocument();
+    const full = screen.getByRole("region", { name: /^Every direct connection of / });
+    expect(within(full).getAllByRole("listitem")).toHaveLength(directRelationships(atlasIndex, big.id).length);
+  });
+});

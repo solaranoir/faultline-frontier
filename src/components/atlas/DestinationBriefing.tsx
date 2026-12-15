@@ -7,6 +7,7 @@ import {
   territoryTitle,
   type Destination,
 } from "../../atlas/destinations";
+import { networkPath } from "../../atlas/network";
 import { destinationStatus, labRunCount, type AtlasProgress } from "../../atlas/selectors";
 import { LessonArtwork } from "../home/LessonArtwork";
 import { ButtonLink } from "../ui/Button";
@@ -105,7 +106,9 @@ export function DestinationBriefing({ destination, atlas, level, closeTo }: Dest
           <dl className="space-y-2">
             {destination.concepts.map((concept) => (
               <div key={concept.id}>
-                <dt className="font-semibold">{concept.title}</dt>
+                <dt className="font-semibold">
+                  <TextLink to={networkPath(`concept:${concept.id}`)}>{concept.title}</TextLink>
+                </dt>
                 {concept.definition && <dd className="text-caption text-ff-muted">{concept.definition}</dd>}
               </div>
             ))}
@@ -133,9 +136,14 @@ export function DestinationBriefing({ destination, atlas, level, closeTo }: Dest
         </section>
       )}
 
-      <Link to={closeTo} className="inline-flex min-h-11 items-center text-caption text-ff-accent underline underline-offset-4">
-        Close details
-      </Link>
+      <p className="flex flex-wrap gap-x-4">
+        <TextLink to={networkPath(destination.nodeId)} className="inline-flex min-h-11 items-center text-caption">
+          Explore its connections
+        </TextLink>
+        <Link to={closeTo} className="inline-flex min-h-11 items-center text-caption text-ff-accent underline underline-offset-4">
+          Close details
+        </Link>
+      </p>
     </article>
   );
 }
