@@ -127,4 +127,5 @@ Use the **file** names and the **title** (the `<title>` element) exactly as give
   - the 3:1 edge contrast on both page colours, using the ink outline and paper rim.
 
   Alt text lives in the project's manifest, not in the art.
+- **Delivered and approved (2026-12-15):** all 29 pieces are in `art/`, listed in `manifest.json`; see `DELIVERY.md` for the rounds and the licence.
 - **Review in two rounds:** Round 1 is the Gate C Breaker Ridge slice (#114): the cover, the Breaker Ridge stamp, endorsement and shield, the Surviving the Cascade seal, and the qualification card. Then Round 2.
