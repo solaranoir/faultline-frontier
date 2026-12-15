@@ -6,12 +6,11 @@ It maps every row of the kit's release acceptance (`docs/design/phase5/testing/A
 
 ## Release status: not ready to release
 
-Three things are owner decisions. None is a defect found in testing.
+Two things are owner decisions. None is a defect found in testing.
 
 | Blocker | Decision |
 |---|---|
 | The concept definitions, editorial edges and route wording haven't been reviewed. The route pages show a "Draft routes" notice until then. | #350 |
-| The 48 new `atlas-*` visual baselines this PR adds need approval. The CI visual job fails until they're committed. The nav-item baselines were done under #359 (option 1, on #360). | this PR |
 | The manual screen reader pass hasn't been done. | #363 |
 
 Release gating (#303, lessons that aren't ready yet) reaches the atlas at the next main sync. The Trail Guide already takes an `isAvailable` hook for it.
@@ -110,12 +109,12 @@ Each territory map loads its own art (the cartography test caps each at 15 KB) o
 
 - The web image's allow-list left out `docs/design/phase5/assets`, so the container build failed. Fixed on #358 and merged up the stack.
 - Gate C, D and E browser coverage was missing. Added `e2e/atlas-journey.spec.ts`.
-- The atlas pages weren't in the visual spec. Added six shots, whose baselines wait for #359.
+- The atlas pages weren't in the visual spec. Added six shots and 48 baselines (approved on this PR), with the map and network shots anchored on the drawing.
+- At 360px, "The Last Outpost" was cut off at the overview map's right edge. Edge territory names now shift inward, with an e2e test at 320 and 375px.
 
 ## Not done
 
 - The manual screen reader pass (#363).
 - The editorial review (#350).
-- The `atlas-*` visual baselines (this PR). The nav-item baselines were done under #359.
 - A flaky lab visual shot that predates 7.5 (#367). It doesn't affect the atlas.
 - Mobile performance on a real device (the kit asks for "mobile measurements recorded"). There's no device on hand overnight. The payload figures above are what a mobile browser downloads.
