@@ -1,6 +1,6 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import {
@@ -198,5 +198,49 @@ describe("ProgressProvider", () => {
     const saved = loadProgress().lessons[slug];
     expect(saved.labRuns).toHaveLength(MAX_LAB_RUNS);
     expect(saved.lessonCompletedAt).toBeUndefined(); // lab runs never complete a lesson
+  });
+
+  describe("load status (#348)", () => {
+    function StatusConsumer() {
+      const { loadStatus, resetProgress } = useProgress();
+      return (
+        <div>
+          <span data-testid="load-status">{loadStatus}</span>
+          <button onClick={resetProgress}>Reset</button>
+        </div>
+      );
+    }
+    const renderStatus = () =>
+      render(
+        <ProgressProvider>
+          <StatusConsumer />
+        </ProgressProvider>
+      );
+
+    it("is loaded on a first visit", () => {
+      renderStatus();
+      expect(screen.getByTestId("load-status")).toHaveTextContent("loaded");
+    });
+
+    it("is unavailable when the saved progress can't be read, and loaded again after a reset", async () => {
+      localStorage.setItem(PROGRESS_STORAGE_KEY, "{broken-json");
+      renderStatus();
+      expect(screen.getByTestId("load-status")).toHaveTextContent("unavailable");
+
+      await userEvent.setup().click(screen.getByRole("button", { name: "Reset" }));
+      expect(screen.getByTestId("load-status")).toHaveTextContent("loaded");
+    });
+
+    it("follows another tab's save", () => {
+      localStorage.setItem(PROGRESS_STORAGE_KEY, "{broken-json");
+      renderStatus();
+      expect(screen.getByTestId("load-status")).toHaveTextContent("unavailable");
+
+      localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify({ version: 1, lessons: {} }));
+      act(() => {
+        window.dispatchEvent(new StorageEvent("storage", { key: PROGRESS_STORAGE_KEY }));
+      });
+      expect(screen.getByTestId("load-status")).toHaveTextContent("loaded");
+    });
   });
 });
