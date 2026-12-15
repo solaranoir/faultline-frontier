@@ -23,7 +23,7 @@ const labRun = (qualification: string, lessonSlug: string): Rule => ({
 const REVIEW =
   "Approved as a draft (decision issue 372); publication waits on the evaluator (issue 118) and the owner's sign-off.";
 const ASSERTIONS =
-  "Lab assertion outcomes aren't recorded in lab runs yet (issue 117), so this stays insufficient evidence until then.";
+  "Lab assertion outcomes are recorded with lab runs since issue 117; runs saved before then have none, so they can't show it.";
 const COMPARISON =
   "The controlled comparison is derived from run history, as approved in decision issue 372.";
 
