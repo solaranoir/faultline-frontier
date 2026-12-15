@@ -7,14 +7,20 @@ import { Icon } from "../ui/Icon";
 const FOCUS = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ff-focus";
 
 /** A territory on the overview: a labelled pin that selects it (never navigates by zooming). */
-export function TerritoryMarker({ title, to, selected }: { title: string; to: string; selected: boolean }) {
+/**
+ * A territory's name pill. Near the frame's left or right edge it shifts
+ * inward (u is the anchor's position across the art, 0 to 1), so a long name
+ * isn't cut off on narrow screens.
+ */
+export function TerritoryMarker({ title, to, selected, u = 0.5 }: { title: string; to: string; selected: boolean; u?: number }) {
+  const inward = u > 0.75 ? "-translate-x-[40%]" : u < 0.25 ? "translate-x-[40%]" : "";
   return (
     <Link
       to={to}
       preventScrollReset
       draggable={false}
       aria-current={selected ? "true" : undefined}
-      className={`inline-flex min-h-11 items-center gap-1 rounded-full border-2 px-3 py-1 text-caption font-semibold whitespace-nowrap no-underline shadow-md ${FOCUS} ${
+      className={`inline-flex min-h-11 items-center gap-1 rounded-full border-2 px-3 py-1 ${inward} text-caption font-semibold whitespace-nowrap no-underline shadow-md ${FOCUS} ${
         selected ? "border-ff-focus bg-ff-selected text-ff-text" : "border-ff-heading bg-ff-surface text-ff-text hover:bg-ff-selected"
       }`}
     >
