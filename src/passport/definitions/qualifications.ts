@@ -21,11 +21,11 @@ const labRun = (qualification: string, lessonSlug: string): Rule => ({
 });
 
 const REVIEW =
-  "Awaiting the owner's curriculum and quality review (decision issue 372).";
+  "Approved as a draft (decision issue 372); publication waits on the evaluator (issue 118) and the owner's sign-off.";
 const ASSERTIONS =
   "Lab assertion outcomes aren't recorded in lab runs yet (issue 117), so this stays insufficient evidence until then.";
 const COMPARISON =
-  "The controlled comparison is derived from run history, as proposed in decision issue 372.";
+  "The controlled comparison is derived from run history, as approved in decision issue 372.";
 
 export const qualificationDefinitions: readonly QualificationDefinition[] = [
   {

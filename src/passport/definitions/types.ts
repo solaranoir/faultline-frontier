@@ -38,7 +38,7 @@ export const LEVEL_LABELS: Readonly<Record<Level, string>> = {
  *   assertion held. Not recorded yet, so always unknown until issue 117 records it.
  * - `controlled-comparison`: items are lesson slugs; two completed runs of the same lab, model
  *   version and seed, with different controls: an earlier one that missed a goal and a later one
- *   that met them all. Derived from the run history; proposed in decision issue 372.
+ *   that met them all. Derived from the run history; approved in decision issue 372.
  */
 export type EvidenceMatch =
   | "lesson-completed"
