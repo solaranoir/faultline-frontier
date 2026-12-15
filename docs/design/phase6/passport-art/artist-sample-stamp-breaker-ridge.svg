@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+<!--
+  ANNOTATED SAMPLE: the Breaker Ridge territory stamp (stamp-breaker-ridge.svg).
+  It shows the structure, palette and line weights the brief asks for. Treat
+  it as a starting point, not a target: redraw it as richly as you like
+  within the rules.
+
+  Structure, in this order (top-level children):
+    <title>          keep exactly as given
+    <defs>           clip paths and patterns; every url(#...) points here
+    <g id="art">     everything visible
+    <g id="guides">  THIS SAMPLE ONLY. Delete the whole group before delivery.
+
+  Rules this sample follows:
+  - Silhouette: a stamp is a ROUND rubber-stamp impression. The other kinds
+    have their own shapes (see the brief): no two kinds share one.
+  - Edge: a 2-unit ink (#11191F) outline, with a paper (#FFF7EA) rim at least
+    3 units wide inside it, so the shape reads on the light page (#F9E8D3) and
+    the dark page (#11191F).
+  - Ink: one territory colour (Breaker Ridge #C65332) plus ink and paper.
+  - Motif: the territory's landmark, the Storm Relay Station (a lattice
+    tower on jagged peaks, with a storm bolt). Main strokes are at least 4
+    units, so it still reads at 48 px. Fine hatching is texture only.
+  - Wear: a broken paper-coloured stroke over the outer ring imitates
+    uneven stamp ink, made from vector marks, not filters.
+  - No text: no lettering, numerals or letter-like shapes. The ticks
+    around the ring are only ticks.
+-->
+<title>Breaker Ridge stamp</title>
+<defs>
+<clipPath id="br-inner"><circle cx="80" cy="80" r="56"/></clipPath>
+<pattern id="br-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><path d="M0 2.5H5" stroke="#C65332" stroke-width="1.1"/></pattern>
+</defs>
+<g id="art">
+<!-- Silhouette: ink outline, then the paper rim and ground. -->
+<circle cx="80" cy="80" r="76" fill="#FFF7EA" stroke="#11191F" stroke-width="2"/>
+<!-- The stamp's double ring and its ticks. -->
+<circle cx="80" cy="80" r="68" fill="none" stroke="#C65332" stroke-width="4"/>
+<circle cx="80" cy="80" r="59.5" fill="none" stroke="#C65332" stroke-width="1.5"/>
+<path d="M141.5 80.0L146.0 80.0M142.0 88.2L144.4 88.5M139.4 95.9L143.8 97.1M137.7 103.9L140.1 104.9M133.3 110.8L137.2 113.0M129.6 118.0L131.6 119.6M123.5 123.5L126.7 126.7M118.0 129.6L119.6 131.6M110.8 133.3L113.0 137.2M103.9 137.7L104.9 140.1M95.9 139.4L97.1 143.8M88.2 142.0L88.5 144.4M80.0 141.5L80.0 146.0M71.8 142.0L71.5 144.4M64.1 139.4L62.9 143.8M56.1 137.7L55.1 140.1M49.3 133.3L47.0 137.2M42.0 129.6L40.4 131.6M36.5 123.5L33.3 126.7M30.4 118.0L28.4 119.6M26.7 110.8L22.8 113.0M22.3 103.9L19.9 104.9M20.6 95.9L16.2 97.1M18.0 88.2L15.6 88.5M18.5 80.0L14.0 80.0M18.0 71.8L15.6 71.5M20.6 64.1L16.2 62.9M22.3 56.1L19.9 55.1M26.7 49.2L22.8 47.0M30.4 42.0L28.4 40.4M36.5 36.5L33.3 33.3M42.0 30.4L40.4 28.4M49.2 26.7L47.0 22.8M56.1 22.3L55.1 19.9M64.1 20.6L62.9 16.2M71.8 18.0L71.5 15.6M80.0 18.5L80.0 14.0M88.2 18.0L88.5 15.6M95.9 20.6L97.1 16.2M103.9 22.3L104.9 19.9M110.8 26.7L113.0 22.8M118.0 30.4L119.6 28.4M123.5 36.5L126.7 33.3M129.6 42.0L131.6 40.4M133.3 49.2L137.2 47.0M137.7 56.1L140.1 55.1M139.4 64.1L143.8 62.9M142.0 71.8L144.4 71.5" stroke="#C65332" stroke-width="1.4" stroke-linecap="round"/>
+<!-- Motif, clipped to the inner disc. -->
+<g clip-path="url(#br-inner)" fill="none" stroke="#C65332" stroke-linecap="round" stroke-linejoin="round">
+<!-- Peaks: hatched rock, then a bold ridgeline. -->
+<path d="M18 118L48 84 60 96 80 66 98 94 110 82 142 118Z" fill="url(#br-hatch)" stroke="none"/>
+<path d="M18 118L48 84 60 96 80 66 98 94 110 82 142 118" stroke-width="4"/>
+<!-- Strata below the ridge. -->
+<path d="M30 126H62M72 126H96M104 126H128M40 133H74M86 133H118" stroke-width="2"/>
+<!-- The lattice tower on the summit. -->
+<path d="M73 74L80 34 87 74" stroke-width="4"/>
+<path d="M75.6 60H84.4M77.2 48H82.8M75.6 60L82.8 48M84.4 60L77.2 48M74.2 68H85.8M74.2 68L84.4 60M85.8 68L75.6 60" stroke-width="1.6"/>
+<path d="M72 40H88" stroke-width="3"/>
+<!-- The storm bolt. -->
+<path d="M106 30L97 46H106L94 64" stroke-width="3.5"/>
+</g>
+<!-- Ink wear: breaks in the outer ring. -->
+<circle cx="80" cy="80" r="68" fill="none" stroke="#FFF7EA" stroke-width="2.2" stroke-dasharray="1.5 38 2.5 61 1 47 3 89" stroke-dashoffset="12"/>
+</g>
+<g id="guides" fill="none" stroke-width="0.6">
+<!-- Cyan: the canvas's safe area. Nothing visible outside it (4-unit margin). -->
+<rect x="4" y="4" width="152" height="152" stroke="#00B7EB" stroke-dasharray="3 2"/>
+<!-- Magenta: the motif zone, 96 units across. At 48 px the site shows the piece
+     alone, with its title as page text beside it, so the motif must be recognisable
+     from this zone at that size. -->
+<circle cx="80" cy="80" r="48" stroke="#E0218A" stroke-dasharray="3 2"/>
+</g>
+</svg>
