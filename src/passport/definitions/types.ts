@@ -35,7 +35,7 @@ export const LEVEL_LABELS: Readonly<Record<Level, string>> = {
  * - `lab-run-all-goals`: items are lesson slugs; a completed run of that lesson's lab with every goal met.
  * - `challenge-accepted`: items are lesson slugs; a runner-graded attempt the runner accepted.
  * - `lab-assertions-held`: items are `slug/assertionId`; a completed run in which the lab's
- *   assertion held. Not recorded yet, so always unknown until issue 117 records it.
+ *   assertion held. Recorded with each run since issue 117; older runs have none (unknown).
  * - `controlled-comparison`: items are lesson slugs; two completed runs of the same lab, model
  *   version and seed, with different controls: an earlier one that missed a goal and a later one
  *   that met them all. Derived from the run history; approved in decision issue 372.
