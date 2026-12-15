@@ -89,6 +89,18 @@ class TestPushAndPull:
         assert got["bounty-seed"]["body"] == {"learnerSeed": 123456}
         assert got["expedition-run"] == records[6]
 
+    def test_lab_run_assertions_round_trip_and_older_runs_have_none(self, client, learner):
+        judged = lab_run(
+            assertions={"probes-within-limit": "passed", "no-crashes": "failed"},
+            workload="9f8e7d6c",
+        )
+        older = lab_run()
+        assert push(client, learner, judged, older).json()["created"] == 2
+        bodies = {r["body"]["id"]: r["body"] for r in pull(client, learner)["records"]}
+        assert bodies[judged["body"]["id"]] == judged["body"]
+        assert "assertions" not in bodies[older["body"]["id"]]
+        assert "workload" not in bodies[older["body"]["id"]]
+
     def test_expedition_runs_never_carry_files(self, client, learner):
         response = push(client, learner, expedition_run(files={"app/main.py": "print(1)"}))
         assert response.status_code == 422
@@ -199,11 +211,31 @@ class TestValidation:
             {**quiz(), "slug": "../etc"},
             {**challenge(), "body": {**challenge()["body"], "tests": {"t": "exploded"}}},
             {**lab_run(), "body": {**lab_run()["body"], "traceHash": "xyz"}},
+            {**lab_run(), "body": {**lab_run()["body"], "assertions": {"a": "held"}}},
+            {
+                **lab_run(),
+                "body": {**lab_run()["body"], "assertions": {f"a{n}": "passed" for n in range(21)}},
+            },
+            {**lab_run(), "body": {**lab_run()["body"], "workload": "not-hex!"}},
             {**assignment(), "body": {**assignment()["body"], "status": "stolen"}},
             {"kind": "bounty-seed", "body": {"learnerSeed": -1}},
             {"kind": "surprise", "body": {}},
         ],
-        ids=["source", "code", "id", "score", "slug", "test", "hash", "status", "seed", "kind"],
+        ids=[
+            "source",
+            "code",
+            "id",
+            "score",
+            "slug",
+            "test",
+            "hash",
+            "assertion",
+            "assertions",
+            "workload",
+            "status",
+            "seed",
+            "kind",
+        ],
     )
     def test_unknown_fields_and_bad_values_are_refused(self, client, learner, record):
         response = push(client, learner, record)

@@ -137,6 +137,8 @@ describe("LabWorkspace", () => {
       lab.goals.map((goal) => goal.id).sort(),
     );
     expect(Object.values(first.goals)).toContain("not-met");
+    // This lab has no assertions, so the run claims none.
+    expect(first).not.toHaveProperty("assertions");
 
     fireEvent.change(screen.getByRole("slider", { name: /Workers/ }), {
       target: { value: "9" },
@@ -152,6 +154,22 @@ describe("LabWorkspace", () => {
     expect(
       Object.values(second.goals).every((outcome) => outcome === "met"),
     ).toBe(true);
+  });
+
+  it("reports each assertion's outcome, judged on the re-executed run (decision issue 372)", async () => {
+    const user = userEvent.setup();
+    const stampede = getLab("recovery-stampede")!;
+    const onRunFinished = vi.fn<(run: FinishedLabRun) => void>();
+    render(<LabWorkspace lab={stampede} onRunFinished={onRunFinished} />);
+    await user.click(await ready("Skip to end"));
+    await waitFor(() => expect(onRunFinished).toHaveBeenCalledTimes(1));
+    // The lab opens on the naive half-open: probes flood the cold dependency.
+    expect(onRunFinished.mock.calls[0][0].assertions).toEqual({
+      "probes-within-limit": "failed",
+      "closes-after-successes": "passed",
+      "no-crashes": "failed",
+      "ends-closed": "failed",
+    });
   });
 
   it("shows where the engine ran and how long Skip to end took", async () => {

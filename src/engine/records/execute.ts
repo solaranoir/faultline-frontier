@@ -1,7 +1,7 @@
 import type { MetricValues } from "../model";
 import { getModel } from "../registry";
 import { SimulationRun, type LogEntry, type RunRecord, type RunStatus, type Sample } from "../run";
-import type { RunInputs } from "../telemetry/history";
+import { inputsOf, type RunInputs } from "../telemetry/history";
 import type { LabAssertion } from "../../schemas/lab";
 
 /**
@@ -164,4 +164,24 @@ export function execute(inputs: RunInputs, termination: Termination, assertions:
     samples: [...run.samples],
     assertions: judges.map((judge) => judge.result(record.status, record.processedEvents, run.now, metrics)),
   };
+}
+
+/**
+ * The outcome of each of the lab's assertions for a finished run, by id, from
+ * re-executing its inputs (decision issue 372, item 3). Saved with the lab run
+ * as passport evidence. Undefined when the lab has no assertions, or when the
+ * run can't be re-executed (then nothing is claimed).
+ */
+export function judgeAssertions(
+  record: RunRecord,
+  assertions: LabAssertion[],
+): Record<string, AssertionOutcome> | undefined {
+  if (assertions.length === 0) return undefined;
+  try {
+    const termination = { status: record.status, atOrdinal: record.processedEvents };
+    const results = execute(inputsOf(record), termination, assertions).assertions;
+    return Object.fromEntries(results.map((result) => [result.id, result.outcome]));
+  } catch {
+    return undefined;
+  }
 }

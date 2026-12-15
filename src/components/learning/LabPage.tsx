@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { Navigate, useParams } from "react-router-dom";
 
 import { getLab } from "../../content/labs";
+import { workloadHash } from "../../engine/records/workload";
 import { getLearningModule, getLessonPath } from "../../content/registry";
 import { useProgress } from "../../progress/ProgressProvider";
 import { labModes } from "../labs/lab-modes";
@@ -18,7 +19,7 @@ export function LabPage() {
   const { recordLabRun } = useProgress();
 
   const saveRun = useCallback(
-    ({ record, controls, goals }: FinishedLabRun) => {
+    ({ record, controls, goals, assertions }: FinishedLabRun) => {
       if (!module || !lab || record.status !== "completed" && record.status !== "budget-exhausted" && record.status !== "error") return;
       recordLabRun(module.lesson.slug, {
         labId: lab.id,
@@ -27,7 +28,9 @@ export function LabPage() {
         controls,
         status: record.status,
         goals,
+        ...(assertions ? { assertions } : {}),
         traceHash: record.traceHash,
+        workload: workloadHash(record),
         completedAt: new Date().toISOString(),
       });
     },

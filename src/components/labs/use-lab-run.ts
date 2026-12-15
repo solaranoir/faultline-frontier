@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { evaluateGoal, type GoalOutcome } from "../../engine/goals";
+import { judgeAssertions, type AssertionOutcome } from "../../engine/records/execute";
 import type { FaultPolicy } from "../../engine/faults";
 import { controlApplies, type AnyModel, type ControlValues, type MetricSpec } from "../../engine/model";
 import type { RunRecord } from "../../engine/run";
@@ -22,6 +23,8 @@ export type FinishedLabRun = {
   record: RunRecord;
   controls: ControlValues;
   goals: Record<string, GoalOutcome>;
+  /** Each assertion's outcome, by id, judged on the re-executed run. Absent if the lab has none. */
+  assertions?: Record<string, AssertionOutcome>;
 };
 
 /** A rejection because the run was reset or the lab closed is expected, not an error. */
@@ -77,11 +80,13 @@ export function useLabRun({
   const playingRef = useRef(playing);
   const onRunFinishedRef = useRef(onRunFinished);
   const goalsRef = useRef(lab.goals);
+  const assertionsRef = useRef(lab.assertions);
   const highlightsRef = useRef(highlights);
   useEffect(() => {
     playingRef.current = playing;
     onRunFinishedRef.current = onRunFinished;
     goalsRef.current = lab.goals;
+    assertionsRef.current = lab.assertions;
     highlightsRef.current = highlights;
   });
 
@@ -116,10 +121,12 @@ export function useLabRun({
         // Report each run exactly once, however it finished (play, step or skip).
         if (SAVED_STATUSES.has(next.record.status) && reportedGeneration !== controller.runGeneration) {
           reportedGeneration = controller.runGeneration;
+          const assertions = onRunFinishedRef.current ? judgeAssertions(next.record, assertionsRef.current) : undefined;
           onRunFinishedRef.current?.({
             record: next.record,
             controls: { ...next.applied },
             goals: Object.fromEntries(goalsRef.current.map((goal) => [goal.id, evaluateGoal(goal, next.metrics, next.status)])),
+            ...(assertions ? { assertions } : {}),
           });
         }
       },

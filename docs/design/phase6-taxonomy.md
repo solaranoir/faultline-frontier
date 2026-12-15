@@ -85,13 +85,13 @@ Five labs also define **assertions**, the lab's authored invariants:
 
 `silent-outpost` defines 2 that repeat its goals.
 
-The records panel re-executes assertions from a downloaded run record, but **lab runs don't save assertion outcomes**. So they aren't evidence yet. Q-BR-001 and Q-XT-001 need them, and #372 item 3 (approved) saves them in #117.
+The records panel re-executes assertions from a downloaded run record. Since #117, every saved lab run also records each assertion's outcome, judged by re-executing the run when it finishes (#372, item 3). Runs saved before that have none, which counts as unknown. Like quiz answers, only the 10 most recent runs per lab keep these outcomes. Q-BR-001 and Q-XT-001 use them once the evidence adapters (#117) read them.
 
 ## P6-03-05 Comparison availability
 
 The lab's records panel compares a baseline record with the current run (ticket 105). It holds at most two records, in memory, and **saves nothing**. So no comparison is evidence today.
 
-#372 item 4 (approved) **derives** a controlled comparison from the saved run history, the 20 most recent runs per lab: two completed runs of the same lab, model version and seed, with different settings, where the earlier run missed a goal and the later one met them all.
+#372 item 4 (approved) **derives** a controlled comparison from the saved run history: two completed runs of the same lab, model version, seed and **workload**, with different settings, where the earlier run missed a goal and the later one met them all. The workload is a fingerprint of the faults the run ran, saved with each run since #117. Without it, a switch from an outage to the healthy baseline would look like a fix. Only the 10 most recent runs per lab keep it, so comparisons come from those runs.
 
 ## P6-03-06 Expedition scope
 
