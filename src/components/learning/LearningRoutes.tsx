@@ -18,6 +18,7 @@ import { MarshalsLogRoute, usePrefetchMarshalsLog } from "../log/MarshalsLogRout
 // The workspace and expedition content load only on this route (ADR 0005 §10).
 const ExpeditionPage = lazy(() => import("../expeditions/ExpeditionPage"));
 // The atlas's graph and pages load only on atlas routes (7.5, routes approved in issue 348).
+const AtlasPage = lazy(() => import("../atlas/AtlasPage"));
 const TerritoryPage = lazy(() => import("../atlas/TerritoryPage"));
 const FrontierDirectoryPage = lazy(() => import("../atlas/FrontierDirectoryPage"));
 
@@ -88,6 +89,14 @@ export function LearningRoutes() {
           }
         />
 
+        <Route
+          path="/atlas"
+          element={
+            <Suspense fallback={<AtlasLoading />}>
+              <AtlasPage />
+            </Suspense>
+          }
+        />
         <Route
           path="/atlas/territories/:territoryId"
           element={

@@ -167,3 +167,17 @@ describe("directory filters (P5-05-07, P5-05-08)", () => {
     expect(filterDestinations(destinations, filters, unknown)).toHaveLength(destinations.length);
   });
 });
+
+describe("route progress (P5-01-06)", () => {
+  it("counts required missions once each, never labs, and is unavailable when progress is unknown", async () => {
+    const { routeProgress } = await import("./selectors");
+    const route = { required: [{ lessonSlug: missions()[0] }, { lessonSlug: missions()[1] }, { lessonSlug: missions()[0] }] };
+    const slug = missions()[0];
+    expect(routeProgress(route, known({ version: 1, lessons: { [slug]: cleared(slug) } }))).toEqual({ kind: "counted", cleared: 1, total: 2 });
+    expect(routeProgress(route, unknown)).toEqual({ kind: "unavailable" });
+  });
+});
+
+function missions() {
+  return destinations.filter((d) => d.kind === "mission").map((d) => d.lessonSlug);
+}

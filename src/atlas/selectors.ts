@@ -72,3 +72,21 @@ export function territoryProgressText(progress: TerritoryProgress): string | und
   if (progress.kind === "empty") return undefined;
   return `${progress.cleared} of ${progress.total} ${progress.total === 1 ? "mission" : "missions"} cleared`;
 }
+
+export type RouteProgress = { kind: "unavailable" } | { kind: "counted"; cleared: number; total: number };
+
+/**
+ * An Atlas Route's progress: its required missions only, each once.
+ * Supplementary labs never count (freeze 21).
+ */
+export function routeProgress(route: { required: readonly { lessonSlug: string }[] }, atlas: AtlasProgress, modules: ModuleLookup = lookup): RouteProgress {
+  if (atlas.loadStatus !== "loaded") return { kind: "unavailable" };
+  const lessons = [...new Set(route.required.map((step) => step.lessonSlug))];
+  const cleared = lessons.filter((slug) => missionStatus(slug, atlas, modules) === "cleared").length;
+  return { kind: "counted", cleared, total: lessons.length };
+}
+
+export function routeProgressText(progress: RouteProgress): string {
+  if (progress.kind === "unavailable") return DESTINATION_STATUS_LABELS.unknown;
+  return `${progress.cleared} of ${progress.total} required missions cleared`;
+}

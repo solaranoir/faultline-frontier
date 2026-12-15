@@ -23,3 +23,6 @@ export function useMediaQuery(query: string): boolean {
 
 /** From 1024px the inspector sits beside the list; below, details open inline (freeze 17). */
 export const INSPECTOR_QUERY = "(min-width: 1024px)";
+
+/** From 768px the map and the list show together; below, a switcher picks one (freeze 17). */
+export const MAP_QUERY = "(min-width: 768px)";

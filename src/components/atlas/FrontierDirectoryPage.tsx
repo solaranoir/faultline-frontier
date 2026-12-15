@@ -1,4 +1,4 @@
-import { useId, useRef, type Ref } from "react";
+import { useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { destinationPath, destinations, territoryPath, type Destination } from "../../atlas/destinations";
@@ -7,14 +7,12 @@ import {
   directoryFiltersToParams,
   filterDestinations,
   isDefaultDirectoryFilters,
-  KIND_LABELS,
   parseDirectoryFilters,
-  type DestinationKind,
   type DirectoryFilters,
 } from "../../atlas/directory-filters";
 import { destinationStatus, territoryProgress, territoryProgressText, type AtlasProgress } from "../../atlas/selectors";
 import { territories, type TerritoryId } from "../../content/atlas/territories";
-import { STATUS_LABELS, type CompletionStatus } from "../../home/catalog-filters";
+import { DirectoryFilterControls } from "./DirectoryFilterControls";
 import { useProgress } from "../../progress/ProgressProvider";
 import { Breadcrumb } from "../ui/Breadcrumb";
 import { Button } from "../ui/Button";
@@ -22,8 +20,6 @@ import { Icon } from "../ui/Icon";
 import { PageMain } from "../ui/layout";
 import { useDocumentTitle } from "../ui/use-document-title";
 import { DestinationStatusLabel, ProgressUnavailableNotice } from "./AtlasStatus";
-
-const CONTROL = "min-h-11 w-full min-w-0 rounded-control border border-ff-border bg-ff-elevated px-3 py-2 text-control font-normal";
 
 /**
  * The Frontier Directory (P5-05-07, `/atlas/directory`): every destination
@@ -53,7 +49,7 @@ export default function FrontierDirectoryPage() {
 
   return (
     <PageMain width="wide" className="space-y-8">
-      <Breadcrumb items={[{ label: "Trail", to: "/" }, { label: "Frontier Directory" }]} />
+      <Breadcrumb items={[{ label: "Trail", to: "/" }, { label: "Atlas", to: "/atlas" }, { label: "Frontier Directory" }]} />
 
       <header className="space-y-2">
         <h1 className="font-display text-lesson-title font-bold text-ff-heading">Frontier Directory</h1>
@@ -149,94 +145,5 @@ function DirectoryEntry({ destination, atlas }: { destination: Destination; atla
         </Link>
       </div>
     </li>
-  );
-}
-
-type FilterControlsProps = {
-  filters: DirectoryFilters;
-  /** The status filter only shows when progress is known. */
-  showStatus: boolean;
-  onChange: (filters: DirectoryFilters, typing?: boolean) => void;
-  onReset: () => void;
-  searchRef: Ref<HTMLInputElement>;
-};
-
-function DirectoryFilterControls({ filters, showStatus, onChange, onReset, searchRef }: FilterControlsProps) {
-  const id = useId();
-  return (
-    <div role="search" aria-label="Filter the directory" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end">
-      <div className="space-y-1 sm:col-span-2 lg:col-span-1">
-        <label htmlFor={`${id}-q`} className="block text-caption font-semibold">
-          Search destinations
-        </label>
-        <input
-          id={`${id}-q`}
-          ref={searchRef}
-          type="search"
-          value={filters.query}
-          onChange={(event) => onChange({ ...filters, query: event.target.value }, true)}
-          className={CONTROL}
-        />
-      </div>
-      <div className="space-y-1">
-        <label htmlFor={`${id}-territory`} className="block text-caption font-semibold">
-          Territory
-        </label>
-        <select
-          id={`${id}-territory`}
-          value={filters.territory}
-          onChange={(event) => onChange({ ...filters, territory: event.target.value as DirectoryFilters["territory"] })}
-          className={CONTROL}
-        >
-          <option value="all">All territories</option>
-          {territories.map((territory) => (
-            <option key={territory.id} value={territory.id}>
-              {territory.title}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="space-y-1">
-        <label htmlFor={`${id}-kind`} className="block text-caption font-semibold">
-          Kind
-        </label>
-        <select
-          id={`${id}-kind`}
-          value={filters.kind}
-          onChange={(event) => onChange({ ...filters, kind: event.target.value as "all" | DestinationKind })}
-          className={CONTROL}
-        >
-          <option value="all">Missions and labs</option>
-          {(Object.keys(KIND_LABELS) as DestinationKind[]).map((kind) => (
-            <option key={kind} value={kind}>
-              {KIND_LABELS[kind]}
-            </option>
-          ))}
-        </select>
-      </div>
-      {showStatus && (
-        <div className="space-y-1">
-          <label htmlFor={`${id}-status`} className="block text-caption font-semibold">
-            Mission status
-          </label>
-          <select
-            id={`${id}-status`}
-            value={filters.status}
-            onChange={(event) => onChange({ ...filters, status: event.target.value as "all" | CompletionStatus })}
-            className={CONTROL}
-          >
-            <option value="all">Any status</option>
-            {(Object.keys(STATUS_LABELS) as CompletionStatus[]).map((status) => (
-              <option key={status} value={status}>
-                {STATUS_LABELS[status]}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-      <Button variant="secondary" icon="reset" onClick={onReset} className="sm:col-span-2 sm:justify-self-start lg:col-span-1">
-        Reset filters
-      </Button>
-    </div>
   );
 }

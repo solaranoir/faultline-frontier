@@ -59,11 +59,13 @@ describe("SiteHeader", () => {
     const hrefs = within(primaryNav())
       .getAllByRole("link", { hidden: true })
       .map((link) => link.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/bounties", "/log", "/reference"]);
+    expect(hrefs).toEqual(["/", "/atlas", "/bounties", "/log", "/reference"]);
   });
 
   it.each([
     ["/", "Trail"],
+    ["/atlas", "Atlas"],
+    ["/atlas/territories/breaker-ridge", "Atlas"],
     ["/bounties", "Bounty Board"],
     ["/log", "Marshal's Log"],
     ["/reference", "Field Reference"],
