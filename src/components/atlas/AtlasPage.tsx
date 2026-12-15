@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { overviewArt } from "../../atlas/art";
 import { destinationPath, destinationsById, destinationsIn, DIRECTORY_PATH, territoryPath, territoryTitle } from "../../atlas/destinations";
 import { routeProgress, routeProgressText, territoryProgress, territoryProgressText, type AtlasProgress } from "../../atlas/selectors";
+import { routePath, ROUTES_PATH } from "../../atlas/trail-guide";
 import { overviewFraction, placementToOverview } from "../../atlas/viewport";
 import { placements, routes } from "../../content/atlas";
 import { labNodeId, missionNodeId } from "../../content/atlas/graph";
@@ -130,8 +131,9 @@ export default function AtlasPage() {
         <h1 className="font-display text-lesson-title font-bold text-ff-heading">Frontier Atlas</h1>
         <p className="max-w-3xl text-body text-ff-muted">
           The six territories of the Frontier, and every mission and lab in them. Choose a territory to explore it, or
-          show an Atlas Route across the map. The <TextLink to="/atlas/network">Engineering Network</TextLink> shows how
-          the concepts connect, and the <TextLink to={DIRECTORY_PATH}>Frontier Directory</TextLink> lists everything.
+          show an Atlas Route across the map. <TextLink to={ROUTES_PATH}>Atlas Routes</TextLink> are curated paths, the{" "}
+          <TextLink to="/atlas/network">Engineering Network</TextLink> shows how the concepts connect, and the{" "}
+          <TextLink to={DIRECTORY_PATH}>Frontier Directory</TextLink> lists everything.
         </p>
         <form role="search" aria-label="Search the atlas" onSubmit={search} className="flex max-w-xl flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1 space-y-1">
@@ -272,7 +274,10 @@ function RouteDetails({ route, atlas, clearTo }: { route: AtlasRoute; atlas: Atl
           <p className="text-caption text-ff-muted">Labs never count toward a route's progress.</p>
         </div>
       )}
-      <p>
+      <p className="flex flex-wrap gap-x-4">
+        <TextLink to={routePath(route.id)} className="inline-flex min-h-11 items-center text-caption">
+          Open the route
+        </TextLink>
         <TextLink to={clearTo} preventScrollReset className="inline-flex min-h-11 items-center text-caption">
           Hide the route
         </TextLink>
