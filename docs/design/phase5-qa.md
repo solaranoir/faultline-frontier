@@ -1,6 +1,6 @@
 # 7.5 Frontier Territories: QA and release report (#113)
 
-This is Gate E for the Frontier Territories. It covers the stack #356 → #357 → #358 → #360 → #361 → #362 plus this PR, measured at the top of the stack before any of them merged (2026-12-14).
+This is Gate E for the Frontier Territories. It covers the stack #356 → #357 → #358 → #360 → #361 → #362 plus this PR, measured at the top of the stack before any of them merged (2026-12-14). All six have since merged into `phase_7a/7a.0` (2026-12-15).
 
 It maps every row of the kit's release acceptance (`docs/design/phase5/testing/ACCEPTANCE.md`) and every QA task, P5-08-01 to P5-08-12, to its evidence. Where there is no evidence, the row says so: **no row claims a pass it can't show**.
 
@@ -11,7 +11,7 @@ Three things are owner decisions. None is a defect found in testing.
 | Blocker | Decision |
 |---|---|
 | The concept definitions, editorial edges and route wording haven't been reviewed. The route pages show a "Draft routes" notice until then. | #350 |
-| Visual baselines need regenerating for the nav item, plus 48 new `atlas-*` baselines. The CI visual job fails until then. | #359 |
+| The 48 new `atlas-*` visual baselines this PR adds need approval. The CI visual job fails until they're committed. The nav-item baselines were done under #359 (option 1, on #360). | this PR |
 | The manual screen reader pass hasn't been done. | #363 |
 
 Release gating (#303, lessons that aren't ready yet) reaches the atlas at the next main sync. The Trail Guide already takes an `isAvailable` hook for it.
@@ -116,5 +116,6 @@ Each territory map loads its own art (the cartography test caps each at 15 KB) o
 
 - The manual screen reader pass (#363).
 - The editorial review (#350).
-- Visual baselines (#359).
+- The `atlas-*` visual baselines (this PR). The nav-item baselines were done under #359.
+- A flaky lab visual shot that predates 7.5 (#367). It doesn't affect the atlas.
 - Mobile performance on a real device (the kit asks for "mobile measurements recorded"). There's no device on hand overnight. The payload figures above are what a mobile browser downloads.
