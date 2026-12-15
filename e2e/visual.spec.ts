@@ -52,6 +52,12 @@ type Shot = {
   block?: ScrollLogicalPosition;
 };
 
+/** An atlas page, opened once its heading and any lazy art have loaded. */
+const atlasShot = (path: string) => async (page: Page) => {
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+};
+
 const pages: Shot[] = [
   { name: "home", open: async (page) => void (await page.goto("/")) },
   { name: "lesson", open: async (page) => void (await page.goto(base)) },
@@ -136,7 +142,13 @@ const pages: Shot[] = [
       await page.goto(EXPEDITION_URL);
       await expect(page.locator(".monaco-editor .view-lines").first()).toContainText(/\w/);
     },
-  },
+  },  // 7.5 Frontier Territories (#113). Baselines wait for the owner's approval (issue 359).
+  { name: "atlas", open: atlasShot("/atlas?territory=breaker-ridge&route=surviving-the-cascade") },
+  { name: "atlas-territory", open: atlasShot("/atlas/territories/breaker-ridge?destination=mission:circuit-breaker-recovery") },
+  { name: "atlas-directory", open: atlasShot("/atlas/directory") },
+  { name: "atlas-network", open: atlasShot("/atlas/network?focus=concept:C-BR-01") },
+  { name: "atlas-routes", open: atlasShot("/atlas/routes") },
+  { name: "atlas-route", open: atlasShot("/atlas/routes/surviving-the-cascade") },
 ];
 
 /** Element shots for representative content (P1-33), at the narrowest and widest width. */
