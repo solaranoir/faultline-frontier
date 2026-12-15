@@ -78,6 +78,6 @@ Coordinates are in the overview's units (`0 0 360 310`). Each territory map uses
 - `references/atlas-board.png`: mood only. Its labels, progress and layout are illustrative, not requirements.
 
 ## For the project (not part of the prompt)
-- **Delivered art replaces the generator's output.** `docs/design/phase5/cartography/generate.mjs` currently draws the terrain and relief. When the art arrives, it goes into the generator as authored fragments for those layers. The tests then check the layer ids, outlines, viewBoxes, the absence of text and the size budget.
+- **How delivered art is brought in:** delivered files go into `docs/design/phase5/cartography/art/` exactly as received. `npm run atlas:cartography` builds the shipped assets from them: it drops repeated ids and fades the relief under each marker, using `src/content/atlas/placements.json`. The tests then check the layer ids, outlines, viewBoxes, the landmark footprints, the absence of text and the size budget. Revision 3 was brought in this way (see `../assets/SOURCES.md`).
 - **Review in two steps:** Breaker Ridge alone first, then the other five.
 - **Markers and landmarks (#354, decided (a)):** the landmark footprints shrank to at most a quarter of each territory, and the destinations moved clear of them. `validatePlacements` now rejects a destination within 6 units of its landmark's footprint.
