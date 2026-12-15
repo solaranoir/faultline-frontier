@@ -30,6 +30,8 @@ export type Territory = {
   anchor: { x: number; y: number };
   /** Outline in overview viewBox units; each territory map is cropped to it. */
   polygon: readonly Point[];
+  /** Box the landmark is drawn inside, as [x1, y1, x2, y2] in overview units (#354). Destinations keep clear of it. */
+  landmarkFootprint: readonly [number, number, number, number];
 };
 
 type ManifestTerritory = {
@@ -39,10 +41,19 @@ type ManifestTerritory = {
   color: string;
   anchor: { x: number; y: number };
   polygon: number[][];
+  landmarkFootprint: number[];
 };
 
 const [vx = 0, vy = 0, vw = 0, vh = 0] = manifestJson.viewBox;
 export const OVERVIEW_VIEWBOX: readonly [number, number, number, number] = [vx, vy, vw, vh];
+
+function footprint(entry: ManifestTerritory): Territory["landmarkFootprint"] {
+  const [x1, y1, x2, y2] = entry.landmarkFootprint;
+  if ([x1, y1, x2, y2].some((value) => typeof value !== "number") || x2 <= x1 || y2 <= y1) {
+    throw new Error(`Invalid landmark footprint for ${entry.id}`);
+  }
+  return [x1, y1, x2, y2];
+}
 
 export const territories: readonly Territory[] = (manifestJson.territories as ManifestTerritory[]).map((entry) => {
   if (!isTerritoryId(entry.id)) throw new Error(`Unknown territory in cartography manifest: ${entry.id}`);
@@ -53,6 +64,7 @@ export const territories: readonly Territory[] = (manifestJson.territories as Ma
     color: entry.color,
     anchor: entry.anchor,
     polygon: entry.polygon.map(([x, y]) => [x, y] as const),
+    landmarkFootprint: footprint(entry),
   };
 });
 
