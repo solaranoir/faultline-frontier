@@ -37,6 +37,16 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+function insidePolygon([x, y]: number[], polygon: number[][]): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [xi, yi] = polygon[i];
+    const [xj, yj] = polygon[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
 describe("canonical manifest (P5-02-01)", () => {
   it("locks the six territories' ids, regions, landmarks, colours and anchors", () => {
     expect(
@@ -59,16 +69,31 @@ describe("canonical manifest (P5-02-01)", () => {
     expect(manifest.viewBox).toEqual([0, 0, 360, 310]);
   });
 
+  it("locks the landmark footprints: inside the outline, clear of the anchor, at most a quarter of the territory (#354)", () => {
+    expect(Object.fromEntries(manifest.territories.map((t) => [t.id, t.landmarkFootprint]))).toEqual({
+      "breaker-ridge": [14, 49, 94, 87],
+      "signal-basin": [206, 45, 254, 101],
+      "deadlock-canyon": [14, 159, 90, 196],
+      "phantom-flats": [181, 141, 233, 172],
+      "the-forge": [48, 233, 112, 284],
+      "the-last-outpost": [294, 167, 336, 221],
+    });
+    for (const t of manifest.territories) {
+      const [x1, y1, x2, y2] = t.landmarkFootprint;
+      const area = Math.abs(t.polygon.reduce((sum, [x, y], i) => {
+        const [nx, ny] = t.polygon[(i + 1) % t.polygon.length];
+        return sum + x * ny - nx * y;
+      }, 0)) / 2;
+      expect((x2 - x1) * (y2 - y1), t.id).toBeLessThanOrEqual(area / 4);
+      for (const corner of [[x1, y1], [x2, y1], [x1, y2], [x2, y2]]) expect(insidePolygon(corner, t.polygon), `${t.id} ${corner}`).toBe(true);
+      const [ax, ay] = [t.anchor.x * 360, t.anchor.y * 310];
+      expect(ax >= x1 && ax <= x2 && ay >= y1 && ay <= y2, `${t.id} anchor`).toBe(false);
+    }
+  });
+
   it("puts every anchor inside its own territory", () => {
     for (const t of manifest.territories) {
-      const [x, y] = [t.anchor.x * 360, t.anchor.y * 310];
-      let inside = false;
-      for (let i = 0, j = t.polygon.length - 1; i < t.polygon.length; j = i++) {
-        const [xi, yi] = t.polygon[i];
-        const [xj, yj] = t.polygon[j];
-        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-      }
-      expect(inside, t.id).toBe(true);
+      expect(insidePolygon([t.anchor.x * 360, t.anchor.y * 310], t.polygon), t.id).toBe(true);
     }
   });
 });

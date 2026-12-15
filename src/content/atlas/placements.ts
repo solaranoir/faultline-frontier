@@ -9,7 +9,7 @@ import { territoriesById, type Point, type TerritoryId } from "./territories";
  * (`Territory.anchor`), so they aren't repeated here.
  *
  * `validatePlacements` checks that every point is inside its territory's
- * outline and clear of the others.
+ * outline, clear of the others and clear of the landmark's footprint.
  */
 
 /** Each territory map's viewBox (x, y, width, height), from docs/design/phase5/assets/territories. */
@@ -26,22 +26,24 @@ export const TERRITORY_MAP_VIEWBOX: Readonly<Record<TerritoryId, readonly [numbe
 export const MIN_SEPARATION = 12;
 /** Closest a destination may be to its territory's edge, in map units. */
 export const EDGE_CLEARANCE = 5;
+/** Closest a destination may be to its landmark's footprint (about a marker's radius), in map units (#354). */
+export const LANDMARK_CLEARANCE = 6;
 
 export const placements: readonly Placement[] = [
-  { nodeId: "mission:circuit-breaker-recovery", mapId: "breaker-ridge", x: 0.424, y: 0.144, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:graceful-degradation", mapId: "breaker-ridge", x: 0.606, y: 0.151, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:distributed-systems-failure-recovery-01", mapId: "breaker-ridge", x: 0.085, y: 0.27, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:backpressure-and-failures", mapId: "breaker-ridge", x: 0.368, y: 0.356, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:retries-and-shutdown", mapId: "breaker-ridge", x: 0.876, y: 0.317, labelAnchor: "left", minDetailLevel: "territory" },
-  { nodeId: "mission:tail-latency-and-isolation", mapId: "breaker-ridge", x: 0.094, y: 0.658, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:controlling-downstream-work", mapId: "breaker-ridge", x: 0.291, y: 0.59, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:recovery-stampede", mapId: "breaker-ridge", x: 0.385, y: 0.813, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:cache-creek", mapId: "breaker-ridge", x: 0.615, y: 0.543, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:noisy-neighbor", mapId: "breaker-ridge", x: 0.912, y: 0.683, labelAnchor: "left", minDetailLevel: "territory" },
-  { nodeId: "mission:adaptive-limits", mapId: "breaker-ridge", x: 0.638, y: 0.853, labelAnchor: "left", minDetailLevel: "territory" },
-  { nodeId: "lab:retry-stampede", mapId: "breaker-ridge", x: 0.806, y: 0.352, labelAnchor: "left", minDetailLevel: "territory" },
-  { nodeId: "lab:half-open-stampede", mapId: "breaker-ridge", x: 0.439, y: 0.747, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "lab:cache-creek-lab", mapId: "breaker-ridge", x: 0.585, y: 0.457, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:circuit-breaker-recovery", mapId: "breaker-ridge", x: 0.491, y: 0.104, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:graceful-degradation", mapId: "breaker-ridge", x: 0.265, y: 0.187, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:distributed-systems-failure-recovery-01", mapId: "breaker-ridge", x: 0.718, y: 0.198, labelAnchor: "left", minDetailLevel: "territory" },
+  { nodeId: "mission:backpressure-and-failures", mapId: "breaker-ridge", x: 0.894, y: 0.399, labelAnchor: "left", minDetailLevel: "territory" },
+  { nodeId: "mission:retries-and-shutdown", mapId: "breaker-ridge", x: 0.079, y: 0.586, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:tail-latency-and-isolation", mapId: "breaker-ridge", x: 0.212, y: 0.759, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:controlling-downstream-work", mapId: "breaker-ridge", x: 0.318, y: 0.561, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:recovery-stampede", mapId: "breaker-ridge", x: 0.624, y: 0.568, labelAnchor: "left", minDetailLevel: "territory" },
+  { nodeId: "mission:cache-creek", mapId: "breaker-ridge", x: 0.924, y: 0.694, labelAnchor: "left", minDetailLevel: "territory" },
+  { nodeId: "mission:noisy-neighbor", mapId: "breaker-ridge", x: 0.394, y: 0.835, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:adaptive-limits", mapId: "breaker-ridge", x: 0.641, y: 0.867, labelAnchor: "left", minDetailLevel: "territory" },
+  { nodeId: "lab:retry-stampede", mapId: "breaker-ridge", x: 0.153, y: 0.562, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "lab:half-open-stampede", mapId: "breaker-ridge", x: 0.585, y: 0.487, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "lab:cache-creek-lab", mapId: "breaker-ridge", x: 0.847, y: 0.694, labelAnchor: "left", minDetailLevel: "territory" },
   { nodeId: "mission:poison-messages-and-shedding", mapId: "signal-basin", x: 0.607, y: 0.159, labelAnchor: "right", minDetailLevel: "territory" },
   { nodeId: "mission:what-happened-vs-known", mapId: "signal-basin", x: 0.077, y: 0.315, labelAnchor: "right", minDetailLevel: "territory" },
   { nodeId: "mission:vanishing-checkpoint", mapId: "signal-basin", x: 0.929, y: 0.297, labelAnchor: "left", minDetailLevel: "territory" },
@@ -50,22 +52,22 @@ export const placements: readonly Placement[] = [
   { nodeId: "lab:poisoned-dispatch", mapId: "signal-basin", x: 0.546, y: 0.123, labelAnchor: "right", minDetailLevel: "territory" },
   { nodeId: "lab:checkpoint-paradox-lab", mapId: "signal-basin", x: 0.882, y: 0.364, labelAnchor: "left", minDetailLevel: "territory" },
   { nodeId: "lab:overloaded-outpost-lab", mapId: "signal-basin", x: 0.36, y: 0.826, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:deadlines-and-concurrency", mapId: "deadlock-canyon", x: 0.079, y: 0.168, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:expiring-claim", mapId: "deadlock-canyon", x: 0.374, y: 0.832, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:stale-marshal", mapId: "deadlock-canyon", x: 0.916, y: 0.692, labelAnchor: "left", minDetailLevel: "territory" },
-  { nodeId: "lab:lease-expiration-lab", mapId: "deadlock-canyon", x: 0.402, y: 0.736, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:duplicate-writes", mapId: "phantom-flats", x: 0.136, y: 0.155, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:service-boundaries", mapId: "phantom-flats", x: 0.356, y: 0.408, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:outbox-and-replay-safety", mapId: "phantom-flats", x: 0.487, y: 0.261, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:sagas-and-clock-skew", mapId: "phantom-flats", x: 0.547, y: 0.458, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:replication-and-quorums", mapId: "phantom-flats", x: 0.682, y: 0.319, labelAnchor: "left", minDetailLevel: "territory" },
-  { nodeId: "mission:data-distribution-and-repair", mapId: "phantom-flats", x: 0.178, y: 0.538, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:last-item", mapId: "phantom-flats", x: 0.275, y: 0.735, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:phantom-commit", mapId: "phantom-flats", x: 0.602, y: 0.647, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "mission:snapshot-smuggler", mapId: "phantom-flats", x: 0.831, y: 0.529, labelAnchor: "left", minDetailLevel: "territory" },
-  { nodeId: "mission:two-version-frontier", mapId: "phantom-flats", x: 0.864, y: 0.857, labelAnchor: "left", minDetailLevel: "territory" },
-  { nodeId: "lab:phantom-post", mapId: "phantom-flats", x: 0.246, y: 0.155, labelAnchor: "right", minDetailLevel: "territory" },
-  { nodeId: "lab:last-item-lab", mapId: "phantom-flats", x: 0.377, y: 0.777, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:deadlines-and-concurrency", mapId: "deadlock-canyon", x: 0.067, y: 0.148, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:expiring-claim", mapId: "deadlock-canyon", x: 0.927, y: 0.704, labelAnchor: "left", minDetailLevel: "territory" },
+  { nodeId: "mission:stale-marshal", mapId: "deadlock-canyon", x: 0.365, y: 0.844, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "lab:lease-expiration-lab", mapId: "deadlock-canyon", x: 0.927, y: 0.6, labelAnchor: "left", minDetailLevel: "territory" },
+  { nodeId: "mission:duplicate-writes", mapId: "phantom-flats", x: 0.114, y: 0.13, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:service-boundaries", mapId: "phantom-flats", x: 0.695, y: 0.307, labelAnchor: "left", minDetailLevel: "territory" },
+  { nodeId: "mission:outbox-and-replay-safety", mapId: "phantom-flats", x: 0.161, y: 0.555, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:sagas-and-clock-skew", mapId: "phantom-flats", x: 0.258, y: 0.748, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:replication-and-quorums", mapId: "phantom-flats", x: 0.39, y: 0.555, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:data-distribution-and-repair", mapId: "phantom-flats", x: 0.458, y: 0.79, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:last-item", mapId: "phantom-flats", x: 0.606, y: 0.651, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "mission:phantom-commit", mapId: "phantom-flats", x: 0.847, y: 0.529, labelAnchor: "left", minDetailLevel: "territory" },
+  { nodeId: "mission:snapshot-smuggler", mapId: "phantom-flats", x: 0.686, y: 0.836, labelAnchor: "left", minDetailLevel: "territory" },
+  { nodeId: "mission:two-version-frontier", mapId: "phantom-flats", x: 0.886, y: 0.878, labelAnchor: "left", minDetailLevel: "territory" },
+  { nodeId: "lab:phantom-post", mapId: "phantom-flats", x: 0.221, y: 0.159, labelAnchor: "right", minDetailLevel: "territory" },
+  { nodeId: "lab:last-item-lab", mapId: "phantom-flats", x: 0.634, y: 0.546, labelAnchor: "left", minDetailLevel: "territory" },
   { nodeId: "mission:taskgroup", mapId: "the-forge", x: 0.05, y: 0.175, labelAnchor: "right", minDetailLevel: "territory" },
   { nodeId: "mission:to-thread", mapId: "the-forge", x: 0.926, y: 0.311, labelAnchor: "left", minDetailLevel: "territory" },
   { nodeId: "mission:context-vars", mapId: "the-forge", x: 0.475, y: 0.864, labelAnchor: "right", minDetailLevel: "territory" },
@@ -138,6 +140,13 @@ export function validatePlacements(
     if (territory && !insidePolygon(point, territory.polygon)) errors.push(`${placement.nodeId} is outside ${placement.mapId}`);
     else if (territory && distanceToEdge(point, territory.polygon) < EDGE_CLEARANCE) {
       errors.push(`${placement.nodeId} is too close to the edge of ${placement.mapId}`);
+    }
+    if (territory) {
+      const [x1, y1, x2, y2] = territory.landmarkFootprint;
+      const [px, py] = point;
+      const dx = Math.max(x1 - px, 0, px - x2);
+      const dy = Math.max(y1 - py, 0, py - y2);
+      if (Math.hypot(dx, dy) < LANDMARK_CLEARANCE) errors.push(`${placement.nodeId} covers the ${placement.mapId} landmark`);
     }
   }
 

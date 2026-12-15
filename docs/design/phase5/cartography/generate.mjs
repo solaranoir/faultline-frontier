@@ -121,8 +121,8 @@ function scatter(territory, spacing, margin, rand, avoid) {
   return points;
 }
 
-/** Bounding box of a landmark path (absolute M, L, H, V, Q, T and Z only), padded. */
-function landmarkBox(id) {
+/** Bounding box of a kit landmark path as drawn (absolute M, L, H, V, Q, T and Z only), padded. */
+function naturalBox(id) {
   const tokens = LANDMARK_PATHS[id].match(/[MLHVQTZ]|-?\d+(?:\.\d+)?/g);
   const xs = [];
   const ys = [];
@@ -151,6 +151,28 @@ function landmarkBox(id) {
   }
   const pad = 6;
   return { minX: Math.min(...xs) - pad, maxX: Math.max(...xs) + pad, minY: Math.min(...ys) - pad, maxY: Math.max(...ys) + pad };
+}
+
+/** The area the landmark is drawn into, from the manifest (#354). Relief, trails and destinations keep clear of it. */
+function landmarkBox(territory) {
+  const [minX, minY, maxX, maxY] = territory.landmarkFootprint;
+  return { minX, minY, maxX, maxY };
+}
+
+/** Scale and offset that fit the kit's landmark drawing, centred, into its footprint. Never enlarges. */
+function landmarkFit(territory) {
+  const from = naturalBox(territory.id);
+  const to = landmarkBox(territory);
+  const scale = Math.min((to.maxX - to.minX) / (from.maxX - from.minX), (to.maxY - to.minY) / (from.maxY - from.minY), 1);
+  const dx = (to.minX + to.maxX) / 2 - ((from.minX + from.maxX) / 2) * scale;
+  const dy = (to.minY + to.maxY) / 2 - ((from.minY + from.maxY) / 2) * scale;
+  return { scale: Math.round(scale * 1000) / 1000, dx, dy };
+}
+
+function landmark(territory) {
+  const { scale, dx, dy } = landmarkFit(territory);
+  if (scale === 1 && Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) return haloed(LANDMARK_PATHS[territory.id], 1.4);
+  return `<g transform="translate(${n(dx)} ${n(dy)}) scale(${scale})">${haloed(LANDMARK_PATHS[territory.id], 1.4, "", 1 / scale)}</g>`;
 }
 
 /** Each territory's relief texture: a distinct pattern, so territories stay apart in grayscale. */
@@ -233,13 +255,18 @@ const anchorPoint = (territory) => [territory.anchor.x * 360, territory.anchor.y
 
 function relief(territory) {
   const rand = random(seedOf(territory.id));
-  const body = RELIEF[territory.id](territory, rand, landmarkBox(territory.id));
+  const body = RELIEF[territory.id](territory, rand, landmarkBox(territory));
   return `<g id="relief-${territory.id}" clip-path="url(#clip-${territory.id})">${body}</g>`;
 }
 
-/** Two-stroke line: a dark halo under a light line, legible on light and dark ground. */
-function haloed(d, width, extra = "") {
-  return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${width + 1.6}" stroke-linecap="round" stroke-linejoin="round" opacity=".45"${extra}/><path d="${d}" fill="none" stroke="${LIGHT}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
+/**
+ * Two-stroke line: a dark halo under a light line, legible on light and dark
+ * ground. `unit` compensates for a scale transform on the parent, so widths
+ * stay the same in map units.
+ */
+function haloed(d, width, extra = "", unit = 1) {
+  const w = (value) => Math.round(value * unit * 100) / 100;
+  return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w(width + 1.6)}" stroke-linecap="round" stroke-linejoin="round" opacity=".45"${extra}/><path d="${d}" fill="none" stroke="${LIGHT}" stroke-width="${w(width)}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
 }
 
 function trailBetween(a, b, rand) {
@@ -289,7 +316,7 @@ function territoryTrail(territory) {
   const tall = b.maxY - b.minY > b.maxX - b.minX;
   const swap = ([x, y]) => (tall ? [y, x] : [x, y]);
   const polygon = territory.polygon.map(swap);
-  const raw = landmarkBox(territory.id);
+  const raw = landmarkBox(territory);
   const box = tall ? { minX: raw.minY, maxX: raw.maxY, minY: raw.minX, maxY: raw.maxX } : raw;
   const { minX, maxX } = bounds(polygon);
   const phase = rand() * Math.PI * 2;
@@ -322,7 +349,7 @@ export function renderOverview(manifest) {
     boundaries: list
       .map((t) => `<g id="boundary-${t.id}">${haloed(`M${points(t.polygon).replaceAll(" ", "L")}Z`, 1.2)}</g>`)
       .join(""),
-    landmarks: list.map((t) => `<g id="landmark-${t.id}">${haloed(LANDMARK_PATHS[t.id], 1.4)}</g>`).join(""),
+    landmarks: list.map((t) => `<g id="landmark-${t.id}">${landmark(t)}</g>`).join(""),
     trails: NEIGHBOURS.map(([a, b]) => {
       const from = list.find((t) => t.id === a);
       const to = list.find((t) => t.id === b);
@@ -341,7 +368,7 @@ export function renderTerritory(manifest, id) {
     terrain: `<polygon points="${points(t.polygon)}" fill="${t.color}"/>`,
     relief: relief(t),
     boundary: haloed(`M${points(t.polygon).replaceAll(" ", "L")}Z`, 1.2),
-    landmark: haloed(LANDMARK_PATHS[id], 1.4),
+    landmark: landmark(t),
     trails: trail ? haloed(trail, 0.8, ' stroke-dasharray="3 2.5"') : "",
   };
   const body = TERRITORY_LAYERS.map((layer) => `<g id="${layer}">${layers[layer] ?? ""}</g>`).join("");

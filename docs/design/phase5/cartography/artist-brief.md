@@ -23,14 +23,14 @@ Work on **Breaker Ridge first** and deliver it alone for review, starting from `
 
 | Territory | Base colour | Landmark | Motif for ground and relief | Map viewBox | Landmark footprint (x1 y1 x2 y2) |
 |---|---|---|---|---|---|
-| Breaker Ridge (NW) | `#C65332` | Storm Relay Station: a lattice transmission tower on jagged peaks | Peaks, ridgelines, storm-cut rock | `4 16 170 139` | `14 30 156 98` |
-| Signal Basin (NE) | `#278C8C` | Great Antenna Array: dish antennas in a basin | Concentric contours, valley floor, signal rings | `158 14 196 138` | `206 58 254 114` |
-| Deadlock Canyon (W-central) | `#B58A55` | Junction Crossing: two rail lines meeting at a canyon | Layered strata, switchbacks, canyon walls | `6 113 178 125` | `18 136 145 197` |
-| Phantom Flats (central-east) | `#E9A33C` | The Archive Vault: low ledger buildings on open flats | Dunes, salt flats, stipple, mirage lines | `166 113 118 119` | `202 151 265 189` |
-| The Forge (SW) | `#705944` | Frontier Engineering Works: workshops and chimneys | Engraved diagonal hatch, slag, rail spurs | `6 203 278 103` | `72 220 136 271` |
+| Breaker Ridge (NW) | `#C65332` | Storm Relay Station: a lattice transmission tower on jagged peaks | Peaks, ridgelines, storm-cut rock | `4 16 170 139` | `14 49 94 87` |
+| Signal Basin (NE) | `#278C8C` | Great Antenna Array: dish antennas in a basin | Concentric contours, valley floor, signal rings | `158 14 196 138` | `206 45 254 101` |
+| Deadlock Canyon (W-central) | `#B58A55` | Junction Crossing: two rail lines meeting at a canyon | Layered strata, switchbacks, canyon walls | `6 113 178 125` | `14 159 90 196` |
+| Phantom Flats (central-east) | `#E9A33C` | The Archive Vault: low ledger buildings on open flats | Dunes, salt flats, stipple, mirage lines | `166 113 118 119` | `181 141 233 172` |
+| The Forge (SW) | `#705944` | Frontier Engineering Works: workshops and chimneys | Engraved diagonal hatch, slag, rail spurs | `6 203 278 103` | `48 233 112 284` |
 | The Last Outpost (SE) | `#1C2B34` | Meridian Observatory: a domed observatory at night | Night sky stars, survey rings, low hills | `229 125 125 181` | `294 167 336 221` |
 
-Coordinates are in the overview's units (`0 0 360 310`). Each territory map uses the same coordinate space, cropped by its viewBox.
+Coordinates are in the overview's units (`0 0 360 310`). Each territory map uses the same coordinate space, cropped by its viewBox. The footprints come from `cartography-manifest.json` (`landmarkFootprint`). They are deliberately small, at most a quarter of the territory, and placed so the site's markers can sit clear of the landmark.
 
 ### Hard constraints (the site breaks if any of these change)
 1. **Geometry is fixed.** Keep each map's `viewBox`, the territory outline polygon (the same points as in `cartography-manifest.json`) and its `clipPath`. Nothing visible may fall outside the outline.
@@ -38,7 +38,7 @@ Coordinates are in the overview's units (`0 0 360 310`). Each territory map uses
    - You draw in `terrain`, `relief`, `boundary`, `landmark` and `trails`.
    - The last five ship **empty**.
    - The overview (`atlas-master.svg`) has the same layers, with `paper` first and plural `boundaries` and `landmarks`. Its sub-groups keep their ids: `terrain-<territory>`, `relief-<territory>`, `boundary-<territory>` and `landmark-<territory>`.
-3. **Landmarks stay in their footprint.** Redraw each landmark as richly as you like, but keep it inside its footprint box above, so that the anchors and markers stay put.
+3. **Landmarks stay in their footprint.** Redraw each landmark as richly as you like, but keep every mark of it inside its footprint box above. Markers are placed clear of these boxes, so a landmark that spills out ends up under a marker. Today's art scales the kit's landmark line drawing into the box with a `transform`; you may replace that group's contents entirely.
 4. **No text in the art.** No `<text>`, lettering or numerals drawn as shapes, and no compass-rose letters. The site sets all labels as live HTML.
 5. **Plain SVG only.** No raster images (`<image>`, base64 PNG or JPEG), no `<style>`, scripts, filters, external fonts or links. Every `url(#…)` must point into `<defs>`. Keep the `<title>` as given.
 6. **Size.** Each territory map is at most 15 KB gzipped, and all eight files together are under 40 KB gzipped. Prefer repeated paths, `<pattern>` and `<use>` to thousands of unique nodes, and round coordinates to one decimal place.
@@ -80,4 +80,4 @@ Coordinates are in the overview's units (`0 0 360 310`). Each territory map uses
 ## For the project (not part of the prompt)
 - **Delivered art replaces the generator's output.** `docs/design/phase5/cartography/generate.mjs` currently draws the terrain and relief. When the art arrives, it goes into the generator as authored fragments for those layers. The tests then check the layer ids, outlines, viewBoxes, the absence of text and the size budget.
 - **Review in two steps:** Breaker Ridge alone first, then the other five.
-- **Placements may move.** Some marker positions overlap the landmark today; see #354. The landmark footprints in the table may shrink depending on that decision.
+- **Markers and landmarks (#354, decided (a)):** the landmark footprints shrank to at most a quarter of each territory, and the destinations moved clear of them. `validatePlacements` now rejects a destination within 6 units of its landmark's footprint.

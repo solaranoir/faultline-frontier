@@ -227,10 +227,10 @@ describe("validatePlacements", () => {
   const at = (nodeId: string, mapId: "breaker-ridge" | "phantom-flats", x: number, y: number) =>
     ({ nodeId, mapId, x, y, labelAnchor: "right", minDetailLevel: "territory" }) as const;
   const valid = [
-    at("mission:alpha", "breaker-ridge", 0.4, 0.4),
-    at("lab:alpha-lab", "breaker-ridge", 0.6, 0.5),
-    at("mission:beta", "phantom-flats", 0.4, 0.4),
-    at("mission:gamma", "phantom-flats", 0.6, 0.6),
+    at("mission:alpha", "breaker-ridge", 0.6, 0.75),
+    at("lab:alpha-lab", "breaker-ridge", 0.75, 0.6),
+    at("mission:beta", "phantom-flats", 0.5, 0.75),
+    at("mission:gamma", "phantom-flats", 0.75, 0.7),
   ];
 
   it("accept a valid set", () => {
@@ -257,6 +257,12 @@ describe("validatePlacements", () => {
         "mission:beta and mission:beta overlap on phantom-flats",
       ])
     );
+  });
+
+  it("reject a destination on the landmark's footprint (#354)", () => {
+    // Breaker Ridge's footprint is [14, 49, 94, 87]; (54, 68) is its centre.
+    const onLandmark = at("mission:alpha", "breaker-ridge", (54 - 4) / 170, (68 - 16) / 139);
+    expect(validatePlacements([...valid.slice(1), onLandmark], nodes)).toContain("mission:alpha covers the breaker-ridge landmark");
   });
 
   it("reject a point outside the territory outline", () => {
