@@ -18,7 +18,7 @@ export function LabPage() {
   const { recordLabRun } = useProgress();
 
   const saveRun = useCallback(
-    ({ record, controls, goals }: FinishedLabRun) => {
+    ({ record, controls, goals, assertions }: FinishedLabRun) => {
       if (!module || !lab || record.status !== "completed" && record.status !== "budget-exhausted" && record.status !== "error") return;
       recordLabRun(module.lesson.slug, {
         labId: lab.id,
@@ -27,6 +27,7 @@ export function LabPage() {
         controls,
         status: record.status,
         goals,
+        ...(assertions ? { assertions } : {}),
         traceHash: record.traceHash,
         completedAt: new Date().toISOString(),
       });

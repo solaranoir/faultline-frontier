@@ -85,7 +85,7 @@ Five labs also define **assertions**, the lab's authored invariants:
 
 `silent-outpost` defines 2 that repeat its goals.
 
-The records panel re-executes assertions from a downloaded run record, but **lab runs don't save assertion outcomes**. So they aren't evidence yet. Q-BR-001 and Q-XT-001 need them, and #372 item 3 (approved) saves them in #117.
+The records panel re-executes assertions from a downloaded run record. Since #117, every saved lab run also records each assertion's outcome, judged by re-executing the run when it finishes (#372, item 3). Runs saved before that have none, which counts as unknown. Like quiz answers, only the 10 most recent runs per lab keep these outcomes. Q-BR-001 and Q-XT-001 use them once the evidence adapters (#117) read them.
 
 ## P6-03-05 Comparison availability
 

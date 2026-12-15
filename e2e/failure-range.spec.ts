@@ -63,6 +63,28 @@ test.describe("The Failure Range: interactive lab", () => {
       seed: labsByLesson["overloaded-outpost"].seed,
     });
     expect(lesson.lessonCompletedAt).toBeUndefined();
+    // This lab has no assertions, so its run claims none.
+    expect(lesson.labRuns[0]).not.toHaveProperty("assertions");
+  });
+
+  test("a saved run records each assertion's outcome (decision issue 372)", async ({
+    page,
+  }) => {
+    const lab = labsByLesson["recovery-stampede"];
+    await page.goto(`${lessonUrl("recovery-stampede")}/lab`);
+    await page.getByRole("button", { name: "Skip to end" }).click();
+    await expect(page.getByText(/· Finished$/)).toBeVisible();
+    const saved = () =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("faultline-frontier:progress:v1") ?? "{}").lessons?.["recovery-stampede"]
+            ?.labRuns?.[0]?.assertions ?? null,
+      );
+    await expect.poll(saved).not.toBeNull();
+    const assertions = await saved();
+    expect(Object.keys(assertions).sort()).toEqual(lab.assertions.map((a) => a.id).sort());
+    // The starting settings let every caller probe at once.
+    expect(assertions["probes-within-limit"]).toBe("failed");
   });
 
   test("runs in real time, pauses, and judges goals at the end", async ({

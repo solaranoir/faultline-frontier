@@ -71,6 +71,13 @@ export const LabRunSchema = z.object({
   controls: z.record(z.string(), z.union([z.number(), z.string()])),
   status: z.enum(["completed", "budget-exhausted", "error"]),
   goals: z.record(z.string(), z.enum(["met", "not-met", "no-data", "not-evaluated"])),
+  /**
+   * Each lab assertion's outcome, by id, judged on the re-executed run
+   * (decision issue 372, item 3). Added in 7.6; runs saved before it, and runs
+   * of labs without assertions, have none: unknown, never failed. Like quiz
+   * answers, only the MAX_DETAILED_ATTEMPTS most recent runs keep them.
+   */
+  assertions: z.record(z.string(), z.enum(["passed", "failed", "inconclusive", "not-evaluated"])).optional(),
   traceHash: z.string().regex(/^[0-9a-f]{8}$/),
   completedAt: z.string().datetime(),
 });
@@ -118,7 +125,7 @@ export const LessonProgressSchema = z.object({
   // Over-long lists are trimmed, not rejected: a failed parse resets all progress.
   labRuns: z
     .array(LabRunSchema)
-    .transform((runs) => runs.slice(-MAX_LAB_RUNS))
+    .transform((runs) => keepRecentDetail(runs.slice(-MAX_LAB_RUNS), "assertions"))
     .optional(),
 });
 

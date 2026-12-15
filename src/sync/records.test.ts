@@ -34,6 +34,7 @@ const progress = (): Progress => ({
           controls: { x: 1 },
           status: "completed",
           goals: { g1: "met" },
+          assertions: { a1: "passed", a2: "inconclusive" },
           traceHash: "0a1b2c3d",
           completedAt: at(3),
         },
@@ -58,6 +59,15 @@ describe("sync records", () => {
     expect(records.map((r) => r.kind)).toEqual(["quiz-attempt", "challenge-attempt", "lab-run", "completion"]);
     const rebuilt = applyToProgress({ version: 1, lessons: {} }, validRecords(JSON.parse(JSON.stringify(records))).records);
     expect(ProgressSchema.parse(rebuilt)).toEqual(ProgressSchema.parse(progress()));
+  });
+
+  it("keeps lab assertion outcomes, and skips runs with unknown or too many outcomes", () => {
+    const [run] = recordsFrom(progress(), null).filter((r) => r.kind === "lab-run");
+    const withAssertions = (assertions: unknown) => ({ ...run, body: { ...run.body, assertions } });
+    const many = Object.fromEntries(Array.from({ length: 21 }, (_, n) => [`a${n}`, "passed"]));
+    const result = validRecords([run, withAssertions({ a1: "held" }), withAssertions(many)]);
+    expect(result.records).toEqual([run]);
+    expect(result.skipped).toBe(2);
   });
 
   it("merging is idempotent and never duplicates an attempt", () => {

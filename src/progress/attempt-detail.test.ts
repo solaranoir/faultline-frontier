@@ -4,7 +4,7 @@ import { answerDetail, gradeQuiz } from "../components/quizzes/quiz-utils";
 import { learningPath } from "../content/registry";
 import type { Quiz } from "../schemas/quiz";
 import { newAttemptId } from "./attempt-id";
-import { MAX_DETAILED_ATTEMPTS, ProgressSchema, type Progress } from "./progress-schema";
+import { MAX_DETAILED_ATTEMPTS, MAX_LAB_RUNS, ProgressSchema, type Progress } from "./progress-schema";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const at = (minute: number) => new Date(Date.UTC(2027, 0, 1, 0, minute)).toISOString();
@@ -78,6 +78,27 @@ describe("detail retention", () => {
     expect(parsed.quizAttempts[0]).toMatchObject({ id: attempts[0].id, score: 50, completedAt: at(0) });
     expect(parsed.challengeAttempts.slice(0, 5).every((a) => !("tests" in a))).toBe(true);
     expect(parsed.challengeAttempts.slice(5).every((a) => a.tests)).toBe(true);
+  });
+
+  it(`keeps lab assertion outcomes on the ${MAX_DETAILED_ATTEMPTS} most recent runs, and every goal`, () => {
+    const runs = Array.from({ length: MAX_LAB_RUNS + 3 }, (_, index) => ({
+      id: newAttemptId(),
+      labId: "lab",
+      model: { id: "m", version: 1 },
+      seed: 1,
+      controls: {},
+      status: "completed" as const,
+      goals: { g: "met" as const },
+      assertions: { a: "passed" as const },
+      traceHash: "0123abcd",
+      completedAt: at(index),
+    }));
+    const parsed = ProgressSchema.parse({ version: 1, lessons: { x: { quizAttempts: [], labRuns: runs } } }).lessons.x.labRuns!;
+
+    expect(parsed).toHaveLength(MAX_LAB_RUNS);
+    expect(parsed.every((run) => run.goals.g === "met")).toBe(true);
+    const kept = parsed.filter((run) => "assertions" in run);
+    expect(kept.map((run) => run.id)).toEqual(runs.slice(-MAX_DETAILED_ATTEMPTS).map((run) => run.id));
   });
 });
 

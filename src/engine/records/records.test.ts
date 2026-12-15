@@ -8,7 +8,7 @@ import { SimulationRun } from "../run";
 import { LAB_LIMITS } from "../scheduler";
 import { inputsOf } from "../telemetry/history";
 import { compareRecords } from "./compare";
-import { execute, type Termination } from "./execute";
+import { execute, judgeAssertions, type Termination } from "./execute";
 import { buildRecord, exportRecord, importRecord, type LabRecord } from "./record";
 
 /** A test-only Phantom POST lab with one assertion of each kind (the pilot's real lab is content, ticket 90). */
@@ -272,5 +272,28 @@ describe("end-of-run checks alone (ticket 90)", () => {
       mixed.assertions.slice(0, lab.assertions.length).map((result) => [result.id, result.outcome, result.detail]),
     );
     expect(alone.record.traceHash).toBe(mixed.record.traceHash);
+  });
+});
+
+describe("judgeAssertions (decision issue 372)", () => {
+  const lab = getLab("recovery-stampede")!;
+  const finished = () => {
+    const run = new SimulationRun(getModel(lab.model.id, lab.model.version), { seed: lab.seed, durationMs: lab.durationMs, controls: lab.initialControls, faults: lab.initialFaults });
+    while (run.step());
+    return run.record();
+  };
+
+  it("gives every assertion's outcome by id, the same as the records panel", () => {
+    const record = finished();
+    const panel = execute(inputsOf(record), { status: record.status, atOrdinal: record.processedEvents }, lab.assertions).assertions;
+    expect(judgeAssertions(record, lab.assertions)).toEqual(Object.fromEntries(panel.map((a) => [a.id, a.outcome])));
+    expect(Object.keys(judgeAssertions(record, lab.assertions)!)).toEqual(lab.assertions.map((a) => a.id));
+  });
+
+  it("claims nothing for a lab without assertions, or a run that can't be re-executed", () => {
+    const record = finished();
+    expect(judgeAssertions(record, [])).toBeUndefined();
+    const broken = { ...record, commands: [{ atMs: 0, ordinal: record.processedEvents + 5, controls: {} }] };
+    expect(judgeAssertions(broken, lab.assertions)).toBeUndefined();
   });
 });
