@@ -17,9 +17,11 @@ import { territoryForLesson } from "./territories";
  *
  * Review state: derived edges (lesson prerequisites, the concept map) come
  * from reviewed content. Concept definitions, editorial edges and route
- * wording are drafts for the owner's review (P5-03-08, P5-03-09).
+ * wording were approved by the owner on 2026-12-15 (#350; P5-03-08,
+ * P5-03-09). Set this back to "review-required" while a later change to
+ * them awaits review: the route pages then show a "Draft routes" notice.
  */
-export const ATLAS_REVIEW_STATUS = "review-required" as const;
+export const ATLAS_REVIEW_STATUS: "review-required" | "approved" = "approved";
 
 export const atlasGraph = buildGraph({
   lessons: learningPath.map(({ lesson }) => ({ slug: lesson.slug, title: lesson.title, prerequisites: lesson.prerequisites })),

@@ -4,14 +4,14 @@ This is Gate E for the Frontier Territories. It covers the stack #356 → #357 �
 
 It maps every row of the kit's release acceptance (`docs/design/phase5/testing/ACCEPTANCE.md`) and every QA task, P5-08-01 to P5-08-12, to its evidence. Where there is no evidence, the row says so: **no row claims a pass it can't show**.
 
-## Release status: not ready to release
+## Release status: signed off (2026-12-15)
 
-Two things are owner decisions. None is a defect found in testing.
+The owner's two decisions are made. Neither was a defect found in testing.
 
-| Blocker | Decision |
+| Item | Decision |
 |---|---|
-| The concept definitions, editorial edges and route wording haven't been reviewed. The route pages show a "Draft routes" notice until then. | #350 |
-| The manual screen reader pass hasn't been done. | #363 |
+| Concept definitions, editorial edges and route wording | **Approved** (#350). `ATLAS_REVIEW_STATUS` is `approved`, so the "Draft routes" notice is gone |
+| Manual screen reader pass | **Skipped for the 7.5 release** (#363). It moves to the end-of-Phase-7 session in #254, with the atlas checklist added |
 
 Release gating (#303, lessons that aren't ready yet) reaches the atlas at the next main sync. The Trail Guide already takes an `isAvailable` hook for it.
 
@@ -49,7 +49,7 @@ Versions:
 |---|---|---|
 | Schema: rejects invalid discriminants, missing references, duplicate ids, invalid coordinates and missing evidence | P5-08-01 | `graph.test.ts` "schemas" (unknown node kind, missing reference, extra field, unknown territory, edge without evidence, coordinates outside [0, 1], route with a repeated stop) and "validateGraph" (duplicate and mismatched ids, missing lesson, lab and concept references, evidence that isn't a lesson). |
 | Graph: rejects self-edges, symmetric duplicates and prerequisite cycles; ordinary cycles traverse safely | P5-08-02, P5-08-03 | `graph.test.ts`: "rejects self-loops and dangling endpoints", "rejects duplicate edges, and symmetric pairs stored twice or out of order", "allows both directions of a directed relationship", "rejects a prerequisite cycle and names it", "allows cycles through other relationships", "findCycle handles a long chain without recursion", "canonicalEdge orders symmetric endpoints and leaves directed ones alone". `atlas.test.ts` "traverses the real graph's cycles … and stops at the depth". |
-| Editorial: every published edge has reviewed evidence and an explanation; every mission is mapped once | | Evidence and explanation: `atlas.test.ts` "gives every edge an explanation and lesson evidence", and "cites, for each editorial concept pair, a lesson that teaches both concepts". Mapped once: "give every lesson exactly one territory" and `placements` "place every mission and lab once". **Reviewed:** not yet. The human review is #350. |
+| Editorial: every published edge has reviewed evidence and an explanation; every mission is mapped once | | Evidence and explanation: `atlas.test.ts` "gives every edge an explanation and lesson evidence", and "cites, for each editorial concept pair, a lesson that teaches both concepts". Mapped once: "give every lesson exactly one territory" and `placements` "place every mission and lab once". **Reviewed:** approved by the owner on 2026-12-15 (#350). |
 | Geography: six fixed anchors and landmarks; manifest snapshot and SVG ids stable | | `cartography.test.ts` "canonical manifest" locks the six territories' ids, regions, landmarks, colours and anchors. "shipped SVGs" covers: byte-for-byte rebuild, unique ids, no text, scripts or external references, layer order and ids, landmark footprints. |
 
 ## Gate C: navigation, progress and directory
@@ -70,7 +70,7 @@ Versions:
 |---|---|---|
 | Network: deterministic one and two hops | P5-08-02 | `network.test.ts` "gives the same one- and two-hop result for shuffled inputs", and "is deterministic and keeps every node inside the drawing". |
 | Network: at most 40 nodes and 80 edges; truncation explained; full relationship list | P5-08-11 | `network.test.ts` "never exceeds 40 nodes or 80 edges, and says when it cut something" over every node at depth 2. Nine nodes exceed the budget at two hops (up to 41 nodes and 108 edges); they're cut nearest-first, with a note, and the page then lists every direct relationship in full. |
-| Routes: five reviewed cross-territory sequences, unique required missions, labs don't change the denominator | | `atlas.test.ts` "Atlas Routes are the five candidates, valid against the graph" and "keep the kit's membership". `graph.test.ts` "validateRoutes" rejects one-territory routes, repeated stops and out-of-order prerequisites. Denominator: route progress tests. **Reviewed:** not yet (#350). The pages say "Draft routes" until then. |
+| Routes: five reviewed cross-territory sequences, unique required missions, labs don't change the denominator | | `atlas.test.ts` "Atlas Routes are the five candidates, valid against the graph" and "keep the kit's membership". `graph.test.ts` "validateRoutes" rejects one-territory routes, repeated stops and out-of-order prerequisites. Denominator: route progress tests. **Reviewed:** approved by the owner on 2026-12-15 (#350). |
 | Trail Guide: stable order on shuffled inputs, unavailable and unknown excluded, reason shown | P5-08-04 | `trail-guide.test.ts`: "is stable for shuffled graph and lab inputs" (five scenarios, three seeds), "returns nothing when progress is unknown", "never suggests an unavailable lesson", "returns nothing when nothing is eligible", and one test per rule. The reason is shown on the page: "shows a route's stops … and the guide's next stop with its reason". |
 
 ## Gate E: accessibility, responsive, performance and regression
@@ -79,7 +79,7 @@ Versions:
 |---|---|---|
 | WCAG 2.2 AA (automated) | P5-08-08, P5-08-09 | `accessibility.spec.ts` runs axe (WCAG 2.0 to 2.2, A and AA) on nine atlas URLs: overview with a route, territory with a briefing, directory, network, routes and route. It runs in both themes on desktop and mobile, and checks for horizontal overflow. |
 | Keyboard | P5-08-08 | `atlas-journey.spec.ts` "the map works by keyboard alone": zoom with `+`, pan with the arrows, and Tab to a marker, which is panned into view. Enter selects it. `atlas-pages.test.tsx` "zooms and pans by keyboard and buttons without changing the URL". |
-| Screen reader alternatives | P5-08-08 | Each map has a text list of its markers: "switches to an equivalent list on small screens", "overlays an Atlas Route with numbered stops and a text equivalent". The network has its relationship list. **The manual screen reader pass is not done** (#363). |
+| Screen reader alternatives | P5-08-08 | Each map has a text list of its markers: "switches to an equivalent list on small screens", "overlays an Atlas Route with numbered stops and a text equivalent". The network has its relationship list. **The manual screen reader pass is not done:** the owner moved it to the end-of-Phase-7 session in #254 (#363). |
 | Focus and contrast | P5-08-09 | Axe colour contrast in both themes (above). A selected card uses a 2px accent border, not a tinted fill, after axe flagged the accent link on the tint in Midnight Watch. `cartography.test.ts` "legibility": boundaries and landmarks are at least 3:1 against every territory, and the outer edge is visible on both backgrounds. |
 | Reduced motion | | `atlas-journey.spec.ts` "reduced motion: the map changes view without animating". |
 | Touch targets | P5-08-10 | `atlas-journey.spec.ts` "touch": every marker is at least 44 by 44px, and a one-finger drag pans once zoomed, without navigating. |
@@ -114,7 +114,6 @@ Each territory map loads its own art (the cartography test caps each at 15 KB) o
 
 ## Not done
 
-- The manual screen reader pass (#363).
-- The editorial review (#350).
+- The manual screen reader pass, moved to #254 (#363).
 - A flaky lab visual shot that predates 7.5 (#367). It doesn't affect the atlas.
 - Mobile performance on a real device (the kit asks for "mobile measurements recorded"). There's no device on hand overnight. The payload figures above are what a mobile browser downloads.
