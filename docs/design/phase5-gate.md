@@ -8,7 +8,7 @@ Sources:
 - the kit's data: [lesson-territory-inventory.csv](phase5/docs/lesson-territory-inventory.csv), [pilot-inventory.csv](phase5/docs/pilot-inventory.csv), [expeditions/candidates.json](phase5/expeditions/candidates.json) and [cartography-manifest.json](phase5/assets/cartography-manifest.json);
 - the 7.4 gate and release ([phase4-gate.md](phase4-gate.md), [phase4-qa.md](phase4-qa.md)).
 
-**Status:** audit complete. The contracts below are proposed, and they need the owner's approval in **#348** before Gate B starts.
+**Status:** audit complete. **Contracts approved** (#348, owner, 2026-12-14): all six decisions below, as recommended. Gate B can start.
 
 ## Decided earlier
 
@@ -52,7 +52,7 @@ One territory per lesson, from the art families (#241):
 | The Forge (`the-forge`) | 3 | `context-vars`, `taskgroup` (lab `posse-stays-together`), `to-thread` |
 | The Last Outpost (`the-last-outpost`) | 2 | `green-dashboard` (lab `silent-outpost`), `testing-assumptions` |
 
-**Territory ids (decision 1).** The art manifest spells two territories `forge` and `last-outpost`. Two other sources spell them `the-forge` and `the-last-outpost`: `concepts.ts`, and the 7.5 kit's own `cartography-manifest.json`. The early audit proposed the art manifest's spelling. With the cartography manifest also in view, this gate now proposes **`the-forge` and `the-last-outpost`**. That matches the atlas's own assets and the concept ids already in use. The art manifest's family names stay as they are (they name art files), mapped to territory ids in one place.
+**Territory ids (decision 1).** The art manifest spells two territories `forge` and `last-outpost`. Two other sources spell them `the-forge` and `the-last-outpost`: `concepts.ts`, and the 7.5 kit's own `cartography-manifest.json`. The early audit proposed the art manifest's spelling. With the cartography manifest also in view, this gate proposed **`the-forge` and `the-last-outpost`** (approved in #348). That matches the atlas's own assets and the concept ids already in use. The art manifest's family names stay as they are (they name art files), mapped to territory ids in one place.
 
 ## P5-01-04 Lab availability
 
@@ -72,7 +72,7 @@ The kit's rule still holds for anything added later: never link a lab that isn't
 - `retries-and-shutdown` appears in three routes and `green-dashboard` in four.
 - The Reliability Engineer's Trail repeats The Integrity Trail's lab.
 
-## P5-01-05 Graph and placement contracts (proposed)
+## P5-01-05 Graph and placement contracts (approved, #348)
 
 As in [ARCHITECTURE](phase5/docs/ARCHITECTURE.md), with this repository's ids:
 - **Nodes:** a discriminated union of `concept` (reuses the `C-xx-nn` ids in `concepts.ts`, never a second set), `mission` (a lesson slug) and `lab` (a lab id from `labsByLesson`). Each node has exactly one reference and one primary territory. Secondary links are edges, not duplicate nodes.
@@ -87,16 +87,16 @@ As in [ARCHITECTURE](phase5/docs/ARCHITECTURE.md), with this repository's ids:
 - **Routes:** ordered, unique, non-empty required mission slugs crossing at least two territories; optional shipped labs; a rationale. Candidate data is published only after reconciliation.
 - **Budgets:** network views of at most 40 nodes and 80 edges at depth 2 or less, with truncation shown and a full text list. The atlas's initial compressed payload is at most 750 KB.
 
-## P5-01-06 Progress adapter (proposed)
+## P5-01-06 Progress adapter (approved, #348)
 
 - **Read-only.** The atlas reads progress through selectors and never writes it. Opening the atlas, selecting or following a route records nothing.
 - **Mission status** comes from the existing `completionStatus`: `not-started`, `in-progress`, or `cleared`, shown as completed.
 - **Route progress** counts required missions only, each lesson once. Supplementary labs are shown separately and never count (freeze 21). Lab history comes from `labRuns` and is optional.
 - **Territory progress** counts unique missions. An empty territory shows no count, never 0%.
-- **Unknown is not zero (decision 3).** Today `loadProgress` returns empty progress when storage is missing, unreadable or invalid, so "unknown" and "nothing done" look the same. The proposal: Gate B adds a load status to the progress provider (`loaded` or `unavailable`), and the atlas shows "Progress unavailable" instead of counts when it's `unavailable`. It's a small, additive change, and nothing else changes behaviour.
+- **Unknown is not zero (decision 3).** Today `loadProgress` returns empty progress when storage is missing, unreadable or invalid, so "unknown" and "nothing done" look the same. Approved: Gate B adds a load status to the progress provider (`loaded` or `unavailable`), and the atlas shows "Progress unavailable" instead of counts when it's `unavailable`. It's a small, additive change, and nothing else changes behaviour.
 - **No scoring:** no competency, mastery or recommendation score is derived (freeze 24).
 
-## P5-01-07 Routes and URL state (proposed)
+## P5-01-07 Routes and URL state (approved, #348)
 
 | Route | Shows |
 |---|---|
@@ -134,7 +134,7 @@ The integration gates follow the kit's order:
 - D: the other territories, the network, all five routes and the Trail Guide;
 - E: release (#113).
 
-## Decisions for the owner (#348)
+## Decisions (#348, approved 2026-12-14)
 
 1. Canonical territory ids `the-forge` and `the-last-outpost`, with the art manifest mapped to them.
 2. The graph, placement and route contracts above.
@@ -149,4 +149,4 @@ The integration gates follow the kit's order:
 |---|---|
 | #241 | One territory per lesson: **decided 2026-12-08, art families govern** |
 | #244 | 7.5's "expeditions" become **Atlas Routes** (decided 2026-12-08) |
-| #348 | The contracts above: **open** |
+| #348 | Territory ids, graph, progress adapter, routes and navigation, the five Atlas Routes, release gating: **approved 2026-12-14** |
