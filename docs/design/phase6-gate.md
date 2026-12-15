@@ -2,7 +2,18 @@
 
 Gate A for sub-phase 7.6, the Field Passport. It was first recorded as an early audit on 2026-12-08 (`bf67a72`). This pass, on 2026-12-15, re-runs P6-01-01, -02 and -07 against the **top of the 7.5 stack** (#356 to #364, unmerged), so it sees everything 7.4 and 7.5 ship. It adds the tasks the early audit left open: P6-01-04 adapters, P6-01-08 DAG and P6-01-10 approval. It changes no product code.
 
-**The contracts wait for the owner's approval in #365** (P6-01-10). Nothing in 7.6 is built before then.
+**Approved by the owner on 2026-12-15 (#365, P6-01-10): all recommendations accepted.**
+
+| # | Contract | Decision |
+|---|---|---|
+| 1 | Routes | `/passport`, `/passport/territories`, `/passport/competencies/:id`, `/passport/qualifications/:id`, `/passport/seals`, `/passport/evidence/:id` and `/passport/exports`, all lazy. "Passport" goes in the header after Atlas |
+| 2 | Evidence | Derived from progress through read-only adapters, never copied |
+| 3 | Storage | Award records in `localStorage` key `faultline-frontier:passport:v1`, with its own budget; no IndexedDB yet; not synced for now |
+| 4 | Seals | **Route seals** for Atlas Routes, at `/passport/seals`. Phase 6 expedition runs stay capstone evidence (#120) |
+| 5 | Competency DAG | Empty in v1; the validator still rejects cycles |
+| 6 | Digest | SHA-256 over canonical JSON (sorted keys, no whitespace, UTF-8), excluding `status`, `reviewedAt`, `reviewedBy` and `publishedAt`. Published definitions are immutable |
+| 7 | Budgets | The passport's own chunks and art total at most **60 KB gzipped**, and the whole page stays under 750 KB. The other kit budgets apply as written |
+| 8 | Gate C slice | Q-BR-001 shows **insufficient evidence** until #116 settles C-BR-02's practical evidence. No weaker substitute |
 
 Sources: the [7.6 kit](phase6/README.md), [DESIGN-FREEZE](phase6/docs/DESIGN-FREEZE.md), [ARCHITECTURE](phase6/docs/ARCHITECTURE.md), [REQUIREMENT-EVALUATOR](phase6/docs/REQUIREMENT-EVALUATOR.md), [evidence-source-audit.csv](phase6/docs/evidence-source-audit.csv), [competency-inventory.csv](phase6/docs/competency-inventory.csv), [qualifications](phase6/qualifications/), [ADR 0004](../adr/0004-marshals-log.md) (the Marshal's Log), and the 7.5 gate and QA ([phase5-gate.md](phase5-gate.md), `phase5-qa.md` on #364).
 
@@ -93,7 +104,7 @@ The visual job waits for #359. 7.6 must leave all of these passing. `registry-ba
 
 ## P6-01-04 Adapter ownership
 
-The passport **derives** its evidence. It never copies it, so the progress store stays the only source of truth, and it's already synced (ADR 0004). Proposed in #365 (2).
+The passport **derives** its evidence. It never copies it, so the progress store stays the only source of truth, and it's already synced (ADR 0004). Approved in #365 (2).
 
 | Source | Owner (writes) | Passport reads through | Evidence kind (#246) |
 |---|---|---|---|
@@ -111,11 +122,11 @@ Modules follow the kit's layout, adapted to the repo: `src/passport/{definitions
 
 ## P6-01-05 Routes
 
-`/passport` and its children collide with no existing route. #244 settled the naming, so the kit's `/passport/expeditions` becomes `/passport/seals` (seals for Atlas Routes). Proposed in #365 (1, 4). "Passport" goes in the header after Atlas (#72).
+`/passport` and its children collide with no existing route. #244 settled the naming, so the kit's `/passport/expeditions` becomes `/passport/seals` (seals for Atlas Routes). Approved in #365 (1, 4). "Passport" goes in the header after Atlas (#72).
 
 ## P6-01-06 Version digest
 
-SHA-256 over canonical JSON: sorted keys, no whitespace, UTF-8. It excludes the lifecycle fields (`status`, `reviewedAt`, `reviewedBy`, `publishedAt`) and needs **no dependency**, since `crypto.subtle.digest` is already used in `src/sync/recovery-code.ts`. A published definition never changes: a change is a new version. An award keeps the digest it was earned under. Proposed in #365 (6).
+SHA-256 over canonical JSON: sorted keys, no whitespace, UTF-8. It excludes the lifecycle fields (`status`, `reviewedAt`, `reviewedBy`, `publishedAt`) and needs **no dependency**, since `crypto.subtle.digest` is already used in `src/sync/recovery-code.ts`. A published definition never changes: a change is a new version. An award keeps the digest it was earned under. Approved in #365 (6).
 
 ## P6-01-07 Registry references
 
@@ -139,14 +150,14 @@ The kit forbids substituting weaker evidence to force publication. So these comp
 
 ## P6-01-08 Competency dependency DAG
 
-The inventory and the qualification drafts declare **no** competency-to-competency dependencies, so the DAG is empty and trivially acyclic. The 7.5 graph's `recommended-prerequisite` edges connect missions, not competencies, and #88's validator already rejects cycles in them. The 7.6 evaluator will still validate the DAG (and depth, node count, duplicates and impossible thresholds) before evaluation. Proposed in #365 (5).
+The inventory and the qualification drafts declare **no** competency-to-competency dependencies, so the DAG is empty and trivially acyclic. The 7.5 graph's `recommended-prerequisite` edges connect missions, not competencies, and #88's validator already rejects cycles in them. The 7.6 evaluator will still validate the DAG (and depth, node count, duplicates and impossible thresholds) before evaluation. Approved in #365 (5).
 
 ## P6-01-09 Budgets
 
 The kit's budgets: 10,000 evidence records, a 10 MiB import, depth 12, 500 rule nodes, 20,000 reflection characters, and 500 KB compressed initial assets.
 
-- **Initial assets:** the app's shared initial JS and CSS are already about **508 KB gzipped** (`index` 193 KB, a shared chunk 293 KB, CSS 9 KB, others 13 KB), before any passport code. The whole-page budget can't hold. #365 (7) proposes at most 60 KB gzipped for the passport's own chunks and art, with the whole page under 750 KB as 7.5 measured. Shrinking the shared chunk would be separate work.
-- **Evidence size:** with derived evidence (#365, 2), the passport stores only award records: tens, not 10,000. They fit a `localStorage` key with its own budget, so the IndexedDB move ADR 0004 left to 7.6 isn't needed yet (#365, 3).
+- **Initial assets:** the app's shared initial JS and CSS are already about **508 KB gzipped** (`index` 193 KB, a shared chunk 293 KB, CSS 9 KB, others 13 KB), before any passport code. The whole-page budget can't hold. #365 (7) set at most 60 KB gzipped for the passport's own chunks and art, with the whole page under 750 KB as 7.5 measured. Shrinking the shared chunk would be separate work.
+- **Evidence size:** with derived evidence (#365, 2), the passport stores only award records: tens, not 10,000. They fit a `localStorage` key with its own budget, so the IndexedDB move ADR 0004 left to 7.6 isn't needed yet (#365, 3, approved).
 - **Route size:** the passport routes are lazy, like the Marshal's Log and the atlas.
 
 ## Gate C vertical slice: Breaker Ridge
@@ -156,7 +167,7 @@ Everything the kit's slice names has now shipped:
 - the `half-open-stampede` lab;
 - the Surviving the Cascade route (draft until #350).
 
-The slice is the Breaker Ridge stamp, the C-BR-01 and C-BR-03 endorsements, Q-BR-001 and one print card. Q-BR-001 also needs C-BR-02, which has no practical evidence (see P6-01-07). #365 (8) recommends showing it as insufficient evidence until #116 settles it.
+The slice is the Breaker Ridge stamp, the C-BR-01 and C-BR-03 endorsements, Q-BR-001 and one print card. Q-BR-001 also needs C-BR-02, which has no practical evidence (see P6-01-07). #365 (8) decided: it shows as insufficient evidence until #116 settles it.
 
 ## Dependencies
 
@@ -164,7 +175,7 @@ The slice is the Breaker Ridge stamp, the C-BR-01 and C-BR-03 endorsements, Q-BR
 |---|---|
 | #65 challenge results in progress | **Done** |
 | 7.4 signed off (#107) | **Done** (closed) |
-| 7.5 signed off (#113) | QA report on #364; release waits on #350, #359 and #363 |
+| 7.5 signed off (#113) | **Done:** #113 closed 2026-12-15. #350 approved; the screen reader pass moved to #254 (#363) |
 | One territory per lesson (#241) | **Decided:** the merged art families |
 | Expedition naming (#244) | **Decided:** Atlas Routes; "expedition" stays Phase 6 |
 
@@ -175,4 +186,4 @@ The slice is the Breaker Ridge stamp, the C-BR-01 and C-BR-03 endorsements, Q-BR
 | #246 | Which records count as evidence, and as what kind: **decided 2026-12-08, table approved** |
 | #244 | Expedition naming: **decided 2026-12-08, Atlas Routes** |
 | #241 | One territory per lesson: **decided 2026-12-08** |
-| #365 | **Open:** the 7.6 contracts (routes, derived evidence, storage, route seals, DAG, digest, budgets, Gate C slice) |
+| #365 | The 7.6 contracts: **decided 2026-12-15, all recommendations accepted** |
