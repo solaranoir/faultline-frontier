@@ -314,3 +314,46 @@ describe("Engineering Network (#111)", () => {
     expect(within(full).getAllByRole("listitem")).toHaveLength(directRelationships(atlasIndex, big.id).length);
   });
 });
+
+describe("Atlas Routes and the Trail Guide (#112)", () => {
+  it("lists the five routes with progress, marked as drafts, with a Trail Guide", async () => {
+    renderAt("/atlas/routes");
+    expect(await screen.findByRole("heading", { level: 1, name: "Atlas Routes" })).toBeInTheDocument();
+    const list = screen.getByRole("region", { name: "Routes" });
+    expect(within(list).getAllByRole("heading", { level: 3 })).toHaveLength(5);
+    expect(within(list).getByRole("link", { name: "Surviving the Cascade" })).toHaveAttribute("href", "/atlas/routes/surviving-the-cascade");
+    expect(screen.getByText(/Draft routes\./)).toBeInTheDocument();
+    const guide = screen.getByRole("region", { name: "Trail Guide" });
+    expect(within(guide).getByText("Start here")).toBeInTheDocument();
+    expect(within(guide).getByText("It's where the trail begins.")).toBeInTheDocument();
+  });
+
+  it("shows a route's stops in order, its labs apart, and the guide's next stop with its reason", async () => {
+    renderAt("/atlas/routes/surviving-the-cascade");
+    expect(await screen.findByRole("heading", { level: 1, name: "Surviving the Cascade" })).toBeInTheDocument();
+    expect(screen.getAllByText("0 of 4 required missions cleared").length).toBeGreaterThan(0);
+    const stops = screen.getByRole("region", { name: "Required missions" });
+    expect(within(stops).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(stops).getByText("Stop 1 · Breaker Ridge")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Labs to try alongside" })).toHaveTextContent("Labs never count toward a route's progress.");
+    const guide = screen.getByRole("region", { name: "Trail Guide" });
+    expect(within(guide).getByText("Next on this route")).toBeInTheDocument();
+    expect(within(guide).getByText("Circuit Breaker Recovery")).toBeInTheDocument();
+    expect(within(guide).getByText(/first required mission on Surviving the Cascade/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Show on the atlas map" })).toHaveAttribute("href", "/atlas?route=surviving-the-cascade");
+  });
+
+  it("recovers from an unknown route", async () => {
+    renderAt("/atlas/routes/nowhere");
+    expect(await screen.findByRole("heading", { level: 1, name: "Route not found" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See every Atlas Route" })).toHaveAttribute("href", "/atlas/routes");
+  });
+
+  it("makes no suggestion and shows no counts when progress can't be read", async () => {
+    localStorage.setItem(PROGRESS_STORAGE_KEY, "{broken-json");
+    renderAt("/atlas/routes/surviving-the-cascade");
+    await screen.findByRole("heading", { level: 1, name: "Surviving the Cascade" });
+    expect(screen.getByText(/the Trail Guide has no suggestion/)).toBeInTheDocument();
+    expect(screen.queryByText(/required missions cleared/)).toBeNull();
+  });
+});
