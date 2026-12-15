@@ -14,6 +14,9 @@
 !docs/design/phase2/assets/lessons
 !docs/design/phase2/assets/families
 !docs/design/phase2/assets/categories
+!docs/design/phase5/assets/cartography-manifest.json
+!docs/design/phase5/assets/atlas-master.svg
+!docs/design/phase5/assets/territories
 !deploy/web
 **/*.test.ts
 **/*.test.tsx

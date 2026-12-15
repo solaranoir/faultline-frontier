@@ -29,6 +29,19 @@ test.describe("accessibility and layout", () => {
     await expectNoHorizontalScroll(page);
   });
 
+  // Frontier Directory and territory view (7.5, #110), with a destination
+  // selected so the briefing is checked too, and down to 320px.
+  for (const path of ["/atlas/directory", "/atlas/territories/breaker-ridge?destination=mission:circuit-breaker-recovery", "/atlas/territories/the-forge"]) {
+    test(`atlas: ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectNoAxeViolations(page);
+      await expectNoHorizontalScroll(page);
+      await page.setViewportSize({ width: 320, height: 800 });
+      await expectNoHorizontalScroll(page);
+    });
+  }
+
   for (const { lesson } of learningPath) {
     test(`lesson: ${lesson.slug}`, async ({ page }) => {
       await page.goto(lessonUrl(lesson.slug));
