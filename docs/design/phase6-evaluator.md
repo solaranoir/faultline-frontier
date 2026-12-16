@@ -123,9 +123,16 @@ The qualification doesn't copy the competency evidence. It points at the compete
 - `awardStanding` also reports an award as affected while evidence it cites is quarantined as conflicting.
 - Evidence that is merely gone, pruned by retention, leaves an award recorded (#377, item 4).
 
-## Open for the owner
+## Decided
 
-Decision **#377** records five interpretations this implementation makes. Each is implemented as recommended, and changing any of them is small.
+Decision **#377** settled five interpretations the contract leaves open, and the owner approved all five recommendations on 2026-12-15:
+1. one passed attempt counts;
+2. different criteria may cite one lab run;
+3. competency levels are awarded too, and qualifications rely on published competencies;
+4. only deletion or conflict marks an award affected;
+5. no version pins until publication.
+
+Item 5 comes back at publication.
 
 ## Left for later tickets
 
