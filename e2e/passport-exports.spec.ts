@@ -95,6 +95,7 @@ test.describe("archive, export and import", () => {
   test("a file that isn't a passport is refused, and nothing changes", async ({ page }) => {
     await seed(page);
     await page.goto("/passport/exports");
+    await expect(page.getByRole("heading", { level: 1, name: "Export and print" })).toBeVisible();
     await page.getByLabel(/Passport file/).setInputFiles({ name: "log.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ version: 1, lessons: {} })) });
     await expect(page.getByRole("alert")).toContainText("isn't a Field Passport export");
     expect(await page.evaluate((key) => localStorage.getItem(key), PASSPORT_KEY)).toBeNull();
