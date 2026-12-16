@@ -42,6 +42,18 @@ test.describe("accessibility and layout", () => {
     });
   }
 
+  // Field Passport (7.6, issue 91): every view, both inspectors, and the not-found page, down to 320px.
+  for (const path of ["/passport", "/passport/territories", "/passport/competencies", "/passport/competencies/C-BR-01", "/passport/qualifications", "/passport/qualifications/Q-XT-001", "/passport/seals", "/passport/awards", "/passport/competencies/C-ZZ-99"]) {
+    test(`passport: ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectNoAxeViolations(page);
+      await expectNoHorizontalScroll(page);
+      await page.setViewportSize({ width: 320, height: 800 });
+      await expectNoHorizontalScroll(page);
+    });
+  }
+
   for (const { lesson } of learningPath) {
     test(`lesson: ${lesson.slug}`, async ({ page }) => {
       await page.goto(lessonUrl(lesson.slug));

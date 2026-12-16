@@ -8,7 +8,7 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   [
-    "flex min-h-11 items-center rounded-control px-3 font-semibold underline-offset-8",
+    "flex min-h-11 items-center rounded-control px-3 font-semibold underline-offset-8 md:px-1.5 lg:px-2 xl:px-3",
     isActive
       ? "bg-ff-selected text-ff-text underline decoration-2"
       : "text-ff-accent hover:underline",

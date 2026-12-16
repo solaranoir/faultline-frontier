@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { competencyDefinitions, PUBLISHED_DIGESTS, qualificationDefinitions, type QualificationDefinition } from "../definitions";
+import {
+  competencyDefinitions,
+  PUBLISHED_DIGESTS,
+  qualificationDefinitions,
+  sealDefinitions,
+  stampDefinitions,
+  type QualificationDefinition,
+} from "../definitions";
 import { canonicalDefinition, canTransition, currentDefinitions, definitionDigest, transition } from "./lifecycle";
 
 /** The publication lifecycle and version digests (issue 118; P6-05-09; decision issue 365, item 6). */
@@ -57,7 +64,7 @@ describe("version digests", () => {
 });
 
 describe("published definitions never change", () => {
-  const all = [...competencyDefinitions, ...qualificationDefinitions];
+  const all = [...competencyDefinitions, ...qualificationDefinitions, ...stampDefinitions, ...sealDefinitions];
 
   it("every published or retired version matches its recorded digest", async () => {
     for (const definition of all.filter((each) => each.status === "published" || each.status === "retired")) {

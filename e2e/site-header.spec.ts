@@ -51,9 +51,9 @@ test.describe("site header", () => {
     await page.goto("/reference");
     if (isNarrow(page)) await menuButton(page).click();
     const links = primaryNav(page).getByRole("link");
-    await expect(links).toHaveText(["Trail", "Atlas", "Bounty Board", "Marshal's Log", "Field Reference"]);
-    await expect(links.nth(4)).toHaveAttribute("aria-current", "page");
-    for (const other of [0, 1, 2, 3]) await expect(links.nth(other)).not.toHaveAttribute("aria-current");
+    await expect(links).toHaveText(["Trail", "Atlas", "Passport", "Bounty Board", "Marshal's Log", "Field Reference"]);
+    await expect(links.nth(5)).toHaveAttribute("aria-current", "page");
+    for (const other of [0, 1, 2, 3, 4]) await expect(links.nth(other)).not.toHaveAttribute("aria-current");
 
     await links.nth(0).click();
     await expect(page).toHaveURL("/");
@@ -92,9 +92,9 @@ test.describe("site header", () => {
     await expect(button).toBeFocused();
     await expect(trail).toBeHidden();
 
-    // Choosing an item navigates and closes the menu (Field Reference is the fifth).
+    // Choosing an item navigates and closes the menu (Field Reference is the sixth).
     await page.keyboard.press("Enter");
-    for (let i = 0; i < 5; i++) await page.keyboard.press("Tab");
+    for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL("/reference");
     await expect(button).toHaveAttribute("aria-expanded", "false");
@@ -112,6 +112,7 @@ test.describe("site header", () => {
           : [
               primaryNav(page).getByRole("link", { name: "Trail" }),
               primaryNav(page).getByRole("link", { name: "Atlas" }),
+              primaryNav(page).getByRole("link", { name: "Passport" }),
               primaryNav(page).getByRole("link", { name: "Bounty Board" }),
               primaryNav(page).getByRole("link", { name: "Marshal's Log" }),
               primaryNav(page).getByRole("link", { name: "Field Reference" }),

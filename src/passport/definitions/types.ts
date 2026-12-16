@@ -1,3 +1,4 @@
+import type { TerritoryId } from "../../content/atlas/territories";
 import type { ConceptId } from "../../content/concepts";
 
 /**
@@ -36,6 +37,8 @@ export const LEVEL_LABELS: Readonly<Record<Level, string>> = {
  * - `challenge-accepted`: items are lesson slugs; a runner-graded attempt the runner accepted.
  * - `lab-assertions-held`: items are `slug/assertionId`; a completed run in which the lab's
  *   assertion held. Recorded with each run since issue 117; older runs have none (unknown).
+ * - `quiz-passed`: items are lesson slugs; a quiz attempt that reached the pass mark (route seals,
+ *   decision issue 380 item 2).
  * - `controlled-comparison`: items are lesson slugs; two completed runs of the same lab, model
  *   version and seed, with different controls: an earlier one that missed a goal and a later one
  *   that met them all. Derived from the run history; approved in decision issue 372.
@@ -46,6 +49,7 @@ export type EvidenceMatch =
   | "lab-run-all-goals"
   | "challenge-accepted"
   | "lab-assertions-held"
+  | "quiz-passed"
   | "controlled-comparison";
 
 /**
@@ -123,5 +127,35 @@ export type QualificationDefinition = {
   /** The root requirement: all of it, never a weaker substitute (phase6/qualifications). */
   requirement: Rule;
   /** Why it is still a draft, when it is. */
+  draftReasons: readonly string[];
+};
+
+/**
+ * A territory stamp (decision issue 380, item 1): every competency of the
+ * territory held at Assessed or above. The cross-territory competencies
+ * belong to no territory and have no stamp.
+ */
+export type StampDefinition = {
+  id: string;
+  version: number;
+  status: DefinitionStatus;
+  title: string;
+  territory: TerritoryId;
+  requirement: Rule;
+  draftReasons: readonly string[];
+};
+
+/**
+ * An Atlas Route seal (decision issue 365, item 4; decision issue 380, item 2):
+ * every required lesson of the route completed and its quiz passed.
+ */
+export type SealDefinition = {
+  id: string;
+  version: number;
+  status: DefinitionStatus;
+  title: string;
+  /** The Atlas Route id (`src/content/atlas/routes.ts`). */
+  route: string;
+  requirement: Rule;
   draftReasons: readonly string[];
 };

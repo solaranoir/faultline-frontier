@@ -1,0 +1,92 @@
+import { gzipSync } from "node:zlib";
+
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Field Passport release checks (7.6, issue 91): navigation, history, deep
+ * links, keyboard use, payload and reflow. Accessibility scans are in
+ * accessibility.spec.ts.
+ */
+
+const isNarrow = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
+const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
+const sections = (page: Page) => page.getByRole("navigation", { name: "Passport sections" });
+
+test.describe("passport journey", () => {
+  test("header → passport → competency → inspector, and back restores each page", async ({ page }) => {
+    await page.goto("/");
+    if (isNarrow(page)) await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Passport" }).click();
+    await expect(page).toHaveURL(/\/passport$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Your Field Passport" })).toBeVisible();
+
+    await sections(page).getByRole("link", { name: "Competency ledger" }).click();
+    await expect(page).toHaveURL(/\/passport\/competencies$/);
+    await page.getByRole("link", { name: /Circuit breaker behavior/ }).click();
+    await expect(page).toHaveURL(/\/passport\/competencies\/C-BR-01$/);
+    await expect(page.getByRole("heading", { level: 2, name: "Circuit breaker behavior" })).toBeVisible();
+    if (isWide(page)) await expect(page.getByRole("complementary", { name: "Inspector" })).toBeVisible();
+    else await expect(page.getByRole("link", { name: "All competencies" })).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/passport\/competencies$/);
+    await page.goBack();
+    await expect(page.getByRole("heading", { level: 1, name: "Your Field Passport" })).toBeVisible();
+  });
+
+  test("an unknown id recovers to the overview", async ({ page }) => {
+    await page.goto("/passport/qualifications/Q-NOPE");
+    await expect(page.getByRole("heading", { level: 1, name: "Not in the passport" })).toBeVisible();
+    await page.getByRole("link", { name: "Go to the passport overview" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Your Field Passport" })).toBeVisible();
+  });
+
+  test("the sections work from the keyboard", async ({ page }) => {
+    test.skip(isNarrow(page), "keyboard order checked on wider layouts");
+    await page.goto("/passport");
+    await sections(page).getByRole("link", { name: "Overview" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(sections(page).getByRole("link", { name: "Territory stamps" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { level: 1, name: "Territory stamps" })).toBeVisible();
+  });
+});
+
+test.describe("payload (decision issue 365, item 7)", () => {
+  test("the passport's own code and art stay under 60 KB, and the whole page under 750 KB", async ({ page }, testInfo) => {
+    test.skip(isNarrow(page), "measured once, on desktop");
+    const sizes = new Map<string, number>();
+    page.on("response", async (response) => {
+      try {
+        sizes.set(response.url(), gzipSync(await response.body()).length);
+      } catch {
+        // Redirects and aborted requests have no body.
+      }
+    });
+    await page.goto("/passport/qualifications/Q-BR-001");
+    await expect(page.getByRole("heading", { level: 1, name: "Qualifications" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const total = [...sizes.values()].reduce((sum, size) => sum + size, 0);
+    const own = [...sizes].filter(([url]) => /Passport|passport-art|qualification-|stamp-|seal-|endorsement-/i.test(url));
+    const passportOnly = own.reduce((sum, [, size]) => sum + size, 0);
+    testInfo.annotations.push({ type: "payload", description: `whole page ${Math.round(total / 1024)} KB gzipped; passport-specific ${Math.round(passportOnly / 1024)} KB` });
+    expect(total).toBeLessThan(750 * 1024);
+    expect(passportOnly).toBeLessThan(60 * 1024);
+  });
+});
+
+test.describe("responsive", () => {
+  const paths = ["/passport", "/passport/territories", "/passport/competencies/C-XT-04", "/passport/qualifications/Q-XT-001", "/passport/seals", "/passport/awards"];
+  for (const width of [320, 768, 1024, 1280]) {
+    test(`no page overflow at ${width}px on any passport page`, async ({ page }) => {
+      test.skip(isNarrow(page), "widths are set explicitly; run once per theme project");
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of paths) {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow, path).toBeLessThanOrEqual(0);
+      }
+    });
+  }
+});

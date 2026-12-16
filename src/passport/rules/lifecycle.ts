@@ -1,5 +1,5 @@
 import { stableJson } from "../../sync/records";
-import type { CompetencyDefinition, DefinitionStatus, QualificationDefinition } from "../definitions/types";
+import type { CompetencyDefinition, DefinitionStatus, QualificationDefinition, SealDefinition, StampDefinition } from "../definitions/types";
 
 /**
  * The publication lifecycle (7.6, issue 118; P6-05-09; DESIGN-FREEZE 20):
@@ -8,7 +8,7 @@ import type { CompetencyDefinition, DefinitionStatus, QualificationDefinition } 
  * award. A retired version stays inspectable and keeps its awards.
  */
 
-export type Definition = CompetencyDefinition | QualificationDefinition;
+export type Definition = CompetencyDefinition | QualificationDefinition | StampDefinition | SealDefinition;
 
 const NEXT: Readonly<Record<DefinitionStatus, readonly DefinitionStatus[]>> = {
   draft: ["review"],

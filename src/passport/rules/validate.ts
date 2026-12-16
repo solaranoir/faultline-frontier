@@ -5,6 +5,8 @@ import {
   type EvidenceRule,
   type QualificationDefinition,
   type Rule,
+  type SealDefinition,
+  type StampDefinition,
 } from "../definitions/types";
 
 /**
@@ -21,7 +23,13 @@ export const MAX_RULE_NODES = 500;
 export type Registry = {
   competencies: readonly CompetencyDefinition[];
   qualifications: readonly QualificationDefinition[];
+  /** Territory stamps and route seals (issue 91); absent means none. */
+  stamps?: readonly StampDefinition[];
+  seals?: readonly SealDefinition[];
 };
+
+/** Every definition with a single requirement: qualifications, stamps and seals. */
+export type RequirementDefinition = QualificationDefinition | StampDefinition | SealDefinition;
 
 export type ProblemCode =
   | "depth"
@@ -74,6 +82,8 @@ export function activityOf(match: EvidenceMatch, item: ParsedItem): string {
       return `${item.slug}/lesson`;
     case "challenge-accepted":
       return `${item.slug}/challenge`;
+    case "quiz-passed":
+      return `${item.slug}/quiz`;
     case "lab-run-all-goals":
     case "lab-assertions-held":
     case "controlled-comparison":
@@ -85,7 +95,7 @@ export const isGroup = (rule: Rule): rule is Extract<Rule, { children: readonly 
   rule.type === "all" || rule.type === "any" || rule.type === "at-least";
 
 /** The roots a definition evaluates: a competency's four levels, or a qualification's requirement. */
-export function rootsOf(definition: CompetencyDefinition | QualificationDefinition): Rule[] {
+export function rootsOf(definition: CompetencyDefinition | RequirementDefinition): Rule[] {
   return "levels" in definition ? LEVELS.map((level) => definition.levels[level]) : [definition.requirement];
 }
 
@@ -139,7 +149,7 @@ export function validateRegistry(registry: Registry): { problems: Problem[]; ord
   const problems: Problem[] = [];
   const competencyIds = new Set<string>(registry.competencies.map((definition) => definition.id));
   const versions = new Set<string>();
-  const definitions = [...registry.competencies, ...registry.qualifications];
+  const definitions = [...registry.competencies, ...registry.qualifications, ...(registry.stamps ?? []), ...(registry.seals ?? [])];
 
   for (const definition of definitions) {
     const key = `${definition.id}@${definition.version}`;

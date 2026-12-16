@@ -59,7 +59,8 @@ export const AwardSchema = z
   .object({
     /** `definitionId@version`, plus `/level` for a competency: the ledger's unique award key. */
     id: Id,
-    kind: z.enum(["competency", "qualification"]),
+    /** A competency level, a qualification, a territory stamp or a route seal (issue 91). */
+    kind: z.enum(["competency", "qualification", "stamp", "seal"]),
     definitionId: z.string().min(1).max(128),
     version: z.number().int().positive(),
     /** A competency endorsement's level; absent for a qualification. */

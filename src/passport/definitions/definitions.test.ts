@@ -5,12 +5,16 @@ import { describe, expect, it } from "vitest";
 import { conceptMap } from "../../content/concept-map";
 import { concepts } from "../../content/concepts";
 import { expeditionTests } from "../../content/expeditions/concepts";
+import { routes } from "../../content/atlas/routes";
+import { TERRITORY_IDS, territoriesById } from "../../content/atlas/territories";
 import { labsByLesson } from "../../content/labs";
 import { learningPath } from "../../content/registry";
 import {
   competencyDefinitions,
   LEVELS,
   qualificationDefinitions,
+  sealDefinitions,
+  stampDefinitions,
   type EvidenceRule,
   type Rule,
 } from ".";
@@ -63,6 +67,8 @@ const allRules = [
     LEVELS.map((level) => d.levels[level]),
   ),
   ...qualificationDefinitions.map((q) => q.requirement),
+  ...stampDefinitions.map((s) => s.requirement),
+  ...sealDefinitions.map((s) => s.requirement),
 ];
 
 function leaves(rule: Rule): Rule[] {
@@ -82,6 +88,8 @@ function resolves(rule: EvidenceRule): boolean[] {
       case "lab-run-all-goals":
       case "controlled-comparison":
         return Boolean(labsByLesson[item]);
+      case "quiz-passed":
+        return Boolean(modules.get(item)?.quiz);
       case "challenge-accepted": {
         const challenge = modules.get(item)?.challenge as
           { optional?: boolean } | undefined;
@@ -237,6 +245,58 @@ describe("the qualification definitions", () => {
     for (const q of qualificationDefinitions) {
       expect(q.status, q.id).toBe("draft");
       expect(q.draftReasons.length, q.id).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("the territory stamps (decision issue 380, item 1)", () => {
+  it("are one draft per territory, titled by the territory", () => {
+    expect(stampDefinitions.map((s) => [s.territory, s.title])).toEqual(
+      TERRITORY_IDS.map((id) => [id, territoriesById.get(id)!.title]),
+    );
+    for (const s of stampDefinitions) {
+      expect(s.status, s.id).toBe("draft");
+      expect(s.draftReasons.length, s.id).toBeGreaterThan(0);
+    }
+  });
+
+  it("each require every competency of the territory, and only those, at Assessed", () => {
+    for (const s of stampDefinitions) {
+      const own = competencyDefinitions
+        .filter((c) => c.domain === s.territory)
+        .map((c) => c.id);
+      expect(own.length, s.id).toBeGreaterThan(0);
+      expect(s.requirement.type).toBe("all");
+      const refs = leaves(s.requirement).filter((r) => r.type !== "all");
+      expect(
+        refs.map((r) => r.type === "competency" && [r.competency, r.level]),
+      ).toEqual(own.map((id) => [id, "assessed"]));
+    }
+  });
+});
+
+describe("the route seals (decision issue 380, item 2)", () => {
+  it("are one draft per Atlas Route, titled by the route", () => {
+    expect(sealDefinitions.map((s) => [s.route, s.title])).toEqual(
+      routes.map((r) => [r.id, r.title]),
+    );
+    for (const s of sealDefinitions) expect(s.status, s.id).toBe("draft");
+  });
+
+  it("each require every required lesson of the route, as it stands, completed and its quiz passed", () => {
+    for (const s of sealDefinitions) {
+      const required = routes
+        .find((r) => r.id === s.route)!
+        .required.map((stop) => stop.lessonSlug);
+      const evidence = leaves(s.requirement).filter(
+        (r): r is EvidenceRule => r.type === "evidence",
+      );
+      expect(
+        evidence.map((r) => [r.match, r.items, r.atLeast, r.distinct]),
+      ).toEqual([
+        ["lesson-completed", required, required.length, "item"],
+        ["quiz-passed", required, required.length, "item"],
+      ]);
     }
   });
 });
