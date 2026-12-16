@@ -2,6 +2,7 @@ import { expeditionLinks } from "../../content/expeditions/catalog";
 import { labsByLesson } from "../../content/labs";
 import { learningModules } from "../../content/registry";
 import { competencyDefinitions, LEVEL_LABELS, type EvidenceMatch, type Level } from "../../passport/definitions";
+import type { CommitFailure } from "../../passport/persistence/repository";
 import type { Evaluation, Status } from "../../passport/rules";
 import { parseItem } from "../../passport/rules";
 import type { IconName } from "../ui/Icon";
@@ -33,17 +34,23 @@ export const levelLabel = (level: Level | null) => (level ? LEVEL_LABELS[level] 
 
 export const DRAFT_LABEL = "Draft: not yet earnable";
 
+/** On every print (issue 119; kit IMPORT-EXPORT). */
+export const PRINT_DISCLAIMER = "Internal learning record: not independently authenticated or externally accredited, and not a certification.";
+
+/** A passport page's document title. */
+export const pageTitle = (section: string) => `${section} · Field Passport`;
+
 /** An imported award (decision issue 383, item 2): kept as history, never counted here. */
 export const IMPORTED_AWARD_LABEL = "Imported, historical: not verified here";
 
 const competencyTitles = new Map<string, string>(competencyDefinitions.map((definition) => [definition.id, definition.title]));
 export const competencyTitle = (id: string) => competencyTitles.get(id) ?? id;
 
-const lessonTitle = (slug: string) => (Object.hasOwn(learningModules, slug) ? learningModules[slug].lesson.title : slug);
+export const lessonTitle = (slug: string) => (Object.hasOwn(learningModules, slug) ? learningModules[slug].lesson.title : slug);
 
 const humanize = (id: string) => id.replace(/[_-]+/g, " ");
 
-const expeditionTitle = (slug: string) => expeditionLinks.find((link) => link.slug === slug)?.title ?? slug;
+export const expeditionTitle = (slug: string) => expeditionLinks.find((link) => link.slug === slug)?.title ?? slug;
 
 /** One evidence item, in words: "Circuit Breaker Recovery: quiz question “What does an open breaker do?”". */
 export function itemLabel(match: EvidenceMatch, item: string): string {
@@ -126,3 +133,12 @@ export function ruleText(evaluation: Evaluation, rule: { match?: EvidenceMatch; 
       return `At least ${required} of these (${counted} met).`;
   }
 }
+
+/** Words for a failed write, shared by reflections and deletion. */
+export const COMMIT_FAILURES: Readonly<Record<CommitFailure, string>> = {
+  stale: "Your passport changed in another tab. It has been reloaded: try again.",
+  "read-only": "The passport's records are being left untouched in this browser, so nothing can be changed.",
+  quota: "This browser's storage is full, so nothing was changed.",
+  budget: "That would take the passport past its storage budget, so nothing was changed.",
+  invalid: "That couldn't be saved as it is, so nothing was changed.",
+};

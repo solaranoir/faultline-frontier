@@ -72,7 +72,7 @@ function PassportNotices() {
   }
   if (notices.length === 0) return null;
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 print:hidden">
       {notices.map((notice) => (
         <p key={notice.key} className="flex items-start gap-2 rounded-panel border border-ff-border bg-ff-surface p-4 text-body">
           <Icon name="info" className="mt-1 shrink-0" />
@@ -92,12 +92,13 @@ function PassportNotices() {
 export default function PassportLayout() {
   return (
     <PassportProvider>
-      <PageMain width="wide" className="space-y-6">
-        <header className="space-y-2">
+      {/* Printing (issue 119): only the page itself prints, edge to edge of the paper's margins. */}
+      <PageMain width="wide" className="space-y-6 print:max-w-none print:px-0 print:py-0">
+        <header className="space-y-2 print:hidden">
           <p className="font-mono text-meta uppercase tracking-wide text-ff-muted">Field Passport</p>
           <p className="text-caption text-ff-muted">{RECORD_NOTICE}</p>
         </header>
-        <div className="grid gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)]">
+        <div className="grid gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)] print:block">
           <SectionNav />
           <div className="min-w-0 space-y-6">
             <PassportNotices />

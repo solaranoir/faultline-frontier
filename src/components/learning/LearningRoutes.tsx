@@ -36,6 +36,14 @@ const PassportQualifications = passportPage("QualificationsPage");
 const PassportSeals = passportPage("SealsPage");
 const PassportAwards = passportPage("AwardsPage");
 const PassportNotFound = passportPage("PassportNotFound");
+// Archive, export and print (issue 119): each its own chunk, loaded when opened.
+const PassportArchive = lazy(() => import("../passport/ArchivePage").then((module) => ({ default: module.ArchivePage })));
+const PassportExports = lazy(() => import("../passport/ExportsPage").then((module) => ({ default: module.ExportsPage })));
+const printPage = (name: "PrintPassportPage" | "PrintQualificationPage" | "PrintCardPage") =>
+  lazy(() => import("../passport/PrintPages").then((pages) => ({ default: pages[name] })));
+const PassportPrint = printPage("PrintPassportPage");
+const PassportPrintQualification = printPage("PrintQualificationPage");
+const PassportPrintCard = printPage("PrintCardPage");
 
 function PassportLoading() {
   return (
@@ -177,6 +185,12 @@ export function LearningRoutes() {
           <Route path="qualifications/:id" element={<PassportQualifications />} />
           <Route path="seals" element={<PassportSeals />} />
           <Route path="awards" element={<PassportAwards />} />
+          <Route path="evidence" element={<PassportArchive />} />
+          <Route path="evidence/:id" element={<PassportArchive />} />
+          <Route path="exports" element={<PassportExports />} />
+          <Route path="print" element={<PassportPrint />} />
+          <Route path="print/qualifications/:id" element={<PassportPrintQualification />} />
+          <Route path="print/cards/:kind/:id" element={<PassportPrintCard />} />
           <Route path="*" element={<PassportNotFound />} />
         </Route>
 

@@ -43,7 +43,7 @@ export function SiteHeader() {
   };
 
   return (
-    <header className="border-b border-ff-border bg-ff-surface">
+    <header className="border-b border-ff-border bg-ff-surface print:hidden">
       <div className="relative mx-auto flex min-h-16 max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-8">
         <BrandLockup />
 

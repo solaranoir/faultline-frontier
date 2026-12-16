@@ -2,8 +2,14 @@ import type { ReactNode } from "react";
 
 import type { DefinitionStatus, EvidenceRule, Rule } from "../../passport/definitions";
 import type { Evaluation, Status } from "../../passport/rules";
+import { INSPECTOR_QUERY, useMediaQuery } from "../atlas/use-media-query";
 import { Icon } from "../ui/Icon";
+import { TextLink } from "../ui/lists";
 import { passportArt } from "./art";
+import { usePassport } from "./passport-state";
+import type { Known } from "./selectors";
+import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
+import { PASSPORT_PATH } from "./paths";
 import { activityLabel, DRAFT_LABEL, itemLabel, ruleText, STATUS_ICONS, STATUS_LABELS } from "./labels";
 
 /** A rule's or award's status, as words and an icon: never colour alone. */
@@ -86,5 +92,66 @@ function RequirementNode({ rule, evaluation }: { rule: Rule; evaluation: Evaluat
         </ul>
       )}
     </li>
+  );
+}
+
+
+export function Heading({ children }: { children: ReactNode }) {
+  return <h1 className="font-display text-lesson-title font-bold text-ff-heading [overflow-wrap:anywhere]">{children}</h1>;
+}
+
+/** What a page shows when the evaluation isn't known (P6-06-11): unknown progress is not empty progress. */
+export function Unknown({ evaluation }: { evaluation: ReturnType<typeof usePassport>["evaluation"] }) {
+  if (evaluation.status === "invalid") {
+    return (
+      <p className="text-body">
+        The passport's definitions didn't pass their checks, so nothing is evaluated. This is a fault in Faultline Frontier, not in your work.
+      </p>
+    );
+  }
+  return <p className="text-body">Nothing is shown as met or missing until your saved progress can be read.</p>;
+}
+
+/** Runs `render` with a known evaluation, or says why there isn't one. */
+export function WithEvaluation({ render }: { render: (evaluation: Known) => ReactNode }) {
+  const { evaluation } = usePassport();
+  return evaluation.status === "known" ? render(evaluation) : <Unknown evaluation={evaluation} />;
+}
+
+/** A list with an inspector: side by side from 1024px, the inspector alone below that when one is open. */
+export function ListWithInspector({ list, inspector, backTo, backLabel }: { list: ReactNode; inspector?: ReactNode; backTo: string; backLabel: string }) {
+  const wide = useMediaQuery(INSPECTOR_QUERY);
+  if (!inspector) return <>{list}</>;
+  if (!wide) {
+    return (
+      <div className="space-y-4">
+        <p>
+          <TextLink to={backTo}>{backLabel}</TextLink>
+        </p>
+        {inspector}
+      </div>
+    );
+  }
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="min-w-0">{list}</div>
+      <aside aria-label="Inspector" className="min-w-0">
+        {inspector}
+      </aside>
+    </div>
+  );
+}
+
+/** An unknown passport id: say so, and offer the overview. */
+export function PassportNotFound() {
+  useDocumentTitle(NOT_FOUND_TITLE);
+  return (
+    <div className="space-y-4">
+      <Heading>Not in the passport</Heading>
+      <p className="text-body">This page isn't part of the Field Passport. The link may be old or mistyped.</p>
+      <p>
+        <TextLink to={PASSPORT_PATH}>Go to the passport overview</TextLink>
+      </p>
+    </div>
   );
 }
