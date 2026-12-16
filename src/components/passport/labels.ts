@@ -33,6 +33,9 @@ export const levelLabel = (level: Level | null) => (level ? LEVEL_LABELS[level] 
 
 export const DRAFT_LABEL = "Draft: not yet earnable";
 
+/** An imported award (decision issue 383, item 2): kept as history, never counted here. */
+export const IMPORTED_AWARD_LABEL = "Imported, historical: not verified here";
+
 const competencyTitles = new Map<string, string>(competencyDefinitions.map((definition) => [definition.id, definition.title]));
 export const competencyTitle = (id: string) => competencyTitles.get(id) ?? id;
 

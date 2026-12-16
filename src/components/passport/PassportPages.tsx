@@ -9,7 +9,7 @@ import { TextLink } from "../ui/lists";
 import { Panel } from "../ui/Panel";
 import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
 import { endorsementArtId, qualificationArtId } from "./art";
-import { competencyTitle, levelLabel } from "./labels";
+import { competencyTitle, IMPORTED_AWARD_LABEL, levelLabel } from "./labels";
 import { DraftBadge, PassportArt, RequirementTree, StatusLabel } from "./PassportParts";
 import { usePassport } from "./passport-state";
 import {
@@ -402,7 +402,8 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 export function AwardsPage() {
   useDocumentTitle(pageTitle("Award history"));
   const { ledger, index } = usePassport();
-  const awards = awardsNewestFirst(ledger.awards);
+  // Imported awards are listed with the rest, labelled historical (decision issue 383, item 2).
+  const awards = awardsNewestFirst([...ledger.awards, ...ledger.importedAwards]);
   return (
     <div className="space-y-6">
       <Heading>Award history</Heading>
@@ -419,11 +420,11 @@ export function AwardsPage() {
             const standing = awardStanding(award, ledger, index);
             const title = award.kind === "competency" ? `${competencyTitle(award.definitionId)}: ${LEVEL_LABELS[award.level!]}` : definitionTitle(award.definitionId);
             return (
-              <Panel as="li" key={award.id} className="space-y-1">
+              <Panel as="li" key={`${award.origin}:${award.id}`} className="space-y-1">
                 <h2 className="font-semibold [overflow-wrap:anywhere]">{title}</h2>
                 <p className="text-caption text-ff-muted">
                   {AWARD_KIND_LABELS[award.kind]} · version {award.version} · recorded {dateFormat.format(new Date(award.recordedAt))}
-                  {award.origin === "imported" ? " · imported, not verified here" : ""}
+                  {award.origin === "imported" ? ` · ${IMPORTED_AWARD_LABEL}` : ""}
                 </p>
                 {standing === "affected" && (
                   <p className="flex items-start gap-2 text-body">

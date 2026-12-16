@@ -2,19 +2,21 @@ import { z } from "zod";
 
 import { LEVELS, type Level } from "../definitions/types";
 import { canonicalId } from "../evidence/identity";
-import type { EvidenceRecord } from "../evidence/types";
+import { EvidenceRecordSchema } from "../evidence/schema";
+import { MAX_EVIDENCE_RECORDS, type EvidenceRecord } from "../evidence/types";
 
 /**
  * The passport's own ledger (7.6, issue 117): the little the passport must
  * store itself. Evidence is derived from progress (decision issue 365,
  * item 2), so the ledger holds only award records, reflections and the
- * suppression tombstones that hide deleted evidence. It lives in one
+ * suppression tombstones that hide deleted evidence, plus what an import
+ * brought in (schema 2, decision issue 383, items 1 and 2). It lives in one
  * `localStorage` key (decision issue 365, item 3); see `repository.ts`.
  *
  * Local records are not tamper-proof, and nothing here claims otherwise.
  */
 
-export const LEDGER_SCHEMA_VERSION = 1;
+export const LEDGER_SCHEMA_VERSION = 2;
 
 /** Kit budget (DESIGN-FREEZE, Scope): characters in one reflection. */
 export const MAX_REFLECTION_CHARS = 20_000;
@@ -84,17 +86,34 @@ export const SuppressionSchema = z.object({ evidenceId: Id, at: Time }).strict()
 
 const unique = <T>(items: T[], key: (item: T) => string) => new Set(items.map(key)).size === items.length;
 
+/** Imported evidence: relabelled imported and unverified, so it never counts toward an award. */
+const ImportedEvidenceSchema = EvidenceRecordSchema.refine(
+  (record) => record.origin !== "native" && record.integrity === "unverified",
+  "imported evidence is never native or verified",
+);
+
+/** An imported award: historical, never relied on, never blocking a native one (decision issue 383, item 2). */
+const ImportedAwardSchema = AwardSchema.refine((award) => award.origin === "imported", "an imported award says so");
+
 export const LedgerSchema = z
   .object({
     schemaVersion: z.literal(LEDGER_SCHEMA_VERSION),
     /** Bumped by every commit: a commit names the revision it read (compare-and-swap). */
     revision: z.number().int().nonnegative(),
+    /** Awards recorded in this browser: origin native. */
     awards: z.array(AwardSchema).max(1_000),
     reflections: z.array(ReflectionSchema).max(500),
     suppressions: z.array(SuppressionSchema).max(10_000),
+    /** Evidence from imported files (schema 2). */
+    imported: z.array(ImportedEvidenceSchema).max(MAX_EVIDENCE_RECORDS),
+    /** Awards from imported files (schema 2), kept apart from the native list. */
+    importedAwards: z.array(ImportedAwardSchema).max(1_000),
   })
   .strict()
   .refine((ledger) => unique(ledger.awards, (award) => award.id), "one award per definition version")
+  .refine((ledger) => ledger.awards.every((award) => award.origin === "native"), "awards recorded here are native")
+  .refine((ledger) => unique(ledger.imported, (record) => record.id), "one imported record per evidence id")
+  .refine((ledger) => unique(ledger.importedAwards, (award) => award.id), "one imported award per definition version")
   .refine((ledger) => unique(ledger.reflections, (reflection) => reflection.id), "reflection ids are unique")
   .refine((ledger) => unique(ledger.suppressions, (suppression) => suppression.evidenceId), "one suppression per evidence id");
 
@@ -109,6 +128,8 @@ export const emptyLedger = (): Ledger => ({
   awards: [],
   reflections: [],
   suppressions: [],
+  imported: [],
+  importedAwards: [],
 });
 
 export const awardId = (definitionId: string, version: number, level?: Level) =>
@@ -144,27 +165,31 @@ export function reflectionEvidence(ledger: Ledger): EvidenceRecord[] {
 }
 
 /**
- * P6-04-12: deletes one piece of evidence. A reflection's text is removed. A
- * derived record gets a suppression tombstone instead, since its source is
- * progress, which the passport never writes. Either way, every award that
- * cited it is marked affected and the reference is redacted.
+ * P6-04-12: deletes one piece of evidence. A reflection's text, or an
+ * imported record, is removed. A derived record gets a suppression tombstone
+ * instead, since its source is progress, which the passport never writes.
+ * Either way, every award that cited it is marked affected and the reference
+ * is redacted.
  */
 export function deleteEvidence(ledger: Ledger, evidenceId: string, at: string): Ledger {
   const reflection = ledger.reflections.find((each) => reflectionEvidenceId(each.id) === evidenceId);
   const reflections = reflection ? ledger.reflections.filter((each) => each !== reflection) : ledger.reflections;
-  const suppressed = reflection || ledger.suppressions.some((each) => each.evidenceId === evidenceId);
+  const wasImported = ledger.imported.some((record) => record.id === evidenceId);
+  const imported = wasImported ? ledger.imported.filter((record) => record.id !== evidenceId) : ledger.imported;
+  const suppressed = reflection || wasImported || ledger.suppressions.some((each) => each.evidenceId === evidenceId);
   const suppressions = suppressed ? ledger.suppressions : [...ledger.suppressions, { evidenceId, at }];
-  const cited = ledger.awards.map((award) =>
+  const redact = (award: Award): Award =>
     award.evidenceIds.includes(evidenceId)
-      ? {
-          ...award,
-          affected: true,
-          evidenceIds: award.evidenceIds.filter((id) => id !== evidenceId),
-          redacted: award.redacted + 1,
-        }
-      : award,
-  );
-  return { ...ledger, reflections, suppressions, awards: propagateAffected(cited) };
+      ? { ...award, affected: true, evidenceIds: award.evidenceIds.filter((id) => id !== evidenceId), redacted: award.redacted + 1 }
+      : award;
+  return {
+    ...ledger,
+    reflections,
+    imported,
+    suppressions,
+    awards: propagateAffected(ledger.awards.map(redact)),
+    importedAwards: propagateAffected(ledger.importedAwards.map(redact)),
+  };
 }
 
 /** An award that relied on an affected award (a qualification on a competency level) is affected too. */

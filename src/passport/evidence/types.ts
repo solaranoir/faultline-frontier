@@ -66,8 +66,9 @@ export type Outcome =
       labId: string;
       /** Cancelled runs are never saved; budget-exhausted and errored runs can't satisfy completed-run rules. */
       termination: "completed" | "budget-exhausted" | "error";
-      seed: number;
-      controls: Record<string, number | string>;
+      /** Seed and controls are absent only in an imported summary export (decision issue 383, item 3). */
+      seed?: number;
+      controls?: Record<string, number | string>;
       goals: Record<string, GoalOutcome>;
       /** By assertion id; absent for older runs and labs without assertions. */
       assertions?: Record<string, AssertionOutcome>;

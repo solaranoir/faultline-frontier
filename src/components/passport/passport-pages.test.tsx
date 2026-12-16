@@ -227,14 +227,14 @@ describe("award history (P6-06-08)", () => {
   it("lists recorded awards, newest first, and labels affected and imported ones", async () => {
     const base = { version: 1, digest: "a".repeat(64), evidenceIds: [], snapshot: { rules: {}, relies: [] } };
     let ledger = recordAward(emptyLedger(), { ...base, kind: "qualification", definitionId: "Q-BR-001", recordedAt: "2027-01-01T00:00:00.000Z", origin: "native" });
-    ledger = recordAward(ledger, { ...base, kind: "competency", definitionId: "C-BR-01", level: "applied", recordedAt: "2027-02-01T00:00:00.000Z", origin: "imported" });
-    ledger = { ...ledger, awards: ledger.awards.map((award) => (award.kind === "qualification" ? { ...award, affected: true } : award)) };
+    const imported = recordAward(emptyLedger(), { ...base, kind: "competency", definitionId: "C-BR-01", level: "applied", recordedAt: "2027-02-01T00:00:00.000Z", origin: "imported" });
+    ledger = { ...ledger, awards: ledger.awards.map((award) => ({ ...award, affected: true })), importedAwards: imported.awards };
     localStorage.setItem(PASSPORT_STORAGE_KEY, JSON.stringify(ledger));
     renderAt("/passport/awards");
     await h1("Award history");
     const titles = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
     expect(titles).toEqual(["Circuit breaker behavior: Applied", "Resilience Engineering"]);
-    expect(screen.getByText(/imported, not verified here/)).toBeInTheDocument();
+    expect(screen.getByText(/Imported, historical: not verified here/)).toBeInTheDocument();
     expect(screen.getByText("Affected.")).toBeInTheDocument();
   });
 });
