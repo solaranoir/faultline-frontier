@@ -205,4 +205,4 @@ export function propagateAffected(awards: Award[]): Award[] {
 
 /** P6-04-13: what a reset says, since derived evidence comes back from progress. */
 export const RESET_EXPLANATION =
-  "Resetting the passport clears its awards, reflections and hidden evidence in this browser. Evidence from your lessons, quizzes, challenges, labs and expeditions comes from your saved progress, so it will appear again; to remove that too, delete your progress in the Marshal's Log.";
+  "Resetting the passport clears its awards, reflections, imported records and hidden evidence in this browser. Evidence from your lessons, quizzes, challenges, labs and expeditions comes from your saved progress, so it will appear again; to remove that too, delete your progress in the Marshal's Log.";

@@ -27,7 +27,12 @@ import { current, levelCounts, type Known } from "./selectors";
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "long" });
 
 /** Recorded (historical) if an award exists, otherwise the current status, with a draft's label. */
-function statusText(definition: { id: string; status: string }, evaluations: Record<string, QualificationEvaluation> | undefined, awards: Award[]): string {
+function statusText(
+  definition: { id: string; status: string },
+  evaluations: Record<string, QualificationEvaluation> | undefined,
+  awards: Award[],
+  { draftLabel = true } = {},
+): string {
   const recorded = awards.find((award) => award.definitionId === definition.id);
   if (recorded) {
     const on = dateFormat.format(new Date(recorded.recordedAt));
@@ -35,7 +40,7 @@ function statusText(definition: { id: string; status: string }, evaluations: Rec
   }
   const status = evaluations?.[definition.id]?.evaluation.status;
   const text = status ? STATUS_LABELS[status] : "Status unknown";
-  return definition.status === "published" ? text : `${text} · ${DRAFT_LABEL}`;
+  return definition.status === "published" || !draftLabel ? text : `${text} · ${DRAFT_LABEL}`;
 }
 
 const evidenceText = (count: number) => (count === 0 ? "No evidence cited yet" : `${count} evidence ${count === 1 ? "record" : "records"} cited`);
@@ -47,7 +52,7 @@ function PrintControls({ hint, children }: { hint: string; children?: ReactNode 
       <p className="text-body">{hint}</p>
       {children}
       <div className="flex flex-wrap items-center gap-4">
-        <Button icon="copy" onClick={() => window.print()}>
+        <Button onClick={() => window.print()}>
           Print
         </Button>
         <TextLink to={EXPORTS_PATH}>Back to export and print</TextLink>
@@ -255,7 +260,7 @@ function cardFor(kind: string, id: string, passport: ReturnType<typeof usePasspo
         title: definition.title,
         identifier: definition.id,
         version: `Definition version ${definition.version}`,
-        outcome: `${statusText(definition, known?.qualifications, awards)}. ${evidenceText(result?.evaluation.evidenceIds.length ?? 0)}.`,
+        outcome: `${statusText(definition, known?.qualifications, awards, { draftLabel: false })}. ${evidenceText(result?.evaluation.evidenceIds.length ?? 0)}.`,
         draft: definition.status !== "published",
       };
     }
@@ -269,7 +274,7 @@ function cardFor(kind: string, id: string, passport: ReturnType<typeof usePasspo
         title: definition.title,
         identifier: definition.id,
         version: `Definition version ${definition.version}`,
-        outcome: `${statusText(definition, known?.seals, awards)}. ${evidenceText(result?.evaluation.evidenceIds.length ?? 0)}.`,
+        outcome: `${statusText(definition, known?.seals, awards, { draftLabel: false })}. ${evidenceText(result?.evaluation.evidenceIds.length ?? 0)}.`,
         draft: definition.status !== "published",
       };
     }

@@ -90,5 +90,5 @@ Recorded for the acceptance criterion "no streaks, points, scarcity mechanics or
 
 - **Visual baselines:** the header change alters every existing screenshot. Regenerating them waits on the owner (#381).
 - **Manual screen reader pass:** like 7.5's #363, a person still needs to check the pages with a screen reader.
-- **#119:** the evidence archive, deletion and reset UI, import and export, and print layouts.
+- **#119:** done; see [phase6-portability.md](phase6-portability.md).
 - **#115:** label text, thumbnail and print checks of the art in place.

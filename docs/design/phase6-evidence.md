@@ -74,10 +74,10 @@ One `localStorage` key, `faultline-frontier:passport:v1`, holds the ledger (#365
 | Volatile mode | When storage can't be used at all, the ledger lives in memory and reports `volatile`. #91 must label it and make no durable award claim |
 | Deletion | A reflection's text is removed. Derived evidence gets a tombstone, and progress is untouched. Any award that cited the evidence is marked `affected`, and the reference is redacted (counted in `redacted`) |
 | Reset | Clears the ledger and returns what was stored, so it can be saved first. `RESET_EXPLANATION` says derived evidence will come back from progress |
-| Budget | 256 KB for the ledger. A commit over it is refused |
+| Budget | 1 MiB for the ledger (256 KB until #119 added imported records; decision #383, item 1). A commit over it is refused |
 
 ## Left for later tickets
 
 - **#118 (evaluator and award records):** done; see [phase6-evaluator.md](phase6-evaluator.md).
-- **#119 (archive, import/export and print):** the import preview and commit UI on top of `mergeIncoming`, a JSON backup on reset and deletion, and the exports.
+- **#119 (archive, import/export and print):** done; see [phase6-portability.md](phase6-portability.md).
 - **#91 (passport interfaces):** the labels for the volatile and read-only modes, and the deletion and reset UI.
