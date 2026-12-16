@@ -25,6 +25,26 @@ const NetworkPage = lazy(() => import("../atlas/NetworkPage"));
 const RoutesPage = lazy(() => import("../atlas/RoutesPage"));
 const RoutePage = lazy(() => import("../atlas/RoutePage"));
 
+// The Field Passport loads only on passport routes (7.6, routes approved in issue 365).
+const PassportLayout = lazy(() => import("../passport/PassportLayout"));
+const passportPage = (name: "OverviewPage" | "StampsPage" | "CompetenciesPage" | "QualificationsPage" | "SealsPage" | "AwardsPage" | "PassportNotFound") =>
+  lazy(() => import("../passport/PassportPages").then((pages) => ({ default: pages[name] })));
+const PassportOverview = passportPage("OverviewPage");
+const PassportStamps = passportPage("StampsPage");
+const PassportCompetencies = passportPage("CompetenciesPage");
+const PassportQualifications = passportPage("QualificationsPage");
+const PassportSeals = passportPage("SealsPage");
+const PassportAwards = passportPage("AwardsPage");
+const PassportNotFound = passportPage("PassportNotFound");
+
+function PassportLoading() {
+  return (
+    <p role="status" className="p-8 text-ff-muted">
+      Loading the passport…
+    </p>
+  );
+}
+
 function AtlasLoading() {
   return (
     <p role="status" className="p-8 text-ff-muted">
@@ -140,6 +160,25 @@ export function LearningRoutes() {
             </Suspense>
           }
         />
+
+        <Route
+          path="/passport"
+          element={
+            <Suspense fallback={<PassportLoading />}>
+              <PassportLayout />
+            </Suspense>
+          }
+        >
+          <Route index element={<PassportOverview />} />
+          <Route path="territories" element={<PassportStamps />} />
+          <Route path="competencies" element={<PassportCompetencies />} />
+          <Route path="competencies/:id" element={<PassportCompetencies />} />
+          <Route path="qualifications" element={<PassportQualifications />} />
+          <Route path="qualifications/:id" element={<PassportQualifications />} />
+          <Route path="seals" element={<PassportSeals />} />
+          <Route path="awards" element={<PassportAwards />} />
+          <Route path="*" element={<PassportNotFound />} />
+        </Route>
 
         <Route path="*" element={<NotFoundPage />} />
       </Route>

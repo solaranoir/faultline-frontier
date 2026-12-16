@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { competencyDefinitions, LEVELS, qualificationDefinitions, type CompetencyDefinition, type EvidenceRule, type Rule } from "../definitions";
+import {
+  competencyDefinitions,
+  LEVELS,
+  qualificationDefinitions,
+  sealDefinitions,
+  stampDefinitions,
+  type CompetencyDefinition,
+  type EvidenceRule,
+  type Rule,
+} from "../definitions";
 import { canonicalId, dedupe } from "../evidence/identity";
 import { cumulativeLevel, evaluatePassport, evaluateRule, evidenceContext, type Evaluation, type Status } from "./evaluate";
 import { challenge, index, labRun, lesson, quiz, record, shuffled } from "./testing";
@@ -127,6 +136,15 @@ describe("evidence predicates (P6-05-03)", () => {
     const rule = leaf("r", "s", { match: "challenge-accepted" });
     expect(run(rule, [challenge("s", true)]).status).toBe("satisfied");
     expect(run(rule, [challenge("s", false)]).status).toBe("unsatisfied");
+    expect(run(rule, []).status).toBe("insufficient-evidence");
+  });
+
+  it("need a quiz attempt that reached the pass mark for quiz-passed", () => {
+    const rule = leaf("r", "s", { match: "quiz-passed" });
+    expect(run(rule, [quiz("s", {})]).status).toBe("satisfied");
+    const failed = record("quiz", "s", { kind: "assessment", passed: false, score: 0.2 }, { attempt: "q1" });
+    expect(run(rule, [failed]).status).toBe("unsatisfied");
+    expect(run(rule, [failed, quiz("s", {}, { attempt: "q2" })]).status).toBe("satisfied");
     expect(run(rule, []).status).toBe("insufficient-evidence");
   });
 
@@ -260,7 +278,7 @@ describe("competencies and cumulative levels (P6-05-05, -06)", () => {
 });
 
 describe("determinism: property tests", () => {
-  const registry = { competencies: competencyDefinitions, qualifications: qualificationDefinitions };
+  const registry = { competencies: competencyDefinitions, qualifications: qualificationDefinitions, stamps: stampDefinitions, seals: sealDefinitions };
   // A broad slice of real evidence: every lesson completed, every listed item shown once, passed or failed.
   const evidence = (() => {
     const records = [];
@@ -311,6 +329,31 @@ describe("determinism: property tests", () => {
   it.each([11, 12, 13])("gives the same result with duplicate records (seed %i)", (seed) => {
     const doubled = shuffled([...evidence, ...shuffled(evidence, seed).slice(0, evidence.length / 2)], seed);
     expect(JSON.stringify(evaluatePassport(registry, index(doubled)))).toBe(baseline);
+  });
+});
+
+describe("stamps and seals (issue 91)", () => {
+  const registry = { competencies: competencyDefinitions, qualifications: qualificationDefinitions, stamps: stampDefinitions, seals: sealDefinitions };
+
+  it("evaluates every stamp and seal, with nothing shown as insufficient evidence", () => {
+    const result = evaluatePassport(registry, index([]));
+    if (result.status !== "known") throw new Error(result.status);
+    expect(Object.keys(result.stamps)).toHaveLength(6);
+    expect(Object.keys(result.seals)).toHaveLength(5);
+    for (const each of [...Object.values(result.stamps), ...Object.values(result.seals)]) expect(each.evaluation.status, each.id).toBe("insufficient-evidence");
+  });
+
+  it("satisfies a seal when every required lesson is completed and its quiz passed", () => {
+    const seal = sealDefinitions.find((s) => s.id === "seal-surviving-the-cascade")!;
+    const lessons = ["circuit-breaker-recovery", "graceful-degradation", "retries-and-shutdown", "green-dashboard"];
+    const all = lessons.flatMap((slug) => [lesson(slug), quiz(slug, {})]);
+    const result = evaluatePassport({ ...registry, seals: [seal] }, index(all));
+    expect(result.status === "known" && result.seals[seal.id].evaluation.status).toBe("satisfied");
+    const missing = evaluatePassport({ ...registry, seals: [seal] }, index(all.slice(1)));
+    expect(missing.status === "known" && missing.seals[seal.id].evaluation.children![0]).toMatchObject({
+      status: "insufficient-evidence",
+      missing: ["circuit-breaker-recovery"],
+    });
   });
 });
 

@@ -2,13 +2,14 @@ import { LEVELS, type CompetencyDefinition, type Level } from "../definitions/ty
 import type { EvidenceIndex } from "../evidence";
 import { awardId, recordAward, type Award, type Ledger } from "../persistence/ledger";
 import type { CommitFailure, LedgerRepository } from "../persistence/repository";
-import type { Evaluation, PassportEvaluation, Status } from "./evaluate";
+import type { Evaluation, PassportEvaluation, QualificationEvaluation, Status } from "./evaluate";
 import { currentDefinitions, definitionDigest, type Definition } from "./lifecycle";
-import type { Registry } from "./validate";
+import type { Registry, RequirementDefinition } from "./validate";
 
 /**
  * Award records (7.6, issue 118; P6-05-10 to -12; DESIGN-FREEZE 14, 19, 23).
  *
+ * - Kinds: competency levels, qualifications, territory stamps and route seals (issue 91).
  * - Only a **published** definition with a **satisfied** root awards, and only
  *   if every competency it relies on is published too, so its meaning can't
  *   shift under it. A competency awards once per level it holds.
@@ -50,7 +51,9 @@ export async function eligibleAwards(
 ): Promise<AwardCandidate[]> {
   if (result.status !== "known") return [];
   const competencies = new Map<string, CompetencyDefinition>(currentDefinitions(registry.competencies).map((definition) => [definition.id, definition]));
-  const qualifications = new Map(currentDefinitions(registry.qualifications).map((definition) => [definition.id, definition]));
+  const byIdOf = (definitions: readonly RequirementDefinition[]) =>
+    new Map<string, RequirementDefinition>(currentDefinitions(definitions).map((definition) => [definition.id, definition]));
+  const qualifications = byIdOf(registry.qualifications);
 
   /** The level awards an evaluation relies on, or undefined if one of their definitions isn't published. */
   const relies = (evaluation: Evaluation): string[] | undefined => {
@@ -85,22 +88,31 @@ export async function eligibleAwards(
       });
     }
   }
-  for (const [id, qualification] of [...Object.entries(result.qualifications)].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    const definition = qualifications.get(id);
-    const evaluation = qualification.evaluation;
-    if (definition?.status !== "published" || definition.version !== qualification.version || evaluation.status !== "satisfied") continue;
-    const relied = relies(evaluation);
-    if (!relied) continue;
-    candidates.push({
-      ...base,
-      kind: "qualification",
-      definitionId: id,
-      version: definition.version,
-      digest: await digestOf(definition),
-      evidenceIds: evaluation.evidenceIds,
-      snapshot: { rules: ruleStatuses(evaluation), relies: relied },
-    });
-  }
+  const requirementAwards = async (
+    kind: "qualification" | "stamp" | "seal",
+    evaluations: Record<string, QualificationEvaluation>,
+    definitions: ReadonlyMap<string, RequirementDefinition>,
+  ) => {
+    for (const [id, each] of [...Object.entries(evaluations)].sort(([a], [b]) => (a < b ? -1 : 1))) {
+      const definition = definitions.get(id);
+      const evaluation = each.evaluation;
+      if (definition?.status !== "published" || definition.version !== each.version || evaluation.status !== "satisfied") continue;
+      const relied = relies(evaluation);
+      if (!relied) continue;
+      candidates.push({
+        ...base,
+        kind,
+        definitionId: id,
+        version: definition.version,
+        digest: await digestOf(definition),
+        evidenceIds: evaluation.evidenceIds,
+        snapshot: { rules: ruleStatuses(evaluation), relies: relied },
+      });
+    }
+  };
+  await requirementAwards("qualification", result.qualifications, qualifications);
+  await requirementAwards("stamp", result.stamps, byIdOf(registry.stamps ?? []));
+  await requirementAwards("seal", result.seals, byIdOf(registry.seals ?? []));
   return candidates;
 }
 

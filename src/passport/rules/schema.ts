@@ -1,7 +1,8 @@
 import { z } from "zod";
 
+import { TERRITORY_IDS } from "../../content/atlas/territories";
 import { concepts, type ConceptId } from "../../content/concepts";
-import { LEVELS, type CompetencyDefinition, type QualificationDefinition, type Rule } from "../definitions/types";
+import { LEVELS, type CompetencyDefinition, type QualificationDefinition, type Rule, type SealDefinition, type StampDefinition } from "../definitions/types";
 import { MAX_RULE_DEPTH, MAX_RULE_NODES } from "./validate";
 
 /**
@@ -25,7 +26,7 @@ export const RuleSchema: z.ZodType<Rule> = z.lazy(() =>
       .object({
         type: z.literal("evidence"),
         id: Id,
-        match: z.enum(["lesson-completed", "item-correct", "lab-run-all-goals", "challenge-accepted", "lab-assertions-held", "controlled-comparison"]),
+        match: z.enum(["lesson-completed", "item-correct", "lab-run-all-goals", "challenge-accepted", "lab-assertions-held", "quiz-passed", "controlled-comparison"]),
         items: z.array(z.string().min(1).max(256)).min(1).max(MAX_RULE_NODES),
         atLeast: z.number().int().positive(),
         distinct: z.enum(["item", "activity"]),
@@ -81,6 +82,26 @@ export const QualificationDefinitionSchema: z.ZodType<QualificationDefinition> =
   })
   .strict();
 
+export const StampDefinitionSchema: z.ZodType<StampDefinition> = z
+  .object({
+    ...definition,
+    id: Id,
+    territory: z.enum(TERRITORY_IDS),
+    requirement: RuleSchema,
+    draftReasons: z.array(z.string().min(1).max(1000)).max(20),
+  })
+  .strict();
+
+export const SealDefinitionSchema: z.ZodType<SealDefinition> = z
+  .object({
+    ...definition,
+    id: Id,
+    route: Id,
+    requirement: RuleSchema,
+    draftReasons: z.array(z.string().min(1).max(1000)).max(20),
+  })
+  .strict();
+
 /**
  * Checks size, rule depth and rule count without recursion. A rule node is
  * any object with a `type`; its depth counts from its definition's root.
@@ -123,3 +144,5 @@ function bounded<T>(schema: z.ZodType<T>, raw: unknown): ParsedDefinition<T> {
 
 export const parseCompetencyDefinition = (raw: unknown) => bounded(CompetencyDefinitionSchema, raw);
 export const parseQualificationDefinition = (raw: unknown) => bounded(QualificationDefinitionSchema, raw);
+export const parseStampDefinition = (raw: unknown) => bounded(StampDefinitionSchema, raw);
+export const parseSealDefinition = (raw: unknown) => bounded(SealDefinitionSchema, raw);

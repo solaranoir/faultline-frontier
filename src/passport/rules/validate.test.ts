@@ -1,7 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { competencyDefinitions, LEVELS, qualificationDefinitions, type CompetencyDefinition, type QualificationDefinition, type Rule } from "../definitions";
-import { CompetencyDefinitionSchema, MAX_DEFINITION_BYTES, parseCompetencyDefinition, parseQualificationDefinition, withinBounds } from "./schema";
+import {
+  competencyDefinitions,
+  LEVELS,
+  qualificationDefinitions,
+  sealDefinitions,
+  stampDefinitions,
+  type CompetencyDefinition,
+  type QualificationDefinition,
+  type Rule,
+} from "../definitions";
+import {
+  CompetencyDefinitionSchema,
+  MAX_DEFINITION_BYTES,
+  parseCompetencyDefinition,
+  parseQualificationDefinition,
+  parseSealDefinition,
+  parseStampDefinition,
+  withinBounds,
+} from "./schema";
 import { MAX_RULE_DEPTH, MAX_RULE_NODES, validateRegistry, type ProblemCode } from "./validate";
 
 /** Validation before evaluation (issue 118; P6-05-01, -02, -05). */
@@ -40,7 +57,12 @@ const nested = (depth: number): Rule => {
 
 describe("the shipped definitions", () => {
   it("validate cleanly, in dependency order", () => {
-    const { problems, order } = validateRegistry({ competencies: competencyDefinitions, qualifications: qualificationDefinitions });
+    const { problems, order } = validateRegistry({
+      competencies: competencyDefinitions,
+      qualifications: qualificationDefinitions,
+      stamps: stampDefinitions,
+      seals: sealDefinitions,
+    });
     expect(problems).toEqual([]);
     expect(order).toHaveLength(24);
   });
@@ -48,6 +70,9 @@ describe("the shipped definitions", () => {
   it("parse under the strict schemas", () => {
     for (const definition of competencyDefinitions) expect(parseCompetencyDefinition(definition), definition.id).toEqual({ ok: true, definition });
     for (const definition of qualificationDefinitions) expect(parseQualificationDefinition(definition), definition.id).toEqual({ ok: true, definition });
+    for (const definition of stampDefinitions) expect(parseStampDefinition(definition), definition.id).toEqual({ ok: true, definition });
+    for (const definition of sealDefinitions) expect(parseSealDefinition(definition), definition.id).toEqual({ ok: true, definition });
+    expect(parseStampDefinition({ ...stampDefinitions[0], territory: "atlantis" }).ok).toBe(false);
   });
 });
 

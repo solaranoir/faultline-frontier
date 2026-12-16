@@ -1,8 +1,8 @@
-import { LEVELS, type CompetencyDefinition, type EvidenceRule, type Level, type QualificationDefinition, type Rule } from "../definitions/types";
+import { LEVELS, type CompetencyDefinition, type EvidenceRule, type Level, type Rule } from "../definitions/types";
 import type { EvidenceIndex } from "../evidence";
 import type { EvidenceRecord, SourceKind, Verification } from "../evidence/types";
 import { currentDefinitions } from "./lifecycle";
-import { activityOf, parseItem, validateRegistry, type ParsedItem, type Problem, type Registry } from "./validate";
+import { activityOf, parseItem, validateRegistry, type ParsedItem, type Problem, type Registry, type RequirementDefinition } from "./validate";
 
 /**
  * The qualification rules evaluator (7.6, issue 118; P6-05-03 to -08),
@@ -53,6 +53,7 @@ export type CompetencyEvaluation = {
   levels: Record<Level, Evaluation>;
 };
 
+/** A qualification's, stamp's or seal's evaluation: one requirement. */
 export type QualificationEvaluation = { id: string; version: number; evaluation: Evaluation };
 
 export type PassportEvaluation =
@@ -62,6 +63,8 @@ export type PassportEvaluation =
       status: "known";
       competencies: Record<string, CompetencyEvaluation>;
       qualifications: Record<string, QualificationEvaluation>;
+      stamps: Record<string, QualificationEvaluation>;
+      seals: Record<string, QualificationEvaluation>;
     };
 
 /** How each source kind must have been established to count. */
@@ -125,6 +128,7 @@ function verdict(rule: EvidenceRule, item: ParsedItem, record: EvidenceRecord, c
     case "lesson-completed":
       return outcome.kind === "completion" ? true : undefined;
     case "challenge-accepted":
+    case "quiz-passed":
       return outcome.kind === "assessment" ? outcome.passed : undefined;
     case "item-correct": {
       if (item.kind === "goal") {
@@ -155,6 +159,7 @@ function verdict(rule: EvidenceRule, item: ParsedItem, record: EvidenceRecord, c
 const SOURCE_FOR: Readonly<Record<Exclude<EvidenceRule["match"], "item-correct">, SourceKind>> = {
   "lesson-completed": "lesson",
   "challenge-accepted": "challenge",
+  "quiz-passed": "quiz",
   "lab-run-all-goals": "lab-run",
   "lab-assertions-held": "lab-run",
   "controlled-comparison": "lab-comparison",
@@ -287,16 +292,30 @@ function evaluateCompetency(definition: CompetencyDefinition, context: EvidenceC
  */
 export function evaluatePassport(registry: Registry, index: EvidenceIndex): PassportEvaluation {
   if (index.status === "unknown") return { status: "unknown" };
-  const current = { competencies: currentDefinitions(registry.competencies), qualifications: currentDefinitions(registry.qualifications) };
+  const current = {
+    competencies: currentDefinitions(registry.competencies),
+    qualifications: currentDefinitions(registry.qualifications),
+    stamps: currentDefinitions(registry.stamps ?? []),
+    seals: currentDefinitions(registry.seals ?? []),
+  };
   const { problems, order } = validateRegistry(current);
   if (problems.length > 0) return { status: "invalid", problems };
   const context = evidenceContext(index.records, index.truncated);
   const byId = new Map<string, CompetencyDefinition>(current.competencies.map((definition) => [definition.id, definition]));
   const competencies: Record<string, CompetencyEvaluation> = {};
   for (const id of order) competencies[id] = evaluateCompetency(byId.get(id)!, context, competencies);
-  const qualifications: Record<string, QualificationEvaluation> = {};
-  for (const definition of [...current.qualifications].sort((a, b) => (a.id < b.id ? -1 : 1)) as QualificationDefinition[]) {
-    qualifications[definition.id] = { id: definition.id, version: definition.version, evaluation: evaluateRule(definition.requirement, context, competencies) };
-  }
-  return { status: "known", competencies, qualifications };
+  const requirements = (definitions: readonly RequirementDefinition[]) => {
+    const evaluations: Record<string, QualificationEvaluation> = {};
+    for (const definition of [...definitions].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+      evaluations[definition.id] = { id: definition.id, version: definition.version, evaluation: evaluateRule(definition.requirement, context, competencies) };
+    }
+    return evaluations;
+  };
+  return {
+    status: "known",
+    competencies,
+    qualifications: requirements(current.qualifications),
+    stamps: requirements(current.stamps),
+    seals: requirements(current.seals),
+  };
 }

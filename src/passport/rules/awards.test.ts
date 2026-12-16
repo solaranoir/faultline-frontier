@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { competencyDefinitions, LEVELS, qualificationDefinitions, type CompetencyDefinition, type QualificationDefinition, type Rule } from "../definitions";
+import {
+  competencyDefinitions,
+  LEVELS,
+  qualificationDefinitions,
+  sealDefinitions,
+  stampDefinitions,
+  type CompetencyDefinition,
+  type QualificationDefinition,
+  type Rule,
+} from "../definitions";
 import { canonicalId } from "../evidence/identity";
 import { deleteEvidence, emptyLedger, LedgerSchema, type Ledger } from "../persistence/ledger";
 import { createLedgerRepository, LEDGER_BUDGET_BYTES, type LedgerRepository } from "../persistence/repository";
@@ -154,6 +163,25 @@ describe("issuance (P6-05-11)", () => {
   });
 });
 
+describe("stamps and seals (issue 91)", () => {
+  it("awards a published stamp that relies on published competencies, as kind stamp", async () => {
+    const stamp = {
+      id: "stamp-breaker-ridge",
+      version: 1,
+      status: "published" as const,
+      title: "Breaker Ridge",
+      territory: "breaker-ridge" as const,
+      requirement: { type: "all" as const, id: "stamp", children: [{ type: "competency" as const, id: "stamp/c", competency: "C-BR-01" as const, level: "assessed" as const }] },
+      draftReasons: [],
+    };
+    const registry = { competencies: [competency("published")], qualifications: [], stamps: [stamp] };
+    const awards = await candidates(registry);
+    expect(awards.at(-1)).toMatchObject({ kind: "stamp", definitionId: "stamp-breaker-ridge", snapshot: { relies: ["C-BR-01@1/assessed", "C-BR-01@1/introduced"] } });
+    expect(LedgerSchema.safeParse(applyAwards(emptyLedger(), awards)).success).toBe(true);
+    expect(await candidates({ ...registry, stamps: [{ ...stamp, status: "draft" }] })).toHaveLength(2);
+  });
+});
+
 describe("affected awards (P6-05-12)", () => {
   const registry = { competencies: [competency("published")], qualifications: [qualification("published")] };
   const lab = canonicalId({ kind: "lesson", id: "q-lab" });
@@ -199,6 +227,10 @@ describe("the ledger budget", () => {
         const rule = definition.levels[level];
         ledger = applyAwards(ledger, [{ ...base, kind: "competency", definitionId: definition.id, level, evidenceIds: [...new Set(items(rule))], snapshot: { rules: rules(rule), relies: [] } }]);
       }
+    }
+    for (const definition of [...stampDefinitions, ...sealDefinitions]) {
+      const kind = "territory" in definition ? ("stamp" as const) : ("seal" as const);
+      ledger = applyAwards(ledger, [{ ...base, kind, definitionId: definition.id, evidenceIds: [...new Set(items(definition.requirement))], snapshot: { rules: rules(definition.requirement), relies: [] } }]);
     }
     for (const definition of qualificationDefinitions) {
       const relies = LEVELS.slice(0, 3).flatMap((level) => competencyDefinitions.map((c) => `${c.id}@1/${level}`)).slice(0, 18);
