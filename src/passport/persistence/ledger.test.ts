@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   addReflection,
+  AwardSchema,
   awardId,
   deleteEvidence,
   emptyLedger,
@@ -16,7 +17,7 @@ import {
 
 const T = "2027-03-01T00:00:00.000Z";
 const RID = "00000000-0000-4000-8000-000000000001";
-const award = { definitionId: "Q-BR-001", version: 1, digest: "f".repeat(64), recordedAt: T, evidenceIds: ["e1", "e2"], origin: "native" as const };
+const award = { kind: "qualification" as const, definitionId: "Q-BR-001", version: 1, snapshot: { rules: {}, relies: [] }, digest: "f".repeat(64), recordedAt: T, evidenceIds: ["e1", "e2"], origin: "native" as const };
 
 describe("awards", () => {
   it("are recorded once per definition version, idempotently", () => {
@@ -71,6 +72,34 @@ describe("deletion and suppression (P6-04-12)", () => {
 
   it("leaves awards that didn't cite it alone", () => {
     expect(deleteEvidence(ledger, "unrelated", T).awards).toEqual(ledger.awards);
+  });
+
+  it("marks a qualification affected when a competency level it relied on is", () => {
+    const level = { ...award, kind: "competency" as const, definitionId: "C-BR-01", level: "introduced" as const, evidenceIds: ["e9"] };
+    const both = recordAward(recordAward(emptyLedger(), level), { ...award, evidenceIds: [], snapshot: { rules: {}, relies: [awardId("C-BR-01", 1, "introduced")] } });
+    const next = deleteEvidence(both, "e9", T);
+    expect(next.awards.map((each) => [each.id, each.affected, each.redacted])).toEqual([
+      ["C-BR-01@1/introduced", true, 1],
+      ["Q-BR-001@1", true, 0],
+    ]);
+  });
+});
+
+describe("award records (issue 118)", () => {
+  it("key competency endorsements by level, and qualifications by version alone", () => {
+    const level = { ...award, kind: "competency" as const, definitionId: "C-BR-01", level: "applied" as const };
+    const ledger = recordAward(recordAward(emptyLedger(), level), { ...level, level: "assessed" });
+    expect(ledger.awards.map((each) => each.id)).toEqual(["C-BR-01@1/applied", "C-BR-01@1/assessed"]);
+    expect(LedgerSchema.safeParse(ledger).success).toBe(true);
+  });
+
+  it("reject a level on a qualification, a competency without one, or a mismatched id", () => {
+    const stored = recordAward(emptyLedger(), award).awards[0];
+    expect(AwardSchema.safeParse(stored).success).toBe(true);
+    expect(AwardSchema.safeParse({ ...stored, level: "applied" }).success).toBe(false);
+    expect(AwardSchema.safeParse({ ...stored, kind: "competency" }).success).toBe(false);
+    expect(AwardSchema.safeParse({ ...stored, id: "Q-BR-001@2" }).success).toBe(false);
+    expect(AwardSchema.safeParse({ ...stored, snapshot: { rules: { r: "met" }, relies: [] } }).success).toBe(false);
   });
 });
 

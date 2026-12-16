@@ -48,7 +48,15 @@ export type EvidenceMatch =
   | "lab-assertions-held"
   | "controlled-comparison";
 
-export type EvidenceRule = {
+/**
+ * Applicability is explicit and reviewed (the kit's evaluation contract): a
+ * rule marked `applicable: false` leaves an all/any group's denominator, and
+ * an at-least group keeps its fixed count. A group with no applicable children
+ * is not applicable, and never awards.
+ */
+type Applicability = { applicable?: false };
+
+export type EvidenceRule = Applicability & {
   type: "evidence";
   id: string;
   match: EvidenceMatch;
@@ -56,16 +64,22 @@ export type EvidenceRule = {
   atLeast: number;
   /** Count distinct items, or distinct activities (`slug/kind`: a lesson's quiz, challenge or lab, or an expedition). */
   distinct: "item" | "activity";
+  /**
+   * Pins the content version a record must carry: a lab's `model@version`.
+   * Only for the lab matches (`lab-run-all-goals`, `lab-assertions-held`,
+   * `controlled-comparison`); records of any other version never count.
+   */
+  version?: string;
 };
 
-export type CompetencyRule = {
+export type CompetencyRule = Applicability & {
   type: "competency";
   id: string;
   competency: ConceptId;
   level: Level;
 };
 
-export type GroupRule = {
+export type GroupRule = Applicability & {
   type: "all" | "any";
   id: string;
   children: readonly Rule[];
@@ -73,7 +87,7 @@ export type GroupRule = {
   reuseEvidence?: boolean;
 };
 
-export type AtLeastRule = {
+export type AtLeastRule = Applicability & {
   type: "at-least";
   id: string;
   count: number;
@@ -82,7 +96,7 @@ export type AtLeastRule = {
 };
 
 /** A requirement no current content can meet. It evaluates as insufficient evidence, never as met. */
-export type UnavailableRule = {
+export type UnavailableRule = Applicability & {
   type: "unavailable";
   id: string;
   reason: string;

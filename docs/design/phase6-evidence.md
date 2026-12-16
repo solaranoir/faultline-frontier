@@ -61,7 +61,7 @@ Their settings must differ, and the earlier run must have missed a goal while th
 ## The ledger (P6-04-09 to -14)
 
 One `localStorage` key, `faultline-frontier:passport:v1`, holds the ledger (#365 item 3). It doesn't use the kit's IndexedDB, because the ledger holds tens of records, not 10,000:
-- **awards**, one per definition version, each with the evidence ids it was earned with (the award service is #118);
+- **awards**, one per definition version, each with the evidence ids it was earned with (awarded by the evaluator, #118: see [phase6-evaluator.md](phase6-evaluator.md));
 - **reflections**, at most 20,000 characters each;
 - **suppression tombstones**, which hide deleted derived evidence.
 
@@ -78,10 +78,6 @@ One `localStorage` key, `faultline-frontier:passport:v1`, holds the ledger (#365
 
 ## Left for later tickets
 
-- **#118 (evaluator and award records):**
-  - match `EvidenceMatch` rules against the index;
-  - exclude warm-ups, unavailable, quarantined and non-completed runs;
-  - apply version-specific rules;
-  - record awards through `recordAward`.
+- **#118 (evaluator and award records):** done; see [phase6-evaluator.md](phase6-evaluator.md).
 - **#119 (archive, import/export and print):** the import preview and commit UI on top of `mergeIncoming`, a JSON backup on reset and deletion, and the exports.
 - **#91 (passport interfaces):** the labels for the volatile and read-only modes, and the deletion and reset UI.

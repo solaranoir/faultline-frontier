@@ -36,7 +36,7 @@ class FakeStorage implements Storage {
 }
 
 const T = "2027-03-01T00:00:00.000Z";
-const award = (definitionId: string) => ({ definitionId, version: 1, digest: "f".repeat(64), recordedAt: T, evidenceIds: [], origin: "native" as const });
+const award = (definitionId: string) => ({ kind: "qualification" as const, definitionId, version: 1, snapshot: { rules: {}, relies: [] }, digest: "f".repeat(64), recordedAt: T, evidenceIds: [], origin: "native" as const });
 const withAward = (definitionId: string) => (ledger: Ledger) => recordAward(ledger, award(definitionId));
 const stored = (storage: FakeStorage) => JSON.parse(storage.data.get(PASSPORT_STORAGE_KEY)!) as Ledger;
 

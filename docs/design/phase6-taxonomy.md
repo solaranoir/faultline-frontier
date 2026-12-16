@@ -1,6 +1,6 @@
 # 7.6 competency taxonomy and curriculum audit (#116)
 
-This document records the P6-03 audit, the draft definitions it produced, and what is still missing. The definitions are data in `src/passport/definitions/`, and `definitions.test.ts` checks them against the live content. **Everything is a draft.** The owner accepted every decision in **#372** on 2026-12-15. Nothing can be awarded before the evaluator (#118) exists and the owner signs off on publication. The lessons will be revised again after Phase 7, and each revision is a new definition version.
+This document records the P6-03 audit, the draft definitions it produced, and what is still missing. The definitions are data in `src/passport/definitions/`, and `definitions.test.ts` checks them against the live content. **Everything is a draft.** The owner accepted every decision in **#372** on 2026-12-15. Nothing can be awarded until the owner signs off on publication; the evaluator (#118) is described in [phase6-evaluator.md](phase6-evaluator.md). The lessons will be revised again after Phase 7, and each revision is a new definition version.
 
 Sources:
 
@@ -188,4 +188,4 @@ Q-BR-001's C-BR-02 is now obtainable at Applied, through the `cache-creek` chall
 
 A content change that breaks a definition fails the test. The fix is a new definition version, never an edit to a published one.
 
-#372 is approved. Publication waits on the owner's sign-off and on the evaluator (#118), which must be tested with missing, failed, imported, invalidated and successful evidence.
+#372 is approved. Publication waits on the owner's sign-off. The evaluator (#118) is tested with missing, failed, imported, invalidated and successful evidence; see [phase6-evaluator.md](phase6-evaluator.md).
