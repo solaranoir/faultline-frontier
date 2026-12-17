@@ -161,6 +161,16 @@ const pages: Shot[] = [
   },
   { name: "atlas-routes", open: atlasShot("/atlas/routes") },
   { name: "atlas-route", open: atlasShot("/atlas/routes/surviving-the-cascade") },
+  // 7.6 Field Passport (#121). Baselines approved by the owner in issue 391.
+  { name: "passport", open: atlasShot("/passport") },
+  { name: "passport-stamps", open: atlasShot("/passport/territories") },
+  { name: "passport-competency", open: atlasShot("/passport/competencies/C-BR-01") },
+  { name: "passport-qualification", open: atlasShot("/passport/qualifications/Q-BR-001") },
+  { name: "passport-seals", open: atlasShot("/passport/seals") },
+  { name: "passport-awards", open: atlasShot("/passport/awards") },
+  { name: "passport-evidence", open: atlasShot("/passport/evidence") },
+  { name: "passport-exports", open: atlasShot("/passport/exports") },
+  { name: "passport-card", open: atlasShot("/passport/print/cards/qualification/Q-BR-001") },
 ];
 
 /** Element shots for representative content (P1-33), at the narrowest and widest width. */
