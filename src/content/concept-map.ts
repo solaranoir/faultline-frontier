@@ -60,7 +60,10 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "warmup_dedupe_failure_not_remembered": ["C-PF-01", "C-PF-02"],
       "warmup_dedupe_concurrent_retries": ["C-DC-03", "C-PF-01"],
     },
-    goals: {},
+    goals: {
+      "one-row-each": ["C-PF-01", "C-DC-03"],
+      "original-answers": ["C-PF-01"],
+    },
   },
   "taskgroup": {
     lesson: ["C-DC-01", "C-DC-02"],
@@ -71,7 +74,10 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "partial-success": ["C-DC-01"],
     },
     tests: {},
-    goals: {},
+    goals: {
+      "none-left-behind": ["C-DC-01", "C-DC-02"],
+      "no-orphan-work": ["C-DC-01"],
+    },
   },
   "to-thread": {
     lesson: ["C-FG-02", "C-DC-02"],
@@ -80,6 +86,7 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "async-def-blocking": ["C-FG-02"],
       "good-fit": ["C-FG-01", "C-FG-02"],
       "pool-limit": ["C-FG-02"],
+      "caller-timeout": ["C-DC-02"],
     },
     tests: {
       "to_thread_returns_result": ["C-FG-02"],
@@ -97,6 +104,7 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "isolation": ["C-FG-01"],
       "child-to-parent": ["C-FG-01"],
       "safe-usage": ["C-FG-01", "C-LO-02"],
+      "executor-context": ["C-FG-01"],
     },
     tests: {
       "context_vars_logs_carry_request_id": ["C-LO-02"],
@@ -258,7 +266,10 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "monkeypatch": ["C-FG-03"],
     },
     tests: {},
-    goals: {},
+    goals: {
+      "nothing-stuck": ["C-SB-03", "C-XT-04"],
+      "no-good-quarantined": ["C-SB-03"],
+    },
   },
   "retries-and-shutdown": {
     lesson: ["C-SB-01", "C-PF-01"],
@@ -272,7 +283,10 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "stateful": ["C-XT-06"],
     },
     tests: {},
-    goals: {},
+    goals: {
+      "small-peak": ["C-SB-01", "C-XT-04"],
+      "bounded-attempts": ["C-SB-01"],
+    },
   },
   "tail-latency-and-isolation": {
     lesson: ["C-XT-04", "C-SB-02"],
@@ -322,7 +336,10 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "half_open_single_probe_under_concurrency": ["C-BR-03", "C-DC-03"],
       "half_open_stampede_after_failed_probe": ["C-BR-03"],
     },
-    goals: {},
+    goals: {
+      "ends-closed": ["C-BR-01", "C-BR-03"],
+      "no-crashes": ["C-BR-03"],
+    },
   },
   "last-item": {
     lesson: ["C-DC-03", "C-PF-02"],
@@ -577,7 +594,10 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "green_dashboard_burn_rate": ["C-LO-01", "C-LO-03"],
       "green_dashboard_randomized": ["C-XT-06"],
     },
-    goals: {},
+    goals: {
+      "p99-within-objective": ["C-LO-01", "C-LO-03"],
+      "objectives-met": ["C-LO-03", "C-XT-04"],
+    },
   },
   "two-version-frontier": {
     lesson: ["C-XT-02", "C-PF-03"],

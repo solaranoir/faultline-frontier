@@ -48,6 +48,14 @@ type Shot = {
   open: (page: Page) => Promise<void>;
   /** Scrolled to the top of the viewport; otherwise the page top is shown. */
   anchor?: (page: Page) => Locator;
+  /** Where the anchor lands; "center" keeps it clear of the lab's sticky Run bar. */
+  block?: ScrollLogicalPosition;
+};
+
+/** An atlas page, opened once its heading and any lazy art have loaded. */
+const atlasShot = (path: string) => async (page: Page) => {
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 };
 
 const pages: Shot[] = [
@@ -86,7 +94,30 @@ const pages: Shot[] = [
       await page.getByRole("button", { name: "Skip to end" }).click();
       await expect(page.getByText("Run record")).toBeVisible();
     },
-    anchor: (page) => page.getByRole("heading", { name: "Live status" }),
+    anchor: (page) => page.getByRole("heading", { name: "Run", exact: true }),
+  },
+  // 7.4 release (#107): the vertical-slice pilot after a run, and the
+  // Incident Drill once its cause is revealed.
+  {
+    name: "lab-phantom-post",
+    open: async (page) => {
+      await page.goto(`${lessonUrl("duplicate-writes")}/lab`);
+      await page.getByRole("button", { name: "Skip to end" }).click();
+      await expect(page.getByText("Run record")).toBeVisible();
+    },
+    anchor: (page) => page.getByRole("heading", { name: "Run", exact: true }),
+  },
+  {
+    name: "lab-incident-drill",
+    open: async (page) => {
+      await page.goto(`${lessonUrl("green-dashboard")}/lab`);
+      await page.getByRole("button", { name: "Skip to end" }).click();
+      await expect(page.getByText("Run record")).toBeVisible();
+      await page.getByRole("button", { name: "Reveal the cause" }).click();
+      await expect(page.getByRole("region", { name: "The cause", exact: true })).toContainText("Slow tail on Ledger");
+    },
+    anchor: (page) => page.locator("#lab-incident"),
+    block: "center",
   },
   { name: "reference", open: async (page) => void (await page.goto("/reference")) },
   { name: "not-found", open: async (page) => void (await page.goto("/nowhere")) },  {
@@ -111,7 +142,35 @@ const pages: Shot[] = [
       await page.goto(EXPEDITION_URL);
       await expect(page.locator(".monaco-editor .view-lines").first()).toContainText(/\w/);
     },
+  },  // 7.5 Frontier Territories (#113). Baselines wait for the owner's approval (issue 359).
+  {
+    name: "atlas",
+    open: atlasShot("/atlas?territory=breaker-ridge&route=surviving-the-cascade"),
+    // The map and its route overlay, not just the page top.
+    anchor: (page) => page.getByRole("group", { name: "Map of the Frontier" }),
+    block: "center",
   },
+  { name: "atlas-territory", open: atlasShot("/atlas/territories/breaker-ridge?destination=mission:circuit-breaker-recovery") },
+  { name: "atlas-directory", open: atlasShot("/atlas/directory") },
+  {
+    name: "atlas-network",
+    open: atlasShot("/atlas/network?focus=concept:C-BR-01"),
+    // The drawing (the only SVG with arrowhead markers), not just the page top.
+    anchor: (page) => page.locator("main svg:has(marker)"),
+    block: "center",
+  },
+  { name: "atlas-routes", open: atlasShot("/atlas/routes") },
+  { name: "atlas-route", open: atlasShot("/atlas/routes/surviving-the-cascade") },
+  // 7.6 Field Passport (#121). Baselines approved by the owner in issue 391.
+  { name: "passport", open: atlasShot("/passport") },
+  { name: "passport-stamps", open: atlasShot("/passport/territories") },
+  { name: "passport-competency", open: atlasShot("/passport/competencies/C-BR-01") },
+  { name: "passport-qualification", open: atlasShot("/passport/qualifications/Q-BR-001") },
+  { name: "passport-seals", open: atlasShot("/passport/seals") },
+  { name: "passport-awards", open: atlasShot("/passport/awards") },
+  { name: "passport-evidence", open: atlasShot("/passport/evidence") },
+  { name: "passport-exports", open: atlasShot("/passport/exports") },
+  { name: "passport-card", open: atlasShot("/passport/print/cards/qualification/Q-BR-001") },
 ];
 
 /** Element shots for representative content (P1-33), at the narrowest and widest width. */
@@ -183,7 +242,15 @@ for (const theme of THEMES) {
           await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
           // Clicks scroll the page by amounts that vary run to run; pin it.
           if (shot.anchor) {
-            await shot.anchor(page).evaluate((element) => element.scrollIntoView({ block: "start" }));
+            const block = shot.block ?? "start";
+            // Start from the top: an anchor inside a sticky box (the lab's Run
+            // heading) measures where the box is stuck, not where it sits in
+            // the page, so scrolling from wherever the click left the page
+            // would land a different distance down each run (issue 367).
+            await shot.anchor(page).evaluate((element, at) => {
+              window.scrollTo(0, 0);
+              element.scrollIntoView({ block: at });
+            }, block);
           } else {
             await page.evaluate(() => window.scrollTo(0, 0));
           }

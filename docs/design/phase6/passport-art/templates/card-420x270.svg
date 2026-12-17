@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 270">
+<!--
+  TEMPLATE for the three confirmation cards: 420 x 270 units (landscape,
+  the proportions of a QSL card). Keep the viewBox.
+  Top-level children, in order: <title>, <defs>, <g id="art">. Delete
+  <g id="guides"> before delivery.
+  The site prints the card's details as live text in the label zone: the
+  title, the date earned and the evidence. Keep the rect with
+  id="label-zone" exactly as given, inside <g id="art">. Nothing else may
+  overlap it. It is flat paper (#FFF7EA); the site sets ink text on it.
+  Draw the card's character in the art band on the left and in the border.
+-->
+<title>TITLE FROM THE ASSET TABLE</title>
+<defs/>
+<g id="art">
+<rect id="label-zone" x="164" y="24" width="232" height="222" fill="#FFF7EA"/>
+</g>
+<g id="guides" fill="none" stroke-width="0.6">
+<!-- Cyan: the safe area. Nothing visible outside it. -->
+<rect x="4" y="4" width="412" height="262" stroke="#00B7EB" stroke-dasharray="3 2"/>
+<!-- Magenta: the art band. At 48 px tall the card shows only this band's emblem. -->
+<rect x="16" y="24" width="132" height="222" stroke="#E0218A" stroke-dasharray="3 2"/>
+<!-- Yellow: the label zone, kept clear for live text. -->
+<rect x="164" y="24" width="232" height="222" stroke="#F5C400" stroke-dasharray="3 2"/>
+</g>
+</svg>

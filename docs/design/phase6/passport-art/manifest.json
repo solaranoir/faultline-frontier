@@ -1,0 +1,205 @@
+[
+  {
+    "id": "passport-cover",
+    "kind": "cover",
+    "title": "Field Passport",
+    "file": "art/passport-cover.svg",
+    "alt": "Field Passport cover: a compass rose ringed by the six territory motifs"
+  },
+  {
+    "id": "stamp-breaker-ridge",
+    "kind": "stamp",
+    "title": "Breaker Ridge",
+    "file": "art/stamp-breaker-ridge.svg",
+    "alt": "Breaker Ridge stamp: Storm Relay Station, a lattice transmission tower on jagged peaks"
+  },
+  {
+    "id": "endorsement-breaker-ridge",
+    "kind": "endorsement",
+    "title": "Breaker Ridge",
+    "file": "art/endorsement-breaker-ridge.svg",
+    "alt": "Breaker Ridge endorsement: a knife-switch circuit breaker"
+  },
+  {
+    "id": "stamp-phantom-flats",
+    "kind": "stamp",
+    "title": "Phantom Flats",
+    "file": "art/stamp-phantom-flats.svg",
+    "alt": "Phantom Flats stamp: The Archive Vault, low ledger buildings on open flats"
+  },
+  {
+    "id": "endorsement-phantom-flats",
+    "kind": "endorsement",
+    "title": "Phantom Flats",
+    "file": "art/endorsement-phantom-flats.svg",
+    "alt": "Phantom Flats endorsement: a bound ledger with a wax-sealed entry"
+  },
+  {
+    "id": "stamp-deadlock-canyon",
+    "kind": "stamp",
+    "title": "Deadlock Canyon",
+    "file": "art/stamp-deadlock-canyon.svg",
+    "alt": "Deadlock Canyon stamp: Junction Crossing, two rail lines meeting at a canyon"
+  },
+  {
+    "id": "endorsement-deadlock-canyon",
+    "kind": "endorsement",
+    "title": "Deadlock Canyon",
+    "file": "art/endorsement-deadlock-canyon.svg",
+    "alt": "Deadlock Canyon endorsement: a rail switch lever and interlocking frame"
+  },
+  {
+    "id": "stamp-signal-basin",
+    "kind": "stamp",
+    "title": "Signal Basin",
+    "file": "art/stamp-signal-basin.svg",
+    "alt": "Signal Basin stamp: Great Antenna Array, dish antennas in a basin"
+  },
+  {
+    "id": "endorsement-signal-basin",
+    "kind": "endorsement",
+    "title": "Signal Basin",
+    "file": "art/endorsement-signal-basin.svg",
+    "alt": "Signal Basin endorsement: a telegraph key and sounder"
+  },
+  {
+    "id": "stamp-the-last-outpost",
+    "kind": "stamp",
+    "title": "The Last Outpost",
+    "file": "art/stamp-the-last-outpost.svg",
+    "alt": "The Last Outpost stamp: Meridian Observatory, a domed observatory at night"
+  },
+  {
+    "id": "endorsement-the-last-outpost",
+    "kind": "endorsement",
+    "title": "The Last Outpost",
+    "file": "art/endorsement-the-last-outpost.svg",
+    "alt": "The Last Outpost endorsement: a brass telescope on a tripod"
+  },
+  {
+    "id": "stamp-the-forge",
+    "kind": "stamp",
+    "title": "The Forge",
+    "file": "art/stamp-the-forge.svg",
+    "alt": "The Forge stamp: Frontier Engineering Works, workshops and chimneys"
+  },
+  {
+    "id": "endorsement-the-forge",
+    "kind": "endorsement",
+    "title": "The Forge",
+    "file": "art/endorsement-the-forge.svg",
+    "alt": "The Forge endorsement: an anvil and gear"
+  },
+  {
+    "id": "qualification-br",
+    "kind": "qualification",
+    "title": "Resilience Engineering",
+    "file": "art/qualification-br.svg",
+    "alt": "Resilience Engineering qualification shield: Storm Relay tower"
+  },
+  {
+    "id": "qualification-pf",
+    "kind": "qualification",
+    "title": "Data Integrity Engineering",
+    "file": "art/qualification-pf.svg",
+    "alt": "Data Integrity Engineering qualification shield: vault door"
+  },
+  {
+    "id": "qualification-dc",
+    "kind": "qualification",
+    "title": "Concurrency Engineering",
+    "file": "art/qualification-dc.svg",
+    "alt": "Concurrency Engineering qualification shield: crossed rails"
+  },
+  {
+    "id": "qualification-sb",
+    "kind": "qualification",
+    "title": "Distributed Communications",
+    "file": "art/qualification-sb.svg",
+    "alt": "Distributed Communications qualification shield: antenna dish with signal rings"
+  },
+  {
+    "id": "qualification-lo",
+    "kind": "qualification",
+    "title": "Observability & Diagnostics",
+    "file": "art/qualification-lo.svg",
+    "alt": "Observability & Diagnostics qualification shield: observatory dome"
+  },
+  {
+    "id": "qualification-fg",
+    "kind": "qualification",
+    "title": "Python Systems Engineering",
+    "file": "art/qualification-fg.svg",
+    "alt": "Python Systems Engineering qualification shield: gear with a hammer"
+  },
+  {
+    "id": "qualification-xt",
+    "kind": "qualification",
+    "title": "Distributed Systems Reliability & Testing",
+    "file": "art/qualification-xt.svg",
+    "alt": "Distributed Systems Reliability & Testing qualification shield: a surveyor’s compass over a six-part field, one part per territory"
+  },
+  {
+    "id": "seal-surviving-the-cascade",
+    "kind": "seal",
+    "title": "Surviving the Cascade",
+    "file": "art/seal-surviving-the-cascade.svg",
+    "alt": "Surviving the Cascade seal: a breaker tower holding back a stepped waterfall"
+  },
+  {
+    "id": "seal-integrity-trail",
+    "kind": "seal",
+    "title": "The Integrity Trail",
+    "file": "art/seal-integrity-trail.svg",
+    "alt": "The Integrity Trail seal: a ledger and a key"
+  },
+  {
+    "id": "seal-concurrent-frontier",
+    "kind": "seal",
+    "title": "The Concurrent Frontier",
+    "file": "art/seal-concurrent-frontier.svg",
+    "alt": "The Concurrent Frontier seal: parallel rail lines joining at a switch"
+  },
+  {
+    "id": "seal-signals-in-the-dark",
+    "kind": "seal",
+    "title": "Signals in the Dark",
+    "file": "art/seal-signals-in-the-dark.svg",
+    "alt": "Signals in the Dark seal: a signal lantern with rays"
+  },
+  {
+    "id": "seal-reliability-engineers-trail",
+    "kind": "seal",
+    "title": "The Reliability Engineer’s Trail",
+    "file": "art/seal-reliability-engineers-trail.svg",
+    "alt": "The Reliability Engineer’s Trail seal: a surveyor’s transit on a tripod"
+  },
+  {
+    "id": "card-experiment",
+    "kind": "card",
+    "title": "Experiment confirmation",
+    "file": "art/card-experiment.svg",
+    "alt": "Experiment confirmation card: an oscilloscope trace and a lab flask"
+  },
+  {
+    "id": "card-expedition",
+    "kind": "card",
+    "title": "Expedition confirmation",
+    "file": "art/card-expedition.svg",
+    "alt": "Expedition confirmation card: a map fragment with a dashed trail and a compass"
+  },
+  {
+    "id": "card-qualification",
+    "kind": "card",
+    "title": "Qualification confirmation",
+    "file": "art/card-qualification.svg",
+    "alt": "Qualification confirmation card: a shield silhouette with laurel sprigs"
+  },
+  {
+    "id": "meridian-blackout",
+    "kind": "capstone",
+    "title": "Meridian Blackout",
+    "file": "art/meridian-blackout.svg",
+    "alt": "Meridian Blackout insignia: the observatory under a darkened meridian line and stars"
+  }
+]

@@ -1,5 +1,5 @@
 import { DiagramFigure } from "./DiagramFigure";
-import type { TimelineSpec } from "./schematic-types";
+import { readableMinWidth, type TimelineSpec } from "./schematic-types";
 
 const LANE_LABEL = 120;
 const COLUMN = 150;
@@ -26,7 +26,8 @@ export function Timeline({ spec }: { spec: TimelineSpec }) {
           role="img"
           aria-labelledby={titleId}
           aria-describedby={descriptionId}
-          className="block h-auto w-full min-w-[560px] text-ff-text"
+          className="block h-auto w-full text-ff-text"
+          style={{ minWidth: readableMinWidth(width, 560) }}
         >
           {spec.moments.map((moment, index) => (
             <g key={index}>

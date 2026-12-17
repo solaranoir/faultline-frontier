@@ -77,3 +77,13 @@ Each diagram still needs a technical review against its lesson before it ships, 
 - `poison-messages-and-shedding`: the decision tree `message-outcomes`.
 
 The fourth, `controlling-downstream-work` (retry amplification), is held on a content question (#285). The prose names three services as the "three layers" that give 3 × 3 × 3 = 27 calls. The code reaches 27 by wrapping the gateway in two retry layers over two hops. A diagram would have to pick one of those readings.
+
+**Resolved on 2026-12-11 (#285):** the owner chose three retrying layers. The prose now names the Edge Proxy, the API Gateway and the Propagation Service, each retrying 3 times, and the code uses one `with_retries` wrapper per layer. The 27-call and 3-call tests are unchanged. The diagram `retry-amplification` shows both cases side by side: 27 calls when every layer retries, and 3 when they share a budget of 2 retries. All 18 high-value diagrams are now built.
+
+**Medium items deferred (2026-12-11, owner decision):** the six medium diagrams are not built in 7.3. Each of those lessons is waiting for its content refactor, which may change what the diagram should show, so the diagram is a note for that refactor instead:
+- `testing-assumptions`: a resource diagram of one hot partition with idle workers beside it.
+- `retries-and-shutdown`: a state machine for graceful shutdown (accepting, draining, stopped).
+- `vanishing-checkpoint`: a sequence with the effect and the checkpoint in one transaction.
+- `overloaded-outpost`: an admission-control topology (bounded queue, 503 edge).
+- `noisy-neighbor`: per-tenant queues feeding a deficit round-robin scheduler.
+- `snapshot-smuggler`: a timeline of subscribing first, then taking the snapshot.

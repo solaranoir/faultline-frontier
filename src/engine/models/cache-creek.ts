@@ -1,3 +1,4 @@
+import type { TopologySpec } from "../topology";
 import type { ControlValues, ModelContext, SimulationModel } from "../model";
 import type { RandomStream } from "../random";
 import type { ScheduledEvent } from "../scheduler";
@@ -242,6 +243,26 @@ function percentile(sorted: number[], q: number): number | null {
   return sorted[Math.max(Math.ceil((q / 100) * sorted.length), 1) - 1];
 }
 
+/** What the lab workspace draws (#87). Presentation only: runs never read it. */
+const CACHE_CREEK_TOPOLOGY: TopologySpec = {
+  description: "Clients read through an API with a cache. A cache miss goes through a shared circuit breaker and waits for a pooled connection to query the database.",
+  width: 900,
+  height: 150,
+  nodes: [
+    { id: "clients", label: "Clients", kind: "client", x: 80, y: 75, metrics: ["successRate", "p99", "failedAfterRecovery"] },
+    { id: "cache", label: "API cache", kind: "cache", x: 260, y: 75, metrics: ["hitRate", "stale"] },
+    { id: "breaker", label: "Circuit breaker", kind: "breaker", x: 440, y: 75, metrics: ["breakerOpen", "opens", "flaps"] },
+    { id: "pool", label: "Connection pool", kind: "queue", x: 620, y: 75, metrics: ["poolWaiting", "poolTimeouts"] },
+    { id: "database", label: "Database", kind: "database", x: 810, y: 75, metrics: ["dbActive"] },
+  ],
+  edges: [
+    { from: "clients", to: "cache", label: "read", kind: "normal" },
+    { from: "cache", to: "breaker", label: "miss", kind: "normal" },
+    { from: "breaker", to: "pool", label: "allowed", kind: "normal" },
+    { from: "pool", to: "database", label: "query", kind: "normal" },
+  ],
+};
+
 export const cacheCreekModel: SimulationModel<State, EventType, Payload> = {
   id: "cache-creek",
   version: 1,
@@ -273,9 +294,9 @@ export const cacheCreekModel: SimulationModel<State, EventType, Payload> = {
   ],
 
   metrics: [
-    { id: "successRate", label: "Success rate", unit: "%", description: "Requests answered successfully, last 5 s." },
+    { id: "successRate", label: "Success rate", unit: "%", description: "Requests answered successfully, last 5 s.", denominator: "requests that finished in the last 5 s" },
     { id: "p99", label: "p99 latency", unit: "ms", description: "99th percentile of successful requests, last 5 s." },
-    { id: "hitRate", label: "Served from cache", unit: "%", description: "Requests answered from the cache (fresh or stale), last 5 s." },
+    { id: "hitRate", label: "Served from cache", unit: "%", description: "Requests answered from the cache (fresh or stale), last 5 s.", denominator: "requests that finished in the last 5 s" },
     { id: "stale", label: "Stale answers", unit: "requests", description: "Requests answered with an expired value while it refreshed." },
     { id: "dbActive", label: "Database queries running", unit: "queries", description: "Connections in use right now." },
     { id: "poolWaiting", label: "Waiting for a connection", unit: "requests", description: "Requests queued for the pool." },
@@ -286,6 +307,7 @@ export const cacheCreekModel: SimulationModel<State, EventType, Payload> = {
     { id: "failedAfterRecovery", label: "Failed after recovery", unit: "requests", description: "Requests that failed after the database came back." },
   ],
 
+  topology: CACHE_CREEK_TOPOLOGY,
   init(context, controls) {
     const state: State = {
       controls,

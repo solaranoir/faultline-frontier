@@ -118,7 +118,7 @@
     ],
     "passingScore": 75,
     "challengeId": "challenge-warmup-dedupe",
-    "labId": null
+    "labId": "phantom-post"
   },
   {
     "slug": "taskgroup",
@@ -155,7 +155,7 @@
     ],
     "passingScore": 75,
     "challengeId": null,
-    "labId": null
+    "labId": "posse-stays-together"
   },
   {
     "slug": "to-thread",
@@ -188,6 +188,11 @@
         "id": "pool-limit",
         "type": "single-choice",
         "answer": "a"
+      },
+      {
+        "id": "caller-timeout",
+        "type": "single-choice",
+        "answer": "b"
       }
     ],
     "passingScore": 75,
@@ -225,6 +230,11 @@
           "a",
           "b"
         ]
+      },
+      {
+        "id": "executor-context",
+        "type": "single-choice",
+        "answer": "b"
       }
     ],
     "passingScore": 75,
@@ -739,7 +749,7 @@
     ],
     "passingScore": 80,
     "challengeId": null,
-    "labId": null
+    "labId": "poisoned-dispatch"
   },
   {
     "slug": "retries-and-shutdown",
@@ -792,7 +802,7 @@
     ],
     "passingScore": 80,
     "challengeId": null,
-    "labId": null
+    "labId": "retry-stampede"
   },
   {
     "slug": "tail-latency-and-isolation",
@@ -953,7 +963,7 @@
     ],
     "passingScore": 80,
     "challengeId": "challenge-half-open-stampede",
-    "labId": null
+    "labId": "half-open-stampede"
   },
   {
     "slug": "last-item",
@@ -1570,7 +1580,7 @@
     ],
     "passingScore": 80,
     "challengeId": "challenge-green-dashboard",
-    "labId": null
+    "labId": "silent-outpost"
   },
   {
     "slug": "two-version-frontier",

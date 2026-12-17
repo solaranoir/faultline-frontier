@@ -56,7 +56,9 @@ const LabRunBody = z
       .refine((r) => Object.keys(r).length <= 50, "at most 50 controls"),
     status: z.enum(["completed", "budget-exhausted", "error"]),
     goals: record(z.enum(["met", "not-met", "no-data", "not-evaluated"]), 50),
+    assertions: record(z.enum(["passed", "failed", "inconclusive", "not-evaluated"]), 20).optional(),
     traceHash: z.string().regex(/^[0-9a-f]{8}$/),
+    workload: z.string().regex(/^[0-9a-f]{8}$/).optional(),
     completedAt: IsoTime,
   })
   .strict();

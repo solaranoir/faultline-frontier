@@ -34,7 +34,7 @@ export const controllingDownstreamWorkLesson = LessonSchema.parse({
     {
       type: "text",
       content:
-        "1. Retry amplification. A request travels API Gateway, then Propagation Service, then the Solar Data API. Each layer retries 3 times. When the Solar Data API is down, one incoming request becomes 3 x 3 x 3 = 27 calls to it, at exactly the moment it is least able to handle them.",
+        "1. Retry amplification. A request travels the Edge Proxy, then the API Gateway, then the Propagation Service, then the Solar Data API. Each of those three callers retries its call to the next layer 3 times. When the Solar Data API is down, one incoming request becomes 3 x 3 x 3 = 27 calls to it, at exactly the moment it is least able to handle them.",
     },
     {
       type: "code",
@@ -68,11 +68,12 @@ def count_solar_calls(budget: RetryBudget | None) -> int:
         calls += 1
         raise ConnectionError("solar data API is down")
 
+    # Three callers, each retrying its call to the next layer 3 times.
     propagation = with_retries(solar_api, attempts=3, budget=budget)
-    gateway = with_retries(with_retries(propagation, attempts=3, budget=budget),
-                           attempts=3, budget=budget)
+    gateway = with_retries(propagation, attempts=3, budget=budget)
+    edge = with_retries(gateway, attempts=3, budget=budget)
     try:
-        gateway()
+        edge()
     except ConnectionError:
         pass
     return calls

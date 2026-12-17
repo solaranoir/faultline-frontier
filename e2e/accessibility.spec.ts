@@ -29,6 +29,32 @@ test.describe("accessibility and layout", () => {
     await expectNoHorizontalScroll(page);
   });
 
+  // Frontier Atlas, Frontier Directory and territory view (7.5, #89, #110), with a destination
+  // selected so the briefing is checked too, and down to 320px.
+  for (const path of ["/atlas", "/atlas?territory=breaker-ridge&route=surviving-the-cascade", "/atlas/directory", "/atlas/network", "/atlas/routes", "/atlas/routes/surviving-the-cascade", "/atlas/network?focus=concept:C-BR-01&depth=2", "/atlas/territories/breaker-ridge?destination=mission:circuit-breaker-recovery", "/atlas/territories/the-forge"]) {
+    test(`atlas: ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectNoAxeViolations(page);
+      await expectNoHorizontalScroll(page);
+      await page.setViewportSize({ width: 320, height: 800 });
+      await expectNoHorizontalScroll(page);
+    });
+  }
+
+  // Field Passport (7.6, issues 91 and 119): every view, both inspectors, the archive, export and
+  // print views, and the not-found page, down to 320px. Seeded archive views: passport-exports.spec.ts.
+  for (const path of ["/passport", "/passport/territories", "/passport/competencies", "/passport/competencies/C-BR-01", "/passport/qualifications", "/passport/qualifications/Q-XT-001", "/passport/seals", "/passport/awards", "/passport/evidence", "/passport/exports", "/passport/print", "/passport/print/qualifications/Q-XT-001", "/passport/print/cards/expedition/seal-surviving-the-cascade", "/passport/competencies/C-ZZ-99"]) {
+    test(`passport: ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectNoAxeViolations(page);
+      await expectNoHorizontalScroll(page);
+      await page.setViewportSize({ width: 320, height: 800 });
+      await expectNoHorizontalScroll(page);
+    });
+  }
+
   for (const { lesson } of learningPath) {
     test(`lesson: ${lesson.slug}`, async ({ page }) => {
       await page.goto(lessonUrl(lesson.slug));

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340">
+<!--
+  TEMPLATE for the passport cover: 240 x 340 units (portrait, about the
+  proportions of a real passport). Keep the viewBox.
+  Top-level children, in order: <title>, <defs>, <g id="art">. Delete
+  <g id="guides"> before delivery.
+  The site sets the title "Field Passport" as live text inside the label
+  zone. Keep the rect with id="label-zone" exactly as given, inside
+  <g id="art">. Nothing else may overlap it: no texture, lines or emblem.
+  It is flat cover cloth (#1C2B34); the site sets the title in paper colour.
+-->
+<title>Field Passport cover</title>
+<defs/>
+<g id="art">
+<rect id="label-zone" x="28" y="228" width="184" height="64" fill="#1C2B34"/>
+</g>
+<g id="guides" fill="none" stroke-width="0.6">
+<!-- Cyan: the safe area. Nothing visible outside it. -->
+<rect x="4" y="4" width="232" height="332" stroke="#00B7EB" stroke-dasharray="3 2"/>
+<!-- Magenta: where the cover emblem goes. At 48 px wide the cover must still read as a passport. -->
+<circle cx="120" cy="124" r="64" stroke="#E0218A" stroke-dasharray="3 2"/>
+<!-- Yellow: the label zone, kept clear for live text. -->
+<rect x="28" y="228" width="184" height="64" stroke="#F5C400" stroke-dasharray="3 2"/>
+</g>
+</svg>

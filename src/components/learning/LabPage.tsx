@@ -2,9 +2,11 @@ import { useCallback } from "react";
 import { Navigate, useParams } from "react-router-dom";
 
 import { getLab } from "../../content/labs";
+import { workloadHash } from "../../engine/records/workload";
 import { getLearningModule, getLessonPath } from "../../content/registry";
 import { useProgress } from "../../progress/ProgressProvider";
-import { LabPlayer, type FinishedLabRun } from "../labs/LabPlayer";
+import { labModes } from "../labs/lab-modes";
+import { LabWorkspace, type FinishedLabRun } from "../labs/LabWorkspace";
 import { NextStep } from "./NextStep";
 import { NotFoundPage } from "./NotFoundPage";
 import { MissionWorkspace } from "../workspace/MissionWorkspace";
@@ -17,8 +19,8 @@ export function LabPage() {
   const { recordLabRun } = useProgress();
 
   const saveRun = useCallback(
-    ({ record, controls, goals }: FinishedLabRun) => {
-      if (!module || !lab || record.status === "ready" || record.status === "in-progress") return;
+    ({ record, controls, goals, assertions }: FinishedLabRun) => {
+      if (!module || !lab || record.status !== "completed" && record.status !== "budget-exhausted" && record.status !== "error") return;
       recordLabRun(module.lesson.slug, {
         labId: lab.id,
         model: record.model,
@@ -26,7 +28,9 @@ export function LabPage() {
         controls,
         status: record.status,
         goals,
+        ...(assertions ? { assertions } : {}),
         traceHash: record.traceHash,
+        workload: workloadHash(record),
         completedAt: new Date().toISOString(),
       });
     },
@@ -54,7 +58,7 @@ export function LabPage() {
         { label: "Fault Injection Lab" },
       ]}
     >
-      <LabPlayer key={lab.id} lab={lab} onRunFinished={saveRun} />
+      <LabWorkspace key={lab.id} lab={lab} modes={labModes(getLessonPath(module.lesson.slug), Boolean(module.simulation), lab)} onRunFinished={saveRun} />
 
       <NextStep module={module} after="lab" />
     </MissionWorkspace>

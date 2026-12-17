@@ -25,13 +25,21 @@ import {
 } from "./progress-schema";
 
 import {
-  loadProgress,
   PROGRESS_STORAGE_KEY,
+  readProgress,
   saveProgress,
+  type ProgressLoadStatus,
 } from "./progress-storage";
 
 type ProgressContextValue = {
   progress: Progress;
+  /**
+   * `unavailable` when the saved progress couldn't be read, so `progress`
+   * may be missing work the learner did (#348). Views that count progress
+   * show "Progress unavailable" then, not zero. Resetting progress, or
+   * another tab saving readable progress, makes it `loaded` again.
+   */
+  loadStatus: ProgressLoadStatus;
   getLessonProgress: (slug: string) => LessonProgress | undefined;
   completeLesson: (slug: string) => void;
   completeSimulation: (slug: string) => void;
@@ -63,7 +71,9 @@ export function ProgressProvider({
 }: {
   children: ReactNode;
 }) {
-  const [progress, setProgress] = useState<Progress>(loadProgress);
+  const [initial] = useState(readProgress);
+  const [progress, setProgress] = useState<Progress>(initial.progress);
+  const [loadStatus, setLoadStatus] = useState<ProgressLoadStatus>(initial.status);
 
   // Persistence is a side effect of committed state,
   // not part of a React state updater.
@@ -79,7 +89,10 @@ export function ProgressProvider({
   // Another tab saved (sync, or learning there): adopt its copy.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === PROGRESS_STORAGE_KEY) setProgress(loadProgress());
+      if (event.key !== PROGRESS_STORAGE_KEY) return;
+      const next = readProgress();
+      setProgress(next.progress);
+      setLoadStatus(next.status);
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
@@ -176,7 +189,11 @@ export function ProgressProvider({
     });
   }, []);
 
-  const resetProgress = useCallback(() => setProgress({ ...EMPTY_PROGRESS, lessons: {} }), []);
+  const resetProgress = useCallback(() => {
+    setProgress({ ...EMPTY_PROGRESS, lessons: {} });
+    // Deliberately empty is known, not unknown.
+    setLoadStatus("loaded");
+  }, []);
 
   const mergeProgress = useCallback((update: (progress: Progress) => Progress) => {
     const next = update(latest.current);
@@ -196,6 +213,7 @@ export function ProgressProvider({
   const value = useMemo<ProgressContextValue>(
     () => ({
       progress,
+      loadStatus,
       getLessonProgress,
       completeLesson,
       completeSimulation,
@@ -208,6 +226,7 @@ export function ProgressProvider({
     }),
     [
       progress,
+      loadStatus,
       getLessonProgress,
       completeLesson,
       completeSimulation,

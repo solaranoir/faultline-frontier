@@ -20,7 +20,7 @@ Each decision is labelled with where it comes from: **roadmap**, **7.5** or **7.
 | Record | Where | Holds | Supports | Doesn't support |
 |---|---|---|---|---|
 | Progress v1 | `faultline-frontier:progress:v1` (`src/progress/progress-schema.ts`) | Per lesson: completion and simulation timestamps; quiz attempts (score, passed, time); challenge attempts (score, passed, verdict, time) | Attempts and outcomes per activity | **Mistakes**: no record of which question was missed or which test failed. **Mastery**: nothing maps to concepts. |
-| Lab runs | Inside progress v1 (`labRuns`, 20 most recent per lab) | Model and version, seed, settings, status, **per-goal outcome**, trace hash | Lab outcomes and per-goal mistakes | Concepts (goals aren't mapped yet) |
+| Lab runs | Inside progress v1 (`labRuns`, 20 most recent per lab) | Model and version, seed, settings, status, **per-goal outcome**, trace hash; since 7.6, each lab assertion's outcome and a workload fingerprint (the faults run) on the 10 most recent runs (#372) | Lab outcomes and per-goal mistakes | Concepts (goals aren't mapped yet) |
 | Bounty ledger v1 | `faultline-frontier:bounty-ledger:v1` (ADR 0003 §7) | Daily assignments, statuses, archived totals | Bounty history | n/a: not an assessment record |
 | Runner job store | In memory in the runner API, 10,000 most recent, lost on restart | Submissions and per-test results | Nothing durable | Must not become learner storage: the runner stays stateless (§2) |
 
@@ -225,7 +225,7 @@ Network: the database sits on an internal network that only the log service join
 
 | Budget | Limit | Measured in |
 |---|---|---|
-| Progress in local storage, worst case: 40 attempts at every quiz and challenge in a year | under 450 KB (raised from 400 KB in #165) | #165, #172 |
+| Progress in local storage, worst case: 40 attempts at every quiz and challenge in a year | under 500 KB (raised from 400 KB in #165, and from 450 KB in #302 when new quiz questions reached 450.1 KB) | #165, #172, #302 |
 | Bounty ledger | unchanged: under 120 KB (ADR 0003 §8) | — |
 | Mastery and mistakes derivation, heavy learner | under 5 ms median | #167 |
 | Dashboard first render after load | under 100 ms on the CI desktop project | #172 |

@@ -24,9 +24,8 @@ async function measureLayoutShift(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.evaluate(async () => {
     // Let the web-font swap render before scrolling, as it does for a visitor
-    // who loads at the top: the swap re-wraps some card titles below the fold
-    // (a known, separately filed font-metrics issue) and would otherwise be
-    // counted only because the test scrolled in the same frame.
+    // who loads at the top. A swap while scrolled down has its own test below
+    // ("web-font swap").
     await document.fonts.ready;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     window.scrollTo(0, document.body.scrollHeight);
@@ -45,6 +44,112 @@ test.describe("layout shift", () => {
   test("returning learner: no meaningful layout shift (CLS below 0.05)", async ({ page }) => {
     await seedProgress(page, partialProgress(learningPath[0].lesson.slug, learningPath[1].lesson.slug));
     expect(await measureLayoutShift(page)).toBeLessThan(0.05);
+  });
+});
+
+/**
+ * Issue 259: until the web fonts arrive, text renders in size-matched local
+ * fallbacks ("Inter Fallback" and friends in src/index.css), so the swap must
+ * not re-wrap card text. Font responses are held by the test, not left to
+ * network timing, so the swap happens at a known moment.
+ */
+test.describe("web-font swap", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test.beforeEach(async ({ page }) => {
+    // The fallbacks are local fonts: Arial (macOS, Windows) or its metric twin
+    // Liberation Sans (Linux; Playwright's Chromium dependencies install it).
+    await page.goto("about:blank");
+    const installed = await page.evaluate(async () => {
+      const probe = new FontFace("probe", 'local("Arial"), local("ArialMT"), local("Liberation Sans")');
+      return probe.load().then(
+        () => true,
+        () => false
+      );
+    });
+    expect(installed, "Arial or Liberation Sans must be installed for this check").toBe(true);
+  });
+
+  // Matching average widths cannot match every line break, and Linux rounds
+  // glyph advances differently from macOS: at 1440px no card changes on macOS
+  // and two rows change by one line on Linux (CI). Before issue 259, cards grew
+  // by up to 48px and the trail by 138px (macOS) to 207px (Linux).
+  test("the swap grows no card by more than one line, and the trail by at most three", async ({ page, browser }) => {
+    const heights = (target: Page) =>
+      target.evaluate(() => Array.from(document.querySelectorAll("article"), (card) => card.getBoundingClientRect().height));
+    const trailHeight = (target: Page) =>
+      target.evaluate(() => {
+        const cards = Array.from(document.querySelectorAll("article"), (card) => card.getBoundingClientRect());
+        return cards[cards.length - 1].bottom - cards[0].top;
+      });
+    // One line of card summary (text-caption: 0.875rem at line-height 1.5).
+    const line = 21;
+
+    await page.route("**/fonts/**", (route) => route.abort());
+    await page.goto("/");
+    await expect(page.getByRole("article")).toHaveCount(learningPath.length);
+    await expect(page.getByRole("heading", { level: 3 }).first()).toHaveCSS("font-family", /^Inter, "Inter Fallback"/);
+    await page.evaluate(() => document.fonts.ready);
+    const fallback = await heights(page);
+    const fallbackTrail = await trailHeight(page);
+
+    const loaded = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await loaded.goto("/");
+    await expect(loaded.getByRole("article")).toHaveCount(learningPath.length);
+    await loaded.evaluate(() => document.fonts.ready);
+    expect(await loaded.evaluate(() => document.fonts.check('600 20px "Inter"'))).toBe(true);
+    const web = await heights(loaded);
+    const webTrail = await trailHeight(loaded);
+    await loaded.close();
+
+    const changed = web.flatMap((height, index) =>
+      Math.abs(height - fallback[index]) > line + 1 ? [`card ${index + 1}: ${fallback[index]}px -> ${height}px`] : []
+    );
+    expect(changed).toEqual([]);
+    expect(Math.abs(webTrail - fallbackTrail)).toBeLessThanOrEqual(3 * line);
+  });
+
+  // Before issue 259: 0.030 (macOS). After: 0.0001 (macOS), under 0.01 (Linux).
+  test("a swap while the view is at the bottom of the trail: CLS below 0.02", async ({ page }) => {
+    let release!: () => void;
+    const fontsHeld = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/fonts/**", async (route) => {
+      await fontsHeld;
+      await route.continue();
+    });
+    await page.addInitScript(() => {
+      (window as unknown as { __cls: number }).__cls = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) {
+          if (!entry.hadRecentInput) (window as unknown as { __cls: number }).__cls += entry.value;
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    // The load event waits for the held, preloaded Fraunces file.
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("article")).toHaveCount(learningPath.length);
+    await page.getByRole("article").last().scrollIntoViewIfNeeded();
+    const before = await page.evaluate(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return {
+        cls: (window as unknown as { __cls: number }).__cls,
+        interLoaded: document.fonts.check('600 20px "Inter"'),
+      };
+    });
+    expect(before.interLoaded).toBe(false);
+
+    release();
+    const after = await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return {
+        cls: (window as unknown as { __cls: number }).__cls,
+        interLoaded: document.fonts.check('600 20px "Inter"'),
+      };
+    });
+    expect(after.interLoaded).toBe(true);
+    expect(after.cls - before.cls).toBeLessThan(0.02);
   });
 });
 

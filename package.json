@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:visual": "VISUAL_REGRESSION=1 playwright test --project=visual",
-    "test:visual:docker": "sh e2e/visual-docker.sh"
+    "test:visual:docker": "sh e2e/visual-docker.sh",
+    "atlas:cartography": "node docs/design/phase5/cartography/generate.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

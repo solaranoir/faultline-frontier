@@ -27,3 +27,14 @@ export function randomStream(seed: number, name: string): RandomStream {
 export function exponentialMs(random: RandomStream, meanMs: number): number {
   return Math.max(1, Math.round(-Math.log(1 - random()) * meanMs));
 }
+
+/**
+ * One draw in [0, 1) for a named stream and a key, such as a request id.
+ * Keyed draws don't depend on how many other draws happened, so a fault
+ * that adds or removes requests never changes another request's luck, and
+ * a baseline and a modified run stay comparable (ENGINE.md). Same algorithm
+ * family as `randomStream`, recorded under RANDOM_ALGORITHM.
+ */
+export function keyedDraw(seed: number, name: string, key: string): number {
+  return randomStream(seed, `${name}#${key}`)();
+}

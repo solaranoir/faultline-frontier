@@ -9,7 +9,7 @@ import { NAV_ITEMS } from "./nav-items";
  */
 export function SiteFooter() {
   return (
-    <footer className="border-t border-ff-border">
+    <footer className="border-t border-ff-border print:hidden">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-caption sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <p className="text-ff-muted">Noir Forge: A Solara Radio project</p>
         <nav aria-label="Footer">

@@ -1,0 +1,124 @@
+{
+  "lab": "poisoned-dispatch",
+  "labVersion": 1,
+  "model": "poisoned-dispatch@1",
+  "engine": "7.4.0",
+  "seed": 9,
+  "scenarios": {
+    "baseline": {
+      "traceHash": "f6e85f6b",
+      "processedEvents": 1232,
+      "finalMetrics": {
+        "produced": 601,
+        "processed": 600,
+        "quarantined": 0,
+        "quarantinedValid": 0,
+        "pending": 1,
+        "validPending": 1,
+        "oldestPendingAgeMs": 0,
+        "blockedPartitions": 0,
+        "poisonAttempts": 0,
+        "maxAttemptsOnPoison": 0,
+        "transientFailures": 0,
+        "redeliveries": 0
+      },
+      "assertions": {
+        "poison-attempts-bounded": "passed",
+        "no-good-quarantined": "passed",
+        "valid-messages-flow": "passed"
+      }
+    },
+    "naive": {
+      "traceHash": "8e1b73e9",
+      "processedEvents": 2470,
+      "finalMetrics": {
+        "produced": 601,
+        "processed": 128,
+        "quarantined": 0,
+        "quarantinedValid": 0,
+        "pending": 473,
+        "validPending": 457,
+        "oldestPendingAgeMs": 28150,
+        "blockedPartitions": 4,
+        "poisonAttempts": 857,
+        "maxAttemptsOnPoison": 256,
+        "transientFailures": 0,
+        "redeliveries": 0
+      },
+      "assertions": {
+        "poison-attempts-bounded": "failed",
+        "no-good-quarantined": "passed",
+        "valid-messages-flow": "failed"
+      }
+    },
+    "bounded-outage": {
+      "traceHash": "860943f1",
+      "processedEvents": 1591,
+      "finalMetrics": {
+        "produced": 601,
+        "processed": 551,
+        "quarantined": 49,
+        "quarantinedValid": 33,
+        "pending": 1,
+        "validPending": 1,
+        "oldestPendingAgeMs": 0,
+        "blockedPartitions": 0,
+        "poisonAttempts": 64,
+        "maxAttemptsOnPoison": 4,
+        "transientFailures": 139,
+        "redeliveries": 0
+      },
+      "assertions": {
+        "poison-attempts-bounded": "passed",
+        "no-good-quarantined": "failed",
+        "valid-messages-flow": "passed"
+      }
+    },
+    "classify": {
+      "traceHash": "7f808496",
+      "processedEvents": 1248,
+      "finalMetrics": {
+        "produced": 601,
+        "processed": 584,
+        "quarantined": 16,
+        "quarantinedValid": 0,
+        "pending": 1,
+        "validPending": 1,
+        "oldestPendingAgeMs": 0,
+        "blockedPartitions": 0,
+        "poisonAttempts": 16,
+        "maxAttemptsOnPoison": 1,
+        "transientFailures": 0,
+        "redeliveries": 0
+      },
+      "assertions": {
+        "poison-attempts-bounded": "passed",
+        "no-good-quarantined": "passed",
+        "valid-messages-flow": "passed"
+      }
+    },
+    "classify-outage": {
+      "traceHash": "815dc376",
+      "processedEvents": 1342,
+      "finalMetrics": {
+        "produced": 601,
+        "processed": 584,
+        "quarantined": 16,
+        "quarantinedValid": 0,
+        "pending": 1,
+        "validPending": 1,
+        "oldestPendingAgeMs": 0,
+        "blockedPartitions": 0,
+        "poisonAttempts": 16,
+        "maxAttemptsOnPoison": 1,
+        "transientFailures": 46,
+        "redeliveries": 10
+      },
+      "assertions": {
+        "poison-attempts-bounded": "passed",
+        "no-good-quarantined": "passed",
+        "valid-messages-flow": "passed"
+      }
+    }
+  }
+}

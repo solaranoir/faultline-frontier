@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+<!--
+  TEMPLATE for stamps, endorsements, qualification shields, route seals and
+  the capstone insignia: 160 x 160 units. Keep the viewBox.
+  Top-level children, in order: <title>, <defs>, <g id="art">. Delete
+  <g id="guides"> before delivery. Replace the <title> with the one the
+  brief's asset table gives.
+-->
+<title>TITLE FROM THE ASSET TABLE</title>
+<defs/>
+<g id="art"/>
+<g id="guides" fill="none" stroke-width="0.6">
+<!-- Cyan: the safe area. Nothing visible outside it. -->
+<rect x="4" y="4" width="152" height="152" stroke="#00B7EB" stroke-dasharray="3 2"/>
+<!-- Magenta: the motif zone. It must be recognisable at 48 px. -->
+<circle cx="80" cy="80" r="48" stroke="#E0218A" stroke-dasharray="3 2"/>
+</g>
+</svg>

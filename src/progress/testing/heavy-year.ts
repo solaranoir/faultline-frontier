@@ -45,7 +45,16 @@ export function heavyYear(): Progress {
         controls: { retries: 3, backoff: "exponential", timeoutMs: 800 },
         status: "completed" as const,
         goals: { "goal-1": "met" as const, "goal-2": "not-met" as const, "goal-3": "met" as const },
+        // Every run saves its lab's assertion outcomes (decision issue 372, item 3).
+        ...(labsByLesson[module.lesson.slug]?.assertions.length
+          ? {
+              assertions: Object.fromEntries(
+                labsByLesson[module.lesson.slug].assertions.map((a) => [a.id, "inconclusive" as const])
+              ),
+            }
+          : {}),
         traceHash: "0123abcd",
+        workload: "4567cdef",
         completedAt: time(n++),
       })),
     };
