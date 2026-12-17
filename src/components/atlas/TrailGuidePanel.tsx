@@ -1,38 +1,12 @@
 import { destinationPath, destinationsById } from "../../atlas/destinations";
 import { networkPath } from "../../atlas/network";
 import type { AtlasProgress } from "../../atlas/selectors";
-import { trailGuide, type Recommendation, type TrailGuideRule } from "../../atlas/trail-guide";
+import { trailGuide } from "../../atlas/trail-guide";
 import type { AtlasRoute } from "../../content/atlas/schemas";
 import { ButtonLink } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { TextLink } from "../ui/lists";
-
-const RULE_NAMES: Record<TrailGuideRule, string> = {
-  "continue-route": "Next on this route",
-  "resume-mission": "Pick up where you left off",
-  "related-lab": "Try a lab",
-  "related-mission": "A connected mission",
-  "review-foundation": "A foundation",
-  "start-here": "Start here",
-};
-
-function reason(recommendation: Recommendation, route: AtlasRoute | undefined, title: (id: string) => string): string {
-  const because = recommendation.because[0];
-  switch (recommendation.rule) {
-    case "continue-route":
-      return `It's the first required mission on ${route?.title ?? "this route"} you haven't cleared yet.`;
-    case "resume-mission":
-      return "You've started this mission and haven't cleared it yet.";
-    case "related-lab":
-      return `It's the lab beside ${title(because)}, and you haven't run it yet.`;
-    case "related-mission":
-      return `The Engineering Network connects it to ${title(because)}, and you haven't started it yet.`;
-    case "review-foundation":
-      return `It's recommended before ${title(because)}, and you haven't cleared it yet.`;
-    case "start-here":
-      return route ? `It's where ${route.title} begins.` : "It's where the trail begins.";
-  }
-}
+import { RULE_NAMES, trailGuideReason } from "./trail-guide-words";
 
 /**
  * The Trail Guide (P5-07-09): one suggestion, the reason, and the records
@@ -60,7 +34,7 @@ export function TrailGuidePanel({ atlas, route }: { atlas: AtlasProgress; route?
           <p className="text-card font-semibold">{target.title}</p>
           <p className="text-body">
             <span className="font-semibold">Why: </span>
-            {reason(recommendation, route, title)}
+            {trailGuideReason(recommendation, route, title)}
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <ButtonLink to={target.href} icon="arrow">

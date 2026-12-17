@@ -123,6 +123,38 @@ describe("the overview (P6-06-02)", () => {
   });
 });
 
+describe("the Next Expedition (issue 120, P6-08-05)", () => {
+  const panel = () => screen.getByRole("region", { name: "Next Expedition" });
+
+  it("suggests the first lesson of the first route seal, with the reason in words", async () => {
+    renderAt("/passport");
+    await h1("Your Field Passport");
+    const next = within(panel());
+    expect(next.getByText("Circuit Breaker Recovery")).toBeInTheDocument();
+    expect(next.getByText(/It can show this lesson completed, which/)).toHaveTextContent(
+      "Why: It can show this lesson completed, which the draft Surviving the Cascade route seal asks for. Counted so far: 0 of 4.",
+    );
+    expect(next.getByRole("link", { name: "the draft Surviving the Cascade route seal" })).toHaveAttribute("href", "/passport/seals");
+    expect(next.getByRole("link", { name: "Open the mission" })).toHaveAttribute("href", "/lessons/circuit-breaker-recovery");
+  });
+
+  it("moves on once that evidence is saved, in route order", async () => {
+    save({ "circuit-breaker-recovery": completed() });
+    renderAt("/passport");
+    await h1("Your Field Passport");
+    expect(within(panel()).getByText("Fail Closed or Degrade Gracefully?")).toBeInTheDocument();
+    expect(within(panel()).getByText(/Counted so far: 1 of 4/)).toBeInTheDocument();
+  });
+
+  it("suggests nothing when progress can't be read", async () => {
+    localStorage.setItem(PROGRESS_STORAGE_KEY, "{broken-json");
+    renderAt("/passport");
+    await h1("Your Field Passport");
+    expect(within(panel()).getByText(/Progress unavailable, so there's no suggestion/)).toBeInTheDocument();
+    expect(within(panel()).queryByRole("link")).toBeNull();
+  });
+});
+
 describe("unknown and unavailable states (P6-06-11)", () => {
   it("shows nothing as earned or missing when progress can't be read", async () => {
     localStorage.setItem(PROGRESS_STORAGE_KEY, "{broken-json");

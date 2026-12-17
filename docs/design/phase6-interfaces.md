@@ -8,7 +8,7 @@ Nothing can be earned yet: every definition is a draft until the owner signs off
 
 | Route | View |
 |---|---|
-| `/passport` | Overview |
+| `/passport` | Overview, with the Next Expedition panel (#120, `phase6-recommendations.md`) |
 | `/passport/territories` | Territory stamps |
 | `/passport/competencies`, `/passport/competencies/:id` | Competency ledger, and its inspector |
 | `/passport/qualifications`, `/passport/qualifications/:id` | Qualifications, and their inspector |
