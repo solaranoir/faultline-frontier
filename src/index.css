@@ -124,6 +124,10 @@
   /* Brand constants: the compass-star mark looks the same in both themes. */
   --color-ff-brand-star: #e9a33c;
   --color-ff-brand-core: #11191f;
+  /* Passport art (issue 115): the art is the same in both themes, so the live text set in its label zones is too. */
+  --color-ff-art-paper: #fff7ea;
+  --color-ff-art-ink: #11191f;
+  --color-ff-art-cloth: #1c2b34;
 }
 
 @layer base {

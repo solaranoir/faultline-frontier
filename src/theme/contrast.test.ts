@@ -116,6 +116,19 @@ describe("theme tokens", () => {
   });
 });
 
+describe("passport art label colours (issue 115)", () => {
+  // The art is the same in both themes, so the text set in its label zones is too.
+  const art = tokensIn(blockAfter("Brand constants"));
+
+  it("sets ink on the cards' paper at 4.5:1", () => {
+    expect(contrast(art["art-ink"], art["art-paper"])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("sets the cover's title in paper on its cloth at 4.5:1", () => {
+    expect(contrast(art["art-paper"], art["art-cloth"])).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe.each(THEMES)("%s contrast", (theme) => {
   const t = tokens[theme];
 

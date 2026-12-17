@@ -5,6 +5,7 @@ import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 import manifest from "../../../docs/design/phase6/passport-art/manifest.json";
+import { CARD_LABEL_ZONE, COVER_LABEL_ZONE } from "../../components/passport/art";
 
 /**
  * Field Passport artwork (7.6, issue 115). The commissioned art lives in
@@ -299,5 +300,19 @@ describe("the set", () => {
         new RegExp(`STROKE="${base}"`),
       );
     }
+  });
+});
+
+describe("label zones the site sets text in (issue 115)", () => {
+  it.each([
+    ["passport-cover", COVER_LABEL_ZONE],
+    ["card-qualification", CARD_LABEL_ZONE],
+    ["card-expedition", CARD_LABEL_ZONE],
+    ["card-experiment", CARD_LABEL_ZONE],
+  ] as const)("%s's zone is where the page puts the text", (id, zone) => {
+    const svg = read(`art/${id}.svg`);
+    const rect = /<rect id="label-zone" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/.exec(svg);
+    expect(rect?.slice(1).map(Number)).toEqual([zone.x, zone.y, zone.width, zone.height]);
+    expect(svg).toContain(`viewBox="0 0 ${zone.canvas[0]} ${zone.canvas[1]}"`);
   });
 });
