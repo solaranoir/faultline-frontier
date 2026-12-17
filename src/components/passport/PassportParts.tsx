@@ -154,7 +154,7 @@ export function ListWithInspector({ list, inspector, backTo, backLabel }: { list
     return (
       <div className="space-y-4">
         <p>
-          <TextLink to={backTo}>{backLabel}</TextLink>
+          <TextLink to={backTo} className="inline-flex min-h-11 items-center">{backLabel}</TextLink>
         </p>
         {inspector}
       </div>
@@ -178,7 +178,7 @@ export function PassportNotFound() {
       <Heading>Not in the passport</Heading>
       <p className="text-body">This page isn't part of the Field Passport. The link may be old or mistyped.</p>
       <p>
-        <TextLink to={PASSPORT_PATH}>Go to the passport overview</TextLink>
+        <TextLink to={PASSPORT_PATH} className="inline-flex min-h-11 items-center">Go to the passport overview</TextLink>
       </p>
     </div>
   );

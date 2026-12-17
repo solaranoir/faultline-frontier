@@ -11,7 +11,7 @@ import {
   type Rule,
 } from "../definitions";
 import { canonicalId } from "../evidence/identity";
-import { deleteEvidence, emptyLedger, LedgerSchema, type Ledger } from "../persistence/ledger";
+import { AwardSchema, deleteEvidence, emptyLedger, LedgerSchema, type Ledger } from "../persistence/ledger";
 import { createLedgerRepository, LEDGER_BUDGET_BYTES, type LedgerRepository } from "../persistence/repository";
 import { applyAwards, awardStanding, eligibleAwards, issueAwards } from "./awards";
 import { evaluatePassport } from "./evaluate";
@@ -160,6 +160,12 @@ describe("issuance (P6-05-11)", () => {
     expect(both.awards.map((award) => award.id)).toEqual(["C-BR-01@1/introduced", "C-BR-01@1/assessed", "Q-BR-001@1", "Q-BR-001@2"]);
     // No evidence at all now: current eligibility is gone, the history stays.
     expect(applyAwards(both, await candidates(v2Registry, []))).toBe(both);
+  });
+
+  it("never expires: an award has no expiry, and the schema refuses one (issue 121)", async () => {
+    const [award] = applyAwards(emptyLedger(), await candidates(registry)).awards;
+    expect(Object.keys(award).some((key) => /expir|valid|until/i.test(key))).toBe(false);
+    expect(AwardSchema.safeParse({ ...award, expiresAt: "2030-01-01T00:00:00.000Z" }).success).toBe(false);
   });
 });
 

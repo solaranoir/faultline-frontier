@@ -55,7 +55,7 @@ function PrintControls({ hint, children }: { hint: string; children?: ReactNode 
         <Button onClick={() => window.print()}>
           Print
         </Button>
-        <TextLink to={EXPORTS_PATH}>Back to export and print</TextLink>
+        <TextLink to={EXPORTS_PATH} className="inline-flex min-h-11 items-center">Back to export and print</TextLink>
       </div>
     </div>
   );
