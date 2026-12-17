@@ -26,11 +26,44 @@ The files are copied unmodified from the npm packages above (`npm pack`), not in
 ## Fallback stacks
 Defined as Tailwind theme tokens (`--font-display`, `--font-sans`, `--font-mono`):
 
-- Display: `"Fraunces", Georgia, "Times New Roman", serif`
-- Body: `"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`
-- Mono: `"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`
+- Display: `"Fraunces", "Fraunces Fallback", Georgia, "Times New Roman", serif`
+- Body: `"Inter", "Inter Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`
+- Mono: `"IBM Plex Mono", "IBM Plex Mono Fallback", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`
 
 `e2e/theme.spec.ts` blocks the font files and checks the page still renders with the fallback stack. All sizes are in `rem`, so browser font-size settings and 200% zoom scale text.
 
+## Size-matched fallbacks
+Issue 259: with plain system fallbacks, the swap to Inter re-wrapped lesson-card titles and summaries, and cards below the fold grew by a line or two. Each family's second entry is now a local `@font-face` (in `src/index.css`) whose glyphs are scaled with `size-adjust` so text runs as wide as in the web font, with `ascent-override`, `descent-override` and `line-gap-override` putting the baseline where the web font puts it. The swap then changes glyph shapes but not line breaks. No bytes are downloaded.
+
+| Fallback face | Local font (Linux twin) | Weights | size-adjust | ascent | descent | line gap |
+|---|---|---|---|---|---|---|
+| Inter Fallback | Arial (Liberation Sans) | 100–449, as Inter 400 | 106.96% | 90.57% | 22.55% | 0% |
+| | Arial | 450–549, as Inter 500 | 108.17% | 89.56% | 22.3% | 0% |
+| | Arial Bold (Liberation Sans Bold) | 550–649, as Inter 600 | 101.56% | 95.38% | 23.75% | 0% |
+| | Arial Bold | 650–900, as Inter 700 | 102.67% | 94.36% | 23.49% | 0% |
+| Fraunces Fallback | Times New Roman (Liberation Serif) | 100–549, as Fraunces 400 | 115.67% | 84.55% | 22.05% | 0% |
+| | Times New Roman Bold (Liberation Serif Bold) | 550–749, as Fraunces 700 | 115.97% | 84.33% | 21.99% | 0% |
+| | Times New Roman Bold | 750–900, as Fraunces 800 | 117.82% | 83.01% | 21.64% | 0% |
+| IBM Plex Mono Fallback | Courier New (Liberation Mono) | 400 and 500 | 99.98% | 102.52% | 27.5% | 0% |
+
+**How the numbers are derived** (`docs/design/font-fallback-metrics.py`, which documents the method and how to run it):
+- `size-adjust` = the web font's average advance width / the local font's, both measured with fontTools over every lesson title and summary in `src/content/lessons` (the text the cards show). The variable fonts are instanced at each weight the site uses.
+- `ascent-override` etc. = the web font's `hhea` ascent, descent and line gap / `unitsPerEm` / `size-adjust` (Chrome scales the overrides by `size-adjust`). All three web fonts set `USE_TYPO_METRICS`, and their typo and `hhea` values agree.
+- The local fonts were chosen because each has a metric-compatible Liberation twin on Linux, so one set of numbers fits macOS, Windows and Linux (CI). If neither is installed, the face is skipped and the rest of the stack applies, as before.
+- Each fallback face carries its web font's `unicode-range`. A character outside the Latin subset (such as →) therefore still falls through to the system fonts after the swap, as it did before, so pages render exactly as they did once the web fonts have loaded (the visual baselines are unchanged).
+
+Recompute after changing a font file, the weights in use, or a lot of lesson text; the script prints the values to paste into `src/index.css` and this table.
+
+**Measured** at 1440 × 900 in Chromium (macOS), home page:
+
+| | Before | After |
+|---|---|---|
+| Cards that change height on the swap (of 34) | 8 (+21 to +48 px; page +138 px) | 0 (page +0 px) |
+| CLS from a swap while the last card is in view | 0.030 | 0.0001 |
+
+Other widths are not exact (an individual string can still break differently), but the shift stays small: at 1024 px 4 cards change and the page moves 15 px; at 768 px none change.
+
+**Checked** by `e2e/home-qa.spec.ts`, "web-font swap": card heights with the font files blocked equal those with them loaded, and with the font responses held until the view is at the end of the trail, releasing them shifts the layout by less than 0.01 CLS.
+
 ## Updating
-Download the new package version with `npm pack <package>@<version>`, copy the same `latin` files and `LICENSE`, and update this table and the hashes.
+Download the new package version with `npm pack <package>@<version>`, copy the same `latin` files and `LICENSE`, and update this table and the hashes. Then recompute the size-matched fallbacks (above).
