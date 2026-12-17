@@ -314,8 +314,12 @@ describe("print (P6-07-07 to -09)", () => {
     expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.getByText("Definition version 1")).toBeInTheDocument();
     expect(screen.getByText("Draft: not yet earnable")).toBeInTheDocument();
-    expect(screen.getByText("Internal learning record · not a certification")).toBeInTheDocument();
+    expect(screen.getByText("Noir Forge · Faultline Frontier · Internal learning record · not a certification")).toBeInTheDocument();
     expect(document.querySelector("style")?.textContent).toContain("size: 5.5in 3.5in");
+    // Issue 115: the text is set in the art's label zone, not beside it.
+    const zone = document.querySelector("[data-label-zone]")!;
+    expect(zone).toContainElement(screen.getByRole("heading", { level: 1, name: title }));
+    expect(zone.parentElement?.querySelector("img")?.getAttribute("src")).toMatch(/card-/);
   });
 
   it("prints an experiment card for a lab run, and refuses other records or kinds", async () => {

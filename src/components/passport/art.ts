@@ -19,3 +19,13 @@ export const qualificationArtId = (qualificationId: string) => `qualification-${
 
 /** Competency endorsements use their territory's endorsement art; cross-territory ones have none. */
 export const endorsementArtId = (domain: string) => `endorsement-${domain}`;
+
+/**
+ * A label zone: the rect the art leaves clear for live text (artist brief,
+ * rule 3), in the art's own units. The cover's title and the cards' text are
+ * set there.
+ */
+export type LabelZone = { x: number; y: number; width: number; height: number; canvas: readonly [number, number] };
+
+export const COVER_LABEL_ZONE: LabelZone = { x: 28, y: 228, width: 184, height: 64, canvas: [240, 340] };
+export const CARD_LABEL_ZONE: LabelZone = { x: 164, y: 24, width: 232, height: 222, canvas: [420, 270] };

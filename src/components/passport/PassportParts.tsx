@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import type { DefinitionStatus, EvidenceRule, Rule } from "../../passport/definitions";
 import type { Evaluation, Status } from "../../passport/rules";
 import { INSPECTOR_QUERY, useMediaQuery } from "../atlas/use-media-query";
 import { Icon } from "../ui/Icon";
 import { TextLink } from "../ui/lists";
-import { passportArt } from "./art";
+import { passportArt, type LabelZone } from "./art";
 import { usePassport } from "./passport-state";
 import type { Known } from "./selectors";
 import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
@@ -40,6 +40,34 @@ export function PassportArt({ id, size, className = "" }: { id: string; size: nu
   const url = passportArt(id);
   if (!url) return null;
   return <img src={url} alt="" width={size} height={size} loading="lazy" className={`shrink-0 ${className}`} />;
+}
+
+/**
+ * Art with live text set in its label zone (artist brief, rule 3; issue 115).
+ * The zone's position comes from the art's own units, so the text sits
+ * exactly where the art leaves room for it at any size. The art itself stays
+ * decorative. `zoneClassName` styles the zone: its type size should scale
+ * with the art (container units), so what fits at one size fits at all.
+ */
+export function LabelledArt({ id, zone, className = "", zoneClassName = "", children }: { id: string; zone: LabelZone; className?: string; zoneClassName?: string; children: ReactNode }) {
+  const url = passportArt(id);
+  const [width, height] = zone.canvas;
+  const percent = (value: number, of: number) => `${(value / of) * 100}%`;
+  const style = {
+    "--zone-x": percent(zone.x, width),
+    "--zone-y": percent(zone.y, height),
+    "--zone-w": percent(zone.width, width),
+    "--zone-h": percent(zone.height, height),
+    "--art-ratio": `${width} / ${height}`,
+  } as CSSProperties;
+  return (
+    <div style={style} className={`@container relative ${className}`}>
+      {url && <img src={url} alt="" className="block h-auto w-full" />}
+      <div data-label-zone className={`absolute left-(--zone-x) top-(--zone-y) h-(--zone-h) w-(--zone-w) ${zoneClassName}`}>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 const isGroup = (rule: Rule): rule is Extract<Rule, { children: readonly Rule[] }> =>

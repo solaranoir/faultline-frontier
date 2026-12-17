@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 
 import { routes } from "../../content/atlas/routes";
@@ -8,10 +8,10 @@ import type { QualificationEvaluation } from "../../passport/rules";
 import { Button } from "../ui/Button";
 import { TextLink } from "../ui/lists";
 import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
-import { qualificationArtId } from "./art";
+import { CARD_LABEL_ZONE, COVER_LABEL_ZONE, qualificationArtId } from "./art";
 import { evidenceTitle, outcomeSummary, SOURCE_KIND_LABELS } from "./evidence-labels";
 import { DRAFT_LABEL, levelLabel, pageTitle, PRINT_DISCLAIMER, STATUS_LABELS } from "./labels";
-import { PassportArt, PassportNotFound, RequirementTree } from "./PassportParts";
+import { LabelledArt, PassportArt, PassportNotFound, RequirementTree } from "./PassportParts";
 import { usePassport } from "./passport-state";
 import { EXPORTS_PATH, type CardKind } from "./paths";
 import { current, levelCounts, type Known } from "./selectors";
@@ -97,8 +97,13 @@ export function PrintPassportPage() {
     <div className="space-y-6">
       <PrintControls hint="Choose Letter, A4 or A5 paper in the print dialog. Saving as a PDF there works too.">{field}</PrintControls>
       <article aria-labelledby="print-title" className="space-y-6 text-ff-text print:text-[11pt]">
-        <header className="flex items-start gap-4 break-inside-avoid">
-          <PassportArt id="passport-cover" size={72} />
+        <header className="flex flex-wrap items-start gap-4 break-inside-avoid">
+          <LabelledArt id="passport-cover" zone={COVER_LABEL_ZONE} className="w-[1.75in] shrink-0" zoneClassName="flex items-center justify-center text-center">
+            {/* The cover's own title, as the art expects; the heading beside it is what's read out. */}
+            <span aria-hidden="true" className="font-display text-[8cqw] font-bold leading-none text-ff-art-paper">
+              Field Passport
+            </span>
+          </LabelledArt>
           <div className="min-w-0 space-y-1">
             <h1 id="print-title" className="font-display text-lesson-title font-bold text-ff-heading print:text-[20pt]">
               Field Passport
@@ -197,7 +202,7 @@ export function PrintQualificationPage() {
     <div className="space-y-6">
       <PrintControls hint="Choose Letter, A4 or A5 paper in the print dialog.">{field}</PrintControls>
       <article aria-labelledby="print-title" className="space-y-5 text-ff-text print:text-[11pt]">
-        <header className="flex items-start gap-4 break-inside-avoid">
+        <header className="flex flex-wrap items-start gap-4 break-inside-avoid">
           <PassportArt id={qualificationArtId(definition.id)} size={80} />
           <div className="min-w-0 space-y-1">
             <p className="text-caption">Faultline Frontier · Field Passport · qualification</p>
@@ -296,6 +301,14 @@ function cardFor(kind: string, id: string, passport: ReturnType<typeof usePasspo
   }
 }
 
+const cardZone = {
+  "--zone-x": `${(CARD_LABEL_ZONE.x / CARD_LABEL_ZONE.canvas[0]) * 100}%`,
+  "--zone-y": `${(CARD_LABEL_ZONE.y / CARD_LABEL_ZONE.canvas[1]) * 100}%`,
+  "--zone-w": `${(CARD_LABEL_ZONE.width / CARD_LABEL_ZONE.canvas[0]) * 100}%`,
+  "--zone-h": `${(CARD_LABEL_ZONE.height / CARD_LABEL_ZONE.canvas[1]) * 100}%`,
+  "--art-ratio": `${CARD_LABEL_ZONE.canvas[0]} / ${CARD_LABEL_ZONE.canvas[1]}`,
+} as CSSProperties;
+
 /** P6-07-09: a 5.5 × 3.5 inch confirmation card, one to a sheet. */
 export function PrintCardPage() {
   const { kind = "", id = "" } = useParams();
@@ -308,30 +321,31 @@ export function PrintCardPage() {
       {/* The card is its own page size; margins are inside the card. */}
       <style>{"@page { size: 5.5in 3.5in; margin: 0; }"}</style>
       <PrintControls hint="The card prints on a 5.5 × 3.5 inch page. In the print dialog, keep the scale at 100% or choose “Actual size”." />
-      <article
-        aria-labelledby="card-title"
-        className="grid w-full max-w-[5.5in] gap-4 rounded-panel border-2 border-ff-accent bg-ff-surface p-4 text-ff-text sm:grid-cols-[42%_minmax(0,1fr)] print:h-[3.5in] print:w-[5.5in] print:max-w-none print:grid-cols-[42%_minmax(0,1fr)] print:gap-[0.15in] print:overflow-hidden print:rounded-none print:p-[0.18in] print:text-[9pt] print:leading-snug"
-      >
-        <div className="min-w-0 space-y-2">
-          <PassportArt id={card.art} size={180} className="h-auto w-full max-w-48 print:max-w-none" />
-          <p className="font-mono text-meta uppercase tracking-wide print:text-[7pt]">
-            Noir Forge
-            <br />
-            Faultline Frontier
-          </p>
-        </div>
-        <div className="min-w-0 space-y-1.5">
-          <p className="font-mono text-meta uppercase tracking-wide print:text-[7pt]">{card.kind}</p>
-          <h1 id="card-title" className="font-display text-card font-bold text-ff-heading [overflow-wrap:anywhere] print:text-[14pt] print:leading-tight">
-            {card.title}
-          </h1>
-          <p className="[overflow-wrap:anywhere]">{card.identifier}</p>
-          <p>{card.version}</p>
-          <p className="[overflow-wrap:anywhere]">{card.outcome}</p>
-          {card.draft && <p className="font-semibold">{DRAFT_LABEL}</p>}
-          <p className="text-caption print:text-[7pt]">Internal learning record · not a certification</p>
-        </div>
-      </article>
+      {/*
+        At card size the text is set in the art's label zone, in ink on its
+        paper, and scales with the card (container units), so what fits on the
+        printed card fits at every width from 30rem. Narrower than that the
+        text follows the art, in the theme's colours.
+      */}
+      <div style={cardZone} className="@container w-full max-w-[5.5in] print:w-[5.5in] print:max-w-none">
+        <article aria-labelledby="card-title" className="relative flex flex-col gap-3 text-ff-text @[30rem]:block @[30rem]:aspect-(--art-ratio) print:h-[3.5in] print:aspect-auto">
+          <PassportArt id={card.art} size={420} className="h-auto w-full @[30rem]:absolute @[30rem]:inset-0 @[30rem]:h-full" />
+          <div
+            data-label-zone
+            className="min-w-0 space-y-[0.35em] @[30rem]:absolute @[30rem]:left-(--zone-x) @[30rem]:top-(--zone-y) @[30rem]:h-(--zone-h) @[30rem]:w-(--zone-w) @[30rem]:px-[0.6em] @[30rem]:py-[0.4em] @[30rem]:text-[2.3cqw] @[30rem]:leading-snug @[30rem]:text-ff-art-ink"
+          >
+            <p className="font-mono text-meta uppercase tracking-wide @[30rem]:text-[0.75em]">{card.kind}</p>
+            <h1 id="card-title" className="font-display text-card font-bold text-ff-heading [overflow-wrap:anywhere] @[30rem]:text-[1.45em] @[30rem]:leading-tight @[30rem]:text-ff-art-ink">
+              {card.title}
+            </h1>
+            <p className="[overflow-wrap:anywhere]">{card.identifier}</p>
+            <p>{card.version}</p>
+            <p className="[overflow-wrap:anywhere]">{card.outcome}</p>
+            {card.draft && <p className="font-semibold">{DRAFT_LABEL}</p>}
+            <p className="text-caption @[30rem]:text-[0.75em]">Noir Forge · Faultline Frontier · Internal learning record · not a certification</p>
+          </div>
+        </article>
+      </div>
     </div>
   );
 }

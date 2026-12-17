@@ -211,10 +211,51 @@ test.describe("print layout (P6-07-07 to -09)", () => {
       expect(fit.overflowX, "content wider than the card").toBeLessThanOrEqual(0);
       expect(fit.overflowY, "content taller than the card").toBeLessThanOrEqual(0);
       expect(await clipped(page, "main article")).toEqual([]);
+      expect(await zoneOverflow(page), "text spills out of the card's label zone").toEqual([]);
       expect(pageCount(await page.pdf({ preferCSSPageSize: true, printBackground: true }))).toBe(1);
     });
+
+    test(`a ${kind} card's label zone holds its text on screen at every card width`, async ({ page }) => {
+      await seed(page, { ...emptyLedger(), imported: [labRunRecord(longestLesson)] });
+      for (const width of [560, 768, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/passport/print/cards/${kind}/${encodeURIComponent(id)}`);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        expect(await zoneOverflow(page), `${width}px`).toEqual([]);
+      }
+    });
   }
+
+  test("the printed passport sets its title in the cover's label zone", async ({ page }) => {
+    await seed(page);
+    await page.goto("/passport/print");
+    await expect(page.getByRole("heading", { level: 1, name: "Field Passport" })).toBeVisible();
+    await page.emulateMedia({ media: "print" });
+    expect(await zoneOverflow(page)).toEqual([]);
+  });
 });
+
+/**
+ * Label zones (issue 115) whose text doesn't fit, measured with the loaded
+ * fonts: content taller or wider than the zone, or a line wider than its box.
+ */
+const zoneOverflow = (page: Page) =>
+  page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.querySelectorAll<HTMLElement>("[data-label-zone]")]
+      .filter((zone) => zone.getBoundingClientRect().width > 0)
+      .flatMap((zone) => {
+        const box = zone.getBoundingClientRect();
+        const problems: string[] = [];
+        if (zone.scrollHeight > zone.clientHeight + 1) problems.push(`taller than the zone by ${zone.scrollHeight - zone.clientHeight}px`);
+        if (zone.scrollWidth > zone.clientWidth + 1) problems.push(`wider than the zone by ${zone.scrollWidth - zone.clientWidth}px`);
+        for (const child of zone.querySelectorAll<HTMLElement>("*")) {
+          const inner = child.getBoundingClientRect();
+          if (inner.width > 0 && (inner.right > box.right + 1 || inner.bottom > box.bottom + 1)) problems.push(`"${child.textContent?.slice(0, 40)}" leaves the zone`);
+        }
+        return problems;
+      });
+  });
 
 test.describe("print at narrow screens", () => {
   test("the card and print controls reflow on a phone", async ({ page }) => {

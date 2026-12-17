@@ -72,6 +72,10 @@ Awards and reflections get the same treatment. A native award always stands.
 - **Rendering:** values are React text nodes, never raw HTML. The kit's HTML templates are followed in content, not copied.
 - **Paper:** the passport and qualification sheets print on Letter, A4 or A5, chosen in the browser's print dialog (12 mm margins). Sections and list items avoid breaking across pages.
 - **Cards:** 5.5 × 3.5 inches. Each sets `@page { size: 5.5in 3.5in; margin: 0 }` while it's open.
+- **Label zones (#115):** the card art and the passport cover leave a clear rect, `label-zone`, for live text (artist brief, rule 3).
+  - Each card's text is set in that zone, in ink on the card's paper. Its type scales with the card (container units), so what fits on the printed card fits at every width from 30rem. Below that, the text follows the art in the theme's colours.
+  - The printed passport's cover carries its title, "Field Passport", in paper on the cover cloth. The heading beside it is what a screen reader reads.
+  - The zone positions are checked against the art files (`art.test.ts`); the text's fit is measured with the loaded fonts (`passport-exports.spec.ts`); ink on paper and paper on cloth meet 4.5:1 (`contrast.test.ts`).
 - **Content:** every print shows the definition or model version, its status in words, an evidence summary, and the internal learning record disclaimer. Drafts say "Draft: not yet earnable". There is no public verification endpoint.
 - **Print styles:**
   - a print palette in `index.css` prints High Noon's text, border and accent colours on white paper, whatever the theme;
