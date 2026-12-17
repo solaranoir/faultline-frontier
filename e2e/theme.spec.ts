@@ -148,7 +148,9 @@ test.describe("fonts", () => {
     const loaded = await page.evaluate(() => {
       const families: string[] = [];
       document.fonts.forEach((face) => {
-        if (face.status === "loaded") families.push(face.family.replaceAll('"', ""));
+        // The size-matched local fallbacks (issue 259) are not downloads.
+        const family = face.family.replaceAll('"', "");
+        if (face.status === "loaded" && !family.endsWith(" Fallback")) families.push(family);
       });
       return families;
     });
