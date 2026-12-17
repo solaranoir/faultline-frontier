@@ -118,4 +118,17 @@ describe("LessonCard", () => {
     expect(screen.getByText(text)).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: `${longest.title} completion` })).toBeInTheDocument();
   });
+
+  it("a lesson that isn't ready is shown without a link, and says so in words", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <LessonCard lesson={longest} trailNumber={7} completion={completion(0)} ready={false} />
+      </MemoryRouter>
+    );
+    expect(within(container).queryAllByRole("link")).toHaveLength(0);
+    expect(screen.getByRole("article", { name: `${longest.title}, not ready yet` })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: longest.title })).toBeInTheDocument();
+    expect(screen.getByText("Not ready yet")).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
 });

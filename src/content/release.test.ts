@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+
+import { learningPath } from "./registry";
+import { READY_LESSON_COUNT, isLessonReady } from "./release";
+
+describe("ready lessons (temporary)", () => {
+  it("are the first lessons on the trail, through the count", () => {
+    expect(isLessonReady(1)).toBe(true);
+    expect(isLessonReady(READY_LESSON_COUNT)).toBe(true);
+    expect(isLessonReady(READY_LESSON_COUNT + 1)).toBe(false);
+  });
+
+  it("are the four refactored lessons", () => {
+    expect(learningPath.slice(0, READY_LESSON_COUNT).map((m) => m.lesson.slug)).toEqual([
+      "circuit-breaker-recovery",
+      "graceful-degradation",
+      "duplicate-writes",
+      "taskgroup",
+    ]);
+  });
+});
