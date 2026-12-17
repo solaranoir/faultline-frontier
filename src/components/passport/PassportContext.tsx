@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { useProgress } from "../../progress/ProgressProvider";
 import { buildEvidenceIndex } from "../../passport/evidence";
@@ -24,15 +24,13 @@ export function PassportProvider({ repository, registry = REGISTRY, children }: 
   const [mode, setMode] = useState(() => repo.mode());
   const [issueFailure, setIssueFailure] = useState<CommitFailure | null>(null);
 
+  const refresh = useCallback(() => {
+    setLedger(repo.read());
+    setMode(repo.mode());
+  }, [repo]);
+
   // Another tab changed the ledger.
-  useEffect(
-    () =>
-      repo.subscribe(() => {
-        setLedger(repo.read());
-        setMode(repo.mode());
-      }),
-    [repo],
-  );
+  useEffect(() => repo.subscribe(refresh), [repo, refresh]);
 
   const index = useMemo(() => buildEvidenceIndex(progress, loadStatus, ledger), [progress, loadStatus, ledger]);
   const evaluation = useMemo(() => evaluatePassport(registry, index), [registry, index]);
@@ -52,8 +50,8 @@ export function PassportProvider({ repository, registry = REGISTRY, children }: 
   }, [registry, evaluation, repo]);
 
   const value = useMemo(
-    () => ({ loadStatus, index, evaluation, ledger, mode, issueFailure }),
-    [loadStatus, index, evaluation, ledger, mode, issueFailure],
+    () => ({ loadStatus, index, evaluation, ledger, mode, issueFailure, repository: repo, refresh }),
+    [loadStatus, index, evaluation, ledger, mode, issueFailure, repo, refresh],
   );
   return <PassportContext.Provider value={value}>{children}</PassportContext.Provider>;
 }

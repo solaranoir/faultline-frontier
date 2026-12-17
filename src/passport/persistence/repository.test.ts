@@ -66,7 +66,7 @@ describe("ledger repository (P6-04-09, -10)", () => {
     const repo = createLedgerRepository({ storage, events: undefined });
     const big = (ledger: Ledger): Ledger => ({
       ...ledger,
-      reflections: Array.from({ length: 14 }, (_, n) => ({ id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, text: "x".repeat(20_000), createdAt: T })),
+      reflections: Array.from({ length: 60 }, (_, n) => ({ id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, text: "x".repeat(20_000), createdAt: T })),
     });
     expect(repo.commit(0, big)).toMatchObject({ ok: false, reason: "budget" });
     expect(storage.writes).toBe(0);
@@ -164,7 +164,7 @@ describe("migration (P6-04-11)", () => {
     expect(repo.commit(0, withAward("Q-BR-001")).ok).toBe(true);
   });
 
-  /** A pretend version 3, whose ledgers carry a `notes` count, migrated from today's version 1. */
+  /** A pretend version 3, whose ledgers carry a `notes` count, migrated from version 1 by its own steps. */
   const V3 = z
     .object({
       schemaVersion: z.literal(3),
@@ -177,7 +177,20 @@ describe("migration (P6-04-11)", () => {
     .strict() as unknown as z.ZodType<Ledger>;
   const v3 = (migrations: Migrations): LedgerFormat => ({ version: 3, schema: V3, migrations });
   const steps: Migrations = { 1: (ledger) => ({ ...ledger, notes: 0 }), 2: (ledger) => ({ ...ledger, notes: (ledger.notes as number) + 1 }) };
-  const v1 = JSON.stringify(recordAward(emptyLedger(), award("Q-BR-001")));
+  /** A ledger as version 1 stored it, before the imported lists (issue 119). */
+  const asV2: Partial<Ledger> = { ...recordAward(emptyLedger(), award("Q-BR-001")) };
+  delete asV2.imported;
+  delete asV2.importedAwards;
+  const v1 = JSON.stringify({ ...asV2, schemaVersion: 1 });
+
+  it("upgrades a version 1 ledger to version 2 with empty imported lists (issue 119)", () => {
+    const storage = new FakeStorage();
+    storage.data.set(PASSPORT_STORAGE_KEY, v1);
+    const repo = createLedgerRepository({ storage, events: undefined });
+    expect(repo.mode()).toEqual({ kind: "durable" });
+    expect(repo.read()).toMatchObject({ schemaVersion: 2, awards: [{ id: "Q-BR-001@1" }], imported: [], importedAwards: [] });
+    expect(stored(storage)).toMatchObject({ schemaVersion: 2, imported: [] });
+  });
 
   it("migrates an older version step by step, keeps its records, and writes it back once", () => {
     const storage = new FakeStorage();

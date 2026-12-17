@@ -21,8 +21,8 @@ import { emptyLedger, LEDGER_SCHEMA_VERSION, LedgerSchema, type Ledger } from ".
 
 export const PASSPORT_STORAGE_KEY = "faultline-frontier:passport:v1";
 
-/** The ledger's own size budget (decision issue 365, item 3). */
-export const LEDGER_BUDGET_BYTES = 256 * 1024;
+/** The ledger's own size budget (decision issue 365, item 3; raised for imports by decision issue 383, item 1). */
+export const LEDGER_BUDGET_BYTES = 1024 * 1024;
 
 export type LedgerMode =
   | { kind: "durable" }
@@ -38,8 +38,10 @@ export type CommitResult = { ok: true; ledger: Ledger } | { ok: false; reason: C
 /** Upgrades a stored ledger from version `n` to `n + 1`, by `n`. */
 export type Migrations = Readonly<Record<number, (ledger: Record<string, unknown>) => Record<string, unknown>>>;
 
-/** Version 1 is the first: nothing to migrate yet. */
-export const MIGRATIONS: Migrations = {};
+export const MIGRATIONS: Migrations = {
+  // Schema 2 (issue 119): lists for imported evidence and imported awards.
+  1: (ledger) => ({ ...ledger, imported: [], importedAwards: [] }),
+};
 
 /** The stored format: its current version and schema. Tests pass a later one to exercise migration. */
 export type LedgerFormat = { version: number; schema: z.ZodType<Ledger>; migrations: Migrations };

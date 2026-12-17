@@ -53,25 +53,41 @@ test.describe("passport journey", () => {
 });
 
 test.describe("payload (decision issue 365, item 7)", () => {
-  test("the passport's own code and art stay under 60 KB, and the whole page under 750 KB", async ({ page }, testInfo) => {
-    test.skip(isNarrow(page), "measured once, on desktop");
+  /** Every response a full load of `path` fetches, gzipped, by URL. */
+  async function load(page: Page, path: string, heading: string) {
     const sizes = new Map<string, number>();
-    page.on("response", async (response) => {
+    const record = async (response: import("@playwright/test").Response) => {
       try {
         sizes.set(response.url(), gzipSync(await response.body()).length);
       } catch {
         // Redirects and aborted requests have no body.
       }
-    });
-    await page.goto("/passport/qualifications/Q-BR-001");
-    await expect(page.getByRole("heading", { level: 1, name: "Qualifications" })).toBeVisible();
+    };
+    page.on("response", record);
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     await page.waitForLoadState("networkidle");
-    const total = [...sizes.values()].reduce((sum, size) => sum + size, 0);
-    const own = [...sizes].filter(([url]) => /Passport|passport-art|qualification-|stamp-|seal-|endorsement-/i.test(url));
-    const passportOnly = own.reduce((sum, [, size]) => sum + size, 0);
-    testInfo.annotations.push({ type: "payload", description: `whole page ${Math.round(total / 1024)} KB gzipped; passport-specific ${Math.round(passportOnly / 1024)} KB` });
-    expect(total).toBeLessThan(750 * 1024);
-    expect(passportOnly).toBeLessThan(60 * 1024);
+    page.off("response", record);
+    return sizes;
+  }
+
+  test("each passport page's own code and art stay under 60 KB, and the whole page under 750 KB", async ({ page }, testInfo) => {
+    test.skip(isNarrow(page), "measured once, on desktop");
+    // What the home page loads is shared; whatever a passport page adds is the passport's own.
+    const shared = await load(page, "/", "Faultline Frontier");
+    for (const [path, heading] of [
+      ["/passport/qualifications/Q-BR-001", "Qualifications"],
+      ["/passport/evidence", "Evidence archive"],
+      ["/passport/exports", "Export and print"],
+      ["/passport/print", "Field Passport"],
+    ] as const) {
+      const sizes = await load(page, path, heading);
+      const total = [...sizes.values()].reduce((sum, size) => sum + size, 0);
+      const own = [...sizes].filter(([url]) => !shared.has(url)).reduce((sum, [, size]) => sum + size, 0);
+      testInfo.annotations.push({ type: "payload", description: `${path}: whole page ${Math.round(total / 1024)} KB gzipped; passport's own ${Math.round(own / 1024)} KB` });
+      expect(total, path).toBeLessThan(750 * 1024);
+      expect(own, path).toBeLessThan(60 * 1024);
+    }
   });
 });
 

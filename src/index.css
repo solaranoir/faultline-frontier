@@ -192,6 +192,27 @@
     }
   }
 
+  /*
+   * Printing (issue 119): paper is light whatever the theme, so the passport's
+   * print views and cards use High Noon's text, border and accent colours on
+   * white paper.
+   */
+  @media print {
+    :root,
+    :root[data-theme] {
+      color-scheme: light;
+      --color-ff-background: #ffffff;
+      --color-ff-surface: #ffffff;
+      --color-ff-elevated: #ffffff;
+      --color-ff-text: #11191f;
+      --color-ff-muted: #5b5148;
+      --color-ff-border: #897461;
+      --color-ff-accent: #17696b;
+      --color-ff-heading: #11191f;
+      --color-ff-selected: #ffffff;
+    }
+  }
+
   :root {
     accent-color: var(--color-ff-accent);
   }

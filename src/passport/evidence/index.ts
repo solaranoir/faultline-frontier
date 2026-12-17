@@ -11,7 +11,9 @@ export { assessmentEvidence, comparisonEvidence, completionEvidence, expeditionE
 
 /**
  * The normalized evidence index: every adapter's records plus the ledger's
- * reflections, deduped by canonical identity, minus suppressed ones. Pure.
+ * reflections, deduped by canonical identity, minus suppressed ones, plus
+ * imported records whose identity no native record holds: imported evidence
+ * never displaces native evidence (issue 119). Pure.
  *
  * When progress couldn't be read, the index is `unknown`, not empty: the
  * learner's real evidence is unknown, and nothing may be evaluated as missing.
@@ -49,7 +51,8 @@ export function buildEvidenceIndex(progress: Progress, loadStatus: ProgressLoadS
   const { records, quarantined } = dedupe(derived);
   const hidden = new Set(ledger.suppressions.map((suppression) => suppression.evidenceId));
   const known = new Set(records.map((record) => record.id));
-  const visible = records.filter((record) => !hidden.has(record.id)).sort(byTime);
+  const imported = ledger.imported.filter((record) => !known.has(record.id));
+  const visible = [...records, ...imported].filter((record) => !hidden.has(record.id)).sort(byTime);
   const truncated = visible.length > MAX_EVIDENCE_RECORDS;
   return {
     status: "known",
