@@ -16,22 +16,24 @@ It also covers the two PRs this gate stacks on: the art label zones (#390, for #
 
 It maps every row of the kit's release acceptance (`docs/design/phase6/testing/ACCEPTANCE.md`) and every QA task, P6-09-01 to P6-09-14, to its evidence. Where there is no evidence, the row says so: **no row claims a pass it can't show**.
 
-## Release status: waiting on the owner
+## Release status: signed off with one known gap (2026-12-16)
 
-Testing found three defects, fixed on this PR and #390:
+> **Screen reader support is not functional.** The owner ran the screen reader session on the finished site (#254): VoiceOver with Safari does not work properly. The automated accessibility checks below pass, but they don't replace a working screen reader experience. **The fix is shelved** by owner decision and resumes at a later stage under #395, which has no phase assigned yet.
+
+Testing found three defects, fixed on #392 and #390:
 
 - **Controls under 44 px.** Standalone links on six passport pages were 20 to 28 px tall: route and card links on the seals, print links and the back links on narrow screens, the overview's summary headings, "Back to export and print", and the not-found page's link. They now meet the kit's 44 px. A new check covers every control on every passport page.
 - **Art label zones unused.** The cover and card art leave a clear zone for live text, which the site never set. Fixed in #390.
 - **No check that awards never expire.** Not a defect, but nothing showed it. A test now does.
 
-Four items need the owner. None is a defect found in testing.
+The owner's decisions:
 
-| Item | Needs | Where |
-| --- | --- | --- |
-| Visual baselines for the passport pages, in both themes at four widths | Approval to generate new baselines | Decision #391, item 1 |
-| Print artwork approved at actual size | The owner's review of the cards and passport PDFs from #390 | #115, decision #391, item 2 |
-| Manual screen reader pass | The end-of-Phase-7 session | #254 |
-| Publishing any definition | The owner's sign-off. Every definition is a draft, so nothing can be earned yet | Decision #372, item 7 |
+| Item | Decision |
+| --- | --- |
+| Visual baselines for the passport pages, in both themes at four widths | **Approved** (#391, item 1); 72 baselines added in #393 |
+| Print artwork at actual size | **Approved** (#391, item 2; #115 closed) |
+| Screen reader session | **Run; not functional.** The fix is shelved to #395 (#254 closed) |
+| Publishing any definition | Still waits on the owner's sign-off. Every definition is a draft, so nothing can be earned yet (decision #372, item 7) |
 
 ## Commands, versions and outcomes (P6-09-14)
 
@@ -53,7 +55,7 @@ Versions:
 | Passport end to end | `npx playwright test e2e/passport.spec.ts e2e/passport-exports.spec.ts --workers=2` | 49 passed, 17 skipped by project |
 | Passport accessibility | `npx playwright test e2e/accessibility.spec.ts -g passport --workers=2` (four projects: desktop, mobile, both themes) | 56 passed |
 | Full end to end, 7.1–7.5 regression | CI, "Playwright smoke and accessibility", on this PR | See the PR's checks |
-| Visual, 7.1–7.5 | CI, "Visual regression (both themes, four widths)", on this PR | See the PR's checks. **The passport pages have no baselines yet:** #391 |
+| Visual, 7.1–7.6 | CI, "Visual regression (both themes, four widths)" | Pass on #392; the passport pages' 72 baselines are added in #393 |
 
 **Why the full suite runs in CI.** Locally, the full Playwright suite (about 2,000 tests) doesn't finish under this machine's memory pressure, so it runs in CI. CI also runs the runner and learner log API suites and the sandbox jobs. 7.6 changes none of their code.
 
@@ -115,10 +117,10 @@ Versions:
 | --- | --- | --- |
 | Six views and deep links | | `passport-pages.test.tsx` "routes and navigation": each view deep-links and marks its section current; unknown links recover; back works. `passport.spec.ts` "passport journey". |
 | Keyboard and focus | P6-09-12 | `passport.spec.ts` "the sections work from the keyboard". `accessibility.spec.ts` checks every passport route with axe, which includes focus order and names. |
-| Screen-reader status | P6-09-12 | Statuses are text with an `sr-only` prefix (`StatusLabel`). Results such as the archive's match count, saves and imports are announced through `role="status"` (`ArchivePage.tsx`, `ExportsPage.tsx`). **A manual pass with a screen reader is not done:** #254. |
+| Screen-reader status | P6-09-12 | Statuses are text with an `sr-only` prefix (`StatusLabel`). Results such as the archive's match count, saves and imports are announced through `role="status"` (`ArchivePage.tsx`, `ExportsPage.tsx`). **Manual pass: run, and screen reader support is not functional.** The fix is shelved to #395. |
 | 44 px controls | | `passport.spec.ts` "every control on every passport page is at least 44 × 44 px" (added here). It checks 11 pages, desktop and mobile, and found the links fixed on this PR. |
 | 320 px without horizontal scroll | P6-09-13 | `passport.spec.ts` "no page overflow" at 320, 768, 1024 and 1280 px. `passport-exports.spec.ts` and `accessibility.spec.ts` check every passport route at 320 px. |
-| Both themes | P6-09-13 | `accessibility.spec.ts` runs every passport route in midnight and high-noon, desktop and mobile. **Screenshots:** #391. |
+| Both themes | P6-09-13 | `accessibility.spec.ts` runs every passport route in midnight and high-noon, desktop and mobile. Screenshots of nine passport pages at four widths in both themes: `visual.spec.ts` (#393). |
 | No colour-only state | | Every status is words plus an icon (`StatusLabel`, `labels.ts`). `passport-pages.test.tsx` checks statuses as text. |
 | WCAG 2.2 AA | | axe with `wcag22aa` on every passport route, in both themes. `contrast.test.ts` covers the theme tokens and the art label colours (added in #390). |
 
@@ -129,7 +131,7 @@ Versions:
 | All 29 SVGs parse | P6-09-11 | `art.test.ts` "the passport manifest" and each piece "parses, on its template's canvas". |
 | Labels fit their zones at full size, no border overlap | P6-09-11 | `art.test.ts` keeps each label zone exactly as templated, with nothing painted over it, and checks the zones the page uses against the art files. `passport-exports.spec.ts` measures the live text in each zone with the loaded fonts, printed and at three screen widths, with the longest titles (#390). |
 | Thumbnail symbol plus adjacent label | | Every piece is decorative (`alt=""`) beside its name in HTML: the stamps, seals and qualification lists in `PassportPages.tsx`, checked by `passport-pages.test.tsx` "shows six territory stamps" and "shows five route seals". |
-| Print at actual size | P6-09-11 | `passport-exports.spec.ts` "a … card fits one 5.5 × 3.5 inch page". **Owner approval pending:** #115, #391 item 2. |
+| Print at actual size | P6-09-11 | `passport-exports.spec.ts` "a … card fits one 5.5 × 3.5 inch page". Approved by the owner at actual size (#391, item 2). |
 | Loaded-font bounds and contrast | P6-09-11 | Bounds as above (`document.fonts.ready` first). Contrast: `art.test.ts` "has edges at least 3:1 against both page colours"; `contrast.test.ts` ink on paper and paper on cloth, at least 4.5:1. |
 
 ## Export
@@ -160,9 +162,6 @@ Versions:
 
 ## Left open
 
-- **#391:**
-  - visual baselines for the passport pages, in both themes at four widths;
-  - print artwork approval.
-- **#254:** the manual screen reader pass, end of Phase 7.
+- **#395:** screen reader support is not functional. The fix is shelved until a later stage, with no phase assigned yet.
 - **Real printers:** physical paper and card stock, and other browsers' print dialogs. Everything above is Chromium print-to-PDF.
 - **#372, item 7:** publishing. Until definitions are published nothing is earnable, so award issuance is tested with fixtures, not shipped definitions.
