@@ -243,7 +243,14 @@ for (const theme of THEMES) {
           // Clicks scroll the page by amounts that vary run to run; pin it.
           if (shot.anchor) {
             const block = shot.block ?? "start";
-            await shot.anchor(page).evaluate((element, at) => element.scrollIntoView({ block: at }), block);
+            // Start from the top: an anchor inside a sticky box (the lab's Run
+            // heading) measures where the box is stuck, not where it sits in
+            // the page, so scrolling from wherever the click left the page
+            // would land a different distance down each run (issue 367).
+            await shot.anchor(page).evaluate((element, at) => {
+              window.scrollTo(0, 0);
+              element.scrollIntoView({ block: at });
+            }, block);
           } else {
             await page.evaluate(() => window.scrollTo(0, 0));
           }
