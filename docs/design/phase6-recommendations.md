@@ -5,7 +5,7 @@ This note covers two parts of #120:
 - **Evidence-gap recommendations** (P6-08-01 to -05; DESIGN-FREEZE 12 and 27). These are built.
 - **The conditional Operation Meridian Blackout capstone** (P6-08-06 to -10; DESIGN-FREEZE 9 and 28). Its Gate F audit is recorded below and the result is **no-go**, so only the specification ships.
 
-The open points are in decision #386. Items 1, 2 and 4 are built as recommended there; item 3 waits on the owner.
+The open points are in decision #386. Items 1, 2 and 4 are built as recommended there. Item 3 was decided as option C: the capstone is deferred until after the post–Phase 7 lesson revision, and is ticketed as #388.
 
 ## Recommendations
 
@@ -100,7 +100,7 @@ Audited on 2026-12-16 against `phase_7a/7a.0` at b5ef6e4:
 
 Per the freeze, only the specification ships. No capstone code, route, record type or credential is added. Meridian Blackout is never part of a qualification, so nothing that can be earned depends on it.
 
-Revisit Gate F after both of these:
+**Deferred (decision #386, item 3).** The mapping is tied to version 1 of each lab, and the planned lesson revision may change them. #388 holds the follow-up. Revisit Gate F after both of these, once the revision is done:
 
 - the owner approves the mapping (decision #386, item 3);
 - orchestration and retention are built: a stage store in the ledger, and capstone records that pin their runs' assertion states.
@@ -136,7 +136,7 @@ A remote observatory with intermittent dependency failures, retry amplification,
 - **Pinned states.** Each assertion state is copied into the capstone record when verification is judged, with the run's id and trace hash, so later retention trimming can't erase it.
 - **Reproducibility.** Re-executing either run from its record must reproduce its trace hash. If it doesn't, the verification is invalid and says so.
 
-### Proposed assertion mapping (for review: decision #386, item 3)
+### Proposed assertion mapping (deferred: review against the revised labs in #388)
 
 | Lab | Must hold in the modified run | Must be missed in the baseline run |
 | --- | --- | --- |
