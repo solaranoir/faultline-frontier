@@ -115,3 +115,52 @@ test.describe("responsive", () => {
     });
   }
 });
+
+/**
+ * The kit's 44 px controls (ACCEPTANCE, UI; stricter than WCAG 2.2's 24 px,
+ * which axe already checks): every button, form control, disclosure and
+ * standalone link on the passport's pages. A link inside a sentence is
+ * exempt, as WCAG exempts inline targets.
+ */
+test.describe("44 px controls (issue 121)", () => {
+  const paths = [
+    "/passport",
+    "/passport/territories",
+    "/passport/competencies/C-XT-04",
+    "/passport/qualifications/Q-XT-001",
+    "/passport/seals",
+    "/passport/awards",
+    "/passport/evidence",
+    "/passport/exports",
+    "/passport/print",
+    "/passport/print/cards/qualification/Q-BR-001",
+    "/passport/qualifications/Q-NOPE",
+  ];
+  test("every control on every passport page is at least 44 × 44 px", async ({ page }) => {
+    for (const path of paths) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const small = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("main button, main select, main input:not([type=hidden]), main textarea, main summary, main a[href]")]
+          .filter((element) => element.getClientRects().length > 0)
+          // Inline links in running text are exempt: a link whose paragraph or item has words outside its links.
+          .filter((element) => {
+            const block = element.tagName === "A" ? element.closest("p") : null;
+            if (!block) return true;
+            const copy = block.cloneNode(true) as HTMLElement;
+            copy.querySelectorAll("a, .sr-only").forEach((each) => each.remove());
+            return copy.textContent!.replace(/[\s·,.:]/g, "") === "";
+          })
+          .map((element) => {
+            // A checkbox or radio counts with its label, which is what is clicked.
+            const input = element as HTMLInputElement;
+            const target = input.type === "checkbox" || input.type === "radio" ? (input.labels?.[0] ?? element) : element;
+            const box = target.getBoundingClientRect();
+            return { name: (element.getAttribute("aria-label") ?? element.textContent ?? element.tagName).trim().slice(0, 40), width: Math.round(box.width), height: Math.round(box.height) };
+          })
+          .filter(({ width, height }) => width < 44 || height < 44),
+      );
+      expect.soft(small, path).toEqual([]);
+    }
+  });
+});

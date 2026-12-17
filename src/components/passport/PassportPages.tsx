@@ -58,7 +58,7 @@ export function OverviewPage() {
           <ul className="grid gap-4 sm:grid-cols-2" aria-label="Summary">
             <Panel as="li">
               <h2 className="font-display text-card font-bold">
-                <Link to={COMPETENCIES_PATH} className="text-ff-accent underline underline-offset-4">
+                <Link to={COMPETENCIES_PATH} className="inline-flex min-h-11 items-center text-ff-accent underline underline-offset-4">
                   Competency ledger
                 </Link>
               </h2>
@@ -88,7 +88,7 @@ function SummaryPanel({ title, to, met, total }: { title: string; to: string; me
   return (
     <Panel as="li">
       <h2 className="font-display text-card font-bold">
-        <Link to={to} className="text-ff-accent underline underline-offset-4">
+        <Link to={to} className="inline-flex min-h-11 items-center text-ff-accent underline underline-offset-4">
           {title}
         </Link>
       </h2>
@@ -303,8 +303,8 @@ function QualificationInspector({ id, evaluation }: { id: string; evaluation: Kn
         </p>
       )}
       <p className="flex flex-wrap gap-x-6 gap-y-2">
-        <TextLink to={printQualificationPath(id)}>Print this qualification</TextLink>
-        <TextLink to={cardPath("qualification", id)}>Print a confirmation card</TextLink>
+        <TextLink to={printQualificationPath(id)} className="inline-flex min-h-11 items-center">Print this qualification</TextLink>
+        <TextLink to={cardPath("qualification", id)} className="inline-flex min-h-11 items-center">Print a confirmation card</TextLink>
       </p>
     </Panel>
   );
@@ -335,11 +335,11 @@ export function SealsPage() {
                       <DraftBadge status={seal.status} />
                       {route && (
                         <p>
-                          <TextLink to={`/atlas/routes/${route.id}`}>See the route on the atlas</TextLink>
+                          <TextLink to={`/atlas/routes/${route.id}`} className="inline-flex min-h-11 items-center">See the route on the atlas</TextLink>
                         </p>
                       )}
                       <p>
-                        <TextLink to={cardPath("expedition", seal.id)}>Print an expedition card</TextLink>
+                        <TextLink to={cardPath("expedition", seal.id)} className="inline-flex min-h-11 items-center">Print an expedition card</TextLink>
                       </p>
                     </div>
                   </div>
