@@ -9,6 +9,7 @@ import { Panel } from "../ui/Panel";
 import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
 import { endorsementArtId, qualificationArtId } from "./art";
 import { competencyTitle, IMPORTED_AWARD_LABEL, levelLabel, pageTitle } from "./labels";
+import { NextExpeditionPanel } from "./NextExpeditionPanel";
 import { DraftBadge, Heading, ListWithInspector, PassportArt, PassportNotFound, RequirementTree, StatusLabel, WithEvaluation } from "./PassportParts";
 import { usePassport } from "./passport-state";
 import {
@@ -75,6 +76,7 @@ export function OverviewPage() {
           </ul>
         )}
       />
+      <NextExpeditionPanel />
       <p className="text-body">
         <TextLink to={AWARDS_PATH}>Award history</TextLink>: {ledger.awards.length === 1 ? "1 award" : `${ledger.awards.length} awards`} recorded.
       </p>

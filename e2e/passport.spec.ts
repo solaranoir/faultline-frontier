@@ -41,6 +41,15 @@ test.describe("passport journey", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Your Field Passport" })).toBeVisible();
   });
 
+  test("the Next Expedition opens the lesson it suggests (issue 120)", async ({ page }) => {
+    await page.goto("/passport");
+    const panel = page.getByRole("region", { name: "Next Expedition" });
+    await expect(panel.getByText("Circuit Breaker Recovery")).toBeVisible();
+    await expect(panel.getByText(/the draft Surviving the Cascade route seal asks for/)).toBeVisible();
+    await panel.getByRole("link", { name: "Open the mission" }).click();
+    await expect(page).toHaveURL(/\/lessons\/circuit-breaker-recovery$/);
+  });
+
   test("the sections work from the keyboard", async ({ page }) => {
     test.skip(isNarrow(page), "keyboard order checked on wider layouts");
     await page.goto("/passport");
