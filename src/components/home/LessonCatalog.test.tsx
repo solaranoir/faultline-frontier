@@ -112,6 +112,7 @@ describe("LessonCatalog at other curriculum sizes (7.2 QA)", () => {
     expect(status()).toHaveTextContent("Showing all 120 lessons");
     await user.type(screen.getByLabelText("Search lessons"), "mission 117");
     expect(cards()).toHaveLength(1);
-    expect(within(cards()[0]).getByRole("link", { name: "Expanded mission 117" })).toBeInTheDocument();
+    // Past the ready lessons, so the card is shown but not linked.
+    expect(within(cards()[0]).getByRole("heading", { name: "Expanded mission 117" })).toBeInTheDocument();
   });
 });

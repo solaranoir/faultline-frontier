@@ -19,7 +19,7 @@ describe("Faultline Frontier", () => {
     ).toBeInTheDocument();
   });
 
-  it("lists the six core lessons", () => {
+  it("lists the lessons, linking only the ones that are ready", () => {
     render(<App />);
 
     for (const title of [
@@ -31,6 +31,11 @@ describe("Faultline Frontier", () => {
       "ContextVars: Trace the Outlaws",
     ]) {
       expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
+    }
+    // Held back until their refactors land (src/content/release.ts).
+    for (const title of ["When Everything Works Until It Doesn't", "Out of Time: Deadlines, Consistency, and Concurrency Limits"]) {
+      expect(screen.getByRole("article", { name: `${title}, not ready yet` })).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: title })).not.toBeInTheDocument();
     }
   });
 });

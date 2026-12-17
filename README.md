@@ -40,6 +40,44 @@ A separate visual and experience redesign (Phase 7, #81) is planned from the des
 - **Quality:** Vitest and React Testing Library, Playwright with axe-core (desktop and mobile), ESLint, ruff and pytest, plus GitHub Actions CI
 - **Tooling:** mise pins Node 22, Python 3.12 and uv (`mise.toml`)
 
+## Quickstart: run a demo
+
+No grader, Docker or Python is needed for a demo. You need Node 22: `mise install` sets it up, or use any Node 22.
+
+```bash
+git clone https://github.com/solaranoir/faultline-frontier.git
+cd faultline-frontier
+npm ci
+npm run dev                 # VITE_RUNNER is unset: no grader
+```
+
+Open http://localhost:5173.
+
+**What a no-grader demo includes:**
+- lessons, simulations and quizzes;
+- the Failure Range labs;
+- the Bounty Board and Field Reference;
+- the Marshal's Log, with progress saved in the browser.
+
+Challenges and expedition stages open in the editor and keep their drafts, but **Submit is turned off**, with a note explaining why. On the learning trail, only the first lessons link for now; the rest show as "Not ready yet" (`READY_LESSON_COUNT` in `src/content/release.ts`).
+
+To demo the production build instead, run `npm run build && npm run preview` and open http://localhost:4173.
+
+### When to turn the grader on
+
+Leave `VITE_RUNNER` unset whenever nobody needs code graded: demos, content review, design work. Set `VITE_RUNNER=http`, with `VITE_RUNNER_URL` pointing at the runner API, when someone needs to:
+- submit a Proving Grounds challenge or an expedition stage and get a real verdict;
+- have those passes count toward progress and the Marshal's Log;
+- work on the runner or the grading tests themselves.
+
+That needs Docker, the sandbox images and the runner API running. See [Grader modes](#grader-modes) below.
+
+Two cautions:
+- The runner executes learner code. Run it locally only with the sandbox images built. Don't expose it beyond your machine without the deployment set-up in [ADR 0001](docs/adr/0001-sandbox-isolation.md): the broker, a token and gVisor.
+- `VITE_RUNNER=fake` is for development and tests only. Its verdicts are simulated and it never runs code, so don't use it for a demo where people would think their code was graded.
+
+`VITE_` variables are read when the dev server starts or the build runs. After changing one, restart `npm run dev` or rebuild. If `VITE_RUNNER=http` is set without `VITE_RUNNER_URL`, the app falls back to no grader.
+
 ## Getting started
 
 ```bash
