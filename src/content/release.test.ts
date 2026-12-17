@@ -10,12 +10,14 @@ describe("ready lessons (temporary)", () => {
     expect(isLessonReady(READY_LESSON_COUNT + 1)).toBe(false);
   });
 
-  it("are the four refactored lessons", () => {
+  it("are the first six lessons on the trail", () => {
     expect(learningPath.slice(0, READY_LESSON_COUNT).map((m) => m.lesson.slug)).toEqual([
       "circuit-breaker-recovery",
       "graceful-degradation",
       "duplicate-writes",
       "taskgroup",
+      "to-thread",
+      "context-vars",
     ]);
   });
 });
