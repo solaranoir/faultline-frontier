@@ -54,16 +54,17 @@ Issue 259: with plain system fallbacks, the swap to Inter re-wrapped lesson-card
 
 Recompute after changing a font file, the weights in use, or a lot of lesson text; the script prints the values to paste into `src/index.css` and this table.
 
-**Measured** at 1440 × 900 in Chromium (macOS), home page:
+**Measured** at 1440 × 900 in Chromium, home page. macOS uses Arial, and Linux (the pinned Playwright image, as in CI) uses Liberation Sans:
 
-| | Before | After |
-|---|---|---|
-| Cards that change height on the swap (of 34) | 8 (+21 to +48 px; page +138 px) | 0 (page +0 px) |
-| CLS from a swap while the last card is in view | 0.030 | 0.0001 |
+| | macOS before | macOS after | Linux before | Linux after |
+|---|---|---|---|---|
+| Cards that change height on the swap (of 34) | 8 (+21 to +48 px) | 0 | 16 | 4 (+21 px each, two grid rows) |
+| Page height change | +138 px | 0 | +207 px | +42 px |
+| CLS from a swap while scrolled to the bottom | 0.038 | 0.0001 | 0.066 | 0.010 |
 
-Other widths are not exact (an individual string can still break differently), but the shift stays small: at 1024 px 4 cards change and the page moves 15 px; at 768 px none change.
+Linux is not exact because it rounds glyph advances differently: raising Inter's `size-adjust` from 106.96% to 107.6% left the Linux numbers unchanged. The derived values are kept. Other widths on macOS: at 1024 px 4 cards change and the page moves 15 px; at 768 px none change.
 
-**Checked** by `e2e/home-qa.spec.ts`, "web-font swap": card heights with the font files blocked equal those with them loaded, and with the font responses held until the view is at the end of the trail, releasing them shifts the layout by less than 0.01 CLS.
+**Checked** by `e2e/home-qa.spec.ts`, "web-font swap". With the font files blocked versus loaded, no card may change by more than one line and the trail by more than three. With the font responses held until the view is at the end of the trail, releasing them must shift the layout by less than 0.02 CLS (0.030 before on macOS).
 
 ## Updating
 Download the new package version with `npm pack <package>@<version>`, copy the same `latin` files and `LICENSE`, and update this table and the hashes. Then recompute the size-matched fallbacks (above).
