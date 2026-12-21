@@ -585,6 +585,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("async_iterators"),
             starter_code=_starter("async_iterators"),
         ),
+        ChallengeDefinition(
+            id="challenge-signal-pipeline",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("pipeline_accounts_for_every_observation", "public", 20),
+                ChallengeTest("pipeline_queue_is_bounded", "public", 20),
+                ChallengeTest("pipeline_honors_workers_and_capacity", "public", 15),
+                ChallengeTest("pipeline_completion_order_is_recorded", "public", 10),
+                ChallengeTest("pipeline_source_failure_drains_accepted", "public", 15),
+                ChallengeTest("pipeline_cancellation_cleans_up", "hidden", 20),
+            ),
+            test_module=_module("signal_pipeline"),
+            starter_code=_starter("signal_pipeline"),
+        ),
     )
 }
 
