@@ -109,7 +109,7 @@ export const editorialEdges: readonly EditorialEdge[] = [
     to: "concept:C-PF-02",
     relationship: "contrasts",
     explanation: "Cancelling a task stops its work but doesn't undo what it has already written. Rolling back is a separate step.",
-    evidence: ["backpressure-and-failures"],
+    evidence: ["cancellation-and-rollback"],
   },
 
   // extends: foundation to expanded

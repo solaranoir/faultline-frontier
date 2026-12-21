@@ -35,11 +35,18 @@ import {
  * Doesn't, retires its backoff warm-up and gives it the recovery coordinator
  * challenge (issue 287); 7, adds the four lessons decomposed from Out of
  * Time, retires its timeout warm-up and gives Last Dispatch its client
- * challenge (issue 325).
+ * challenge (issue 325); 8, adds the four lessons decomposed from
+ * Accepting Work Isn't Finishing It and gives its Signal Processing Pipeline
+ * lab a challenge (issue 322).
  */
-export const BOUNTY_CATALOG_VERSION = 7;
+export const BOUNTY_CATALOG_VERSION = 8;
 
-const quiz = (ref: string, rank: BountyRank, reward: string, requires: string[]): BountyInput => ({
+const quiz = (
+  ref: string,
+  rank: BountyRank,
+  reward: string,
+  requires: string[],
+): BountyInput => ({
   id: `bounty.quiz.${ref}`,
   kind: "quiz",
   ref,
@@ -48,7 +55,12 @@ const quiz = (ref: string, rank: BountyRank, reward: string, requires: string[])
   reward: { title: reward },
 });
 
-const challenge = (ref: string, rank: BountyRank, reward: string, requires: string[]): BountyInput => ({
+const challenge = (
+  ref: string,
+  rank: BountyRank,
+  reward: string,
+  requires: string[],
+): BountyInput => ({
   id: `bounty.challenge.${ref}`,
   kind: "challenge",
   ref,
@@ -67,7 +79,12 @@ const warmup = (ref: string, reward: string): BountyInput => ({
   reward: { title: reward },
 });
 
-const lab = (ref: string, rank: BountyRank, reward: string, requires: string[]): BountyInput => ({
+const lab = (
+  ref: string,
+  rank: BountyRank,
+  reward: string,
+  requires: string[],
+): BountyInput => ({
   id: `bounty.lab.${ref}`,
   kind: "lab",
   ref,
@@ -103,8 +120,12 @@ export const bountyInputs: readonly BountyInput[] = [
   quiz("silent-relay", "greenhorn", "Relay Listener", []),
   challenge("silent-relay", "deputy", "Patient Rider", []),
   // The Shipment That Arrived Twice
-  quiz("shipment-arrived-twice", "greenhorn", "Depot Clerk", ["missing-supply-crate"]),
-  challenge("shipment-arrived-twice", "deputy", "Duplicate Catcher", ["missing-supply-crate"]),
+  quiz("shipment-arrived-twice", "greenhorn", "Depot Clerk", [
+    "missing-supply-crate",
+  ]),
+  challenge("shipment-arrived-twice", "deputy", "Duplicate Catcher", [
+    "missing-supply-crate",
+  ]),
   // The Fractured Watch
   quiz("fractured-watch", "greenhorn", "Night Watch", ["taskgroup"]),
   challenge("fractured-watch", "deputy", "Watch Captain", ["taskgroup"]),
@@ -117,115 +138,334 @@ export const bountyInputs: readonly BountyInput[] = [
   // When Everything Works Until It Doesn't (the capstone of issue 287). Its six
   // prerequisite lessons exceed the four-lesson limit, so the bounties require
   // the ones the recovery coordinator is built from.
-  quiz("distributed-systems-failure-recovery-01", "greenhorn", "First Responder", [
-    "silent-relay",
-    "fractured-watch",
-    "badge-without-bloodline",
-    "yesterdays-weather",
-  ]),
-  challenge("distributed-systems-failure-recovery-01", "deputy", "Recovery Marshal", [
-    "silent-relay",
-    "fractured-watch",
-    "badge-without-bloodline",
-  ]),
+  quiz(
+    "distributed-systems-failure-recovery-01",
+    "greenhorn",
+    "First Responder",
+    [
+      "silent-relay",
+      "fractured-watch",
+      "badge-without-bloodline",
+      "yesterdays-weather",
+    ],
+  ),
+  challenge(
+    "distributed-systems-failure-recovery-01",
+    "deputy",
+    "Recovery Marshal",
+    ["silent-relay", "fractured-watch", "badge-without-bloodline"],
+  ),
   // Out of Time: Racing the Deadline
   quiz("request-deadlines", "greenhorn", "Clock Watcher", []),
   challenge("request-deadlines", "deputy", "Deadline Rider", []),
   // Hold Your Horses: Concurrency Limits
   quiz("concurrency-limits", "greenhorn", "Gate Keeper", ["request-deadlines"]),
-  challenge("concurrency-limits", "deputy", "Permit Clerk", ["request-deadlines"]),
+  challenge("concurrency-limits", "deputy", "Permit Clerk", [
+    "request-deadlines",
+  ]),
   // Word Travels Slow: Read-After-Write Consistency
   quiz("read-after-write-consistency", "greenhorn", "Ledger Reader", []),
   challenge("read-after-write-consistency", "deputy", "Replica Wrangler", []),
   // Controlled Demolition: Fault Injection
-  quiz("fault-injection", "greenhorn", "Demolition Scout", ["request-deadlines"]),
+  quiz("fault-injection", "greenhorn", "Demolition Scout", [
+    "request-deadlines",
+  ]),
   challenge("fault-injection", "deputy", "Blast Master", ["request-deadlines"]),
   // Last Dispatch (issue 325's cumulative lab, the old Out of Time slug)
-  quiz("deadlines-and-concurrency", "greenhorn", "Deadline Keeper", ["request-deadlines", "concurrency-limits", "context-vars"]),
+  quiz("deadlines-and-concurrency", "greenhorn", "Deadline Keeper", [
+    "request-deadlines",
+    "concurrency-limits",
+    "context-vars",
+  ]),
   challenge("deadlines-and-concurrency", "deputy", "Last Dispatcher", [
     "request-deadlines",
     "concurrency-limits",
     "context-vars",
   ]),
-  // Accepting Work Isn't Finishing It
-  quiz("backpressure-and-failures", "greenhorn", "Floodgate Keeper", ["circuit-breaker-recovery", "taskgroup", "deadlines-and-concurrency"]),
+  // The Bottleneck Trail: Backpressure and Bounded Queues
+  quiz("backpressure-and-queues", "greenhorn", "Spot Counter", [
+    "concurrency-limits",
+  ]),
+  challenge("backpressure-and-queues", "deputy", "Bottleneck Breaker", [
+    "concurrency-limits",
+  ]),
+  // No Taking It Back: Cancellation, Commit, and Rollback
+  quiz("cancellation-and-rollback", "greenhorn", "Teller's Witness", [
+    "duplicate-writes",
+    "request-deadlines",
+  ]),
+  challenge("cancellation-and-rollback", "deputy", "Commit Guard", [
+    "duplicate-writes",
+    "request-deadlines",
+  ]),
+  // When the Posse Falls Apart: ExceptionGroup and except*
+  quiz("exception-groups", "greenhorn", "Posse Counter", ["taskgroup"]),
+  challenge("exception-groups", "deputy", "Fault Sorter", ["taskgroup"]),
+  // Signals on the Wind: Async Iterators and Streaming
+  quiz("async-iterators", "greenhorn", "Signal Listener", []),
+  challenge("async-iterators", "deputy", "Stream Tracker", []),
+  // The Signal Processing Pipeline (issue 322's cumulative lab, the old
+  // Accepting Work Isn't Finishing It slug). Its challenge requires three of
+  // the four prerequisite lessons, because a bounty requires at most four.
+  quiz("backpressure-and-failures", "greenhorn", "Floodgate Keeper", [
+    "backpressure-and-queues",
+    "cancellation-and-rollback",
+    "exception-groups",
+    "async-iterators",
+  ]),
+  challenge("backpressure-and-failures", "deputy", "Pipeline Boss", [
+    "backpressure-and-queues",
+    "exception-groups",
+    "async-iterators",
+  ]),
   // Correct at the Boundary
-  quiz("service-boundaries", "greenhorn", "Boundary Rider", ["stale-marshal", "duplicate-writes"]),
+  quiz("service-boundaries", "greenhorn", "Boundary Rider", [
+    "stale-marshal",
+    "duplicate-writes",
+  ]),
   // Atomicity Has Boundaries
-  quiz("outbox-and-replay-safety", "greenhorn", "Outbox Clerk", ["duplicate-writes", "service-boundaries"]),
+  quiz("outbox-and-replay-safety", "greenhorn", "Outbox Clerk", [
+    "duplicate-writes",
+    "service-boundaries",
+  ]),
   // Recovery Is the Normal Path
-  quiz("sagas-and-clock-skew", "greenhorn", "Saga Teller", ["distributed-systems-failure-recovery-01", "outbox-and-replay-safety"]),
+  quiz("sagas-and-clock-skew", "greenhorn", "Saga Teller", [
+    "distributed-systems-failure-recovery-01",
+    "outbox-and-replay-safety",
+  ]),
   // Copies Have Obligations
-  quiz("replication-and-quorums", "deputy", "Quorum Counter", ["deadlines-and-concurrency", "service-boundaries"]),
+  quiz("replication-and-quorums", "deputy", "Quorum Counter", [
+    "deadlines-and-concurrency",
+    "service-boundaries",
+  ]),
   // Redundancy Is Not Resilience
-  quiz("data-distribution-and-repair", "deputy", "Ring Mender", ["replication-and-quorums", "graceful-degradation"]),
+  quiz("data-distribution-and-repair", "deputy", "Ring Mender", [
+    "replication-and-quorums",
+    "graceful-degradation",
+  ]),
   // Test the Assumptions
-  quiz("testing-assumptions", "deputy", "Assumption Tester", ["data-distribution-and-repair", "taskgroup"]),
+  quiz("testing-assumptions", "deputy", "Assumption Tester", [
+    "data-distribution-and-repair",
+    "taskgroup",
+  ]),
   // A Controlled Outcome for Every Message
-  quiz("poison-messages-and-shedding", "greenhorn", "Poison Taster", ["backpressure-and-failures", "outbox-and-replay-safety", "duplicate-writes"]),
-  lab("poison-messages-and-shedding", "marshal", "Quarantine Officer", ["backpressure-and-failures", "outbox-and-replay-safety", "duplicate-writes"]),
+  quiz("poison-messages-and-shedding", "greenhorn", "Poison Taster", [
+    "backpressure-and-failures",
+    "outbox-and-replay-safety",
+    "duplicate-writes",
+  ]),
+  lab("poison-messages-and-shedding", "marshal", "Quarantine Officer", [
+    "backpressure-and-failures",
+    "outbox-and-replay-safety",
+    "duplicate-writes",
+  ]),
   // The Success Nobody Heard About
-  quiz("retries-and-shutdown", "greenhorn", "Storm Watcher", ["duplicate-writes", "distributed-systems-failure-recovery-01", "poison-messages-and-shedding"]),
-  lab("retries-and-shutdown", "marshal", "Stampede Spreader", ["duplicate-writes", "distributed-systems-failure-recovery-01", "poison-messages-and-shedding"]),
+  quiz("retries-and-shutdown", "greenhorn", "Storm Watcher", [
+    "duplicate-writes",
+    "distributed-systems-failure-recovery-01",
+    "poison-messages-and-shedding",
+  ]),
+  lab("retries-and-shutdown", "marshal", "Stampede Spreader", [
+    "duplicate-writes",
+    "distributed-systems-failure-recovery-01",
+    "poison-messages-and-shedding",
+  ]),
   // Slow Is Not Down
-  quiz("tail-latency-and-isolation", "deputy", "Bulkhead Builder", ["retries-and-shutdown", "circuit-breaker-recovery", "stale-marshal"]),
+  quiz("tail-latency-and-isolation", "deputy", "Bulkhead Builder", [
+    "retries-and-shutdown",
+    "circuit-breaker-recovery",
+    "stale-marshal",
+  ]),
   // Don't Multiply the Damage
-  quiz("controlling-downstream-work", "deputy", "Damage Limiter", ["tail-latency-and-isolation", "deadlines-and-concurrency", "context-vars"]),
+  quiz("controlling-downstream-work", "deputy", "Damage Limiter", [
+    "tail-latency-and-isolation",
+    "deadlines-and-concurrency",
+    "context-vars",
+  ]),
   // The Half-Open Stampede
-  quiz("recovery-stampede", "deputy", "Stampede Scout", ["circuit-breaker-recovery", "to-thread", "controlling-downstream-work"]),
-  challenge("recovery-stampede", "marshal", "Stampede Tamer", ["circuit-breaker-recovery", "to-thread", "controlling-downstream-work"]),
-  lab("recovery-stampede", "marshal", "Probe Marshal", ["circuit-breaker-recovery", "to-thread", "controlling-downstream-work"]),
+  quiz("recovery-stampede", "deputy", "Stampede Scout", [
+    "circuit-breaker-recovery",
+    "to-thread",
+    "controlling-downstream-work",
+  ]),
+  challenge("recovery-stampede", "marshal", "Stampede Tamer", [
+    "circuit-breaker-recovery",
+    "to-thread",
+    "controlling-downstream-work",
+  ]),
+  lab("recovery-stampede", "marshal", "Probe Marshal", [
+    "circuit-breaker-recovery",
+    "to-thread",
+    "controlling-downstream-work",
+  ]),
   // The Last Item Problem
-  quiz("last-item", "deputy", "Stockkeeper", ["service-boundaries", "sagas-and-clock-skew", "duplicate-writes"]),
-  challenge("last-item", "marshal", "Last Kit Guardian", ["service-boundaries", "sagas-and-clock-skew", "duplicate-writes"]),
-  lab("last-item", "marshal", "Antenna Kit Auditor", ["service-boundaries", "sagas-and-clock-skew", "duplicate-writes"]),
+  quiz("last-item", "deputy", "Stockkeeper", [
+    "service-boundaries",
+    "sagas-and-clock-skew",
+    "duplicate-writes",
+  ]),
+  challenge("last-item", "marshal", "Last Kit Guardian", [
+    "service-boundaries",
+    "sagas-and-clock-skew",
+    "duplicate-writes",
+  ]),
+  lab("last-item", "marshal", "Antenna Kit Auditor", [
+    "service-boundaries",
+    "sagas-and-clock-skew",
+    "duplicate-writes",
+  ]),
   // The Expiring Claim
-  quiz("expiring-claim", "deputy", "Claim Assessor", ["stale-marshal", "last-item", "taskgroup"]),
-  challenge("expiring-claim", "marshal", "Lease Breaker", ["stale-marshal", "last-item", "taskgroup"]),
-  lab("expiring-claim", "marshal", "Fencing Master", ["stale-marshal", "last-item", "taskgroup"]),
+  quiz("expiring-claim", "deputy", "Claim Assessor", [
+    "stale-marshal",
+    "last-item",
+    "taskgroup",
+  ]),
+  challenge("expiring-claim", "marshal", "Lease Breaker", [
+    "stale-marshal",
+    "last-item",
+    "taskgroup",
+  ]),
+  lab("expiring-claim", "marshal", "Fencing Master", [
+    "stale-marshal",
+    "last-item",
+    "taskgroup",
+  ]),
   // What Happened vs What Is Known
-  quiz("what-happened-vs-known", "deputy", "Record Keeper", ["outbox-and-replay-safety", "replication-and-quorums", "expiring-claim"]),
+  quiz("what-happened-vs-known", "deputy", "Record Keeper", [
+    "outbox-and-replay-safety",
+    "replication-and-quorums",
+    "expiring-claim",
+  ]),
   // The Vanishing Checkpoint
-  quiz("vanishing-checkpoint", "deputy", "Checkpoint Clerk", ["stale-marshal", "expiring-claim", "poison-messages-and-shedding"]),
-  challenge("vanishing-checkpoint", "marshal", "Offset Keeper", ["stale-marshal", "expiring-claim", "poison-messages-and-shedding"]),
-  lab("vanishing-checkpoint", "marshal", "Crash Survivor", ["stale-marshal", "expiring-claim", "poison-messages-and-shedding"]),
+  quiz("vanishing-checkpoint", "deputy", "Checkpoint Clerk", [
+    "stale-marshal",
+    "expiring-claim",
+    "poison-messages-and-shedding",
+  ]),
+  challenge("vanishing-checkpoint", "marshal", "Offset Keeper", [
+    "stale-marshal",
+    "expiring-claim",
+    "poison-messages-and-shedding",
+  ]),
+  lab("vanishing-checkpoint", "marshal", "Crash Survivor", [
+    "stale-marshal",
+    "expiring-claim",
+    "poison-messages-and-shedding",
+  ]),
   // The Stampede at Cache Creek
-  quiz("cache-creek", "deputy", "Creek Watcher", ["controlling-downstream-work", "recovery-stampede", "deadlines-and-concurrency"]),
-  challenge("cache-creek", "marshal", "Herd Breaker", ["controlling-downstream-work", "recovery-stampede", "deadlines-and-concurrency"]),
-  lab("cache-creek", "marshal", "Cold Cache Survivor", ["controlling-downstream-work", "recovery-stampede", "deadlines-and-concurrency"]),
+  quiz("cache-creek", "deputy", "Creek Watcher", [
+    "controlling-downstream-work",
+    "recovery-stampede",
+    "deadlines-and-concurrency",
+  ]),
+  challenge("cache-creek", "marshal", "Herd Breaker", [
+    "controlling-downstream-work",
+    "recovery-stampede",
+    "deadlines-and-concurrency",
+  ]),
+  lab("cache-creek", "marshal", "Cold Cache Survivor", [
+    "controlling-downstream-work",
+    "recovery-stampede",
+    "deadlines-and-concurrency",
+  ]),
   // The Overloaded Outpost
-  quiz("overloaded-outpost", "deputy", "Outpost Lookout", ["backpressure-and-failures", "poison-messages-and-shedding", "cache-creek"]),
-  challenge("overloaded-outpost", "marshal", "Outpost Defender", ["backpressure-and-failures", "poison-messages-and-shedding", "cache-creek"]),
-  lab("overloaded-outpost", "marshal", "Load Breaker", ["backpressure-and-failures", "poison-messages-and-shedding", "cache-creek"]),
+  quiz("overloaded-outpost", "deputy", "Outpost Lookout", [
+    "backpressure-and-failures",
+    "poison-messages-and-shedding",
+    "cache-creek",
+  ]),
+  challenge("overloaded-outpost", "marshal", "Outpost Defender", [
+    "backpressure-and-failures",
+    "poison-messages-and-shedding",
+    "cache-creek",
+  ]),
+  lab("overloaded-outpost", "marshal", "Load Breaker", [
+    "backpressure-and-failures",
+    "poison-messages-and-shedding",
+    "cache-creek",
+  ]),
   // The Noisy Neighbor
-  quiz("noisy-neighbor", "deputy", "Fair Dealer", ["controlling-downstream-work", "tail-latency-and-isolation", "overloaded-outpost"]),
-  challenge("noisy-neighbor", "deputy", "Tenant Peacemaker", ["controlling-downstream-work", "tail-latency-and-isolation", "overloaded-outpost"]),
+  quiz("noisy-neighbor", "deputy", "Fair Dealer", [
+    "controlling-downstream-work",
+    "tail-latency-and-isolation",
+    "overloaded-outpost",
+  ]),
+  challenge("noisy-neighbor", "deputy", "Tenant Peacemaker", [
+    "controlling-downstream-work",
+    "tail-latency-and-isolation",
+    "overloaded-outpost",
+  ]),
   // Measured Reactions
-  quiz("adaptive-limits", "deputy", "Steady Hand", ["controlling-downstream-work", "context-vars", "noisy-neighbor"]),
-  challenge("adaptive-limits", "deputy", "Limit Tuner", ["controlling-downstream-work", "context-vars", "noisy-neighbor"]),
+  quiz("adaptive-limits", "deputy", "Steady Hand", [
+    "controlling-downstream-work",
+    "context-vars",
+    "noisy-neighbor",
+  ]),
+  challenge("adaptive-limits", "deputy", "Limit Tuner", [
+    "controlling-downstream-work",
+    "context-vars",
+    "noisy-neighbor",
+  ]),
   // The Phantom Commit
-  quiz("phantom-commit", "greenhorn", "Commit Witness", ["duplicate-writes", "outbox-and-replay-safety", "what-happened-vs-known"]),
-  challenge("phantom-commit", "deputy", "Phantom Hunter", ["duplicate-writes", "outbox-and-replay-safety", "what-happened-vs-known"]),
+  quiz("phantom-commit", "greenhorn", "Commit Witness", [
+    "duplicate-writes",
+    "outbox-and-replay-safety",
+    "what-happened-vs-known",
+  ]),
+  challenge("phantom-commit", "deputy", "Phantom Hunter", [
+    "duplicate-writes",
+    "outbox-and-replay-safety",
+    "what-happened-vs-known",
+  ]),
   // The Out-of-Order Outpost
-  quiz("out-of-order", "greenhorn", "Mail Sorter", ["outbox-and-replay-safety", "poison-messages-and-shedding"]),
-  challenge("out-of-order", "deputy", "Order Restorer", ["outbox-and-replay-safety", "poison-messages-and-shedding"]),
+  quiz("out-of-order", "greenhorn", "Mail Sorter", [
+    "outbox-and-replay-safety",
+    "poison-messages-and-shedding",
+  ]),
+  challenge("out-of-order", "deputy", "Order Restorer", [
+    "outbox-and-replay-safety",
+    "poison-messages-and-shedding",
+  ]),
   // The Snapshot Smuggler
-  quiz("snapshot-smuggler", "greenhorn", "Snapshot Inspector", ["out-of-order", "service-boundaries"]),
-  challenge("snapshot-smuggler", "deputy", "Smuggler Catcher", ["out-of-order", "service-boundaries"]),
+  quiz("snapshot-smuggler", "greenhorn", "Snapshot Inspector", [
+    "out-of-order",
+    "service-boundaries",
+  ]),
+  challenge("snapshot-smuggler", "deputy", "Smuggler Catcher", [
+    "out-of-order",
+    "service-boundaries",
+  ]),
   // The Green Dashboard Incident
-  quiz("green-dashboard", "greenhorn", "Signal Reader", ["adaptive-limits", "service-boundaries"]),
-  challenge("green-dashboard", "deputy", "Incident Unmasker", ["adaptive-limits", "service-boundaries"]),
-  lab("green-dashboard", "marshal", "Tail Tracker", ["adaptive-limits", "service-boundaries"]),
+  quiz("green-dashboard", "greenhorn", "Signal Reader", [
+    "adaptive-limits",
+    "service-boundaries",
+  ]),
+  challenge("green-dashboard", "deputy", "Incident Unmasker", [
+    "adaptive-limits",
+    "service-boundaries",
+  ]),
+  lab("green-dashboard", "marshal", "Tail Tracker", [
+    "adaptive-limits",
+    "service-boundaries",
+  ]),
   // The Two-Version Frontier
-  quiz("two-version-frontier", "greenhorn", "Migration Guide", ["testing-assumptions", "service-boundaries"]),
-  challenge("two-version-frontier", "deputy", "Rollback Ranger", ["testing-assumptions", "service-boundaries"]),
+  quiz("two-version-frontier", "greenhorn", "Migration Guide", [
+    "testing-assumptions",
+    "service-boundaries",
+  ]),
+  challenge("two-version-frontier", "deputy", "Rollback Ranger", [
+    "testing-assumptions",
+    "service-boundaries",
+  ]),
   // The Stale Marshal
   quiz("stale-marshal", "greenhorn", "Race Caller", []),
   challenge("stale-marshal", "deputy", "Race Settler", []),
 ];
 
 /** Validated when the module loads, like the lessons: a bad entry fails the build and every test. */
-export const bounties: readonly Bounty[] = bountyInputs.map((input) => BountySchema.parse(input));
+export const bounties: readonly Bounty[] = bountyInputs.map((input) =>
+  BountySchema.parse(input),
+);
 
 const bountiesById = new Map(bounties.map((bounty) => [bounty.id, bounty]));
 
@@ -262,7 +502,8 @@ export function describeBounty(bounty: Bounty): BountyView | undefined {
   if (bounty.kind === "challenge") {
     if (!module.challenge) return undefined;
     title = module.challenge.title;
-    brief = "Submit a solution that passes every test, including the hidden ones.";
+    brief =
+      "Submit a solution that passes every test, including the hidden ones.";
   } else if (bounty.kind === "lab") {
     const definition = getLab(bounty.ref);
     if (!definition) return undefined;

@@ -4,7 +4,7 @@
  * shaded and marked "Not ready yet" until their content refactors land.
  * Raise this as lessons are released, and delete it once all are.
  */
-export const READY_LESSON_COUNT = 18;
+export const READY_LESSON_COUNT = 23;
 
 /** Whether the lesson at this trail position (from 1) is ready for learners. */
 export function isLessonReady(trailNumber: number): boolean {
