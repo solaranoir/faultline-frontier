@@ -362,6 +362,53 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("warmup_backoff"),
             starter_code=_starter("warmup_backoff"),
         ),
+        ChallengeDefinition(
+            id="challenge-missing-supply-crate",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("supply_crate_single_purchase", "public", 15),
+                ChallengeTest("supply_crate_insufficient_stock", "public", 15),
+                ChallengeTest("supply_crate_invalid_quantity", "public", 10),
+                ChallengeTest("supply_crate_unknown_item", "public", 10),
+                ChallengeTest("supply_crate_two_orders_read_together", "public", 25),
+                ChallengeTest("supply_crate_last_crates", "hidden", 25),
+            ),
+            test_module=_module("missing_supply_crate"),
+            starter_code=_starter("missing_supply_crate"),
+        ),
+        ChallengeDefinition(
+            id="challenge-silent-relay",
+            python_version="3.12",
+            time_limit_seconds=5,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("relay_recovers_after_two_failures", "public", 20),
+                ChallengeTest("relay_unhealthy_answer_not_retried", "public", 15),
+                ChallengeTest("relay_exhaustion_returns_false", "public", 15),
+                ChallengeTest("relay_bug_not_retried", "public", 15),
+                ChallengeTest("relay_invalid_arguments", "public", 10),
+                ChallengeTest("relay_delays_capped_with_jitter", "hidden", 25),
+            ),
+            test_module=_module("silent_relay"),
+            starter_code=_starter("silent_relay"),
+        ),
+        ChallengeDefinition(
+            id="challenge-shipment-arrived-twice",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("shipment_new_event_applied", "public", 15),
+                ChallengeTest("shipment_redelivery_ignored", "public", 20),
+                ChallengeTest("shipment_distinct_events_both_apply", "public", 15),
+                ChallengeTest("shipment_failure_rolls_back", "public", 25),
+                ChallengeTest("shipment_concurrent_duplicates_apply_once", "hidden", 25),
+            ),
+            test_module=_module("shipment_arrived_twice"),
+            starter_code=_starter("shipment_arrived_twice"),
+        ),
     )
 }
 
