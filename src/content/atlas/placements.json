@@ -53,5 +53,9 @@
   {"nodeId": "mission:request-deadlines", "mapId": "deadlock-canyon", "x": 0.88, "y": 0.12, "labelAnchor": "left", "minDetailLevel": "territory"},
   {"nodeId": "mission:concurrency-limits", "mapId": "the-forge", "x": 0.42, "y": 0.3, "labelAnchor": "right", "minDetailLevel": "territory"},
   {"nodeId": "mission:read-after-write-consistency", "mapId": "phantom-flats", "x": 0.84, "y": 0.36, "labelAnchor": "left", "minDetailLevel": "territory"},
-  {"nodeId": "mission:fault-injection", "mapId": "the-last-outpost", "x": 0.12, "y": 0.94, "labelAnchor": "right", "minDetailLevel": "territory"}
+  {"nodeId": "mission:fault-injection", "mapId": "the-last-outpost", "x": 0.12, "y": 0.94, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:backpressure-and-queues", "mapId": "breaker-ridge", "x": 0.48, "y": 0.66, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:cancellation-and-rollback", "mapId": "deadlock-canyon", "x": 0.06, "y": 0.72, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:exception-groups", "mapId": "the-forge", "x": 0.62, "y": 0.58, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:async-iterators", "mapId": "signal-basin", "x": 0.1, "y": 0.7, "labelAnchor": "right", "minDetailLevel": "territory"}
 ]

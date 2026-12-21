@@ -554,5 +554,37 @@
     "status": "pending-original-art",
     "concept": "a weather board that never changed",
     "composition": "Weather board showing sun while a dust storm rolls in"
+  },
+  "backpressure-and-queues": {
+    "family": "breaker-ridge",
+    "fallback": "families/breaker-ridge.svg",
+    "missionTarget": "lessons/backpressure-and-queues.webp",
+    "status": "pending-original-art",
+    "concept": "a bottleneck on the trail",
+    "composition": "Wagons backed up at a narrow canyon pass with a gatekeeper letting one through at a time"
+  },
+  "cancellation-and-rollback": {
+    "family": "deadlock-canyon",
+    "fallback": "families/deadlock-canyon.svg",
+    "missionTarget": "lessons/cancellation-and-rollback.webp",
+    "status": "pending-original-art",
+    "concept": "a ledger entry that can't be taken back",
+    "composition": "Assay bank counter with a stamped, inked ledger page and a rider walking away from the window"
+  },
+  "exception-groups": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/exception-groups.webp",
+    "status": "pending-original-art",
+    "concept": "a posse scattering at once",
+    "composition": "Several riders' broken tack laid out together on the forge bench, each tagged with its own fault"
+  },
+  "async-iterators": {
+    "family": "signal-basin",
+    "fallback": "families/signal-basin.svg",
+    "missionTarget": "lessons/async-iterators.webp",
+    "status": "pending-original-art",
+    "concept": "signals arriving on the wind",
+    "composition": "Radio mast on a basin ridge with signal pulses arriving one at a time into an operator's notebook"
   }
 }

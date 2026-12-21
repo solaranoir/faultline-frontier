@@ -87,6 +87,22 @@ import { deadlinesAndConcurrencyLesson } from "./lessons/deadlines-and-concurren
 import { deadlinesAndConcurrencySimulation } from "./simulations/deadlines-and-concurrency";
 import { deadlinesAndConcurrencyQuiz } from "./quizzes/deadlines-and-concurrency";
 
+import { backpressureAndQueuesLesson } from "./lessons/backpressure-and-queues";
+import { backpressureAndQueuesSimulation } from "./simulations/backpressure-and-queues";
+import { backpressureAndQueuesQuiz } from "./quizzes/backpressure-and-queues";
+import { backpressureAndQueuesChallenge } from "./challenges/backpressure-and-queues";
+import { cancellationAndRollbackLesson } from "./lessons/cancellation-and-rollback";
+import { cancellationAndRollbackSimulation } from "./simulations/cancellation-and-rollback";
+import { cancellationAndRollbackQuiz } from "./quizzes/cancellation-and-rollback";
+import { cancellationAndRollbackChallenge } from "./challenges/cancellation-and-rollback";
+import { exceptionGroupsLesson } from "./lessons/exception-groups";
+import { exceptionGroupsSimulation } from "./simulations/exception-groups";
+import { exceptionGroupsQuiz } from "./quizzes/exception-groups";
+import { exceptionGroupsChallenge } from "./challenges/exception-groups";
+import { asyncIteratorsLesson } from "./lessons/async-iterators";
+import { asyncIteratorsSimulation } from "./simulations/async-iterators";
+import { asyncIteratorsQuiz } from "./quizzes/async-iterators";
+import { asyncIteratorsChallenge } from "./challenges/async-iterators";
 import { backpressureAndFailuresLesson } from "./lessons/backpressure-and-failures";
 import { backpressureAndFailuresSimulation } from "./simulations/backpressure-and-failures";
 import { backpressureAndFailuresQuiz } from "./quizzes/backpressure-and-failures";
@@ -207,6 +223,7 @@ import { staleMarshalChallenge } from "./challenges/stale-marshal";
 
 import { warmupDedupeChallenge } from "./challenges/warmup-dedupe";
 import { lastDispatchChallenge } from "./challenges/last-dispatch";
+import { signalPipelineChallenge } from "./challenges/signal-pipeline";
 
 export type LearningModule = {
   lesson: Lesson;
@@ -220,7 +237,9 @@ export type LearningModule = {
  * first, then the six lessons decomposed from When Everything Works Until It
  * Doesn't and that lesson as their capstone (issue 287), then the four
  * lessons decomposed from Out of Time and its Last Dispatch lab (issue 325),
- * then the remaining Daily Engineering Brief labs in edition order, then the
+ * then the four lessons decomposed from Accepting Work Isn't Finishing It and
+ * its Signal Processing Pipeline lab (issue 322), then the remaining Daily
+ * Engineering Brief labs in edition order, then the
  * Stale Marshal capstone.
  */
 export const learningPath: readonly LearningModule[] = [
@@ -331,9 +350,34 @@ export const learningPath: readonly LearningModule[] = [
     challenge: lastDispatchChallenge,
   },
   {
+    lesson: backpressureAndQueuesLesson,
+    simulation: backpressureAndQueuesSimulation,
+    quiz: backpressureAndQueuesQuiz,
+    challenge: backpressureAndQueuesChallenge,
+  },
+  {
+    lesson: cancellationAndRollbackLesson,
+    simulation: cancellationAndRollbackSimulation,
+    quiz: cancellationAndRollbackQuiz,
+    challenge: cancellationAndRollbackChallenge,
+  },
+  {
+    lesson: exceptionGroupsLesson,
+    simulation: exceptionGroupsSimulation,
+    quiz: exceptionGroupsQuiz,
+    challenge: exceptionGroupsChallenge,
+  },
+  {
+    lesson: asyncIteratorsLesson,
+    simulation: asyncIteratorsSimulation,
+    quiz: asyncIteratorsQuiz,
+    challenge: asyncIteratorsChallenge,
+  },
+  {
     lesson: backpressureAndFailuresLesson,
     simulation: backpressureAndFailuresSimulation,
     quiz: backpressureAndFailuresQuiz,
+    challenge: signalPipelineChallenge,
   },
   {
     lesson: serviceBoundariesLesson,
@@ -478,23 +522,17 @@ export const learningPath: readonly LearningModule[] = [
 
 export const learningModules: Record<string, LearningModule> =
   Object.fromEntries(
-    learningPath.map((module) => [module.lesson.slug, module])
+    learningPath.map((module) => [module.lesson.slug, module]),
   );
 
-export function getLearningModule(
-  slug: string
-): LearningModule | undefined {
+export function getLearningModule(slug: string): LearningModule | undefined {
   return Object.hasOwn(learningModules, slug)
     ? learningModules[slug]
     : undefined;
 }
 
-export function getNextModule(
-  slug: string
-): LearningModule | undefined {
-  const index = learningPath.findIndex(
-    (module) => module.lesson.slug === slug
-  );
+export function getNextModule(slug: string): LearningModule | undefined {
+  const index = learningPath.findIndex((module) => module.lesson.slug === slug);
 
   return index === -1 ? undefined : learningPath[index + 1];
 }
@@ -505,12 +543,9 @@ export function getPreviousModule(slug: string): LearningModule | undefined {
   return index > 0 ? learningPath[index - 1] : undefined;
 }
 
-export function getChallenge(
-  challengeId: string
-): CodingChallenge | undefined {
-  return learningPath.find(
-    (module) => module.challenge?.id === challengeId
-  )?.challenge;
+export function getChallenge(challengeId: string): CodingChallenge | undefined {
+  return learningPath.find((module) => module.challenge?.id === challengeId)
+    ?.challenge;
 }
 
 export function getLessonPath(slug: string): string {

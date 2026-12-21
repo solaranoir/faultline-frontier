@@ -21,7 +21,7 @@ export const referenceEntries: ReferenceEntry[] = [
     return weather.result(), alerts.result()`,
     testingTip:
       "Make one child fail and assert that the other was cancelled and its cleanup ran. Catch the failure with `except*`.",
-    lessons: ["taskgroup", "testing-assumptions"],
+    lessons: ["taskgroup", "exception-groups", "testing-assumptions"],
   },
   {
     id: "to-thread",
@@ -85,7 +85,7 @@ async def fetch(record_id):
         raise`,
     testingTip:
       "Cancel the caller mid-write and assert that the record was still stored exactly once.",
-    lessons: ["retries-and-shutdown", "vanishing-checkpoint", "overloaded-outpost"],
+    lessons: ["cancellation-and-rollback", "retries-and-shutdown", "vanishing-checkpoint", "overloaded-outpost"],
   },
   {
     id: "contextvars",
@@ -142,7 +142,7 @@ async def handle(identifier):
     return result`,
     testingTip:
       "Drive the breaker with a fake clock through closed, open, half-open and closed again. Assert that the open state never calls the dependency.",
-    lessons: ["backpressure-and-failures", "circuit-breaker-recovery", "recovery-stampede"],
+    lessons: ["circuit-breaker-recovery", "recovery-stampede"],
   },
   {
     id: "retry-jitter",
@@ -815,7 +815,7 @@ async def managed_connection(pool):
         self.now += seconds`,
     testingTip:
       "Test the boundaries one millisecond either side of expiry, and test a clock that goes backwards.",
-    lessons: ["backpressure-and-failures", "tail-latency-and-isolation", "expiring-claim"],
+    lessons: ["circuit-breaker-recovery", "tail-latency-and-isolation", "expiring-claim"],
   },
   {
     id: "hypothesis-properties",

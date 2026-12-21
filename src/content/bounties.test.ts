@@ -24,12 +24,20 @@ const CATALOG_FINGERPRINTS: Record<number, string> = {
   5: "4d9d53f7",
   6: "07faaf42",
   7: "0dea2633",
+  8: "edbc14ad",
 };
 
 function fingerprint(): string {
   const rows = [...bounties]
     .sort((a, b) => a.id.localeCompare(b.id))
-    .map((b) => [b.id, b.kind, b.ref, b.rank, [...b.requires].sort(), b.active]);
+    .map((b) => [
+      b.id,
+      b.kind,
+      b.ref,
+      b.rank,
+      [...b.requires].sort(),
+      b.active,
+    ]);
   let hash = 0x811c9dc5;
   for (const char of JSON.stringify(rows)) {
     hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
@@ -41,7 +49,9 @@ describe("bounty catalog", () => {
   it("every entry is valid", () => {
     for (const input of bountyInputs) {
       const result = BountySchema.safeParse(input);
-      expect(result.success, `${input.id}: ${result.error?.message}`).toBe(true);
+      expect(result.success, `${input.id}: ${result.error?.message}`).toBe(
+        true,
+      );
     }
   });
 
@@ -70,27 +80,42 @@ describe("bounty catalog", () => {
   it("requires only names existing lessons; quizzes and warm-ups never require their own lesson", () => {
     for (const bounty of bounties) {
       for (const slug of bounty.requires) {
-        expect(learningModules[slug], `${bounty.id} requires ${slug}`).toBeDefined();
+        expect(
+          learningModules[slug],
+          `${bounty.id} requires ${slug}`,
+        ).toBeDefined();
       }
-      const warmup = bounty.kind === "challenge" && learningModules[bounty.ref].challenge?.difficulty === "beginner";
-      if (bounty.kind === "quiz" || warmup) expect(bounty.requires).not.toContain(bounty.ref);
+      const warmup =
+        bounty.kind === "challenge" &&
+        learningModules[bounty.ref].challenge?.difficulty === "beginner";
+      if (bounty.kind === "quiz" || warmup)
+        expect(bounty.requires).not.toContain(bounty.ref);
       else expect(bounty.requires).toContain(bounty.ref);
     }
   });
 
   it("every beginner challenge is a Greenhorn warm-up open to newcomers (#136)", () => {
-    const beginner = learningPath.filter((module) => module.challenge?.difficulty === "beginner");
+    const beginner = learningPath.filter(
+      (module) => module.challenge?.difficulty === "beginner",
+    );
     expect(beginner.map((module) => module.challenge!.id).sort()).toEqual([
       "challenge-warmup-dedupe",
     ]);
     for (const module of beginner) {
       const bounty = getBounty(`bounty.challenge.${module.lesson.slug}`);
-      expect(bounty, module.lesson.slug).toMatchObject({ rank: "greenhorn", requires: [], active: true });
+      expect(bounty, module.lesson.slug).toMatchObject({
+        rank: "greenhorn",
+        requires: [],
+        active: true,
+      });
     }
     const otherCode = bounties.filter(
-      (b) => b.kind === "challenge" && learningModules[b.ref].challenge?.difficulty !== "beginner"
+      (b) =>
+        b.kind === "challenge" &&
+        learningModules[b.ref].challenge?.difficulty !== "beginner",
     );
-    for (const bounty of otherCode) expect(bounty.rank, bounty.id).not.toBe("greenhorn");
+    for (const bounty of otherCode)
+      expect(bounty.rank, bounty.id).not.toBe("greenhorn");
   });
 
   it("the prerequisite graph has no cycles", () => {
@@ -102,7 +127,8 @@ describe("bounty catalog", () => {
     const state = new Map<string, "visiting" | "done">();
     const visit = (slug: string, trail: string[]): void => {
       if (state.get(slug) === "done") return;
-      if (state.get(slug) === "visiting") throw new Error(`cycle: ${[...trail, slug].join(" → ")}`);
+      if (state.get(slug) === "visiting")
+        throw new Error(`cycle: ${[...trail, slug].join(" → ")}`);
       state.set(slug, "visiting");
       for (const next of edges.get(slug) ?? []) visit(next, [...trail, slug]);
       state.set(slug, "done");
@@ -112,16 +138,20 @@ describe("bounty catalog", () => {
 
   it("every rank has a pool, and a brand-new learner has Greenhorn work", () => {
     for (const rank of BOUNTY_RANKS) {
-      expect(bounties.filter((b) => b.rank === rank && b.active).length, rank).toBeGreaterThanOrEqual(7);
+      expect(
+        bounties.filter((b) => b.rank === rank && b.active).length,
+        rank,
+      ).toBeGreaterThanOrEqual(7);
     }
     const openToNewcomers = bounties.filter(
-      (b) => b.rank === "greenhorn" && b.active && b.requires.length === 0
+      (b) => b.rank === "greenhorn" && b.active && b.requires.length === 0,
     );
     expect(openToNewcomers.length).toBeGreaterThanOrEqual(7);
   });
 
   it("keeps requirements shallow: at most four lessons per bounty", () => {
-    for (const bounty of bounties) expect(bounty.requires.length, bounty.id).toBeLessThanOrEqual(4);
+    for (const bounty of bounties)
+      expect(bounty.requires.length, bounty.id).toBeLessThanOrEqual(4);
   });
 
   it("reward titles are unique", () => {
