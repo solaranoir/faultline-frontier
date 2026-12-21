@@ -105,10 +105,19 @@ describe("field index", () => {
   });
 
   it("shows no index for a lesson without sections", () => {
-    const plain = learningPath.find(
-      (candidate) => resolvePresentation(candidate.lesson.slug, candidate.lesson.content).sections.length === 0
-    )!;
-    renderAt(`/lessons/${plain.lesson.slug}`);
+    // Every lesson on the trail now has numbered sections (the last one
+    // without them was rewritten in issue 287), so check the two halves:
+    // unnumbered text resolves to no sections, and no sections render no index.
+    const plain = resolvePresentation("no-such-lesson", [
+      { type: "text", content: "A lesson written without numbered sections." },
+      { type: "callout", variant: "tip", content: "PRINCIPLE: still renders." },
+    ]);
+    expect(plain.sections).toEqual([]);
+    render(
+      <MemoryRouter>
+        <FieldIndex entries={plain.sections} />
+      </MemoryRouter>
+    );
     expect(screen.queryByRole("navigation", { name: "On this page" })).not.toBeInTheDocument();
   });
 
