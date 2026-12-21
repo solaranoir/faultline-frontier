@@ -52,7 +52,7 @@ Each new lesson gets ids `lesson-<slug>`, `sim-<slug>` and `quiz-<slug>`. Their 
 |---|---|
 | `src/content/registry.ts` | Add six modules before the capstone; the capstone's challenge changes |
 | `src/content/release.ts` and its test | `READY_LESSON_COUNT` 6 → 13 |
-| `src/content/registry-baseline.json` | The capstone's quiz, simulation and challenge change, and six modules are added. **Needs the owner's approval** (the file says to regenerate only for an approved change) |
+| `src/content/registry-baseline.json` | The capstone's quiz, simulation and challenge change, and six modules are added. Regenerated with the owner's approval (2026-12-20) |
 | `docs/design/phase2/assets/asset-manifest.json` | Six `pending-original-art` entries; the family sets each lesson's territory |
 | `src/content/atlas/placements.json` | Six markers, inside their territories and clear of landmarks and other markers |
 | `src/content/atlas/atlas.test.ts` | Territory counts |
@@ -63,12 +63,12 @@ Each new lesson gets ids `lesson-<slug>`, `sim-<slug>` and `quiz-<slug>`. Their 
 | `src/content/optional-warmups.test.ts` | The backoff warm-up leaves the trail (below) |
 | `src/content/failure-recovery.test.ts` | New step and question counts |
 | `services/runner` challenges, reference solutions and `contract/challenges.json` | Seven new challenges; the backoff warm-up retired |
-| Screenshot baselines | Trail numbers after lesson 6 shift by six, and the Atlas gains markers. **Needs the owner's approval** |
+| Screenshot baselines | Trail numbers after lesson 6 shift by six, and the Atlas gains markers. Regenerated with the owner's approval (2026-12-20) |
 
 ## Compatibility
 
 - **Saved progress** is keyed by lesson slug. The capstone keeps its slug and id, so earlier completions stay. Its lab stays optional, so completion doesn't change. Earlier quiz passes stay passed; the new question ids only affect future attempts.
-- **The backoff warm-up** (`challenge-warmup-backoff`) can't stay on the capstone, because a lesson has one Proving Grounds and the capstone's must be the recovery coordinator. Lesson 8 needs a lab with the contract the brief specifies (a `False` result, invalid arguments, exhaustion returning `False`), which the warm-up doesn't have. The warm-up is therefore retired from the trail and the runner. It was optional, so no completion changes; earlier attempts stay in saved progress under the capstone. **Needs the owner's approval.**
+- **The backoff warm-up** (`challenge-warmup-backoff`) can't stay on the capstone, because a lesson has one Proving Grounds and the capstone's must be the recovery coordinator. Lesson 8 needs a lab with the contract the brief specifies (a `False` result, invalid arguments, exhaustion returning `False`), which the warm-up doesn't have. The warm-up is therefore retired from the trail and the runner. It was optional, so no completion changes; earlier attempts stay in saved progress under the capstone. Approved by the owner (2026-12-20).
 - **No new content types, schemas, activity types or UI.** Everything uses the existing text, code and callout blocks, simulation steps, quiz question types and challenge format.
 
 ## Overlap with existing lessons
@@ -128,7 +128,10 @@ See "Compatibility" above. Saved progress, completions and credentials are unaff
 
 ### Decisions requiring approval
 
+All four were approved by the owner on 2026-12-20.
+
+
 1. **Retire the backoff warm-up** (see Compatibility).
 2. **Regenerate `src/content/registry-baseline.json`** for the capstone's changed quiz, simulation and challenge, plus the six added modules.
-3. **Raise the progress and sync budgets (ADR 0004 §8).** A worst-case year, with 40 attempts at every quiz and challenge, now measures 586.6 KB against the 500 KB budget. Its first sync is 3,121 rows against the test's 3,000 limit. Both scale with the number of activities, and this change adds 12 graded activities.
+3. **Raise the progress and sync budgets (ADR 0004 §8).** A worst-case year, with 40 attempts at every quiz and challenge, now measures 586.6 KB against the 500 KB budget. Its first sync is 3,121 rows against the test's 3,000 limit. Both scale with the number of activities, and this change adds 12 graded activities. Raised to 650 KB and 3,500 rows.
 4. **Regenerate the screenshot baselines.** Trail numbers after lesson 6 shift, and the Atlas gains markers.

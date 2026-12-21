@@ -6,7 +6,7 @@ import { batches, MAX_BATCH_RECORDS } from "./log-client";
 import { fingerprint, recordsFrom } from "./records";
 import { newSyncState } from "./sync-state";
 
-/** ADR 0004 §8: push batches under 256 KB; about 2,000 rows per heavy learner a year. */
+/** ADR 0004 §8: push batches under 256 KB; under 3,500 rows per heavy learner a year. */
 function fullLedger(): Ledger {
   const ledger = createLedger(1);
   for (let day = 0; day < MAX_LEDGER_ASSIGNMENTS; day++) {
@@ -38,6 +38,6 @@ describe("sync budgets", () => {
     );
     expect(largest).toBeLessThan(256 * 1024);
     expect(split.every((b) => b.length <= MAX_BATCH_RECORDS)).toBe(true);
-    expect(records.length).toBeLessThan(3000);
+    expect(records.length).toBeLessThan(3500);
   });
 });
