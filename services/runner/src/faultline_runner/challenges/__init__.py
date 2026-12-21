@@ -521,6 +521,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("last_dispatch"),
             starter_code=_starter("last_dispatch"),
         ),
+        ChallengeDefinition(
+            id="challenge-backpressure-and-queues",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("queue_offer_rejects_when_full", "public", 15),
+                ChallengeTest("queue_drain_processes_everything", "public", 15),
+                ChallengeTest("queue_drain_records_failures", "public", 20),
+                ChallengeTest("queue_drain_uses_the_worker_count", "public", 15),
+                ChallengeTest("queue_drain_task_done_accounting", "public", 15),
+                ChallengeTest("queue_drain_cancellation_cleans_up", "hidden", 20),
+            ),
+            test_module=_module("backpressure_and_queues"),
+            starter_code=_starter("backpressure_and_queues"),
+        ),
     )
 }
 
