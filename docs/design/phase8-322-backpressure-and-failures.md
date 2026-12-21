@@ -2,9 +2,9 @@
 
 Brief: `refactors/backpressure-and-failures.md`. Branch `phase_8/322-backpressure-and-failures`, stacked on issue 325's branch (PR #402), because the new lessons go after Last Dispatch on the trail.
 
-## Decisions to confirm (taken overnight, by analogy with issue 325)
+## Decisions (confirmed by the owner)
 
-The owner was not available while this was built, so these follow the decisions the owner made for issues 287 and 325. Each is easy to change.
+These were taken overnight by analogy with issues 287 and 325, while the owner was unavailable. The owner has since confirmed them.
 
 1. **Positions.** The four new lessons go at trail positions 19–22, and the lab keeps the `backpressure-and-failures` slug at 23. `READY_LESSON_COUNT` goes from 18 to 23.
 2. **Required labs for the new lessons.** Each new lesson has a required graded challenge, as in issues 287 and 325. #297 (trail-wide Proving Grounds policy) is still open.
@@ -166,6 +166,10 @@ Previous/next navigation follows registry order. Each lesson's debrief names the
 
 ### Remaining limitations
 
-- **Art:** the four new lessons use `pending-original-art` placeholders and need a follow-up art ticket.
+- **Art:** the four new lessons use `pending-original-art` placeholders. Their prompts were added to art ticket #401.
 - **Bounty prerequisites:** the lab challenge's bounty requires three of the four prerequisite lessons, because the catalog allows at most four.
 - **Python 3.13's `Queue.shutdown()`** is mentioned, not required.
+
+### Budgets
+
+A worst-case year's progress measured 730,097 bytes (713.0 KB) against the 650 KB budget, and its first sync was 3,817 rows against 3,500. With owner approval, the limits were raised to 750 KB and 4,000 rows (ADR 0004 §8).
