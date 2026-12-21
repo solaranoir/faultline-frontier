@@ -409,6 +409,52 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("shipment_arrived_twice"),
             starter_code=_starter("shipment_arrived_twice"),
         ),
+        ChallengeDefinition(
+            id="challenge-fractured-watch",
+            python_version="3.12",
+            time_limit_seconds=5,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("watch_all_healthy", "public", 15),
+                ChallengeTest("watch_runs_concurrently", "public", 20),
+                ChallengeTest("watch_expected_failure_is_unhealthy", "public", 20),
+                ChallengeTest("watch_unexpected_error_cancels_siblings", "public", 25),
+                ChallengeTest("watch_cancellation_propagates", "hidden", 20),
+            ),
+            test_module=_module("fractured_watch"),
+            starter_code=_starter("fractured_watch"),
+        ),
+        ChallengeDefinition(
+            id="challenge-badge-without-bloodline",
+            python_version="3.12",
+            time_limit_seconds=5,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("badge_protocol_defined", "public", 15),
+                ChallengeTest("badge_checkers_conform_without_inheriting", "public", 20),
+                ChallengeTest("badge_substitutes_a_test_double", "public", 20),
+                ChallengeTest("badge_rejects_incompatible_objects", "public", 20),
+                ChallengeTest("badge_duplicate_names_rejected", "hidden", 10),
+                ChallengeTest("badge_report_reflects_current_state", "hidden", 15),
+            ),
+            test_module=_module("badge_without_bloodline"),
+            starter_code=_starter("badge_without_bloodline"),
+        ),
+        ChallengeDefinition(
+            id="challenge-yesterdays-weather",
+            python_version="3.12",
+            time_limit_seconds=5,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("weather_travel_time_correct", "public", 15),
+                ChallengeTest("weather_travel_time_memoized", "public", 25),
+                ChallengeTest("weather_route_plan_accepts_lists", "public", 20),
+                ChallengeTest("weather_forecast_never_cached", "public", 15),
+                ChallengeTest("weather_reload_invalidates", "hidden", 25),
+            ),
+            test_module=_module("yesterdays_weather"),
+            starter_code=_starter("yesterdays_weather"),
+        ),
     )
 }
 
