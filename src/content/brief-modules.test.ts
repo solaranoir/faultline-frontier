@@ -48,7 +48,8 @@ describe.each(briefModules)("$source module ($slug)", ({ slug, steps, questions 
     const text = module!.lesson.content
       .map((block) => ("content" in block ? block.content : block.code))
       .join("\n");
-    expect(text).toMatch(/\d+-MINUTE LAB/);
+    // Since issue 325, Edition 2's module is itself the lab (Last Dispatch).
+    if (slug !== "deadlines-and-concurrency") expect(text).toMatch(/\d+-MINUTE LAB/);
     expect(text).toMatch(/INTERVIEW:/);
     expect(text).toMatch(/PRINCIPLE:/);
   });
