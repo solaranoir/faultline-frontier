@@ -27,6 +27,14 @@
       "thumbnail": 72586
     }
   },
+  "badge-without-bloodline": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/badge-without-bloodline.webp",
+    "status": "pending-original-art",
+    "concept": "a badge that fits by shape",
+    "composition": "Marshal's badge outline matched by two different stars"
+  },
   "cache-creek": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
@@ -153,6 +161,14 @@
       "thumbnail": 74352
     }
   },
+  "fractured-watch": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/fractured-watch.webp",
+    "status": "pending-original-art",
+    "concept": "three lookouts reporting at once",
+    "composition": "Three watchtowers lit together, one tower's lamp cracked"
+  },
   "graceful-degradation": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
@@ -194,6 +210,14 @@
       "mission": 171634,
       "thumbnail": 66392
     }
+  },
+  "missing-supply-crate": {
+    "family": "deadlock-canyon",
+    "fallback": "families/deadlock-canyon.svg",
+    "missionTarget": "lessons/missing-supply-crate.webp",
+    "status": "pending-original-art",
+    "concept": "two orders reaching for the last crate",
+    "composition": "Quartermaster's ledger with one entry crossed out twice"
   },
   "noisy-neighbor": {
     "family": "breaker-ridge",
@@ -349,6 +373,22 @@
       "thumbnail": 61240
     }
   },
+  "shipment-arrived-twice": {
+    "family": "phantom-flats",
+    "fallback": "families/phantom-flats.svg",
+    "missionTarget": "lessons/shipment-arrived-twice.webp",
+    "status": "pending-original-art",
+    "concept": "the same crate delivered twice",
+    "composition": "Supply wagon with a ghostly duplicate crate behind it"
+  },
+  "silent-relay": {
+    "family": "signal-basin",
+    "fallback": "families/signal-basin.svg",
+    "missionTarget": "lessons/silent-relay.webp",
+    "status": "pending-original-art",
+    "concept": "relay tower answering on the third call",
+    "composition": "Telegraph relay on a mesa with three signal pulses, two fading"
+  },
   "snapshot-smuggler": {
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
@@ -474,5 +514,13 @@
       "mission": 189056,
       "thumbnail": 69384
     }
+  },
+  "yesterdays-weather": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/yesterdays-weather.webp",
+    "status": "pending-original-art",
+    "concept": "a weather board that never changed",
+    "composition": "Weather board showing sun while a dust storm rolls in"
   }
 }

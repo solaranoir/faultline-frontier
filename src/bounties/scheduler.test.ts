@@ -221,7 +221,7 @@ describe("daily bounty scheduler", () => {
   it("the first-code guarantee applies only to a third assignment after two without code", () => {
     const quizzes = bounties.filter((b) => b.kind === "quiz" && b.rank === "greenhorn" && b.requires.length === 0);
     const warmups = bounties.filter((b) => b.kind === "challenge" && b.rank === "greenhorn" && b.requires.length === 0);
-    expect(warmups).toHaveLength(3);
+    expect(warmups).toHaveLength(2); // the backoff warm-up was retired in issue 287
     const base: SelectionInput = {
       learnerSeed: 9,
       localDate: "2027-03-10",
@@ -239,7 +239,7 @@ describe("daily bounty scheduler", () => {
     const third = selectBounty({ ...base, history: twoQuizzes });
     expect(third.reason.code).toBe("first-code");
     expect(third.bounty?.kind).toBe("challenge");
-    expect(third.reason).toMatchObject({ rank: "greenhorn", tierSize: 3 });
+    expect(third.reason).toMatchObject({ rank: "greenhorn", tierSize: 2 });
 
     // Not when an earlier bounty was code, not on the first two, not on the fourth.
     const hadCode: AssignmentSummary[] = [twoQuizzes[0], { ...twoQuizzes[1], bountyId: warmups[0].id }];
@@ -316,40 +316,40 @@ describe("rank progression", () => {
 });
 
 /**
- * Learner seed 20261205, simulated from 2027-01-01, catalog version 2 (the
+ * Learner seed 20261205, simulated from 2027-01-01, catalog version 6 (the
  * first-code guarantee picks the day-3 warm-up). If this changes, the
  * selection algorithm changed: that silently reshuffles every learner's
  * future days, so bump the algorithm or catalog version deliberately.
  */
 const GOLDEN: string[] = [
-  "2027-01-01 bounty.quiz.taskgroup",
-  "2027-01-02 bounty.quiz.to-thread",
+  "2027-01-01 bounty.quiz.context-vars",
+  "2027-01-02 bounty.quiz.taskgroup",
   "2027-01-03 bounty.challenge.deadlines-and-concurrency",
   "2027-01-04 bounty.challenge.circuit-breaker-recovery",
-  "2027-01-05 bounty.challenge.distributed-systems-failure-recovery-01",
+  "2027-01-05 bounty.quiz.badge-without-bloodline",
   "2027-01-06 bounty.challenge.to-thread",
   "2027-01-07 bounty.challenge.context-vars",
   "2027-01-08 bounty.lab.duplicate-writes",
   "2027-01-09 bounty.lab.taskgroup",
-  "2027-01-10 bounty.quiz.duplicate-writes",
-  "2027-01-11 bounty.quiz.distributed-systems-failure-recovery-01",
-  "2027-01-12 bounty.quiz.backpressure-and-failures",
-  "2027-01-13 bounty.quiz.circuit-breaker-recovery",
-  "2027-01-14 bounty.quiz.stale-marshal",
-  "2027-01-15 bounty.quiz.testing-assumptions",
-  "2027-01-16 bounty.quiz.poison-messages-and-shedding",
-  "2027-01-17 bounty.lab.poison-messages-and-shedding",
-  "2027-01-18 bounty.lab.retries-and-shutdown",
-  "2027-01-19 bounty.quiz.retries-and-shutdown",
-  "2027-01-20 bounty.quiz.controlling-downstream-work",
-  "2027-01-21 bounty.lab.recovery-stampede",
-  "2027-01-22 bounty.challenge.last-item",
-  "2027-01-23 bounty.lab.last-item",
-  "2027-01-24 bounty.challenge.recovery-stampede",
-  "2027-01-25 bounty.lab.duplicate-writes",
-  "2027-01-26 bounty.challenge.cache-creek",
-  "2027-01-27 bounty.lab.overloaded-outpost",
-  "2027-01-28 bounty.lab.cache-creek",
-  "2027-01-29 bounty.challenge.overloaded-outpost",
-  "2027-01-30 bounty.lab.taskgroup",
+  "2027-01-10 bounty.challenge.silent-relay",
+  "2027-01-11 bounty.quiz.missing-supply-crate",
+  "2027-01-12 bounty.quiz.duplicate-writes",
+  "2027-01-13 bounty.quiz.stale-marshal",
+  "2027-01-14 bounty.quiz.distributed-systems-failure-recovery-01",
+  "2027-01-15 bounty.quiz.yesterdays-weather",
+  "2027-01-16 bounty.challenge.badge-without-bloodline",
+  "2027-01-17 bounty.quiz.silent-relay",
+  "2027-01-18 bounty.quiz.shipment-arrived-twice",
+  "2027-01-19 bounty.quiz.outbox-and-replay-safety",
+  "2027-01-20 bounty.quiz.backpressure-and-failures",
+  "2027-01-21 bounty.challenge.shipment-arrived-twice",
+  "2027-01-22 bounty.quiz.circuit-breaker-recovery",
+  "2027-01-23 bounty.lab.duplicate-writes",
+  "2027-01-24 bounty.lab.poison-messages-and-shedding",
+  "2027-01-25 bounty.lab.retries-and-shutdown",
+  "2027-01-26 bounty.lab.taskgroup",
+  "2027-01-27 bounty.challenge.recovery-stampede",
+  "2027-01-28 bounty.lab.last-item",
+  "2027-01-29 bounty.lab.recovery-stampede",
+  "2027-01-30 bounty.challenge.last-item",
 ];

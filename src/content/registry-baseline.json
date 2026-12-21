@@ -242,47 +242,326 @@
     "labId": null
   },
   {
+    "slug": "missing-supply-crate",
+    "lessonId": "lesson-missing-supply-crate",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-missing-supply-crate",
+    "simulationSteps": 5,
+    "quizId": "quiz-missing-supply-crate",
+    "questions": [
+      {
+        "id": "trace-lost-update",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "detect-in-test",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "process-local-lock",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "atomic-pattern",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "flaky-pass",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "misleading-setup",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-missing-supply-crate",
+    "labId": null
+  },
+  {
+    "slug": "silent-relay",
+    "lessonId": "lesson-silent-relay",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-silent-relay",
+    "simulationSteps": 5,
+    "quizId": "quiz-silent-relay",
+    "questions": [
+      {
+        "id": "retry-eligible",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "id": "attempt-count",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "backoff-delays",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "why-jitter",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "unhealthy-answer",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "test-strategy",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-silent-relay",
+    "labId": null
+  },
+  {
+    "slug": "shipment-arrived-twice",
+    "lessonId": "lesson-shipment-arrived-twice",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-shipment-arrived-twice",
+    "simulationSteps": 5,
+    "quizId": "quiz-shipment-arrived-twice",
+    "questions": [
+      {
+        "id": "ack-timing",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "idempotency-key",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "same-transaction",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "check-then-insert",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "exactly-once-claim",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "test-atomicity",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-shipment-arrived-twice",
+    "labId": null
+  },
+  {
+    "slug": "fractured-watch",
+    "lessonId": "lesson-fractured-watch",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-fractured-watch",
+    "simulationSteps": 5,
+    "quizId": "quiz-fractured-watch",
+    "questions": [
+      {
+        "id": "round-duration",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "expected-escapes",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "classify-failure",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "id": "exception-group-type",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "swallowed-cancel",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "test-concurrency",
+        "type": "single-choice",
+        "answer": "a"
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-fractured-watch",
+    "labId": null
+  },
+  {
+    "slug": "badge-without-bloodline",
+    "lessonId": "lesson-badge-without-bloodline",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-badge-without-bloodline",
+    "simulationSteps": 4,
+    "quizId": "quiz-badge-without-bloodline",
+    "questions": [
+      {
+        "id": "coupling",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "protocol-fit",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "runtime-checkable-limit",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "static-guarantee",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "test-double",
+        "type": "single-choice",
+        "answer": "a"
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-badge-without-bloodline",
+    "labId": null
+  },
+  {
+    "slug": "yesterdays-weather",
+    "lessonId": "lesson-yesterdays-weather",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-yesterdays-weather",
+    "simulationSteps": 5,
+    "quizId": "quiz-yesterdays-weather",
+    "questions": [
+      {
+        "id": "good-candidate",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "c"
+        ]
+      },
+      {
+        "id": "trace-hits",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "unhashable",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "stale-diagnosis",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "process-local",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "async-cache",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-yesterdays-weather",
+    "labId": null
+  },
+  {
     "slug": "distributed-systems-failure-recovery-01",
     "lessonId": "lesson-failure-recovery-01",
     "category": "distributed-systems",
     "difficulty": "intermediate",
     "simulationId": "sim-failure-recovery-01",
-    "simulationSteps": 4,
+    "simulationSteps": 5,
     "quizId": "quiz-failure-recovery-01",
     "questions": [
       {
-        "id": "race",
-        "type": "single-choice",
-        "answer": "b"
-      },
-      {
-        "id": "jitter",
-        "type": "single-choice",
-        "answer": "b"
-      },
-      {
-        "id": "idempotency",
+        "id": "retry-placement",
         "type": "single-choice",
         "answer": "a"
       },
       {
-        "id": "taskgroup",
-        "type": "single-choice",
-        "answer": "b"
-      },
-      {
-        "id": "cache",
-        "type": "single-choice",
-        "answer": "b"
-      },
-      {
-        "id": "protocol",
+        "id": "trace-round",
         "type": "single-choice",
         "answer": "a"
+      },
+      {
+        "id": "bug-mid-backoff",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "cancel-through-retry",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "round-time",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "cached-readiness",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "green-means",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
       }
     ],
     "passingScore": 80,
-    "challengeId": "challenge-warmup-backoff",
+    "challengeId": "challenge-recovery-coordinator",
     "labId": null
   },
   {

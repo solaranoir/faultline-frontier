@@ -13,12 +13,15 @@ import { getLearningModule, getModuleActivities, learningPath } from "./registry
 
 const WARMUPS: Record<string, string> = {
   "duplicate-writes": "challenge-warmup-dedupe",
-  "distributed-systems-failure-recovery-01": "challenge-warmup-backoff",
   "deadlines-and-concurrency": "challenge-warmup-timeout",
+  // Not a warm-up: the capstone's recovery coordinator (issue 287) replaced
+  // the backoff warm-up and stays optional by the same rule, so learners who
+  // had completed the capstone keep their completion.
+  "distributed-systems-failure-recovery-01": "challenge-recovery-coordinator",
 };
 
 describe("optional warm-up challenges", () => {
-  it("are exactly the three warm-ups", () => {
+  it("are exactly the two warm-ups and the capstone's coordinator", () => {
     const optional = Object.fromEntries(
       learningPath
         .filter((module) => module.challenge?.optional)
@@ -65,8 +68,8 @@ describe("optional warm-up challenges", () => {
     });
   });
 
-  it("are still Greenhorn bounties", () => {
-    for (const ref of Object.keys(WARMUPS)) {
+  it("are still Greenhorn bounties, apart from the capstone's coordinator", () => {
+    for (const ref of Object.keys(WARMUPS).filter((slug) => getLearningModule(slug)!.challenge!.difficulty === "beginner")) {
       expect(bounties.find((bounty) => bounty.id === `bounty.challenge.${ref}`)).toMatchObject({
         rank: "greenhorn",
         active: true,

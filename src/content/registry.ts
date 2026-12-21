@@ -32,7 +32,38 @@ import { contextVarsSimulation } from "./simulations/context-vars";
 import { contextVarsQuiz } from "./quizzes/context-vars";
 import { contextVarsChallenge } from "./challenges/context-vars";
 
+import { missingSupplyCrateLesson } from "./lessons/missing-supply-crate";
+import { missingSupplyCrateSimulation } from "./simulations/missing-supply-crate";
+import { missingSupplyCrateQuiz } from "./quizzes/missing-supply-crate";
+import { missingSupplyCrateChallenge } from "./challenges/missing-supply-crate";
+
+import { silentRelayLesson } from "./lessons/silent-relay";
+import { silentRelaySimulation } from "./simulations/silent-relay";
+import { silentRelayQuiz } from "./quizzes/silent-relay";
+import { silentRelayChallenge } from "./challenges/silent-relay";
+
+import { shipmentArrivedTwiceLesson } from "./lessons/shipment-arrived-twice";
+import { shipmentArrivedTwiceSimulation } from "./simulations/shipment-arrived-twice";
+import { shipmentArrivedTwiceQuiz } from "./quizzes/shipment-arrived-twice";
+import { shipmentArrivedTwiceChallenge } from "./challenges/shipment-arrived-twice";
+
+import { fracturedWatchLesson } from "./lessons/fractured-watch";
+import { fracturedWatchSimulation } from "./simulations/fractured-watch";
+import { fracturedWatchQuiz } from "./quizzes/fractured-watch";
+import { fracturedWatchChallenge } from "./challenges/fractured-watch";
+
+import { badgeWithoutBloodlineLesson } from "./lessons/badge-without-bloodline";
+import { badgeWithoutBloodlineSimulation } from "./simulations/badge-without-bloodline";
+import { badgeWithoutBloodlineQuiz } from "./quizzes/badge-without-bloodline";
+import { badgeWithoutBloodlineChallenge } from "./challenges/badge-without-bloodline";
+
+import { yesterdaysWeatherLesson } from "./lessons/yesterdays-weather";
+import { yesterdaysWeatherSimulation } from "./simulations/yesterdays-weather";
+import { yesterdaysWeatherQuiz } from "./quizzes/yesterdays-weather";
+import { yesterdaysWeatherChallenge } from "./challenges/yesterdays-weather";
+
 import { failureRecoveryLesson } from "./lessons/failure-recovery";
+import { recoveryCoordinatorChallenge } from "./challenges/recovery-coordinator";
 import { failureRecoverySimulation } from "./simulations/failure-recovery";
 import { failureRecoveryQuiz } from "./quizzes/failure-recovery";
 
@@ -158,7 +189,6 @@ import { staleMarshalSimulation } from "./simulations/stale-marshal";
 import { staleMarshalQuiz } from "./quizzes/stale-marshal";
 import { staleMarshalChallenge } from "./challenges/stale-marshal";
 
-import { warmupBackoffChallenge } from "./challenges/warmup-backoff";
 import { warmupDedupeChallenge } from "./challenges/warmup-dedupe";
 import { warmupTimeoutChallenge } from "./challenges/warmup-timeout";
 
@@ -171,8 +201,9 @@ export type LearningModule = {
 
 /**
  * The learning trail, in recommended order. The six core lessons come
- * first, then the Daily Engineering Brief labs in edition order, then the
- * Stale Marshal capstone.
+ * first, then the six lessons decomposed from When Everything Works Until It
+ * Doesn't and that lesson as their capstone (issue 287), then the Daily
+ * Engineering Brief labs in edition order, then the Stale Marshal capstone.
  */
 export const learningPath: readonly LearningModule[] = [
   {
@@ -210,10 +241,46 @@ export const learningPath: readonly LearningModule[] = [
     challenge: contextVarsChallenge,
   },
   {
+    lesson: missingSupplyCrateLesson,
+    simulation: missingSupplyCrateSimulation,
+    quiz: missingSupplyCrateQuiz,
+    challenge: missingSupplyCrateChallenge,
+  },
+  {
+    lesson: silentRelayLesson,
+    simulation: silentRelaySimulation,
+    quiz: silentRelayQuiz,
+    challenge: silentRelayChallenge,
+  },
+  {
+    lesson: shipmentArrivedTwiceLesson,
+    simulation: shipmentArrivedTwiceSimulation,
+    quiz: shipmentArrivedTwiceQuiz,
+    challenge: shipmentArrivedTwiceChallenge,
+  },
+  {
+    lesson: fracturedWatchLesson,
+    simulation: fracturedWatchSimulation,
+    quiz: fracturedWatchQuiz,
+    challenge: fracturedWatchChallenge,
+  },
+  {
+    lesson: badgeWithoutBloodlineLesson,
+    simulation: badgeWithoutBloodlineSimulation,
+    quiz: badgeWithoutBloodlineQuiz,
+    challenge: badgeWithoutBloodlineChallenge,
+  },
+  {
+    lesson: yesterdaysWeatherLesson,
+    simulation: yesterdaysWeatherSimulation,
+    quiz: yesterdaysWeatherQuiz,
+    challenge: yesterdaysWeatherChallenge,
+  },
+  {
     lesson: failureRecoveryLesson,
     simulation: failureRecoverySimulation,
     quiz: failureRecoveryQuiz,
-    challenge: warmupBackoffChallenge,
+    challenge: recoveryCoordinatorChallenge,
   },
   {
     lesson: deadlinesAndConcurrencyLesson,

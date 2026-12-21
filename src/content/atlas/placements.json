@@ -43,5 +43,11 @@
   {"nodeId": "lab:posse-stays-together", "mapId": "the-forge", "x": 0.05, "y": 0.301, "labelAnchor": "right", "minDetailLevel": "territory"},
   {"nodeId": "mission:testing-assumptions", "mapId": "the-last-outpost", "x": 0.424, "y": 0.171, "labelAnchor": "right", "minDetailLevel": "territory"},
   {"nodeId": "mission:green-dashboard", "mapId": "the-last-outpost", "x": 0.888, "y": 0.923, "labelAnchor": "left", "minDetailLevel": "territory"},
-  {"nodeId": "lab:silent-outpost", "mapId": "the-last-outpost", "x": 0.784, "y": 0.923, "labelAnchor": "left", "minDetailLevel": "territory"}
+  {"nodeId": "lab:silent-outpost", "mapId": "the-last-outpost", "x": 0.784, "y": 0.923, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:missing-supply-crate", "mapId": "deadlock-canyon", "x": 0.56, "y": 0.34, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:silent-relay", "mapId": "signal-basin", "x": 0.64, "y": 0.56, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:shipment-arrived-twice", "mapId": "phantom-flats", "x": 0.8, "y": 0.7, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:fractured-watch", "mapId": "the-forge", "x": 0.62, "y": 0.1, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:badge-without-bloodline", "mapId": "the-forge", "x": 0.76, "y": 0.9, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:yesterdays-weather", "mapId": "the-forge", "x": 0.2, "y": 0.9, "labelAnchor": "right", "minDetailLevel": "territory"}
 ]
