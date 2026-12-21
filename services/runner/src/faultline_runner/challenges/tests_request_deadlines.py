@@ -143,8 +143,11 @@ def test_retry_within_caller_cancellation():
     async def scenario():
         stuck = Stuck()
         task = asyncio.create_task(retry_within(Deadline(5.0), stuck, attempts=3, timeout=5.0))
-        while stuck.calls == 0:
+        for _ in range(1000):  # bounded: a solution that never calls must fail, not hang
+            if stuck.calls or task.done():
+                break
             await asyncio.sleep(0)
+        assert stuck.calls == 1, "retry_within must call the operation"
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task

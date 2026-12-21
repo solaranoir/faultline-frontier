@@ -94,3 +94,64 @@ The existing page supplies the Failure Range, Knowledge Check, Proving Grounds a
 - **Warm-up attempts** stay in saved progress under the lab's slug.
 - **Passport rules** are all drafts (decision 372, item 7), so no credential changes.
 - **No new activity types, schemas, components or dependencies.**
+
+## Implementation report
+
+### New and modified files
+
+- **New lessons (positions 14–17):** for each slug, a lesson, simulation, quiz and challenge under `src/content/{lessons,simulations,quizzes,challenges}/`. For each lab, a starter, grading tests and a reference solution under `services/runner`, registered in `challenges/__init__.py`.
+- **Last Dispatch (position 18, slug and ids unchanged):** rewrites `lessons/`, `simulations/` and `quizzes/deadlines-and-concurrency.ts`, adds `challenges/last-dispatch.ts`, and adds its runner files.
+- **Retired:** `challenge-warmup-timeout`, meaning its content file, runner starter and tests, reference solution and registration.
+- **Wiring:**
+  - `registry.ts`, `release.ts` (18), `presentation.ts` and `diagrams.ts` (the `deadline-budget` diagram moves to `request-deadlines`), `reference.ts`, the Atlas route rationale and editorial edge;
+  - the asset manifest, placements, four territory SVGs, `concept-map.ts`, `bounties.ts` (catalog version 7), `competencies.ts`, and `contract/challenges.json`;
+  - the tests that pin any of these.
+- **The Atlas route keeps its membership:** the concurrency route still lists `deadlines-and-concurrency`, not the new lessons, because `atlas.test.ts` pins route membership to the design kit's `candidates.json`. Only its description changed.
+
+### New lesson and activity identifiers
+
+| Slug | Lesson | Simulation | Quiz | Challenge |
+|---|---|---|---|---|
+| `request-deadlines` | `lesson-request-deadlines` | `sim-request-deadlines` | `quiz-request-deadlines` (6 questions, 75%) | `challenge-request-deadlines` (7 tests) |
+| `concurrency-limits` | `lesson-concurrency-limits` | `sim-concurrency-limits` | `quiz-concurrency-limits` (6, 75%) | `challenge-concurrency-limits` (6) |
+| `read-after-write-consistency` | `lesson-read-after-write-consistency` | `sim-read-after-write-consistency` | `quiz-read-after-write-consistency` (6, 75%) | `challenge-read-after-write` (6) |
+| `fault-injection` | `lesson-fault-injection` | `sim-fault-injection` | `quiz-fault-injection` (6, 75%) | `challenge-fault-injection` (6) |
+| `deadlines-and-concurrency` | unchanged | unchanged id, rewritten (5 steps) | unchanged id, rewritten (6 questions, 80%) | `challenge-last-dispatch` (7, optional) |
+
+Every simulation has 5 steps.
+
+### Technical corrections
+
+- **Deadline headers are advisory.** Sending a deadline doesn't stop downstream work; the receiver must enforce it. Send it as a duration, not an absolute time.
+- **Cancellation is cooperative.** It takes effect at the next `await`. It doesn't stop a thread started with `to_thread`; an executable example shows the thread finishing after the timeout.
+- **The profile test is corrected.** It now checks the write's and the read's responses, writes a unique value, and keeps one session for the write and the read. It asserts immediately for read-your-writes and polls only for eventual visibility.
+- **Fault injection and chaos engineering are distinguished.** Chaos engineering is a hypothesis-driven experiment on a running system with a limited blast radius, not "fault injection at scale".
+- **The semaphore test uses explicit synchronization.** Entered and release events replace the `sleep(0)` scheduling assumption. Permit release after failure, after cancellation, and when cancelled while queued is now tested.
+- **The original 10-minute lab's timeout placement question** is answered in Hold Your Horses section 4 and built into Last Dispatch.
+
+### Worked examples
+
+Every executable code block was run: 9 scripts and 3 pytest examples. Illustrative blocks were parsed. The Last Dispatch test example was run against the reference solution.
+
+### Assessment changes
+
+- **Original quiz:** six of the seven questions moved, keeping their ids, to the lessons that teach them. `contextvars-boundaries` stays in the lab. `bounded-polling` and `fault-injection-first` were reworded to match the corrected content.
+- **New questions:** 23 across the four lessons and the lab.
+- **Labs:** each lab's reference solution passes its tests. Flawed versions fail them: per-call-only timeouts, negative budgets, retrying everything, leaked permits, per-call semaphores, always-primary and always-replica reads, a fixed sleep, a missing cache timeout, swallowed cancellation, `gather` instead of `TaskGroup`, and more. No flawed version can stall a run: every wait in the tests is bounded.
+
+### Progress compatibility
+
+- **Saved progress:** keyed by slug. Last Dispatch keeps its slug and every activity id, and its challenge is optional, so its completion percentage is unchanged.
+- **Quiz passes:** earlier passes stay passed.
+- **Warm-up attempts:** stay in saved progress.
+- **Credentials:** passport definitions are all drafts, so none change. C-XT-03 can now reach Demonstrated, because the fault-injection lab adds a second practical activity.
+
+### Revised durations
+
+30 + 30 + 30 + 30 + 40 = 160 minutes, replacing the single 50-minute module.
+
+### Remaining limitations
+
+- **Art:** the four new lessons use `pending-original-art` placeholders. Follow-up: a ticket like #401.
+- **Bounty prerequisites:** the lab's bounties require three of its four prerequisite lessons, because the catalog allows at most four.
+- **Proving Grounds policy:** the trail-wide decision is still open in #297. These lessons follow the owner's decision for this issue.
