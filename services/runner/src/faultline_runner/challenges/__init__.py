@@ -537,6 +537,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("backpressure_and_queues"),
             starter_code=_starter("backpressure_and_queues"),
         ),
+        ChallengeDefinition(
+            id="challenge-cancellation-and-rollback",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("tx_commits_on_success", "public", 15),
+                ChallengeTest("tx_rolls_back_on_error", "public", 15),
+                ChallengeTest("tx_cancel_before_commit_rolls_back", "public", 20),
+                ChallengeTest("tx_cancel_after_commit_keeps_the_write", "public", 20),
+                ChallengeTest("deposit_is_idempotent", "public", 15),
+                ChallengeTest("deposit_retry_after_ambiguous_commit", "hidden", 15),
+            ),
+            test_module=_module("cancellation_and_rollback"),
+            starter_code=_starter("cancellation_and_rollback"),
+        ),
     )
 }
 
