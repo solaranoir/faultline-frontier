@@ -18,7 +18,11 @@ export const asyncIteratorsLesson = LessonSchema.parse({
     "Keep what arrived before a mid-stream failure, and close streams on early exit with aclosing() and try/finally",
     "Resume a dropped stream from a checkpoint and discard duplicates a reconnect delivers",
   ],
-  prerequisites: ["async/await fundamentals", "Basic pytest usage"],
+  prerequisites: [
+    "async/await fundamentals",
+    "Basic pytest usage",
+    "The Bottleneck Trail: Backpressure and Bounded Queues",
+  ],
   content: [
     {
       type: "text",

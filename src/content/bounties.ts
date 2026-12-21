@@ -202,8 +202,12 @@ export const bountyInputs: readonly BountyInput[] = [
   quiz("exception-groups", "greenhorn", "Posse Counter", ["taskgroup"]),
   challenge("exception-groups", "deputy", "Fault Sorter", ["taskgroup"]),
   // Signals on the Wind: Async Iterators and Streaming
-  quiz("async-iterators", "greenhorn", "Signal Listener", []),
-  challenge("async-iterators", "deputy", "Stream Tracker", []),
+  quiz("async-iterators", "greenhorn", "Signal Listener", [
+    "backpressure-and-queues",
+  ]),
+  challenge("async-iterators", "deputy", "Stream Tracker", [
+    "backpressure-and-queues",
+  ]),
   // The Signal Processing Pipeline (issue 322's cumulative lab, the old
   // Accepting Work Isn't Finishing It slug). Its challenge requires three of
   // the four prerequisite lessons, because a bounty requires at most four.

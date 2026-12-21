@@ -152,7 +152,7 @@ Waits are bounded, so a flawed version fails instead of stalling the run. Two te
 | The Bottleneck Trail | Hold Your Horses |
 | No Taking It Back | Duplicate Writes and Racing the Deadline |
 | When the Posse Falls Apart | TaskGroup |
-| Signals on the Wind | Fundamentals only |
+| Signals on the Wind | The Bottleneck Trail: its pull-based pacing builds on backpressure. This also keeps its Greenhorn bounty out of the set open to brand-new learners, which the Bounty Board's two-week rotation caps at 14. |
 | The lab | The four new lessons |
 
 Previous/next navigation follows registry order. Each lesson's debrief names the next one.
