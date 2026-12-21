@@ -569,6 +569,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("exception_groups"),
             starter_code=_starter("exception_groups"),
         ),
+        ChallengeDefinition(
+            id="challenge-async-iterators",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("stream_yields_in_order", "public", 15),
+                ChallengeTest("stream_is_pull_based", "public", 15),
+                ChallengeTest("stream_partial_delivery_then_failure", "public", 15),
+                ChallengeTest("take_closes_early", "public", 20),
+                ChallengeTest("follow_resumes_from_checkpoint", "public", 20),
+                ChallengeTest("follow_gives_up_after_reconnects", "hidden", 15),
+            ),
+            test_module=_module("async_iterators"),
+            starter_code=_starter("async_iterators"),
+        ),
     )
 }
 
