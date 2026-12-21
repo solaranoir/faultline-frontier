@@ -22,6 +22,7 @@ const CATALOG_FINGERPRINTS: Record<number, string> = {
   3: "260cca61",
   4: "06f0730b",
   5: "4d9d53f7",
+  6: "07faaf42",
 };
 
 function fingerprint(): string {
@@ -79,7 +80,6 @@ describe("bounty catalog", () => {
   it("every beginner challenge is a Greenhorn warm-up open to newcomers (#136)", () => {
     const beginner = learningPath.filter((module) => module.challenge?.difficulty === "beginner");
     expect(beginner.map((module) => module.challenge!.id).sort()).toEqual([
-      "challenge-warmup-backoff",
       "challenge-warmup-dedupe",
       "challenge-warmup-timeout",
     ]);

@@ -347,22 +347,6 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             starter_code=_starter("warmup_dedupe"),
         ),
         ChallengeDefinition(
-            id="challenge-warmup-backoff",
-            python_version="3.12",
-            time_limit_seconds=5,
-            memory_limit_mb=128,
-            tests=(
-                ChallengeTest("warmup_backoff_delay_grows_and_caps", "public", 15),
-                ChallengeTest("warmup_backoff_full_jitter", "public", 15),
-                ChallengeTest("warmup_backoff_recovers_from_transient_errors", "public", 20),
-                ChallengeTest("warmup_backoff_gives_up", "public", 15),
-                ChallengeTest("warmup_backoff_no_retry_for_bugs", "public", 15),
-                ChallengeTest("warmup_backoff_randomized_bounds", "hidden", 20),
-            ),
-            test_module=_module("warmup_backoff"),
-            starter_code=_starter("warmup_backoff"),
-        ),
-        ChallengeDefinition(
             id="challenge-missing-supply-crate",
             python_version="3.12",
             time_limit_seconds=10,
@@ -454,6 +438,21 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             ),
             test_module=_module("yesterdays_weather"),
             starter_code=_starter("yesterdays_weather"),
+        ),
+        ChallengeDefinition(
+            id="challenge-recovery-coordinator",
+            python_version="3.12",
+            time_limit_seconds=5,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("coordinator_retry_one_service", "public", 20),
+                ChallengeTest("coordinator_full_report", "public", 20),
+                ChallengeTest("coordinator_checks_concurrently", "public", 20),
+                ChallengeTest("coordinator_bug_cancels_siblings_mid_backoff", "public", 20),
+                ChallengeTest("coordinator_cancellation_propagates", "hidden", 20),
+            ),
+            test_module=_module("recovery_coordinator"),
+            starter_code=_starter("recovery_coordinator"),
         ),
     )
 }

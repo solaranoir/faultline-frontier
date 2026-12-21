@@ -175,15 +175,9 @@ describe("the competency definitions", () => {
     const unavailable = competencyDefinitions
       .filter((d) => d.levels.demonstrated.type === "unavailable")
       .map((d) => d.id);
-    expect(unavailable).toEqual([
-      "C-BR-02",
-      "C-SB-01",
-      "C-LO-02",
-      "C-FG-02",
-      "C-XT-01",
-      "C-XT-03",
-      "C-XT-05",
-    ]);
+    // Issue 287's labs gave C-BR-02, C-SB-01, C-FG-02 and C-XT-01 a second
+    // practical activity, so they can now be demonstrated.
+    expect(unavailable).toEqual(["C-LO-02", "C-XT-03", "C-XT-05"]);
   });
 
   it("list every non-warm-up practical item for the competency at Applied", () => {

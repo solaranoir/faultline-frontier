@@ -37,6 +37,44 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-badge-without-bloodline": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from collections.abc import Callable\nfrom typing import Protocol, runtime_checkable\n\n\n# 1. HealthChecker: a runtime-checkable Protocol whose members are\n#      name: str\n#      async def check_health(self) -> bool\nclass HealthChecker(Protocol):\n    pass\n\n\n# 2. Two checkers that satisfy HealthChecker WITHOUT inheriting from it.\nclass DatabaseChecker:\n    \"\"\"name is \"database\". Healthy when ping() returns True.\"\"\"\n\n    def __init__(self, ping: Callable[[], bool]) -> None:\n        pass\n\n\nclass QueueChecker:\n    \"\"\"name is \"queue\". Healthy when depth() is at most max_depth.\"\"\"\n\n    def __init__(self, depth: Callable[[], int], max_depth: int) -> None:\n        pass\n\n\n# 3. A watch that accepts any HealthChecker.\nclass Watch:\n    def __init__(self) -> None:\n        pass\n\n    def add(self, checker: HealthChecker) -> None:\n        \"\"\"Raise TypeError if checker doesn't satisfy HealthChecker, and\n        ValueError if a checker with the same name was already added.\"\"\"\n        pass\n\n    async def report(self) -> dict[str, bool]:\n        \"\"\"Await each checker's check_health(), keyed by checker name.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "badge_protocol_defined",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "badge_checkers_conform_without_inheriting",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "badge_substitutes_a_test_double",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "badge_rejects_incompatible_objects",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "badge_duplicate_names_rejected",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "badge_report_reflects_current_state",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
   "challenge-cache-creek": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -179,6 +217,39 @@
     ],
     "timeLimitSeconds": 5
   },
+  "challenge-fractured-watch": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio\nfrom collections.abc import Awaitable, Callable\n\nEXPECTED = (ConnectionError, TimeoutError)\n\n\nasync def check_all(checks: dict[str, Callable[[], Awaitable[bool]]]) -> dict[str, bool]:\n    \"\"\"Run every health check at the same time and report each result.\n\n    checks maps a dependency name to an async function returning True\n    (healthy) or False (unhealthy).\n\n    - All checks run concurrently, in an asyncio.TaskGroup.\n    - A check that raises one of EXPECTED is reported as False; the other\n      checks carry on.\n    - Any other exception is a bug: the remaining checks are cancelled and\n      the error reaches the caller in the ExceptionGroup TaskGroup raises.\n    - If check_all itself is cancelled, every running check is cancelled\n      and the cancellation propagates.\n    - Return a dict with every name in checks.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "watch_all_healthy",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "watch_runs_concurrently",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "watch_expected_failure_is_unhealthy",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "watch_unexpected_error_cancels_siblings",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "watch_cancellation_propagates",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
   "challenge-green-dashboard": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -293,6 +364,44 @@
       {
         "points": 20,
         "testId": "last_item_concurrent_retries_and_releases",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-missing-supply-crate": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import sqlite3\n\n\ndef purchase(conn: sqlite3.Connection, item: str, qty: int = 1) -> bool:\n    \"\"\"Take qty of item from the inventory table, if enough is left.\n\n    Table: inventory(item TEXT PRIMARY KEY, stock INTEGER NOT NULL).\n\n    - qty must be a positive int; otherwise raise ValueError and change nothing.\n    - If item has no row, raise KeyError(item) and change nothing.\n    - If stock >= qty, subtract qty, commit, and return True.\n    - Otherwise change nothing and return False.\n\n    Many orders run at once, each with its own connection, so two of them\n    must never both succeed from the same stock count. Use conn.execute().\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "supply_crate_single_purchase",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "supply_crate_insufficient_stock",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "supply_crate_invalid_quantity",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "supply_crate_unknown_item",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "supply_crate_two_orders_read_together",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "supply_crate_last_crates",
         "visibility": "hidden"
       }
     ],
@@ -449,6 +558,110 @@
       }
     ],
     "timeLimitSeconds": 10
+  },
+  "challenge-recovery-coordinator": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio\nfrom collections.abc import Awaitable, Callable\nfrom typing import Protocol\n\nRETRYABLE = (ConnectionError, TimeoutError)\nSleep = Callable[[float], Awaitable[None]]\n\n\nclass HealthChecker(Protocol):\n    async def check_health(self) -> bool: ...\n\n\nasync def check_with_retry(\n    service: HealthChecker,\n    *,\n    max_attempts: int = 3,\n    base_delay: float = 0.1,\n    max_delay: float = 1.0,\n    sleep: Sleep = asyncio.sleep,\n) -> bool:\n    \"\"\"Ask one service, retrying RETRYABLE errors with capped backoff.\n\n    - True or False from check_health() is the answer: return it at once.\n    - Before retry n (n = 0 first) await sleep(min(max_delay, base_delay * 2**n)).\n    - When attempts run out, return False; never sleep after the last attempt.\n    - Any other exception, and cancellation, propagates.\n    \"\"\"\n    # TODO: Retry transient ConnectionError and TimeoutError with bounded backoff.\n    raise NotImplementedError\n\n\nasync def check_all(\n    services: dict[str, HealthChecker],\n    *,\n    max_attempts: int = 3,\n    base_delay: float = 0.1,\n    max_delay: float = 1.0,\n    sleep: Sleep = asyncio.sleep,\n) -> dict[str, bool]:\n    \"\"\"Check every service at once with check_with_retry, in a TaskGroup.\n\n    Return {name: healthy}. An unexpected exception cancels the other checks\n    and reaches the caller in an ExceptionGroup; cancellation propagates.\n    \"\"\"\n    # TODO: Use asyncio.TaskGroup for concurrent checks.\n    raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 20,
+        "testId": "coordinator_retry_one_service",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "coordinator_full_report",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "coordinator_checks_concurrently",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "coordinator_bug_cancels_siblings_mid_backoff",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "coordinator_cancellation_propagates",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
+  "challenge-shipment-arrived-twice": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import sqlite3\n\n\ndef handle_shipment(conn: sqlite3.Connection, event: dict) -> bool:\n    \"\"\"Apply a shipment event at most once, however often it is delivered.\n\n    event looks like {\"event_id\": \"S-118\", \"outpost\": \"sage\", \"crates\": 5}.\n\n    Tables:\n      stock(outpost TEXT PRIMARY KEY, crates INTEGER NOT NULL, ...)\n      processed_events(event_id TEXT PRIMARY KEY)\n\n    - A new event: add its crates to the outpost's stock, record its\n      event_id in processed_events, commit both together, return True.\n    - An event_id already recorded: change nothing and return False.\n    - An outpost with no stock row: raise KeyError(outpost), record nothing.\n    - If anything fails, neither the stock change nor the event_id may\n      be committed, and the exception reaches the caller.\n\n    The same event can be delivered to two workers at once, each with its\n    own connection. Use conn.execute().\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "shipment_new_event_applied",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "shipment_redelivery_ignored",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "shipment_distinct_events_both_apply",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "shipment_failure_rolls_back",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "shipment_concurrent_duplicates_apply_once",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-silent-relay": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio\nimport random\nfrom collections.abc import Awaitable, Callable\n\nRETRYABLE = (ConnectionError, TimeoutError)\n\n\nasync def check_with_retry(\n    check: Callable[[], Awaitable[bool]],\n    *,\n    max_attempts: int = 3,\n    base_delay: float = 0.1,\n    max_delay: float = 2.0,\n    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,\n    jitter: Callable[[], float] = random.random,\n) -> bool:\n    \"\"\"Ask check() whether a dependency is healthy, retrying transient failures.\n\n    - max_attempts is the total number of calls, including the first.\n    - check() returns True or False: that is the answer; return it at once.\n    - A RETRYABLE error: wait, then try again. Before retry n (n = 0 for\n      the first retry) await sleep(jitter() * min(max_delay, base_delay * 2**n)).\n    - When attempts run out, return False. Never sleep after the last attempt.\n    - Any other exception goes straight to the caller: no retry, no sleep.\n    - Invalid settings raise ValueError before check() is called:\n      max_attempts < 1, base_delay < 0, or max_delay < base_delay.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 20,
+        "testId": "relay_recovers_after_two_failures",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "relay_unhealthy_answer_not_retried",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "relay_exhaustion_returns_false",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "relay_bug_not_retried",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "relay_invalid_arguments",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "relay_delays_capped_with_jitter",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
   },
   "challenge-snapshot-smuggler": {
     "memoryLimitMb": 128,
@@ -635,44 +848,6 @@
     ],
     "timeLimitSeconds": 10
   },
-  "challenge-warmup-backoff": {
-    "memoryLimitMb": 128,
-    "pythonVersion": "3.12",
-    "starterCode": "from collections.abc import Callable\nfrom typing import Any\n\nRETRYABLE = (ConnectionError, TimeoutError)\n\n\ndef backoff_delay(attempt: int, base: float, cap: float, rand: Callable[[], float]) -> float:\n    \"\"\"Delay before retry number `attempt` (0 for the first retry).\n\n    Capped exponential backoff with full jitter:\n    rand() * min(cap, base * 2**attempt), where rand() is in [0, 1).\n    \"\"\"\n    pass\n\n\ndef call_with_retry(\n    operation: Callable[[], Any],\n    *,\n    max_attempts: int,\n    base: float,\n    cap: float,\n    sleep: Callable[[float], None],\n    rand: Callable[[], float],\n) -> Any:\n    \"\"\"Call operation() up to max_attempts times in total.\n\n    Retry only RETRYABLE errors, calling sleep(backoff_delay(...)) before\n    each retry. Re-raise the last error when attempts run out. Any other\n    exception goes straight to the caller, with no retry and no sleep.\n    \"\"\"\n    pass\n",
-    "tests": [
-      {
-        "points": 15,
-        "testId": "warmup_backoff_delay_grows_and_caps",
-        "visibility": "public"
-      },
-      {
-        "points": 15,
-        "testId": "warmup_backoff_full_jitter",
-        "visibility": "public"
-      },
-      {
-        "points": 20,
-        "testId": "warmup_backoff_recovers_from_transient_errors",
-        "visibility": "public"
-      },
-      {
-        "points": 15,
-        "testId": "warmup_backoff_gives_up",
-        "visibility": "public"
-      },
-      {
-        "points": 15,
-        "testId": "warmup_backoff_no_retry_for_bugs",
-        "visibility": "public"
-      },
-      {
-        "points": 20,
-        "testId": "warmup_backoff_randomized_bounds",
-        "visibility": "hidden"
-      }
-    ],
-    "timeLimitSeconds": 5
-  },
   "challenge-warmup-dedupe": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -734,6 +909,39 @@
       {
         "points": 20,
         "testId": "warmup_timeout_caller_cancellation",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
+  "challenge-yesterdays-weather": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import heapq\nfrom collections.abc import Awaitable, Callable\nfrom functools import lru_cache\n\nROUTES: dict[str, dict[str, int]] = {\n    \"mesa\": {\"fort\": 40, \"gulch\": 95},\n    \"fort\": {\"mesa\": 40, \"gulch\": 30, \"sage\": 70},\n    \"gulch\": {\"mesa\": 95, \"fort\": 30, \"sage\": 25},\n    \"sage\": {\"fort\": 70, \"gulch\": 25},\n}\n\n\ndef compute_travel_time(start: str, end: str) -> int:\n    \"\"\"Given, and slow in real life: minutes along the quickest route in ROUTES.\n\n    Raises KeyError for an unknown town and ValueError if end can't be reached.\n    \"\"\"\n    if start not in ROUTES or end not in ROUTES:\n        raise KeyError(start if start not in ROUTES else end)\n    queue, done = [(0, start)], set()\n    while queue:\n        minutes, town = heapq.heappop(queue)\n        if town == end:\n            return minutes\n        if town in done:\n            continue\n        done.add(town)\n        for nxt, cost in ROUTES[town].items():\n            heapq.heappush(queue, (minutes + cost, nxt))\n    raise ValueError(f\"no route from {start} to {end}\")\n\n\ndef travel_time(start: str, end: str) -> int:\n    \"\"\"compute_travel_time(start, end), memoized with lru_cache(maxsize=256).\"\"\"\n    pass\n\n\ndef route_plan(stops: list[str]) -> int:\n    \"\"\"Total minutes visiting stops in order, e.g. [\"mesa\", \"fort\", \"sage\"].\n\n    Callers pass a list. A repeated plan must not recompute any route.\n    \"\"\"\n    pass\n\n\ndef reload_routes(new_routes: dict[str, dict[str, int]]) -> None:\n    \"\"\"Replace ROUTES; no answer computed from the old map may survive.\"\"\"\n    pass\n\n\nasync def current_forecast(fetch: Callable[[], Awaitable[str]]) -> str:\n    \"\"\"Live data: return await fetch(). Never cache this.\"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "weather_travel_time_correct",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "weather_travel_time_memoized",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "weather_route_plan_accepts_lists",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "weather_forecast_never_cached",
+        "visibility": "public"
+      },
+      {
+        "points": 25,
+        "testId": "weather_reload_invalidates",
         "visibility": "hidden"
       }
     ],

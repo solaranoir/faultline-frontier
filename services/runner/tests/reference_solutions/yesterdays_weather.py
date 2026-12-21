@@ -1,6 +1,7 @@
 import heapq
 from collections.abc import Awaitable, Callable
 from functools import lru_cache
+from itertools import pairwise
 
 ROUTES: dict[str, dict[str, int]] = {
     "mesa": {"fort": 40, "gulch": 95},
@@ -33,7 +34,7 @@ def travel_time(start: str, end: str) -> int:
 
 @lru_cache(maxsize=256)
 def _plan(stops: tuple[str, ...]) -> int:
-    return sum(travel_time(a, b) for a, b in zip(stops, stops[1:]))
+    return sum(travel_time(a, b) for a, b in pairwise(stops))
 
 
 def route_plan(stops: list[str]) -> int:

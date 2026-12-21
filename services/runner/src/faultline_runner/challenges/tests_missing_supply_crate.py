@@ -8,6 +8,7 @@ second passes). A read-then-write purchase() then loses updates on every
 run; an atomic one never pauses at all, or simply waits out the timeout.
 """
 
+import contextlib
 import sqlite3
 import threading
 
@@ -28,10 +29,8 @@ class PausingConnection:
     def _after(self, sql: str) -> None:
         if not self._paused and sql.lstrip().upper().startswith("SELECT"):
             self._paused = True
-            try:
+            with contextlib.suppress(threading.BrokenBarrierError):
                 self._barrier.wait(timeout=PAUSE)
-            except threading.BrokenBarrierError:
-                pass
 
     def execute(self, sql, params=()):
         cursor = self._conn.execute(sql, params)
@@ -123,7 +122,7 @@ def test_supply_crate_single_purchase(db):
 
 
 def test_supply_crate_insufficient_stock(db):
-    path, conn = db
+    _, conn = db
     seed(conn, "crate", 1)
     assert purchase(conn, "crate", 2) is False
     assert stock_of(conn) == 1
@@ -133,7 +132,7 @@ def test_supply_crate_insufficient_stock(db):
 
 
 def test_supply_crate_invalid_quantity(db):
-    path, conn = db
+    _, conn = db
     seed(conn, "crate", 5)
     for qty in (0, -1):
         with pytest.raises(ValueError):
@@ -142,7 +141,7 @@ def test_supply_crate_invalid_quantity(db):
 
 
 def test_supply_crate_unknown_item(db):
-    path, conn = db
+    _, conn = db
     seed(conn, "crate", 5)
     with pytest.raises(KeyError):
         purchase(conn, "lantern")

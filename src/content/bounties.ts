@@ -30,9 +30,12 @@ import {
  *
  * Version history: 1, the 4.2 catalog; 2, adds the three warm-ups (#136);
  * 3, adds the to_thread and ContextVars challenges (#188); 4, adds the
- * 7.4 pilot labs (ticket 90); 5, adds the Silent Outpost lab (ticket 90).
+ * 7.4 pilot labs (ticket 90); 5, adds the Silent Outpost lab (ticket 90);
+ * 6, adds the six lessons decomposed from When Everything Works Until It
+ * Doesn't, retires its backoff warm-up and gives it the recovery coordinator
+ * challenge (issue 287).
  */
-export const BOUNTY_CATALOG_VERSION = 5;
+export const BOUNTY_CATALOG_VERSION = 6;
 
 const quiz = (ref: string, rank: BountyRank, reward: string, requires: string[]): BountyInput => ({
   id: `bounty.quiz.${ref}`,
@@ -91,9 +94,38 @@ export const bountyInputs: readonly BountyInput[] = [
   // ContextVars
   quiz("context-vars", "greenhorn", "Outlaw Tracer", []),
   challenge("context-vars", "deputy", "Trail Tracer", []),
-  // When Everything Works Until It Doesn't
-  quiz("distributed-systems-failure-recovery-01", "greenhorn", "First Responder", []),
-  warmup("distributed-systems-failure-recovery-01", "Patient Rider"),
+  // The Missing Supply Crate
+  quiz("missing-supply-crate", "greenhorn", "Crate Counter", []),
+  challenge("missing-supply-crate", "deputy", "Quartermaster", []),
+  // The Silent Relay
+  quiz("silent-relay", "greenhorn", "Relay Listener", []),
+  challenge("silent-relay", "deputy", "Patient Rider", []),
+  // The Shipment That Arrived Twice
+  quiz("shipment-arrived-twice", "greenhorn", "Depot Clerk", ["missing-supply-crate"]),
+  challenge("shipment-arrived-twice", "deputy", "Duplicate Catcher", ["missing-supply-crate"]),
+  // The Fractured Watch
+  quiz("fractured-watch", "greenhorn", "Night Watch", ["taskgroup"]),
+  challenge("fractured-watch", "deputy", "Watch Captain", ["taskgroup"]),
+  // A Badge Without a Bloodline
+  quiz("badge-without-bloodline", "greenhorn", "Badge Reader", []),
+  challenge("badge-without-bloodline", "deputy", "Badge Smith", []),
+  // Yesterday's Weather Report
+  quiz("yesterdays-weather", "greenhorn", "Forecast Reader", []),
+  challenge("yesterdays-weather", "deputy", "Almanac Keeper", []),
+  // When Everything Works Until It Doesn't (the capstone of issue 287). Its six
+  // prerequisite lessons exceed the four-lesson limit, so the bounties require
+  // the ones the recovery coordinator is built from.
+  quiz("distributed-systems-failure-recovery-01", "greenhorn", "First Responder", [
+    "silent-relay",
+    "fractured-watch",
+    "badge-without-bloodline",
+    "yesterdays-weather",
+  ]),
+  challenge("distributed-systems-failure-recovery-01", "deputy", "Recovery Marshal", [
+    "silent-relay",
+    "fractured-watch",
+    "badge-without-bloodline",
+  ]),
   // Out of Time
   quiz("deadlines-and-concurrency", "greenhorn", "Deadline Keeper", ["context-vars"]),
   warmup("deadlines-and-concurrency", "Clock Watcher"),

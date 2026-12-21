@@ -8,6 +8,7 @@ right after its first SELECT until the other has read too (or half a second
 passes), so a check-then-insert handler applies the event twice.
 """
 
+import contextlib
 import sqlite3
 import threading
 
@@ -24,10 +25,8 @@ class PausingConnection:
     def _after(self, sql):
         if not self._paused and sql.lstrip().upper().startswith("SELECT"):
             self._paused = True
-            try:
+            with contextlib.suppress(threading.BrokenBarrierError):
                 self._barrier.wait(timeout=PAUSE)
-            except threading.BrokenBarrierError:
-                pass
 
     def execute(self, sql, params=()):
         cursor = self._conn.execute(sql, params)

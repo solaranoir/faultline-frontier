@@ -29,11 +29,21 @@ describe("Faultline Frontier", () => {
       "TaskGroup: The Posse Stays Together",
       "to_thread: Don't Block the Trail",
       "ContextVars: Trace the Outlaws",
+      "The Missing Supply Crate",
+      "The Silent Relay",
+      "The Shipment That Arrived Twice",
+      "The Fractured Watch",
+      "A Badge Without a Bloodline",
+      "Yesterday's Weather Report",
+      "When Everything Works Until It Doesn't",
     ]) {
       expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
     }
     // Held back until their refactors land (src/content/release.ts).
-    for (const title of ["When Everything Works Until It Doesn't", "Out of Time: Deadlines, Consistency, and Concurrency Limits"]) {
+    for (const title of [
+      "Out of Time: Deadlines, Consistency, and Concurrency Limits",
+      "Accepting Work Isn't Finishing It: Breakers, Backpressure, and Concurrent Failures",
+    ]) {
       expect(screen.getByRole("article", { name: `${title}, not ready yet` })).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: title })).not.toBeInTheDocument();
     }

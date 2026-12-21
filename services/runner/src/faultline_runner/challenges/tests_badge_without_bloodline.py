@@ -35,7 +35,9 @@ class Nameless:
 
 def test_badge_protocol_defined():
     assert issubclass(HealthChecker, typing.Protocol), "HealthChecker must be a typing.Protocol"
-    assert getattr(HealthChecker, "_is_runtime_protocol", False), "decorate it with @runtime_checkable"
+    assert getattr(HealthChecker, "_is_runtime_protocol", False), (
+        "decorate it with @runtime_checkable"
+    )
     assert "check_health" in dir(HealthChecker)
     assert "name" in typing.get_type_hints(HealthChecker), "declare name: str on the protocol"
 
@@ -45,7 +47,9 @@ def test_badge_checkers_conform_without_inheriting():
     queue = QueueChecker(lambda: 3, max_depth=10)
     for checker in (db, queue):
         assert isinstance(checker, HealthChecker)
-        assert HealthChecker not in type(checker).__mro__, "satisfy the protocol by shape, not inheritance"
+        assert HealthChecker not in type(checker).__mro__, (
+            "satisfy the protocol by shape, not inheritance"
+        )
     assert (db.name, queue.name) == ("database", "queue")
     assert asyncio.run(db.check_health()) is True
     assert asyncio.run(DatabaseChecker(lambda: False).check_health()) is False

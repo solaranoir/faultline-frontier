@@ -87,7 +87,9 @@ def test_relay_delays_capped_with_jitter():
 
     # A long outage: the exponent grows huge, the delay stays at the cap.
     check = Scripted(TimeoutError("slow"))
-    result, delays = run(check, max_attempts=1200, base_delay=0.1, max_delay=1.0, jitter=lambda: 1.0)
+    result, delays = run(
+        check, max_attempts=1200, base_delay=0.1, max_delay=1.0, jitter=lambda: 1.0
+    )
     assert result is False
     assert check.calls == 1200
     assert len(delays) == 1199 and max(delays) == pytest.approx(1.0)
