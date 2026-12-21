@@ -33,9 +33,11 @@ import {
  * 7.4 pilot labs (ticket 90); 5, adds the Silent Outpost lab (ticket 90);
  * 6, adds the six lessons decomposed from When Everything Works Until It
  * Doesn't, retires its backoff warm-up and gives it the recovery coordinator
- * challenge (issue 287).
+ * challenge (issue 287); 7, adds the four lessons decomposed from Out of
+ * Time, retires its timeout warm-up and gives Last Dispatch its client
+ * challenge (issue 325).
  */
-export const BOUNTY_CATALOG_VERSION = 6;
+export const BOUNTY_CATALOG_VERSION = 7;
 
 const quiz = (ref: string, rank: BountyRank, reward: string, requires: string[]): BountyInput => ({
   id: `bounty.quiz.${ref}`,
@@ -126,9 +128,25 @@ export const bountyInputs: readonly BountyInput[] = [
     "fractured-watch",
     "badge-without-bloodline",
   ]),
-  // Out of Time
-  quiz("deadlines-and-concurrency", "greenhorn", "Deadline Keeper", ["context-vars"]),
-  warmup("deadlines-and-concurrency", "Clock Watcher"),
+  // Out of Time: Racing the Deadline
+  quiz("request-deadlines", "greenhorn", "Clock Watcher", []),
+  challenge("request-deadlines", "deputy", "Deadline Rider", []),
+  // Hold Your Horses: Concurrency Limits
+  quiz("concurrency-limits", "greenhorn", "Gate Keeper", ["request-deadlines"]),
+  challenge("concurrency-limits", "deputy", "Permit Clerk", ["request-deadlines"]),
+  // Word Travels Slow: Read-After-Write Consistency
+  quiz("read-after-write-consistency", "greenhorn", "Ledger Reader", []),
+  challenge("read-after-write-consistency", "deputy", "Replica Wrangler", []),
+  // Controlled Demolition: Fault Injection
+  quiz("fault-injection", "greenhorn", "Demolition Scout", ["request-deadlines"]),
+  challenge("fault-injection", "deputy", "Blast Master", ["request-deadlines"]),
+  // Last Dispatch (issue 325's cumulative lab, the old Out of Time slug)
+  quiz("deadlines-and-concurrency", "greenhorn", "Deadline Keeper", ["request-deadlines", "concurrency-limits", "context-vars"]),
+  challenge("deadlines-and-concurrency", "deputy", "Last Dispatcher", [
+    "request-deadlines",
+    "concurrency-limits",
+    "context-vars",
+  ]),
   // Accepting Work Isn't Finishing It
   quiz("backpressure-and-failures", "greenhorn", "Floodgate Keeper", ["circuit-breaker-recovery", "taskgroup", "deadlines-and-concurrency"]),
   // Correct at the Boundary

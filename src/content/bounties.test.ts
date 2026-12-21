@@ -23,6 +23,7 @@ const CATALOG_FINGERPRINTS: Record<number, string> = {
   4: "06f0730b",
   5: "4d9d53f7",
   6: "07faaf42",
+  7: "0dea2633",
 };
 
 function fingerprint(): string {
@@ -81,7 +82,6 @@ describe("bounty catalog", () => {
     const beginner = learningPath.filter((module) => module.challenge?.difficulty === "beginner");
     expect(beginner.map((module) => module.challenge!.id).sort()).toEqual([
       "challenge-warmup-dedupe",
-      "challenge-warmup-timeout",
     ]);
     for (const module of beginner) {
       const bounty = getBounty(`bounty.challenge.${module.lesson.slug}`);

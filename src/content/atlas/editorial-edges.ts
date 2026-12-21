@@ -56,7 +56,7 @@ export const editorialEdges: readonly EditorialEdge[] = [
     to: "concept:C-SB-02",
     relationship: "related",
     explanation: "A retry is only worth sending while the request's deadline still allows it, so the deadline bounds the retries.",
-    evidence: ["deadlines-and-concurrency"],
+    evidence: ["request-deadlines"],
   },
   {
     from: "concept:C-SB-01",

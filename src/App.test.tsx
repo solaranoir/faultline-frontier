@@ -36,12 +36,16 @@ describe("Faultline Frontier", () => {
       "A Badge Without a Bloodline",
       "Yesterday's Weather Report",
       "When Everything Works Until It Doesn't",
+      "Out of Time: Racing the Deadline",
+      "Hold Your Horses: Concurrency Limits",
+      "Word Travels Slow: Read-After-Write Consistency",
+      "Controlled Demolition: Fault Injection",
+      "Last Dispatch: Building a Resilient Async Client",
     ]) {
       expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
     }
     // Held back until their refactors land (src/content/release.ts).
     for (const title of [
-      "Out of Time: Deadlines, Consistency, and Concurrency Limits",
       "Accepting Work Isn't Finishing It: Breakers, Backpressure, and Concurrent Failures",
     ]) {
       expect(screen.getByRole("article", { name: `${title}, not ready yet` })).toBeInTheDocument();

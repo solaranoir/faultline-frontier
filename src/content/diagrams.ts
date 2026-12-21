@@ -596,8 +596,8 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
   "deadline-budget": {
     kind: "timeline",
     reviewedAgainst: [
-      "deadlines-and-concurrency: section 1 (timeouts vs deadlines; three calls with 1 s timeouts can take 3 s against a 2 s deadline) and the timeout_at() code and explanation",
-      "its simulation, steps 1 and 2: Weather 900 ms, Rail 950 ms, Stage 980 ms, response at 2,830 ms after the client gave up at 2,000 ms; with a shared deadline Stage gets the 150 ms left, then 504 and no retry",
+      "request-deadlines (issue 325): the mission (Weather 900 ms, Rail 950 ms, Stage 980 ms, reply at 2,830 ms after the client gave up at 2,000 ms) and section 1 (timeouts vs deadlines; each call gets the smaller of its timeout and the time left)",
+      "sim-request-deadlines, steps 1 and 2 (kept from the original The 2-Second Request): with a shared deadline Stage gets the 150 ms left, then 504 and no retry",
     ],
     spec: {
       title: "One 2,000 ms budget across three calls",
