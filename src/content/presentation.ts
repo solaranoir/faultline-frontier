@@ -140,8 +140,8 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   "sagas-and-clock-skew": {
     diagrams: [{ diagram: "saga-compensation", blockIndex: 1, blockStart: "1. The saga pattern." }],
   },
-  "deadlines-and-concurrency": {
-    diagrams: [{ diagram: "deadline-budget", blockIndex: 1, blockStart: "1. Timeouts vs deadlines." }],
+  "request-deadlines": {
+    diagrams: [{ diagram: "deadline-budget", blockIndex: 2, blockStart: "1. Timeouts vs deadlines." }],
   },
   "replication-and-quorums": {
     diagrams: [{ diagram: "quorum-overlap", blockIndex: 1, blockStart: "1. Quorum reads and writes." }],

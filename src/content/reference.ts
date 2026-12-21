@@ -51,7 +51,7 @@ async def fetch(record_id):
         return await client.get(record_id)`,
     testingTip:
       "Record the highest number of concurrent calls and assert that it never goes above the limit, including when calls fail or are cancelled.",
-    lessons: ["deadlines-and-concurrency", "adaptive-limits", "overloaded-outpost"],
+    lessons: ["concurrency-limits", "deadlines-and-concurrency", "adaptive-limits", "overloaded-outpost"],
   },
   {
     id: "timeout-block",
@@ -67,7 +67,7 @@ async def fetch(record_id):
     return orders`,
     testingTip:
       "Use slow fakes and assert that the block raises TimeoutError near the deadline, not after the sum of all the steps.",
-    lessons: ["deadlines-and-concurrency", "noisy-neighbor", "cache-creek"],
+    lessons: ["request-deadlines", "noisy-neighbor", "cache-creek"],
   },
   {
     id: "shield",
@@ -196,7 +196,7 @@ async def handle(identifier):
         return await operation()`,
     testingTip:
       "After the first call uses most of the budget, assert that the second call receives only the remainder and that no retry starts that cannot fit.",
-    lessons: ["recovery-stampede", "cache-creek", "deadlines-and-concurrency"],
+    lessons: ["request-deadlines", "recovery-stampede", "cache-creek", "deadlines-and-concurrency"],
   },
   {
     id: "graceful-degradation",

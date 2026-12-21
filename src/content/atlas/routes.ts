@@ -55,7 +55,7 @@ export const routes: readonly AtlasRoute[] = [
     required: [
       { lessonSlug: "to-thread", rationale: "Keep blocking calls off the event loop, and learn what cancellation can't stop." },
       { lessonSlug: "taskgroup", rationale: "Start, fail and clean up related tasks as one unit." },
-      { lessonSlug: "deadlines-and-concurrency", rationale: "Bound work with deadlines and concurrency limits." },
+      { lessonSlug: "deadlines-and-concurrency", rationale: "Combine deadlines, concurrency limits and partial results in one client." },
       { lessonSlug: "stale-marshal", rationale: "Find the races between tasks that share state." },
       { lessonSlug: "retries-and-shutdown", rationale: "Shut down gracefully without losing work in flight." },
     ],

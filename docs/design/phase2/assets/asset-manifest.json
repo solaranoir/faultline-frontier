@@ -63,6 +63,14 @@
       "thumbnail": 68622
     }
   },
+  "concurrency-limits": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/concurrency-limits.webp",
+    "status": "pending-original-art",
+    "concept": "three anvils, a line of riders waiting",
+    "composition": "Forge yard with three lit anvils, more riders waiting their turn at a rope barrier"
+  },
   "context-vars": {
     "family": "forge",
     "fallback": "families/forge.svg",
@@ -160,6 +168,14 @@
       "mission": 197834,
       "thumbnail": 74352
     }
+  },
+  "fault-injection": {
+    "family": "last-outpost",
+    "fallback": "families/last-outpost.svg",
+    "missionTarget": "lessons/fault-injection.webp",
+    "status": "pending-original-art",
+    "concept": "a controlled demolition at the lookout",
+    "composition": "Lookout with instruments trained on one deliberately unplugged cable, the rest still lit"
   },
   "fractured-watch": {
     "family": "forge",
@@ -303,6 +319,14 @@
       "thumbnail": 67772
     }
   },
+  "read-after-write-consistency": {
+    "family": "phantom-flats",
+    "fallback": "families/phantom-flats.svg",
+    "missionTarget": "lessons/read-after-write-consistency.webp",
+    "status": "pending-original-art",
+    "concept": "news that hasn't reached the far office",
+    "composition": "Ledger office on the flat with a fresh entry, a distant twin office still showing the old page"
+  },
   "recovery-stampede": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
@@ -330,6 +354,14 @@
       "mission": 154878,
       "thumbnail": 62088
     }
+  },
+  "request-deadlines": {
+    "family": "deadlock-canyon",
+    "fallback": "families/deadlock-canyon.svg",
+    "missionTarget": "lessons/request-deadlines.webp",
+    "status": "pending-original-art",
+    "concept": "a rider racing a station clock",
+    "composition": "Station clock on the canyon wall, a rider below urging a horse toward a closing gate"
   },
   "retries-and-shutdown": {
     "family": "breaker-ridge",

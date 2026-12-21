@@ -67,6 +67,22 @@ import { recoveryCoordinatorChallenge } from "./challenges/recovery-coordinator"
 import { failureRecoverySimulation } from "./simulations/failure-recovery";
 import { failureRecoveryQuiz } from "./quizzes/failure-recovery";
 
+import { requestDeadlinesLesson } from "./lessons/request-deadlines";
+import { requestDeadlinesSimulation } from "./simulations/request-deadlines";
+import { requestDeadlinesQuiz } from "./quizzes/request-deadlines";
+import { requestDeadlinesChallenge } from "./challenges/request-deadlines";
+import { concurrencyLimitsLesson } from "./lessons/concurrency-limits";
+import { concurrencyLimitsSimulation } from "./simulations/concurrency-limits";
+import { concurrencyLimitsQuiz } from "./quizzes/concurrency-limits";
+import { concurrencyLimitsChallenge } from "./challenges/concurrency-limits";
+import { readAfterWriteConsistencyLesson } from "./lessons/read-after-write-consistency";
+import { readAfterWriteConsistencySimulation } from "./simulations/read-after-write-consistency";
+import { readAfterWriteConsistencyQuiz } from "./quizzes/read-after-write-consistency";
+import { readAfterWriteChallenge } from "./challenges/read-after-write";
+import { faultInjectionLesson } from "./lessons/fault-injection";
+import { faultInjectionSimulation } from "./simulations/fault-injection";
+import { faultInjectionQuiz } from "./quizzes/fault-injection";
+import { faultInjectionChallenge } from "./challenges/fault-injection";
 import { deadlinesAndConcurrencyLesson } from "./lessons/deadlines-and-concurrency";
 import { deadlinesAndConcurrencySimulation } from "./simulations/deadlines-and-concurrency";
 import { deadlinesAndConcurrencyQuiz } from "./quizzes/deadlines-and-concurrency";
@@ -190,7 +206,7 @@ import { staleMarshalQuiz } from "./quizzes/stale-marshal";
 import { staleMarshalChallenge } from "./challenges/stale-marshal";
 
 import { warmupDedupeChallenge } from "./challenges/warmup-dedupe";
-import { warmupTimeoutChallenge } from "./challenges/warmup-timeout";
+import { lastDispatchChallenge } from "./challenges/last-dispatch";
 
 export type LearningModule = {
   lesson: Lesson;
@@ -202,8 +218,10 @@ export type LearningModule = {
 /**
  * The learning trail, in recommended order. The six core lessons come
  * first, then the six lessons decomposed from When Everything Works Until It
- * Doesn't and that lesson as their capstone (issue 287), then the Daily
- * Engineering Brief labs in edition order, then the Stale Marshal capstone.
+ * Doesn't and that lesson as their capstone (issue 287), then the four
+ * lessons decomposed from Out of Time and its Last Dispatch lab (issue 325),
+ * then the remaining Daily Engineering Brief labs in edition order, then the
+ * Stale Marshal capstone.
  */
 export const learningPath: readonly LearningModule[] = [
   {
@@ -283,10 +301,34 @@ export const learningPath: readonly LearningModule[] = [
     challenge: recoveryCoordinatorChallenge,
   },
   {
+    lesson: requestDeadlinesLesson,
+    simulation: requestDeadlinesSimulation,
+    quiz: requestDeadlinesQuiz,
+    challenge: requestDeadlinesChallenge,
+  },
+  {
+    lesson: concurrencyLimitsLesson,
+    simulation: concurrencyLimitsSimulation,
+    quiz: concurrencyLimitsQuiz,
+    challenge: concurrencyLimitsChallenge,
+  },
+  {
+    lesson: readAfterWriteConsistencyLesson,
+    simulation: readAfterWriteConsistencySimulation,
+    quiz: readAfterWriteConsistencyQuiz,
+    challenge: readAfterWriteChallenge,
+  },
+  {
+    lesson: faultInjectionLesson,
+    simulation: faultInjectionSimulation,
+    quiz: faultInjectionQuiz,
+    challenge: faultInjectionChallenge,
+  },
+  {
     lesson: deadlinesAndConcurrencyLesson,
     simulation: deadlinesAndConcurrencySimulation,
     quiz: deadlinesAndConcurrencyQuiz,
-    challenge: warmupTimeoutChallenge,
+    challenge: lastDispatchChallenge,
   },
   {
     lesson: backpressureAndFailuresLesson,

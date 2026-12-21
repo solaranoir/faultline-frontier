@@ -4,7 +4,7 @@ import { LessonSchema, QuizSchema, SimulationSchema } from "../schemas";
 
 /** Daily Engineering Brief modules: one per edition, plus dailies that got their own module. */
 const briefModules = [
-  { source: "Edition 2", slug: "deadlines-and-concurrency", steps: 5, questions: 7 },
+  { source: "Edition 2", slug: "deadlines-and-concurrency", steps: 5, questions: 6 }, // Last Dispatch since issue 325
   { source: "Edition 3", slug: "backpressure-and-failures", steps: 5, questions: 7 },
   { source: "Edition 4", slug: "service-boundaries", steps: 4, questions: 7 },
   { source: "Edition 5", slug: "outbox-and-replay-safety", steps: 5, questions: 7 },
@@ -48,7 +48,8 @@ describe.each(briefModules)("$source module ($slug)", ({ slug, steps, questions 
     const text = module!.lesson.content
       .map((block) => ("content" in block ? block.content : block.code))
       .join("\n");
-    expect(text).toMatch(/\d+-MINUTE LAB/);
+    // Since issue 325, Edition 2's module is itself the lab (Last Dispatch).
+    if (slug !== "deadlines-and-concurrency") expect(text).toMatch(/\d+-MINUTE LAB/);
     expect(text).toMatch(/INTERVIEW:/);
     expect(text).toMatch(/PRINCIPLE:/);
   });

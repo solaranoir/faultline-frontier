@@ -13,15 +13,17 @@ import { getLearningModule, getModuleActivities, learningPath } from "./registry
 
 const WARMUPS: Record<string, string> = {
   "duplicate-writes": "challenge-warmup-dedupe",
-  "deadlines-and-concurrency": "challenge-warmup-timeout",
   // Not a warm-up: the capstone's recovery coordinator (issue 287) replaced
   // the backoff warm-up and stays optional by the same rule, so learners who
   // had completed the capstone keep their completion.
   "distributed-systems-failure-recovery-01": "challenge-recovery-coordinator",
+  // Not a warm-up either: Last Dispatch's client challenge replaced the
+  // timeout warm-up (issue 325) and stays optional by the same rule.
+  "deadlines-and-concurrency": "challenge-last-dispatch",
 };
 
 describe("optional warm-up challenges", () => {
-  it("are exactly the two warm-ups and the capstone's coordinator", () => {
+  it("are exactly the Phantom POST warm-up and the two replacement challenges", () => {
     const optional = Object.fromEntries(
       learningPath
         .filter((module) => module.challenge?.optional)
