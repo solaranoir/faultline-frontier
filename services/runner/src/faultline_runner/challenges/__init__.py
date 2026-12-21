@@ -553,6 +553,22 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
             test_module=_module("cancellation_and_rollback"),
             starter_code=_starter("cancellation_and_rollback"),
         ),
+        ChallengeDefinition(
+            id="challenge-exception-groups",
+            python_version="3.12",
+            time_limit_seconds=10,
+            memory_limit_mb=128,
+            tests=(
+                ChallengeTest("eg_leaves_flatten_nested", "public", 15),
+                ChallengeTest("eg_check_all_runs_every_item", "public", 20),
+                ChallengeTest("eg_check_all_lets_base_exceptions_through", "public", 15),
+                ChallengeTest("eg_import_batch_accepts_clean_batch", "public", 10),
+                ChallengeTest("eg_import_batch_rejects_expected_failures", "public", 20),
+                ChallengeTest("eg_unexpected_failures_propagate", "hidden", 20),
+            ),
+            test_module=_module("exception_groups"),
+            starter_code=_starter("exception_groups"),
+        ),
     )
 }
 
