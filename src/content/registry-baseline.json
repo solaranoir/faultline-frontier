@@ -565,16 +565,21 @@
     "labId": null
   },
   {
-    "slug": "deadlines-and-concurrency",
-    "lessonId": "lesson-deadlines-and-concurrency-01",
+    "slug": "request-deadlines",
+    "lessonId": "lesson-request-deadlines",
     "category": "distributed-systems",
     "difficulty": "intermediate",
-    "simulationId": "sim-deadlines-and-concurrency-01",
+    "simulationId": "sim-request-deadlines",
     "simulationSteps": 5,
-    "quizId": "quiz-deadlines-and-concurrency-01",
+    "quizId": "quiz-request-deadlines",
     "questions": [
       {
         "id": "timeouts-add-up",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "monotonic-clock",
         "type": "single-choice",
         "answer": "b"
       },
@@ -584,19 +589,198 @@
         "answer": false
       },
       {
-        "id": "bounded-polling",
-        "type": "single-choice",
-        "answer": "b"
-      },
-      {
         "id": "cancelled-error",
         "type": "single-choice",
         "answer": "a"
       },
       {
+        "id": "thread-keeps-running",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "deadline-header",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-request-deadlines",
+    "labId": null
+  },
+  {
+    "slug": "concurrency-limits",
+    "lessonId": "lesson-concurrency-limits",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-concurrency-limits",
+    "simulationSteps": 5,
+    "quizId": "quiz-concurrency-limits",
+    "questions": [
+      {
+        "id": "per-call-semaphore",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
         "id": "semaphore-not-rate-limiter",
         "type": "single-choice",
         "answer": "b"
+      },
+      {
+        "id": "throughput",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "permit-release",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      {
+        "id": "timeout-placement",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "deterministic-test",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-concurrency-limits",
+    "labId": null
+  },
+  {
+    "slug": "read-after-write-consistency",
+    "lessonId": "lesson-read-after-write-consistency",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-read-after-write-consistency",
+    "simulationSteps": 5,
+    "quizId": "quiz-read-after-write-consistency",
+    "questions": [
+      {
+        "id": "replica-lag",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "guarantees",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "version-tracking",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "accidental-pass",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      {
+        "id": "bounded-polling",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "polling-hides",
+        "type": "true-false",
+        "answer": false
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-read-after-write",
+    "labId": null
+  },
+  {
+    "slug": "fault-injection",
+    "lessonId": "lesson-fault-injection",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-fault-injection",
+    "simulationSteps": 5,
+    "quizId": "quiz-fault-injection",
+    "questions": [
+      {
+        "id": "fi-vs-chaos",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "fault-injection-first",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "experiment-parts",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      {
+        "id": "deterministic",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "hang-policy",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "source-of-truth",
+        "type": "true-false",
+        "answer": false
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-fault-injection",
+    "labId": null
+  },
+  {
+    "slug": "deadlines-and-concurrency",
+    "lessonId": "lesson-deadlines-and-concurrency-01",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-deadlines-and-concurrency-01",
+    "simulationSteps": 5,
+    "quizId": "quiz-deadlines-and-concurrency-01",
+    "questions": [
+      {
+        "id": "deadline-when",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "smaller-limit",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "outcomes",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
       },
       {
         "id": "contextvars-boundaries",
@@ -607,13 +791,18 @@
         ]
       },
       {
-        "id": "fault-injection-first",
+        "id": "bulkhead",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "test-queueing",
         "type": "single-choice",
         "answer": "b"
       }
     ],
     "passingScore": 80,
-    "challengeId": "challenge-warmup-timeout",
+    "challengeId": "challenge-last-dispatch",
     "labId": null
   },
   {
