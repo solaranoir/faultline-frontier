@@ -114,8 +114,9 @@ Each lesson's Field Manual follows the brief's 8-step progression and teaches wh
 
 - **Labs:** each reference solution passes through the real harness (`tests/test_harness.py`). Flawed variants fail their lab's tests: racy, check-then-insert, two transactions, sequential, swallowed cancellation, uncapped backoff, and unhashable cache keys.
 - **Runner:** 397 pytest tests pass. Ruff lint and format checks are clean. `contract/challenges.json` was regenerated.
-- **Frontend:** `tsc -b` is clean. ESLint is clean, apart from scratch files outside the repo's tracked tree. Vitest results are listed under the decisions below.
-- **Playwright:** results are added below.
+- **Frontend:** `tsc -b` and ESLint are clean on tracked files. The full vitest suite passes after the approved baseline and budget changes.
+- **Playwright:** 1,809 passed and 337 skipped. The 8 failures were one test on desktop and mobile that expected 45 Atlas directory destinations; it now expects 51 and passes.
+- **Visual (Docker, pinned image):** 256 passed. Only the two Atlas directory baselines changed (51 destinations).
 
 ### Compatibility
 
