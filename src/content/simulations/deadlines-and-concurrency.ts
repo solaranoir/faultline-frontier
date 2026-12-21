@@ -1,70 +1,62 @@
 import { SimulationSchema } from "../../schemas/simulation";
 
+/**
+ * Rewritten in issue 325 for the Last Dispatch lab. "The 2-Second Request"
+ * moved to Out of Time: Racing the Deadline; this keeps the original id.
+ */
 export const deadlinesAndConcurrencySimulation = SimulationSchema.parse({
   id: "sim-deadlines-and-concurrency-01",
-  title: "The 2-Second Request",
+  title: "One Evening at the Dispatch Desk",
   description:
-    "Follow one API request with a 2-second deadline through slow dependencies, a lagging replica, and a burst of concurrent calls.",
+    "Follow one travel brief through five services under a one-second deadline and a limit of two calls at a time, and watch each part of the client's contract do its job.",
   category: "reliability",
   initialState:
-    "GET /itinerary has a 2,000 ms deadline and calls Weather, Rail, and Stage services in sequence, each with a 1,000 ms timeout.",
+    "fetch_all calls Weather, Rail, Stage, Telegraph and Sheriff for request REQ-41, with a 1,000 ms deadline, a shared limit of 2, Telegraph's own timeout of 300 ms and a default of 1,000 ms.",
   learningObjective:
-    "See why per-call timeouts do not bound a request, and how deadlines, bounded polling, and semaphores keep work within limits.",
+    "See how a shared deadline, a shared concurrency limit, per-dependency timeouts, partial results and request-scoped context combine in one client.",
   steps: [
     {
-      id: "timeouts-add-up",
-      title: "Incident 1: Every timeout is reasonable, the request is not",
-      description:
-        "Weather takes 900 ms, Rail 950 ms, and Stage 980 ms. None of them times out.",
-      systemState:
-        "BROKEN: response after 2,830 ms; the client gave up at 2,000 ms but the server kept working.",
-      metrics: { deadline_ms: 2000, elapsed_ms: 2830, timeouts_fired: 0 },
+      id: "queue",
+      title: "0 ms: Two run, three wait",
+      description: "Weather and Rail take the two permits. Stage, Telegraph and Sheriff wait in the queue, and their wait counts against the deadline.",
+      systemState: "RUNNING: 2 active, 3 queued; every call sees request_id REQ-41.",
+      metrics: { active: 2, queued: 3, deadline_ms: 1000 },
       explanation:
-        "Per-call timeouts protect each call, not the request. Share one deadline across calls with asyncio.timeout_at() so the remaining budget shrinks as work is done.",
+        "One semaphore for the shared pool. The deadline was computed before any task started, so queueing time is spent from it.",
     },
     {
-      id: "deadline-propagated",
-      title: "Repair: Propagate the remaining budget",
-      description:
-        "With a shared deadline, Stage receives only the 150 ms left in the budget and is cancelled when it runs out.",
-      systemState:
-        "FIXED: 504 Gateway Timeout at 2,000 ms; no retry is started because the budget is spent.",
-      metrics: { deadline_ms: 2000, elapsed_ms: 2000, retries_after_deadline: 0 },
-      explanation:
-        "Stopping at the deadline frees resources for requests someone is still waiting for. Check the remaining budget before every retry.",
+      id: "per-dependency-timeout",
+      title: "Telegraph hangs: its own timeout fires",
+      description: "Telegraph takes a permit at 180 ms and never answers. Its 300 ms timeout is smaller than the 820 ms left, so it is cancelled at 480 ms.",
+      systemState: "PARTIAL: Telegraph timed out and released its permit; Weather, Rail and Stage answered.",
+      metrics: { telegraph_timeout_ms: 300, cancelled_at_ms: 480, results: 3, timed_out: 1 },
+      explanation: "Each call runs for the smaller of its own timeout and the time left. A slow dependency costs its own budget, not the whole brief.",
     },
     {
-      id: "stale-replica",
-      title: "Incident 2: The write that vanished",
-      description:
-        "POST /profile commits on the primary and returns 200. An immediate GET is routed to a replica that is 300 ms behind.",
-      systemState:
-        "OBSERVED: GET returns the old name; the replica catches up 300 ms later.",
-      metrics: { replication_lag_ms: 300, stale_reads: 1 },
-      explanation:
-        "Successful persistence is not immediate visibility. Test against the documented guarantee: poll with a bounded timeout for eventual consistency, or read from the primary when read-your-writes is required.",
+      id: "failure-reported",
+      title: "Sheriff refuses: a failure, not a crash",
+      description: "Sheriff's notices raise ConnectionError at 520 ms.",
+      systemState: "PARTIAL: Sheriff is reported in failed; the brief carries on.",
+      metrics: { results: 3, timed_out: 1, failed: 1 },
+      explanation: "Dependency failures are reported so the caller knows what is missing and why. Only bugs are raised.",
     },
     {
-      id: "semaphore",
-      title: "Incident 3: Ten callers, a database that handles three",
+      id: "deadline-covers-queue",
+      title: "A slow night: the queue outlives the deadline",
       description:
-        "Ten tasks query the database at once. With asyncio.Semaphore(3), three run and seven wait for a slot.",
-      systemState:
-        "PROTECTED: at most 3 active queries; all 10 complete.",
-      metrics: { scheduled: 10, max_active: 3, completed: 10 },
-      explanation:
-        "A semaphore caps concurrent work, not request rate. Pair it with a rate limiter when the dependency also limits requests per second.",
+        "On another night Weather and Rail both hang until their 1,000 ms default. When their permits free up, the deadline has passed.",
+      systemState: "TIMED OUT: Weather and Rail cancelled at 1,000 ms; Stage, Telegraph and Sheriff never called.",
+      metrics: { elapsed_ms: 1000, timed_out: 5, calls_after_deadline: 0 },
+      explanation: "A service whose turn comes after the deadline isn't called. Nobody is waiting for its answer.",
     },
     {
-      id: "fault-injection",
-      title: "Incident 4: Inject a Redis outage",
-      description:
-        "An integration test makes every Redis call raise ConnectionError, then restores Redis.",
-      systemState:
-        "DEGRADED: cache bypassed, responses served from PostgreSQL, pool not exhausted; recovers when Redis returns.",
-      metrics: { redis_errors: 12, failed_requests: 0, recovered: 1 },
+      id: "bug-cancels",
+      title: "A bug: everything stops, loudly",
+      description: "Stage returns a payload that makes the parser raise ValueError while Rail is still waiting on its reply.",
+      systemState: "RAISED: ValueError reaches the caller inside an ExceptionGroup; Rail is cancelled; request_id is restored.",
+      metrics: { cancelled_siblings: 1, partial_report_returned: 0 },
       explanation:
-        "Deterministic fault injection lets you assert graceful degradation and recovery precisely before running chaos experiments in real infrastructure.",
+        "A bug is not a missing section. The TaskGroup cancels the remaining calls and raises, and the finally restores the caller's context.",
     },
   ],
 });

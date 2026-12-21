@@ -317,21 +317,6 @@ CHALLENGES: dict[str, ChallengeDefinition] = {
         ),
         # Greenhorn warm-ups (#136): about ten minutes each.
         ChallengeDefinition(
-            id="challenge-warmup-timeout",
-            python_version="3.12",
-            time_limit_seconds=5,
-            memory_limit_mb=128,
-            tests=(
-                ChallengeTest("warmup_timeout_fast_result", "public", 15),
-                ChallengeTest("warmup_timeout_slow_returns_fallback", "public", 25),
-                ChallengeTest("warmup_timeout_cancels_slow_operation", "public", 20),
-                ChallengeTest("warmup_timeout_errors_propagate", "public", 20),
-                ChallengeTest("warmup_timeout_caller_cancellation", "hidden", 20),
-            ),
-            test_module=_module("warmup_timeout"),
-            starter_code=_starter("warmup_timeout"),
-        ),
-        ChallengeDefinition(
             id="challenge-warmup-dedupe",
             python_version="3.12",
             time_limit_seconds=5,

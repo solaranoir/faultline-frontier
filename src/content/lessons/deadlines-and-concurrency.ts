@@ -1,228 +1,48 @@
 import { LessonSchema } from "../../schemas/lesson";
 
-/** Daily Engineering Brief, Edition 2 (October 17, 2026). Issue #11. */
+/**
+ * Daily Engineering Brief, Edition 2 (October 17, 2026). Issue #11.
+ * Rewritten in issue 325 as the cumulative lab after its topics moved to four
+ * lessons; the slug and every activity id are kept so saved progress stays.
+ */
 export const deadlinesAndConcurrencyLesson = LessonSchema.parse({
   id: "lesson-deadlines-and-concurrency-01",
   slug: "deadlines-and-concurrency",
-  title: "Out of Time: Deadlines, Consistency, and Concurrency Limits",
+  title: "Last Dispatch: Building a Resilient Async Client",
   summary:
-    "October 17 engineering lab: end-to-end deadlines, read-after-write consistency, fault injection, asyncio.timeout, Semaphore, and request-scoped context.",
+    "The dispatch desk builds each rider's travel brief from five services, under one deadline and one concurrency limit. Combine deadlines, limits, per-dependency timeouts, request-scoped context and partial results into one client, define its contract precisely, and prove it with tests.",
   category: "distributed-systems",
   difficulty: "intermediate",
-  estimatedMinutes: 50,
-  codingChallengeId: "challenge-warmup-timeout",
+  estimatedMinutes: 40,
+  codingChallengeId: "challenge-last-dispatch",
   learningObjectives: [
-    "Distinguish per-call timeouts from an end-to-end deadline and propagate the remaining budget",
-    "Test read-after-write behavior with bounded polling instead of fixed sleeps",
-    "Use deterministic fault injection before chaos experiments",
-    "Enforce async deadlines with asyncio.timeout() without swallowing cancellation",
-    "Limit concurrency with asyncio.Semaphore and explain why it is not a rate limiter",
-    "Keep request IDs isolated across concurrent tasks with contextvars",
+    "Define a client's contract: queueing, timeout classification, exception handling, cancellation and return value",
+    "Combine a shared deadline, a shared concurrency limit and per-dependency timeouts so each does its own job",
+    "Carry a request ID through concurrent calls with contextvars and restore the caller's context",
+    "Return partial results while separating timeouts, dependency failures and bugs",
+    "Design a test suite that proves each part of the contract deterministically",
   ],
   prerequisites: [
-    "Python async/await fundamentals",
-    "Basic pytest usage",
+    "Out of Time: Racing the Deadline",
+    "Hold Your Horses: Concurrency Limits",
+    "Controlled Demolition: Fault Injection",
     "ContextVars: Trace the Outlaws",
   ],
   content: [
     {
       type: "text",
       content:
-        "MISSION: A request that is slow, partially successful, or interrupted is the normal case in a distributed system, not the exception. This lab is about bounding how long work can run, how much of it runs at once, and what callers can observe afterwards.",
+        "MISSION: Every evening the dispatch desk at Fort Ledger builds a travel brief for each rider from five services: Weather, Rail, Stage, Telegraph and the Sheriff's notices. The desk promises an answer within one second. The services share a small outbound connection pool, so no more than two calls may be in flight at once. Some services are slower than others, and any of them can fail. A brief with four of the five sections is still useful; a brief that arrives after the rider has left is not. This lab builds that client from the mechanisms of the last four lessons, and spends most of its effort on proving it behaves.",
     },
-
-    // 1. Timeouts and deadline propagation
     {
       type: "text",
       content:
-        "1. Timeouts vs deadlines. A timeout limits how long one operation waits. A deadline is the moment the whole request must finish, including every downstream call and retry. An endpoint with a 2-second deadline that calls three services in sequence, each with a 1-second timeout, can take 3 seconds even though every timeout looks reasonable.",
+        "1. Write the contract first. A client that combines several mechanisms fails in confusing ways unless every case is decided in advance. Decide five things. Queueing: one shared limit of two; extra calls wait, and the wait counts against the deadline. Timeout classification: a call that runs out of its own timeout, or out of the shared deadline, is reported as timed out, and a service whose turn comes after the deadline is not called at all. Exceptions: ConnectionError means the dependency failed, and is reported, not raised; any other exception is a bug in our code or theirs, cancels the remaining calls and reaches the caller. Cancellation: if the caller is cancelled, every call is cancelled with it. Return value: a report with results by service, plus the lists of services that timed out and that failed, in a stable order.",
     },
-    {
-      type: "code",
-      language: "python",
-      code: `import asyncio
-
-async def handle_request(services, budget_seconds: float = 2.0):
-    loop = asyncio.get_running_loop()
-    deadline = loop.time() + budget_seconds  # loop.time() is monotonic
-
-    results = []
-    for call in services:
-        # Each call gets whatever is left of the budget, never a fresh second.
-        async with asyncio.timeout_at(deadline):
-            results.append(await call())
-    return results`,
-      explanation:
-        "asyncio.timeout_at() takes an absolute time on the event loop's monotonic clock, so every downstream call shares one budget. When the deadline passes, the in-flight call is cancelled and TimeoutError is raised. A gateway can map that to HTTP 504, and a retry loop must check the remaining budget before trying again.",
-    },
-    {
-      type: "callout",
-      variant: "tip",
-      content:
-        "Testing tip: replace a dependency with one that never responds (await an asyncio.Event that is never set). Assert that the handler stops at the deadline, returns the gateway error, and makes no retry after the deadline has expired. Count calls to prove it.",
-    },
-    {
-      type: "callout",
-      variant: "important",
-      content:
-        "Individual timeouts protect operations. End-to-end deadlines protect users. Across services, send the remaining budget (for example as a header such as a gRPC deadline) so downstream work stops when nobody is waiting for it.",
-    },
-
-    // 2. Read-after-write consistency
     {
       type: "text",
       content:
-        "2. Read-after-write consistency. A write can succeed on the primary while a read replica still serves the old value: POST /profile updates the primary and returns 200, then GET /profile hits a replica that has not caught up yet. Successful persistence does not guarantee immediate visibility everywhere.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import asyncio
-
-async def eventually(check, *, timeout: float = 2.0, interval: float = 0.05):
-    """Poll until check() is truthy or the timeout expires."""
-    async with asyncio.timeout(timeout):
-        while not await check():
-            await asyncio.sleep(interval)
-
-async def test_profile_update_becomes_visible(client):
-    await client.post("/profile", json={"name": "Wyatt"})
-
-    async def updated():
-        response = await client.get("/profile")
-        return response.json()["name"] == "Wyatt"
-
-    await eventually(updated)`,
-      explanation:
-        "Bounded polling fails fast when the guarantee is broken and finishes as soon as it holds. A fixed sleep(1) is both slow and flaky. If the system promises read-your-writes, assert immediately instead of polling: the test should match the guarantee you document.",
-    },
-
-    // 3. Fault injection vs chaos engineering
-    {
-      type: "text",
-      content:
-        "3. Fault injection vs chaos engineering. Fault injection deliberately introduces a specific, controlled failure, such as a Redis connection error in an integration test. Chaos engineering turns that into experiments on a whole running system. With PostgreSQL and Redis behind a FastAPI service, inject a Redis failure and ask: does the service keep serving with reduced functionality, return a controlled error, exhaust its connection pool, and recover once Redis is back?",
-    },
-    {
-      type: "callout",
-      variant: "tip",
-      content:
-        "Start with deterministic fault injection in integration tests, where failures are repeatable and assertions are precise. Move to unpredictable infrastructure failures only once those pass. Test whether the system degrades gracefully, not just whether it notices the failure.",
-    },
-
-    // 4. asyncio.timeout
-    {
-      type: "text",
-      content:
-        "4. asyncio.timeout(). Added in Python 3.11, it is an async context manager that cancels the work inside it when the delay expires and converts that cancellation into TimeoutError outside the block.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import asyncio
-
-async def fetch_data():
-    await asyncio.sleep(5)
-    return {"status": "ready"}
-
-async def main():
-    try:
-        async with asyncio.timeout(2):
-            print(await fetch_data())
-    except TimeoutError:
-        print("Dependency timed out")
-
-asyncio.run(main())  # prints: Dependency timed out`,
-      explanation:
-        "The timeout works by cancelling the task. Cancellation is cooperative: code that catches CancelledError and does not re-raise it (for example a broad except BaseException) can stop the timeout from working.",
-    },
-    {
-      type: "callout",
-      variant: "warning",
-      content:
-        "Never swallow asyncio.CancelledError. If you must clean up, use try/finally or catch it, clean up, and re-raise. In tests, use a mock that never completes and assert both the TimeoutError and that the dependency observed its cancellation.",
-    },
-
-    // 5. Semaphore
-    {
-      type: "text",
-      content:
-        "5. asyncio.Semaphore. A semaphore limits how many coroutines can be inside a protected section at once. Ten tasks can be scheduled, but with Semaphore(3) only three occupy the section at a time. Use it to avoid overwhelming a database, an HTTP API, or any dependency with limited capacity.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import asyncio
-
-async def test_never_more_than_three_in_flight():
-    semaphore = asyncio.Semaphore(3)
-    active = peak = 0
-    release = asyncio.Event()
-
-    async def fetch(record_id: int) -> int:
-        nonlocal active, peak
-        async with semaphore:
-            active += 1
-            peak = max(peak, active)
-            await release.wait()  # hold the slot: no real sleeping
-            active -= 1
-            return record_id
-
-    tasks = [asyncio.create_task(fetch(i)) for i in range(10)]
-    await asyncio.sleep(0)  # let every task reach the semaphore
-    assert active == 3
-
-    release.set()
-    assert await asyncio.gather(*tasks) == list(range(10))
-    assert peak == 3`,
-      explanation:
-        "Track active and peak counts, and use an Event instead of sleep so the test is fast and deterministic.",
-    },
-    {
-      type: "callout",
-      variant: "important",
-      content:
-        "A semaphore limits concurrent operations, not requests per second. Three slots with 10 ms calls is still 300 requests per second. If a dependency has a rate limit, you need a rate limiter (for example a token bucket) as well.",
-    },
-
-    // 6. contextvars
-    {
-      type: "text",
-      content:
-        "6. contextvars for request-scoped state. A ContextVar holds a value per execution context, so concurrent requests can each carry their own request ID for logs and traces without global mutable state.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import asyncio
-from contextvars import ContextVar
-
-request_id: ContextVar[str] = ContextVar("request_id", default="unknown")
-
-async def process_request(identifier: str) -> str:
-    token = request_id.set(identifier)
-    try:
-        await asyncio.sleep(0.1)
-        return f"Processing {request_id.get()}"
-    finally:
-        request_id.reset(token)
-
-async def main():
-    print(await asyncio.gather(
-        process_request("REQ-100"),
-        process_request("REQ-200"),
-    ))  # ['Processing REQ-100', 'Processing REQ-200']
-
-asyncio.run(main())`,
-      explanation:
-        "gather() wraps each coroutine in a task, and each task runs in a copy of the creator's context, so the two IDs never leak into each other. Context does not cross process or network boundaries on its own: send the ID in a header and set it again on the other side.",
-    },
-
-    // Lab
-    {
-      type: "text",
-      content:
-        "10-MINUTE LAB: Build a resilient async client that fetches from five simulated services. (1) Allow at most two concurrent requests with asyncio.Semaphore(2). (2) Give each request a 1-second timeout. (3) Make one dependency take 3 seconds. (4) Attach a unique request ID to each operation with contextvars. (5) Return the successful results and record which requests timed out.",
+        "2. A refresher on request-scoped context. A ContextVar holds one value per execution context. Each asyncio task starts with a copy of the context of the code that created it, so a request ID set before the tasks are created is visible inside every one of them, and a value a task sets doesn't leak into its siblings or its caller. Set the request ID with a token, and reset it in a finally so the caller's own value comes back however the work ends. ContextVars: Trace the Outlaws covers this in depth; here it is one line at the start and one in a finally.",
     },
     {
       type: "code",
@@ -232,48 +52,122 @@ from contextvars import ContextVar
 
 request_id: ContextVar[str] = ContextVar("request_id", default="-")
 
-async def fetch_all(services: dict[str, "Callable[[], Awaitable[dict]]"],
-                    limit: int = 2, timeout: float = 1.0):
-    # TODO: one Semaphore shared by every call.
-    # TODO: for each service, set request_id, then
-    #       async with semaphore: async with asyncio.timeout(timeout): ...
-    # TODO: return (results: dict[str, dict], timed_out: list[str]).
-    raise NotImplementedError`,
-      explanation:
-        "Decide deliberately whether the timeout starts before or after acquiring the semaphore. Waiting in line for a slot is time the caller spends too, so an end-to-end deadline should include it.",
-    },
-    {
-      type: "callout",
-      variant: "tip",
-      content:
-        "Bonus: write pytest tests that prove the concurrency limit (peak active is 2) and the timeout behavior without long real sleeps. Use Events for the slow service and scale the timeout down (for example 0.05 s) in tests.",
-    },
+async def service(name):
+    return f"{name} saw {request_id.get()}"
 
-    // Interview and principle
+async def main():
+    token = request_id.set("REQ-41")
+    try:
+        async with asyncio.TaskGroup() as group:
+            tasks = [group.create_task(service(n)) for n in ("rail", "stage")]
+    finally:
+        request_id.reset(token)
+    print([t.result() for t in tasks])  # ['rail saw REQ-41', 'stage saw REQ-41']
+    print("after:", request_id.get())  # after: -
+
+asyncio.run(main())`,
+      explanation:
+        "Executable. The tasks copy the context when they are created, so both see REQ-41; resetting the token restores the default for whatever runs after. The context doesn't cross a network call: send the ID in a header and set it again on the other side.",
+    },
     {
       type: "text",
       content:
-        "INTERVIEW: What is the difference between a timeout, a circuit breaker, and a rate limiter? A timeout bounds how long one operation waits (abort an API call after 2 seconds). A circuit breaker stops calling a dependency that keeps failing (reject calls for a while after repeated failures). A rate limiter controls how often requests are made or accepted (100 requests per minute). They complement each other but solve different problems.",
+        "3. How the pieces fit. Each mechanism answers a different question, so each sits in a different place. The deadline answers \"how long may the whole request take?\": compute it once, before any task starts, from the event loop's monotonic clock. The concurrency limit answers \"how many calls may run at once?\": one semaphore, shared by every call. The per-dependency timeout answers \"how long is this service allowed?\": Telegraph might get 300 ms and Rail the full default. Inside the semaphore, a call runs for the smaller of its own timeout and what is left of the deadline; if nothing is left when its turn comes, it isn't called. The TaskGroup supplies structured concurrency: a bug in one call cancels the others, and the caller's cancellation reaches all of them.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `async def one(name, call):
+    async with permits:                      # the shared limit: queue here
+        remaining = cutoff - loop.time()     # the shared deadline, monotonic
+        if remaining <= 0:
+            outcomes[name] = "timed_out"     # its turn came too late: not called
+            return
+        try:
+            async with asyncio.timeout(min(timeouts.get(name, default), remaining)):
+                outcomes[name] = ("ok", await call())
+        except TimeoutError:
+            outcomes[name] = "timed_out"
+        except ConnectionError:
+            outcomes[name] = "failed"
+        # Anything else is a bug: it leaves the TaskGroup, which cancels the rest.`,
+      explanation:
+        "Illustrative: the core of one call, with the setup left out (permits, cutoff, loop, outcomes and timeouts come from the enclosing fetch_all). Notice what is not caught: CancelledError and unexpected exceptions pass straight through.",
+    },
+    {
+      type: "text",
+      content:
+        "4. Partial results and what they mean. Returning four sections out of five is only safe if the caller can tell what is missing and why. Keep three outcomes apart. Timed out: the service may be healthy but slow, and a retry later may succeed. Failed: the dependency refused or dropped the connection. Missing because of a bug: never; a bug is raised, not reported as a missing section, because a report that quietly drops sections hides the defect. Order the lists by the order services were given, so tests and logs are stable.",
+    },
+    {
+      type: "text",
+      content:
+        "5. Testing is the main activity. Each clause of the contract gets a test, and every test is deterministic. Use fake services that record what they saw (call count, the request ID, whether they were cancelled) and that either answer, raise, hang on an event that is never set, or wait on an event the test controls. Prove the limit with explicit signals: wait for two services to enter, check a third doesn't, release one, and wait for exactly one more. Prove the deadline with a hanging first service, a limit of one and a short deadline: the services still queued must time out without being called. Prove the per-dependency timeout, the failure report, bug propagation with sibling cancellation, caller cancellation, and request-ID restoration, each in its own test. Keep real waits to tens of milliseconds and every bound generous.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `import asyncio
+import time
+
+from dispatch import fetch_all  # your client
+
+
+class Service:
+    def __init__(self, result=None, hang=False):
+        self.result, self.hang, self.calls = result, hang, 0
+
+    async def __call__(self):
+        self.calls += 1
+        if self.hang:
+            await asyncio.Event().wait()
+        return self.result
+
+
+def test_queued_services_time_out_without_being_called():
+    services = {"slow": Service(hang=True), "next": Service("a"), "last": Service("b")}
+    started = time.monotonic()
+    report = asyncio.run(fetch_all(services, request="R", deadline=0.1, limit=1, default_timeout=5.0))
+    assert report.timed_out == ["slow", "next", "last"]
+    assert services["next"].calls == 0 and services["last"].calls == 0
+    assert time.monotonic() - started < 1.0
+
+
+def test_one_slow_dependency_does_not_sink_the_brief():
+    services = {"weather": Service("sun"), "stage": Service(hang=True), "rail": Service("on time")}
+    report = asyncio.run(
+        fetch_all(services, request="R", deadline=2.0, limit=3, timeouts={"stage": 0.05}, default_timeout=2.0)
+    )
+    assert report.results == {"weather": "sun", "rail": "on time"}
+    assert report.timed_out == ["stage"]`,
+      explanation:
+        "Illustrative: it imports your fetch_all from dispatch.py. Both tests finish in about 100 ms. The first proves that queueing counts against the deadline; the second proves a per-dependency timeout produces a partial result.",
+    },
+    {
+      type: "text",
+      content:
+        "6. Optional extension: read your own dispatches. The Sheriff's notices come from a store with a primary and a lagging replica. If the desk also lets a rider post a notice, make the brief that follows show it: track the version the rider's session wrote and read the primary until the replica has it, as in Word Travels Slow. Test it with the replica held behind on purpose, asserting immediately rather than polling.",
+    },
+    {
+      type: "text",
+      content:
+        "7. Interview: what is the difference between a timeout, a deadline, a concurrency limit, a rate limiter and a circuit breaker? A timeout bounds how long one operation waits (abort a call after 300 ms). A deadline bounds the whole request across every call and retry (answer within one second). A concurrency limit bounds how many operations run at once (two outbound calls), whatever their rate. A rate limiter bounds how often requests are made or accepted (100 per minute). A circuit breaker stops calling a dependency that keeps failing, for a while, so it can recover. A strong answer adds how they combine: the breaker decides whether to call at all, the limit decides when, the timeout and the deadline decide for how long, and the rate limiter keeps the total within a quota. Bulkheads (separate limits per dependency) stop one slow service from taking every permit.",
+    },
+    {
+      type: "text",
+      content:
+        "8. The Proving Grounds (optional). Build fetch_all() to the contract in section 1. The tests check every clause: results and request IDs, the shared limit, per-dependency timeouts, a deadline that covers queueing, failures reported, bugs that cancel the rest, and caller cancellation that restores the request ID. It is optional, like the warm-up it replaces, so completing this lesson doesn't depend on it.",
     },
     {
       type: "callout",
       variant: "important",
       content:
-        "PRINCIPLE: Concurrency is not the same as capacity. A service can juggle 1,000 concurrent tasks and still overwhelm a database that supports 20 active queries. Control how much work enters the system, how long it can run, and what happens when it fails.",
+        "PRINCIPLE: Concurrency is not capacity, and a fast answer is not always a complete one. Decide how much work runs, how long it may take and what the caller gets when part of it fails, write that down, and prove each decision with a test.",
     },
   ],
   simulationId: "sim-deadlines-and-concurrency-01",
   quizId: "quiz-deadlines-and-concurrency-01",
-  tags: [
-    "timeouts",
-    "deadlines",
-    "consistency",
-    "fault-injection",
-    "asyncio",
-    "semaphore",
-    "contextvars",
-    "pytest",
-  ],
+  tags: ["deadlines", "concurrency", "timeouts", "contextvars", "partial-results", "asyncio", "pytest"],
   published: true,
-  version: 1,
+  version: 2,
 });

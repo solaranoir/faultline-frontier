@@ -50,7 +50,7 @@ def test_fi_cache_outage_degrades():
 
 def test_fi_hanging_cache_is_bounded():
     async def scenario():
-        cache, db, reader = setup()
+        cache, _db, reader = setup()
         cache.faults.script(HANG, HANG)
         started = time.monotonic()
         try:
@@ -68,7 +68,7 @@ def test_fi_hanging_cache_is_bounded():
 
 def test_fi_cache_write_failure_ignored():
     async def scenario():
-        cache, db, reader = setup()
+        cache, _db, reader = setup()
         # The read misses normally; only the write that follows fails.
         cache.faults.script(None, ConnectionError("redis went away"))
         profile = await reader.get(7)
@@ -109,7 +109,7 @@ def test_fi_real_errors_propagate():
     with pytest.raises(KeyError):
 
         async def unknown():
-            cache, db, reader = setup()
+            _cache, _db, reader = setup()
             return await reader.get(99)
 
         asyncio.run(unknown())
