@@ -806,6 +806,193 @@
     "labId": null
   },
   {
+    "slug": "backpressure-and-queues",
+    "lessonId": "lesson-backpressure-and-queues",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-backpressure-and-queues",
+    "simulationSteps": 5,
+    "quizId": "quiz-backpressure-and-queues",
+    "questions": [
+      {
+        "id": "queue-growth",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "unbounded-queue",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "full-queue-policy",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "capacity-vs-workers",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "task-done",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "blocking-test",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-backpressure-and-queues",
+    "labId": null
+  },
+  {
+    "slug": "cancellation-and-rollback",
+    "lessonId": "lesson-cancellation-and-rollback",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-cancellation-and-rollback",
+    "simulationSteps": 5,
+    "quizId": "quiz-cancellation-and-rollback",
+    "questions": [
+      {
+        "id": "cancellation-rollback",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "ambiguous-outcome",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      {
+        "id": "cancelled-error-base",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "rollback-placement",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "idempotent-retry",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "fake-vs-integration",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-cancellation-and-rollback",
+    "labId": null
+  },
+  {
+    "slug": "exception-groups",
+    "lessonId": "lesson-exception-groups",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-exception-groups",
+    "simulationSteps": 5,
+    "quizId": "quiz-exception-groups",
+    "questions": [
+      {
+        "id": "eg-without-async",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "except-star",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "c"
+        ]
+      },
+      {
+        "id": "leaf-count",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "expected-vs-unexpected",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "taskgroup-count",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "except-star-rules",
+        "type": "single-choice",
+        "answer": "c"
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-exception-groups",
+    "labId": null
+  },
+  {
+    "slug": "async-iterators",
+    "lessonId": "lesson-async-iterators",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-async-iterators",
+    "simulationSteps": 5,
+    "quizId": "quiz-async-iterators",
+    "questions": [
+      {
+        "id": "generator-kinds",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "pull-based",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "sleep-zero",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "partial-delivery",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "early-close",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "checkpoint-dedupe",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "c"
+        ]
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-async-iterators",
+    "labId": null
+  },
+  {
     "slug": "backpressure-and-failures",
     "lessonId": "lesson-backpressure-and-failures-01",
     "category": "distributed-systems",
@@ -814,6 +1001,21 @@
     "simulationSteps": 5,
     "quizId": "quiz-backpressure-and-failures-01",
     "questions": [
+      {
+        "id": "read-ahead",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "source-failure",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "completion-order",
+        "type": "true-false",
+        "answer": false
+      },
       {
         "id": "half-open",
         "type": "single-choice",
@@ -825,36 +1027,13 @@
         "answer": "b"
       },
       {
-        "id": "unbounded-queue",
-        "type": "true-false",
-        "answer": false
-      },
-      {
-        "id": "cancellation-rollback",
-        "type": "single-choice",
-        "answer": "b"
-      },
-      {
-        "id": "except-star",
-        "type": "multiple-choice",
-        "answer": [
-          "a",
-          "c"
-        ]
-      },
-      {
-        "id": "task-done",
-        "type": "single-choice",
-        "answer": "b"
-      },
-      {
         "id": "mechanisms",
         "type": "single-choice",
         "answer": "b"
       }
     ],
     "passingScore": 80,
-    "challengeId": null,
+    "challengeId": "challenge-signal-pipeline",
     "labId": null
   },
   {
