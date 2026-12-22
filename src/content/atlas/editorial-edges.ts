@@ -41,7 +41,7 @@ export const editorialEdges: readonly EditorialEdge[] = [
     to: "concept:C-LO-02",
     relationship: "related",
     explanation: "ContextVars carry a trace id through concurrent tasks without passing it through every function.",
-    evidence: ["context-vars"],
+    evidence: ["context-vars", "distributed-tracing"],
   },
   {
     from: "concept:C-PF-01",

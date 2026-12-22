@@ -46,12 +46,17 @@ describe("Faultline Frontier", () => {
       "When the Posse Falls Apart: ExceptionGroup and except*",
       "Signals on the Wind: Async Iterators and Streaming",
       "Accepting Work Isn't Finishing It: The Signal Processing Pipeline",
+      "Two Clerks, One Ledger: Optimistic Concurrency Control",
+      "Following the Signal: Distributed Tracing",
+      "Terms of the Treaty: Service Contracts and Compatibility",
+      "Carved in Stone: Dataclasses and Value Objects",
+      "Tools of the Trade: Configured Callables and Exception Translation",
+      "Correct at the Boundary: The Observation Correction Service",
     ]) {
       expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
     }
     // Held back until their refactors land (src/content/release.ts).
     for (const title of [
-      "Correct at the Boundary: Lost Updates, Traces, and Contracts",
       "Atomicity Has Boundaries: Isolation, Outboxes, and Replay Safety",
     ]) {
       expect(screen.getByRole("article", { name: `${title}, not ready yet` })).toBeInTheDocument();

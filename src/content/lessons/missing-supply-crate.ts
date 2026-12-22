@@ -149,7 +149,7 @@ def purchase(conn: sqlite3.Connection, item: str, qty: int = 1) -> bool:
     {
       type: "text",
       content:
-        "When the decision genuinely needs several statements, for example reading a customer's credit before reserving stock, keep them in one transaction that locks what it read: SELECT ... FOR UPDATE in PostgreSQL, or BEGIN IMMEDIATE in SQLite, which takes the write lock before the first read. Atomicity covers only what happens inside that one database transaction. If the order also calls a shipping service, that call is outside the boundary; Duplicate Writes: The Phantom POST covered how to make such retries safe, and Correct at the Boundary and The Last Item Problem, later on the trail, go further into invariants that span several rows and requests.",
+        "When the decision genuinely needs several statements, for example reading a customer's credit before reserving stock, keep them in one transaction that locks what it read: SELECT ... FOR UPDATE in PostgreSQL, or BEGIN IMMEDIATE in SQLite, which takes the write lock before the first read. Atomicity covers only what happens inside that one database transaction. If the order also calls a shipping service, that call is outside the boundary; Duplicate Writes: The Phantom POST covered how to make such retries safe, and Two Clerks, One Ledger and The Last Item Problem, later on the trail, go further into invariants that span several rows and requests.",
     },
     {
       type: "text",

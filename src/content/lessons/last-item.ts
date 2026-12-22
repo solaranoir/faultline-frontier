@@ -20,7 +20,7 @@ export const lastItemLesson = LessonSchema.parse({
     "Keep test setup small with fixture factories and parametrized fault matrices",
   ],
   prerequisites: [
-    "Correct at the Boundary: Lost Updates, Traces, and Contracts",
+    "Two Clerks, One Ledger: Optimistic Concurrency Control",
     "Recovery Is the Normal Path: Sagas, Clock Skew, and Type Safety",
     "Duplicate Writes: The Phantom POST",
   ],
@@ -35,7 +35,7 @@ export const lastItemLesson = LessonSchema.parse({
     {
       type: "text",
       content:
-        "1. Reproduce the lost update on purpose. Correct at the Boundary showed lost updates with version checks. A concurrency test that depends on timing luck passes on your laptop and fails in production. Use a barrier so both workers read before either writes, and the dangerous order happens on every run.",
+        "1. Reproduce the lost update on purpose. Two Clerks, One Ledger showed lost updates with version checks. A concurrency test that depends on timing luck passes on your laptop and fails in production. Use a barrier so both workers read before either writes, and the dangerous order happens on every run.",
     },
     {
       type: "code",
@@ -526,7 +526,7 @@ def test_replace_is_shallow():
     {
       type: "text",
       content:
-        "10. Fixture factories and fault matrices. A fixture factory returns a function that builds test objects, so each test states only the fields it cares about. A parametrized fault matrix runs one behavior contract against many failures. Both keep the concurrency tests above readable. functools.partial (Correct at the Boundary) is the same idea for production code: a generic function with some arguments fixed.",
+        "10. Fixture factories and fault matrices. A fixture factory returns a function that builds test objects, so each test states only the fields it cares about. A parametrized fault matrix runs one behavior contract against many failures. Both keep the concurrency tests above readable. functools.partial (Tools of the Trade) is the same idea for production code: a generic function with some arguments fixed.",
     },
     {
       type: "code",

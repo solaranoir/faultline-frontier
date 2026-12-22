@@ -46,7 +46,7 @@
     "objective": "Diagnose failures using evidence",
     "requiredLessonIds": [
       "lesson-context-vars",
-      "lesson-service-boundaries-01",
+      "lesson-distributed-tracing",
       "lesson-what-happened-vs-known-01",
       "lesson-green-dashboard-01"
     ],

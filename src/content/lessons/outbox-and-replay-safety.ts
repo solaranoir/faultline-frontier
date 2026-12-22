@@ -20,7 +20,7 @@ export const outboxAndReplaySafetyLesson = LessonSchema.parse({
   ],
   prerequisites: [
     "Duplicate Writes: The Phantom POST",
-    "Correct at the Boundary: Lost Updates, Traces, and Contracts",
+    "Correct at the Boundary: The Observation Correction Service",
   ],
   content: [
     {

@@ -20,7 +20,7 @@ export const replicationAndQuorumsLesson = LessonSchema.parse({
   ],
   prerequisites: [
     "Out of Time: Deadlines, Consistency, and Concurrency Limits",
-    "Correct at the Boundary: Lost Updates, Traces, and Contracts",
+    "Two Clerks, One Ledger: Optimistic Concurrency Control",
   ],
   content: [
     {

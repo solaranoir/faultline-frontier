@@ -27,10 +27,13 @@ const WARMUPS: Record<string, string> = {
   // And the Signal Processing Pipeline lab's challenge (issue 322): the lab had
   // no challenge before, so it is optional to keep its completion rule.
   "backpressure-and-failures": "challenge-signal-pipeline",
+  // And the Observation Correction Service lab's challenge (issue 338), for
+  // the same reason.
+  "service-boundaries": "challenge-observation-corrections",
 };
 
 describe("optional warm-up challenges", () => {
-  it("are exactly the Phantom POST warm-up and the three lab challenges", () => {
+  it("are exactly the Phantom POST warm-up and the four lab challenges", () => {
     const optional = Object.fromEntries(
       learningPath
         .filter((module) => module.challenge?.optional)

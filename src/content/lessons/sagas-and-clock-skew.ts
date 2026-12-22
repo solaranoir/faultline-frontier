@@ -279,7 +279,7 @@ wrong: Observation = {"timestamp": "2026-10-21T12:00:00Z", "frequency_mhz": "fas
 
 assert type(wrong) is dict                # at runtime it is a plain dict: nothing checked`,
       explanation:
-        "This file runs without error: TypedDict is static typing only. For untrusted JSON from an external API, validate at runtime with Pydantic (see Correct at the Boundary).",
+        "This file runs without error: TypedDict is static typing only. For untrusted JSON from an external API, validate at runtime with Pydantic (see Terms of the Treaty).",
     },
 
     // 6. mock.patch

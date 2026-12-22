@@ -107,6 +107,26 @@ import { backpressureAndFailuresLesson } from "./lessons/backpressure-and-failur
 import { backpressureAndFailuresSimulation } from "./simulations/backpressure-and-failures";
 import { backpressureAndFailuresQuiz } from "./quizzes/backpressure-and-failures";
 
+import { optimisticConcurrencyLesson } from "./lessons/optimistic-concurrency";
+import { optimisticConcurrencySimulation } from "./simulations/optimistic-concurrency";
+import { optimisticConcurrencyQuiz } from "./quizzes/optimistic-concurrency";
+import { optimisticConcurrencyChallenge } from "./challenges/optimistic-concurrency";
+import { distributedTracingLesson } from "./lessons/distributed-tracing";
+import { distributedTracingSimulation } from "./simulations/distributed-tracing";
+import { distributedTracingQuiz } from "./quizzes/distributed-tracing";
+import { distributedTracingChallenge } from "./challenges/distributed-tracing";
+import { serviceContractsLesson } from "./lessons/service-contracts";
+import { serviceContractsSimulation } from "./simulations/service-contracts";
+import { serviceContractsQuiz } from "./quizzes/service-contracts";
+import { serviceContractsChallenge } from "./challenges/service-contracts";
+import { dataclassesAndValueObjectsLesson } from "./lessons/dataclasses-and-value-objects";
+import { dataclassesAndValueObjectsSimulation } from "./simulations/dataclasses-and-value-objects";
+import { dataclassesAndValueObjectsQuiz } from "./quizzes/dataclasses-and-value-objects";
+import { dataclassesAndValueObjectsChallenge } from "./challenges/dataclasses-and-value-objects";
+import { configuredCallablesAndErrorsLesson } from "./lessons/configured-callables-and-errors";
+import { configuredCallablesAndErrorsSimulation } from "./simulations/configured-callables-and-errors";
+import { configuredCallablesAndErrorsQuiz } from "./quizzes/configured-callables-and-errors";
+import { configuredCallablesAndErrorsChallenge } from "./challenges/configured-callables-and-errors";
 import { serviceBoundariesLesson } from "./lessons/service-boundaries";
 import { serviceBoundariesSimulation } from "./simulations/service-boundaries";
 import { serviceBoundariesQuiz } from "./quizzes/service-boundaries";
@@ -224,6 +244,7 @@ import { staleMarshalChallenge } from "./challenges/stale-marshal";
 import { warmupDedupeChallenge } from "./challenges/warmup-dedupe";
 import { lastDispatchChallenge } from "./challenges/last-dispatch";
 import { signalPipelineChallenge } from "./challenges/signal-pipeline";
+import { observationCorrectionsChallenge } from "./challenges/observation-corrections";
 
 export type LearningModule = {
   lesson: Lesson;
@@ -380,9 +401,40 @@ export const learningPath: readonly LearningModule[] = [
     challenge: signalPipelineChallenge,
   },
   {
+    lesson: optimisticConcurrencyLesson,
+    simulation: optimisticConcurrencySimulation,
+    quiz: optimisticConcurrencyQuiz,
+    challenge: optimisticConcurrencyChallenge,
+  },
+  {
+    lesson: distributedTracingLesson,
+    simulation: distributedTracingSimulation,
+    quiz: distributedTracingQuiz,
+    challenge: distributedTracingChallenge,
+  },
+  {
+    lesson: serviceContractsLesson,
+    simulation: serviceContractsSimulation,
+    quiz: serviceContractsQuiz,
+    challenge: serviceContractsChallenge,
+  },
+  {
+    lesson: dataclassesAndValueObjectsLesson,
+    simulation: dataclassesAndValueObjectsSimulation,
+    quiz: dataclassesAndValueObjectsQuiz,
+    challenge: dataclassesAndValueObjectsChallenge,
+  },
+  {
+    lesson: configuredCallablesAndErrorsLesson,
+    simulation: configuredCallablesAndErrorsSimulation,
+    quiz: configuredCallablesAndErrorsQuiz,
+    challenge: configuredCallablesAndErrorsChallenge,
+  },
+  {
     lesson: serviceBoundariesLesson,
     simulation: serviceBoundariesSimulation,
     quiz: serviceBoundariesQuiz,
+    challenge: observationCorrectionsChallenge,
   },
   {
     lesson: outboxAndReplaySafetyLesson,

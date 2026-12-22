@@ -1,59 +1,77 @@
 import { SimulationSchema } from "../../schemas/simulation";
 
+/** Issue 338: the lab's simulation, one correction endpoint end to end. Same id as before. */
 export const serviceBoundariesSimulation = SimulationSchema.parse({
   id: "sim-service-boundaries-01",
-  title: "Two Clerks, One Ledger",
+  title: "The Correction Desk",
   description:
-    "Follow competing corrections to the same observation, a slow request through three services, and a provider that changes its response.",
+    "Send corrections through PATCH /observations/42 and watch each outcome: a success, a stale clerk, an invalid request, a missing record, a locked database, and six clerks at once.",
   category: "database",
   initialState:
-    "Observation 42 has signal_db = -15 at version 3. Two operators open it at the same time to correct it.",
+    "Observation 42 has signal_db = -15 at version 3. Clerks send corrections with the version they read and an X-Request-ID.",
   learningObjective:
-    "See how version checks, traces, and contract tests catch problems that per-function tests miss.",
+    "See how one endpoint validates, writes conditionally, reports each outcome with a status the client can act on, and leaves a correlated record of what happened.",
   steps: [
     {
-      id: "lost-update",
-      title: "Incident 1: Last write wins",
+      id: "success",
+      title: "Request 1: A clean correction",
       description:
-        "Operator A saves -12. Operator B, still looking at the old value, saves -14 a moment later with a plain UPDATE ... WHERE id = 42.",
-      systemState:
-        "BROKEN: stored value -14; Operator A's correction was silently overwritten.",
-      metrics: { writes: 2, corrections_kept: 1 },
+        "Clerk A sends signal_db -12 with expected_version 3 and request ID a-17. Validation passes, the conditional UPDATE matches one row, and the transaction commits.",
+      systemState: "200: stored -12 at version 4; event observation.corrected (request a-17, version 4).",
+      metrics: { status: 200, version: 4, events: 1 },
       explanation:
-        "Both writes succeeded, which is the problem: nothing noticed that B was working from stale data.",
+        "The success event is logged after the commit, so it only ever describes a write that happened.",
     },
     {
-      id: "version-check",
-      title: "Repair: Write only if still at version 3",
+      id: "stale",
+      title: "Request 2: The second clerk",
       description:
-        "Both operators send expected_version = 3. A's UPDATE matches one row and bumps the version to 4; B's matches zero rows.",
+        "Clerk B, who opened the record before A saved, sends signal_db -14 with expected_version 3. The UPDATE matches zero rows; the follow-up SELECT finds version 4.",
       systemState:
-        "FIXED: A gets 200 (version 4); B gets 409 Conflict and re-reads -12 before deciding.",
-      metrics: { rows_updated_a: 1, rows_updated_b: 0, status_b: 409 },
+        "409 with current_version 4; stored value still -12; event observation.conflict (expected 3, current 4).",
+      metrics: { status: 409, rows_updated: 0, version: 4 },
       explanation:
-        "The version check and the write are one atomic statement, so exactly one stale writer wins and the other is told.",
+        "The stale write changed nothing, and B is told exactly what to re-read. The conflict event lets an investigator reconstruct the collision.",
     },
     {
-      id: "trace",
-      title: "Incident 2: POST /predict is slow",
+      id: "invalid",
+      title: "Request 3: An impossible reading",
       description:
-        "Logs show the request took 115 ms in total. The trace breaks it into spans: gateway 12 ms, propagation service 85 ms (of which the Solar Data API is 60 ms), PostgreSQL 18 ms.",
-      systemState:
-        "DIAGNOSED: the Solar Data API call accounts for most of the propagation service's time.",
-      metrics: { gateway_ms: 12, propagation_ms: 85, solar_api_ms: 60, postgres_ms: 18 },
+        "A script sends signal_db 60 and expected_version true. Validation rejects both before any database work.",
+      systemState: "422 listing expected_version and signal_db; nothing written; no mutation event.",
+      metrics: { status: 422, invalid_fields: 2, rows_updated: 0 },
       explanation:
-        "Correlation IDs would have found the log lines; only the trace's parent and child spans show where the time went.",
+        "Validate at the boundary, list every bad field, and never let unvalidated data reach the write. A bool is not a version.",
     },
     {
-      id: "contract",
-      title: "Incident 3: kp_index becomes kp",
+      id: "missing",
+      title: "Request 4: A deleted observation",
       description:
-        "The solar data provider ships a release that renames kp_index to kp. The consumer's contract test validates the provider's sandbox response against its Pydantic model.",
+        "Clerk C corrects observation 77, deleted yesterday as a duplicate. The UPDATE matches zero rows and the SELECT finds nothing.",
+      systemState: "404 Not Found; nothing to re-read.",
+      metrics: { status: 404, rows_updated: 0 },
+      explanation: "Missing and stale both update zero rows; telling them apart tells the client whether re-reading can help.",
+    },
+    {
+      id: "locked",
+      title: "Request 5: The import holds the lock",
+      description:
+        "A bulk import holds the write lock. Clerk D's correction waits its 5-second timeout and gets sqlite3.OperationalError: database is locked.",
       systemState:
-        "CAUGHT IN CI: ValidationError for the missing kp_index; nothing reached production.",
-      metrics: { contract_failures: 1, production_incidents: 0 },
+        "503 with no database message; transaction rolled back; event observation.failed (OperationalError).",
+      metrics: { status: 503, wait_s: 5, internal_details_exposed: 0 },
       explanation:
-        "Contract tests check the interface each side relies on, without spinning up every service.",
+        "The version condition never ran, so this is not a conflict. Report a temporary failure and keep the details in the logs.",
+    },
+    {
+      id: "concurrent",
+      title: "Proof: Six clerks at once",
+      description:
+        "Six requests, each on its own connection, correct version 4 at the same instant. The database applies the conditional UPDATEs one at a time.",
+      systemState: "One 200 (version 5), five 409s with current_version 5; the stored value is the winner's.",
+      metrics: { requests: 6, successes: 1, conflicts: 5, version: 5 },
+      explanation:
+        "Concurrent persistence is proven with real connections to a real database, not with sequential calls or an in-memory dict.",
     },
   ],
 });

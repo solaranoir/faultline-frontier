@@ -128,8 +128,14 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   "last-item": {
     diagrams: [{ diagram: "lock-per-process", blockIndex: 14, blockStart: "7. asyncio.Lock and asyncio.Event." }],
   },
-  "service-boundaries": {
-    diagrams: [{ diagram: "version-conflict", blockIndex: 1, blockStart: "1. Optimistic concurrency control (OCC)." }],
+  "optimistic-concurrency": {
+    diagrams: [{ diagram: "version-conflict", blockIndex: 3, blockStart: "2. Write only if nothing changed." }],
+  },
+  "distributed-tracing": {
+    diagrams: [
+      { diagram: "span-tree", blockIndex: 2, blockStart: "2. Spans and the trace tree." },
+      { diagram: "trace-waterfall", blockIndex: 3, blockStart: "3. Reading a waterfall: inclusive and exclusive time." },
+    ],
   },
   taskgroup: {
     diagrams: [{ diagram: "taskgroup-failure", blockIndex: 3, blockStart: "2. When a child fails." }],

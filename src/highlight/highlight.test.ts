@@ -16,9 +16,9 @@ const starters = learningPath.flatMap(({ challenge }) =>
 );
 
 describe("highlight: never changes the code", () => {
-  it("covers every lesson code block (Python and SQL)", () => {
+  it("covers every lesson code block (Python and SQL; HTTP and JSON since issue 338, shown as plain text)", () => {
     expect(lessonBlocks.length).toBeGreaterThan(200);
-    expect(new Set(lessonBlocks.map((block) => block.language))).toEqual(new Set(["python", "sql"]));
+    expect(new Set(lessonBlocks.map((block) => block.language))).toEqual(new Set(["python", "sql", "http", "json"]));
   });
 
   it.each([...lessonBlocks, ...starters])("$name joins back to exactly its source", ({ code, language }) => {
