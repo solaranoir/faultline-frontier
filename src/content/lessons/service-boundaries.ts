@@ -10,7 +10,7 @@ export const serviceBoundariesLesson = LessonSchema.parse({
   slug: "service-boundaries",
   title: "Correct at the Boundary: The Observation Correction Service",
   summary:
-    "Build PATCH /observations/{observation_id}, the endpoint clerks use to correct a radio observation: validate the request, write it atomically and only if nothing changed, answer with the status that tells the client what to do next, and log correlated events. Then prove it with stale writers and real concurrent connections.",
+    "Build the PATCH endpoint that clerks use to correct a radio observation: validate the request, write it atomically and only if nothing changed, answer with the status that tells the client what to do next, and log correlated events. Then prove it with stale writers and real concurrent connections.",
   category: "distributed-systems",
   difficulty: "intermediate",
   codingChallengeId: "challenge-observation-corrections",
