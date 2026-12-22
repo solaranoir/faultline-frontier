@@ -274,7 +274,7 @@ async def call(dependency, operation):
     return bool(inserted)`,
     testingTip:
       "Deliver the same event twice and assert one effect. Crash between the marker and the effect and assert that both roll back.",
-    lessons: ["outbox-and-replay-safety", "what-happened-vs-known", "retries-and-shutdown"],
+    lessons: ["replay-safe-consumers", "outbox-and-replay-safety", "what-happened-vs-known", "retries-and-shutdown"],
   },
   {
     id: "transactional-outbox",
@@ -291,7 +291,7 @@ async def call(dependency, operation):
                    "VALUES (?, ?)", (new_id(), json.dumps({"email": email})))`,
     testingTip:
       "Make the broker fail after commit. Assert that the event stays pending and is published on the next run.",
-    lessons: ["outbox-and-replay-safety"],
+    lessons: ["transactional-outbox", "outbox-and-replay-safety"],
   },
   {
     id: "poison-quarantine",
@@ -431,7 +431,7 @@ WHERE id = :id AND version = :expected_version;`,
         ).rowcount == 1`,
     testingTip:
       "Line up two threads with a Barrier, and assert that the balance never goes negative and only one withdrawal fits.",
-    lessons: ["outbox-and-replay-safety", "last-item"],
+    lessons: ["isolation-and-invariants", "last-item"],
   },
   {
     id: "fencing-token",
@@ -726,7 +726,7 @@ def _(value: str) -> str:
     return value.strip().upper()`,
     testingTip:
       "Test each registered type, and assert that an unregistered type raises TypeError.",
-    lessons: ["outbox-and-replay-safety", "two-version-frontier"],
+    lessons: ["single-dispatch", "two-version-frontier"],
   },
   {
     id: "protocol",

@@ -1,6 +1,6 @@
 import { CodingChallengeSchema } from "../../schemas";
 
-/** The optional Proving Grounds for the Atomicity Has Boundaries lab (issue 329): the radio observation relay, producer to consumer, under scheduled failures. */
+/** The optional Proving Grounds for the Both Sides of the Boundary lab (issue 329): the radio observation relay, producer to consumer, under scheduled failures. */
 export const observationRelayChallenge = CodingChallengeSchema.parse({
   "id": "challenge-observation-relay",
   "title": "Both Sides of the Boundary: The Observation Relay",

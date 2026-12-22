@@ -168,36 +168,241 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
   "outbox-boundary": {
     kind: "schematic",
     reviewedAgainst: [
-      "outbox-and-replay-safety: section 2 (the outbox; at-least-once, not exactly-once) and section 3 (replay-safe consumers)",
-      "its simulation: commit then publish fails; event row in the same transaction; publisher sends and marks; crash before marking resends evt_123; billing deduplicates via processed_events",
+      "outbox-and-replay-safety, the issue 329 lab: sections 1 (two boundaries and a gap) and 3 (decisions that make it hold)",
+      "sim-outbox-and-replay-safety-01: producer boundary holds, refused send, crash after the broker accepted e2, consumer failure and duplicates, the business total",
     ],
     spec: {
-      title: "The transactional outbox and where its boundary sits",
+      title: "The observation relay and where its boundaries sit",
       description:
-        "The handler updates the customer's email and inserts a CustomerUpdated row into outbox_events in one database transaction, so both commit or neither does; the row starts with published_at empty. The broker is outside that transaction. A separate publisher polls unpublished rows, sends each to the broker, then marks it published. If the publisher crashes after sending but before marking, it sends the same event again on restart, so delivery is at least once, not exactly once. Billing, the consumer, inserts the event id into processed_events and applies the change in one transaction of its own; a second delivery violates the primary key, rolls back, and is acknowledged and ignored.",
+        "The producer handler inserts the observation and an ObservationReceived row into the outbox in one producer transaction, so both commit or neither does; the row starts unpublished. The broker is outside every transaction. The relay reads unpublished rows in order, sends each to the broker, then marks it published. If the relay crashes after sending but before marking, it sends the same event, with the same event id, again on restart, so delivery is at least once. The weather desk's consumer runs its own transaction on its own database: it records the event id and the observation id and adds to the station's tally together. A repeated delivery finds its marker and changes nothing.",
       width: 900,
       height: 320,
       boundaries: [
-        { label: "One database transaction", x: 160, y: 30, width: 190, height: 240 },
-        { label: "One billing transaction", x: 690, y: 30, width: 200, height: 240 },
+        { label: "One producer transaction", x: 160, y: 30, width: 190, height: 240 },
+        { label: "One consumer transaction", x: 690, y: 30, width: 200, height: 240 },
       ],
       nodes: [
-        { id: "handler", label: "Update handler", kind: "service", x: 60, y: 150, width: 110 },
-        { id: "customers", label: "customers\nnew email", kind: "database", x: 255, y: 95, width: 160 },
-        { id: "outbox", label: "outbox_events\npublished_at NULL", kind: "database", x: 255, y: 210, width: 160 },
-        { id: "publisher", label: "Publisher\npoll, send, mark", kind: "worker", x: 445, y: 210, width: 130 },
+        { id: "handler", label: "Producer handler", kind: "service", x: 60, y: 150, width: 110 },
+        { id: "observations", label: "observations\nnew row", kind: "database", x: 255, y: 95, width: 160 },
+        { id: "outbox", label: "outbox\npublished_at NULL", kind: "database", x: 255, y: 210, width: 160 },
+        { id: "relay", label: "Relay\nsend, then mark", kind: "worker", x: 445, y: 210, width: 130 },
         { id: "broker", label: "Broker", kind: "queue", x: 600, y: 210, width: 110 },
-        { id: "billing", label: "Billing consumer", kind: "service", x: 790, y: 95, width: 170 },
-        { id: "processed", label: "processed_events\nduplicate: rollback", kind: "database", x: 790, y: 210, width: 170 },
+        { id: "consumer", label: "Weather desk consumer", kind: "service", x: 790, y: 95, width: 170 },
+        { id: "processed", label: "markers + tally\nrepeat: no change", kind: "database", x: 790, y: 210, width: 170 },
       ],
       edges: [
-        { from: "handler", to: "customers", label: "UPDATE", kind: "normal", labelAt: [118, 100] },
+        { from: "handler", to: "observations", label: "INSERT", kind: "normal", labelAt: [118, 100] },
         { from: "handler", to: "outbox", label: "INSERT event", kind: "normal", labelAt: [118, 207] },
-        { from: "outbox", to: "publisher", label: "unpublished", kind: "normal", labelAt: [358, 180] },
-        { from: "publisher", to: "broker", label: "send, then mark", kind: "normal", labelAt: [522, 180] },
-        { from: "publisher", to: "broker", label: "Crash before mark: sent again", kind: "retry", via: [[445, 272], [600, 272]], labelAt: [522, 296] },
-        { from: "broker", to: "billing", label: "Deliver, at least once", kind: "normal", via: [[600, 95]], labelAt: [625, 80] },
-        { from: "billing", to: "processed", label: "event id + effect", kind: "normal", labelAt: [790, 156] },
+        { from: "outbox", to: "relay", label: "unpublished", kind: "normal", labelAt: [358, 180] },
+        { from: "relay", to: "broker", label: "send, then mark", kind: "normal", labelAt: [522, 180] },
+        { from: "relay", to: "broker", label: "Crash before mark: sent again", kind: "retry", via: [[445, 272], [600, 272]], labelAt: [522, 296] },
+        { from: "broker", to: "consumer", label: "Deliver, at least once", kind: "normal", via: [[600, 95]], labelAt: [625, 80] },
+        { from: "consumer", to: "processed", label: "ids + tally", kind: "normal", labelAt: [790, 156] },
+      ],
+    },
+  },
+
+  "report-snapshot": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "isolation-and-invariants (issue 329): section 2 (read anomalies) and its report example (two SELECTs without a transaction, then inside one)",
+      "sim-isolation-and-invariants, steps mixed-report and snapshot-report",
+    ],
+    spec: {
+      title: "One report, two moments",
+      description:
+        "Two versions of the end-of-day report run side by side over a table holding 3 payouts totalling $30. 1. Both count the payouts and see 3; the second version has opened a read transaction first. 2. A clerk commits a $5 payout. 3. Both total the payouts. The version without a transaction sees the new row and reads $35; the version inside the transaction still reads its snapshot, $30. 4. The first version reports 3 payouts totalling $35, a state that never existed. The second reports 3 payouts totalling $30, which was true at the moment its transaction began.",
+      lanes: [
+        { id: "plain", label: "Report, no transaction" },
+        { id: "clerk", label: "Clerk" },
+        { id: "snapshot", label: "Report in one transaction" },
+      ],
+      moments: ["Count", "Clerk commits", "Total", "Result"],
+      marks: [
+        { lane: "plain", at: 0, label: "count: 3", kind: "event" },
+        { lane: "snapshot", at: 0, label: "BEGIN; count: 3", kind: "event" },
+        { lane: "clerk", at: 1, label: "Pays $5,\ncommits", kind: "event" },
+        { lane: "plain", at: 2, label: "total: $35", kind: "event" },
+        { lane: "snapshot", at: 2, label: "total: $30\n(snapshot)", kind: "event" },
+        { lane: "plain", at: 3, label: "3 payouts, $35:\nnever true", kind: "observation" },
+        { lane: "snapshot", at: 3, label: "3 payouts, $30:\nconsistent", kind: "observation" },
+      ],
+    },
+  },
+
+  "lost-update-ledger": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "isolation-and-invariants (issue 329): section 4 (the lost update, measured properly) and its two-connection example",
+      "sim-isolation-and-invariants, steps both-read and lost-update",
+    ],
+    spec: {
+      title: "Two $80 drafts against $100",
+      description:
+        "Five moments, in order. 1. Clerk A reads the balance: $100. 2. Clerk B reads it too: $100, so both checks pass. 3. A writes a balance of $20 and records an $80 payout. 4. B writes a balance of $20, computed from its stale read, and records another $80 payout. The balance says $20. 5. The audit adds the payouts to the balance: $160 plus $20 is $180, not the $100 deposited. Every statement succeeded; only the recorded payouts reveal the lost update.",
+      lanes: [
+        { id: "a", label: "Clerk A" },
+        { id: "b", label: "Clerk B" },
+        { id: "balance", label: "Balance row" },
+        { id: "ledger", label: "Payouts" },
+      ],
+      moments: ["A reads", "B reads", "A writes", "B writes", "Audit"],
+      marks: [
+        { lane: "a", at: 0, label: "Reads $100", kind: "event" },
+        { lane: "balance", at: 0, label: "$100", kind: "observation" },
+        { lane: "b", at: 1, label: "Reads $100", kind: "event" },
+        { lane: "a", at: 2, label: "Sets $20,\npays $80", kind: "event" },
+        { lane: "ledger", at: 2, label: "$80 paid", kind: "observation" },
+        { lane: "b", at: 3, label: "Sets $20,\npays $80", kind: "event" },
+        { lane: "balance", at: 3, label: "$20", kind: "observation" },
+        { lane: "ledger", at: 3, label: "$160 paid", kind: "observation" },
+        { lane: "ledger", at: 4, label: "$160 + $20\nis not $100", kind: "observation" },
+      ],
+    },
+  },
+
+  "dual-write": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "transactional-outbox (issue 329): section 1 (the dual write) and its example",
+      "sim-transactional-outbox, step dual-write",
+    ],
+    spec: {
+      title: "The dual write: commit, then publish",
+      description:
+        "In order: 1. The handler inserts the observation and the database commits. 2. The database confirms the commit. 3. The handler publishes ObservationReceived to the broker. 4. The broker is restarting and the call fails with ConnectionError. 5. The handler reports the error, but nothing durable records that the event is still owed. 6. The weather desk never hears about the observation, although it is in the database.",
+      participants: [
+        { id: "handler", label: "Handler", kind: "service" },
+        { id: "db", label: "Ledger database", kind: "database" },
+        { id: "broker", label: "Broker", kind: "queue" },
+        { id: "desk", label: "Weather desk", kind: "service" },
+      ],
+      messages: [
+        { from: "handler", to: "db", label: "INSERT observation, commit", kind: "normal" },
+        { from: "db", to: "handler", label: "Committed", kind: "normal" },
+        { from: "handler", to: "broker", label: "Publish ObservationReceived", kind: "failure" },
+        { from: "broker", to: "handler", label: "ConnectionError: restarting", kind: "failure" },
+        { from: "handler", to: "handler", label: "Nothing records the owed event", kind: "failure" },
+        { from: "desk", to: "desk", label: "Never hears of it", kind: "failure" },
+      ],
+    },
+  },
+
+  "outbox-crash": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "transactional-outbox (issue 329): sections 3 (send, then mark) and 4 (the crash nobody can order away), and the crash test",
+      "sim-transactional-outbox, step crash-after-send",
+    ],
+    spec: {
+      title: "A crash between send and mark",
+      description:
+        "Five moments, in order. 1. The observation and its outbox row commit together; the row holds event id e2 and is unpublished. 2. The publisher sends e2 and the broker stores and acknowledges it. 3. The publisher is killed before its UPDATE marking e2 published commits, so the row still says unpublished. 4. The restarted publisher finds e2 pending and sends it again, with the same event id; the broker stores a second copy. 5. The row is marked published, and the consumer receives e2 twice. No order of send and mark avoids this; the consumer has to absorb the duplicate.",
+      lanes: [
+        { id: "outbox", label: "Outbox row" },
+        { id: "publisher", label: "Publisher" },
+        { id: "broker", label: "Broker" },
+        { id: "consumer", label: "Consumer" },
+      ],
+      moments: ["Commit", "Send", "Killed", "Restart", "Delivered"],
+      marks: [
+        { lane: "outbox", at: 0, label: "e2, unpublished", kind: "observation" },
+        { lane: "publisher", at: 1, label: "Sends e2", kind: "event" },
+        { lane: "broker", at: 1, label: "Stores e2, acks", kind: "event" },
+        { lane: "publisher", at: 2, label: "Killed before\nmarking", kind: "event" },
+        { lane: "outbox", at: 2, label: "Still\nunpublished", kind: "observation" },
+        { lane: "publisher", at: 3, label: "Sends e2 again", kind: "event" },
+        { lane: "broker", at: 3, label: "Stores a\nsecond e2", kind: "event" },
+        { lane: "outbox", at: 4, label: "Published", kind: "observation" },
+        { lane: "consumer", at: 4, label: "Gets e2 twice,\nsame event id", kind: "observation" },
+      ],
+    },
+  },
+
+  "ack-timing": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "replay-safe-consumers (issue 329): section 5 (when to acknowledge) and its acknowledgement example",
+      "sim-replay-safe-consumers, step ack-after-commit",
+    ],
+    spec: {
+      title: "Acknowledge after the commit",
+      description:
+        "In order: 1. The broker delivers event e3. 2. The consumer inserts the e3 marker, the observation id and the tally change, and commits them in one transaction. 3. The database confirms the commit. 4. The consumer is killed before it acknowledges e3. 5. Because e3 was never acknowledged, the broker delivers it again. 6. The consumer's insert of the e3 marker conflicts and changes no row. 7. The consumer treats it as a duplicate and changes nothing. 8. It acknowledges e3. The observation is counted once.",
+      participants: [
+        { id: "broker", label: "Broker", kind: "queue" },
+        { id: "consumer", label: "Consumer", kind: "service" },
+        { id: "db", label: "Consumer database", kind: "database" },
+      ],
+      messages: [
+        { from: "broker", to: "consumer", label: "Deliver e3", kind: "normal" },
+        { from: "consumer", to: "db", label: "Marker + count + tally, commit", kind: "normal" },
+        { from: "db", to: "consumer", label: "Committed", kind: "normal" },
+        { from: "consumer", to: "consumer", label: "Killed before the ack", kind: "failure" },
+        { from: "broker", to: "consumer", label: "Redeliver e3: never acked", kind: "retry" },
+        { from: "consumer", to: "db", label: "INSERT e3 ON CONFLICT DO NOTHING", kind: "normal" },
+        { from: "db", to: "consumer", label: "0 rows: a duplicate", kind: "normal" },
+        { from: "consumer", to: "broker", label: "Ack e3", kind: "normal" },
+      ],
+    },
+  },
+
+  "attribute-lookup": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "descriptors (issue 329): sections 1 (how attribute access works) and 2 (descriptors and precedence) and their examples",
+      "sim-descriptors, steps non-data and data-descriptor",
+    ],
+    spec: {
+      title: "Reading obj.attr: who answers?",
+      description:
+        "Reading an attribute on an instance asks three questions in order. First: does the class (or a base class) hold a data descriptor of that name, one that defines __set__ or __delete__? If so, its __get__ answers, even if the instance's __dict__ has an entry of the same name. If not: does the instance's __dict__ have the name? If so, that value is used. If not: is the name found on the class at all? A non-data descriptor, such as a function, answers through its __get__, and a plain class attribute is returned as it is. If the name is nowhere, the result is AttributeError, or __getattr__ if the class defines it. Assignment is simpler: a data descriptor's __set__ runs if there is one; otherwise the value goes into the instance's __dict__.",
+      width: 820,
+      height: 450,
+      nodes: [
+        { id: "data", label: "Data descriptor\non the class?", kind: "decision", x: 410, y: 50, width: 200 },
+        { id: "get", label: "Its __get__ answers;\ninstance dict ignored", kind: "outcome", x: 680, y: 165, width: 220 },
+        { id: "inst", label: "Name in the\ninstance __dict__?", kind: "decision", x: 410, y: 165, width: 200 },
+        { id: "own", label: "Use the\ninstance's value", kind: "outcome", x: 140, y: 280, width: 180 },
+        { id: "cls", label: "Found on the class\nor a base?", kind: "decision", x: 410, y: 280, width: 200 },
+        { id: "missing", label: "AttributeError\n(or __getattr__)", kind: "outcome", x: 680, y: 395, width: 200 },
+        { id: "found", label: "Non-data: __get__;\nplain: the value", kind: "outcome", x: 410, y: 395, width: 200 },
+      ],
+      edges: [
+        { from: "data", to: "get", label: "Yes", kind: "normal", via: [[680, 50]], labelAt: [590, 40] },
+        { from: "data", to: "inst", label: "No", kind: "normal", labelAt: [410, 107] },
+        { from: "inst", to: "own", label: "Yes", kind: "normal", via: [[140, 165]], labelAt: [220, 155] },
+        { from: "inst", to: "cls", label: "No", kind: "normal", labelAt: [410, 222] },
+        { from: "cls", to: "found", label: "Yes", kind: "normal", labelAt: [410, 337] },
+        { from: "cls", to: "missing", label: "No", kind: "failure", via: [[680, 280]], labelAt: [600, 270] },
+      ],
+    },
+  },
+
+  "fixture-lifecycle": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "pytest-fixtures (issue 329): sections 1 (the lifecycle of a yield fixture) and 2 (what \"always\" really means) and the ExitStack example",
+      "sim-pytest-fixtures, steps normal-teardown, setup-fails and exit-stack",
+    ],
+    spec: {
+      title: "Setup, test, teardown, and the setup that fails",
+      description:
+        "In order: 1. pytest runs the db fixture's setup, which opens the database. 2. It runs the broker fixture's setup, which depends on db. 3. The test runs with both and fails an assertion. 4. pytest resumes broker after its yield, stopping the broker first. 5. Then it resumes db after its yield, closing the database: teardown runs in reverse, even though the test failed. 6. On another run, a combined fixture opens the database and then fails to start the broker, before reaching yield. 7. The code after yield never runs; only a cleanup registered earlier, for example with ExitStack, closes the database.",
+      participants: [
+        { id: "pytest", label: "pytest", kind: "client" },
+        { id: "db", label: "db fixture", kind: "database" },
+        { id: "broker", label: "broker fixture", kind: "queue" },
+        { id: "test", label: "Test", kind: "service" },
+      ],
+      messages: [
+        { from: "pytest", to: "db", label: "Setup: open database", kind: "normal" },
+        { from: "pytest", to: "broker", label: "Setup: start broker", kind: "normal" },
+        { from: "pytest", to: "test", label: "Run: assertion fails", kind: "failure" },
+        { from: "pytest", to: "broker", label: "Teardown: stop broker", kind: "normal" },
+        { from: "pytest", to: "db", label: "Teardown: close database", kind: "normal" },
+        { from: "broker", to: "broker", label: "Next run: fails before yield", kind: "failure" },
+        { from: "pytest", to: "db", label: "Registered cleanup closes db", kind: "retry" },
       ],
     },
   },

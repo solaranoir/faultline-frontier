@@ -20,7 +20,7 @@ export const poisonMessagesAndSheddingLesson = LessonSchema.parse({
   ],
   prerequisites: [
     "Accepting Work Isn't Finishing It: Breakers, Backpressure, and Concurrent Failures",
-    "Atomicity Has Boundaries: Isolation, Outboxes, and Replay Safety",
+    "The Echo That Arrived Twice: Replay-Safe Consumers",
     "Duplicate Writes: The Phantom POST",
   ],
   content: [
@@ -74,7 +74,7 @@ def test_replacement_consumer_reprocesses_without_duplicates():
     assert db.execute("SELECT count(*) FROM observations").fetchone() == (5,)
     assert partition.committed == 5`,
       explanation:
-        "The test crashes at the most dangerous point, after the database write and before the offset commit, then lets a replacement consumer resume from the committed offset. ON CONFLICT (id) DO NOTHING makes the replay harmless; without the unique observation ID, obs-2 would be stored twice. This is the same at-least-once reasoning as the outbox consumer in Atomicity Has Boundaries.",
+        "The test crashes at the most dangerous point, after the database write and before the offset commit, then lets a replacement consumer resume from the committed offset. ON CONFLICT (id) DO NOTHING makes the replay harmless; without the unique observation ID, obs-2 would be stored twice. This is the same at-least-once reasoning as the replay-safe consumer in The Echo That Arrived Twice.",
     },
     {
       type: "callout",

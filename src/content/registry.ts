@@ -131,6 +131,30 @@ import { serviceBoundariesLesson } from "./lessons/service-boundaries";
 import { serviceBoundariesSimulation } from "./simulations/service-boundaries";
 import { serviceBoundariesQuiz } from "./quizzes/service-boundaries";
 
+import { isolationAndInvariantsLesson } from "./lessons/isolation-and-invariants";
+import { isolationAndInvariantsSimulation } from "./simulations/isolation-and-invariants";
+import { isolationAndInvariantsQuiz } from "./quizzes/isolation-and-invariants";
+import { isolationAndInvariantsChallenge } from "./challenges/isolation-and-invariants";
+import { transactionalOutboxLesson } from "./lessons/transactional-outbox";
+import { transactionalOutboxSimulation } from "./simulations/transactional-outbox";
+import { transactionalOutboxQuiz } from "./quizzes/transactional-outbox";
+import { transactionalOutboxChallenge } from "./challenges/transactional-outbox";
+import { replaySafeConsumersLesson } from "./lessons/replay-safe-consumers";
+import { replaySafeConsumersSimulation } from "./simulations/replay-safe-consumers";
+import { replaySafeConsumersQuiz } from "./quizzes/replay-safe-consumers";
+import { replaySafeConsumersChallenge } from "./challenges/replay-safe-consumers";
+import { singleDispatchLesson } from "./lessons/single-dispatch";
+import { singleDispatchSimulation } from "./simulations/single-dispatch";
+import { singleDispatchQuiz } from "./quizzes/single-dispatch";
+import { singleDispatchChallenge } from "./challenges/single-dispatch";
+import { descriptorsLesson } from "./lessons/descriptors";
+import { descriptorsSimulation } from "./simulations/descriptors";
+import { descriptorsQuiz } from "./quizzes/descriptors";
+import { descriptorsChallenge } from "./challenges/descriptors";
+import { pytestFixturesLesson } from "./lessons/pytest-fixtures";
+import { pytestFixturesSimulation } from "./simulations/pytest-fixtures";
+import { pytestFixturesQuiz } from "./quizzes/pytest-fixtures";
+import { pytestFixturesChallenge } from "./challenges/pytest-fixtures";
 import { outboxAndReplaySafetyLesson } from "./lessons/outbox-and-replay-safety";
 import { outboxAndReplaySafetySimulation } from "./simulations/outbox-and-replay-safety";
 import { outboxAndReplaySafetyQuiz } from "./quizzes/outbox-and-replay-safety";
@@ -245,6 +269,7 @@ import { warmupDedupeChallenge } from "./challenges/warmup-dedupe";
 import { lastDispatchChallenge } from "./challenges/last-dispatch";
 import { signalPipelineChallenge } from "./challenges/signal-pipeline";
 import { observationCorrectionsChallenge } from "./challenges/observation-corrections";
+import { observationRelayChallenge } from "./challenges/observation-relay";
 
 export type LearningModule = {
   lesson: Lesson;
@@ -437,9 +462,46 @@ export const learningPath: readonly LearningModule[] = [
     challenge: observationCorrectionsChallenge,
   },
   {
+    lesson: isolationAndInvariantsLesson,
+    simulation: isolationAndInvariantsSimulation,
+    quiz: isolationAndInvariantsQuiz,
+    challenge: isolationAndInvariantsChallenge,
+  },
+  {
+    lesson: transactionalOutboxLesson,
+    simulation: transactionalOutboxSimulation,
+    quiz: transactionalOutboxQuiz,
+    challenge: transactionalOutboxChallenge,
+  },
+  {
+    lesson: replaySafeConsumersLesson,
+    simulation: replaySafeConsumersSimulation,
+    quiz: replaySafeConsumersQuiz,
+    challenge: replaySafeConsumersChallenge,
+  },
+  {
+    lesson: singleDispatchLesson,
+    simulation: singleDispatchSimulation,
+    quiz: singleDispatchQuiz,
+    challenge: singleDispatchChallenge,
+  },
+  {
+    lesson: descriptorsLesson,
+    simulation: descriptorsSimulation,
+    quiz: descriptorsQuiz,
+    challenge: descriptorsChallenge,
+  },
+  {
+    lesson: pytestFixturesLesson,
+    simulation: pytestFixturesSimulation,
+    quiz: pytestFixturesQuiz,
+    challenge: pytestFixturesChallenge,
+  },
+  {
     lesson: outboxAndReplaySafetyLesson,
     simulation: outboxAndReplaySafetySimulation,
     quiz: outboxAndReplaySafetyQuiz,
+    challenge: observationRelayChallenge,
   },
   {
     lesson: sagasAndClockSkewLesson,

@@ -99,7 +99,7 @@ def apply_payment(conn: sqlite3.Connection, event: dict) -> bool:
       type: "callout",
       variant: "warning",
       content:
-        "The guarantee stops at the transaction boundary. Inside it, the effect happens exactly once per key. A side effect outside the database, such as an email or a call to another service, can still happen twice; the transactional outbox in Atomicity Has Boundaries, later on the trail, is the standard way to extend the guarantee. And a worker can still crash after commit and before acknowledging, so the broker will still redeliver: idempotency makes the redelivery harmless, it doesn't prevent it.",
+        "The guarantee stops at the transaction boundary. Inside it, the effect happens exactly once per key. A side effect outside the database, such as an email or a call to another service, can still happen twice; the transactional outbox in The Dispatch That Never Left, later on the trail, is the standard way to extend the guarantee. And a worker can still crash after commit and before acknowledging, so the broker will still redeliver: idempotency makes the redelivery harmless, it doesn't prevent it.",
     },
     {
       type: "text",

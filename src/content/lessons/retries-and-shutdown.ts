@@ -247,7 +247,7 @@ def test_caller_cancellation_does_not_cancel_the_shielded_work():
       type: "callout",
       variant: "warning",
       content:
-        "shield() is not durability. If the process exits, shielded work dies with it; and shield does not stop anyone from cancelling the inner task directly (for example at event-loop shutdown). Anything that must survive a crash belongs in durable storage, such as the outbox from Atomicity Has Boundaries.",
+        "shield() is not durability. If the process exits, shielded work dies with it; and shield does not stop anyone from cancelling the inner task directly (for example at event-loop shutdown). Anything that must survive a crash belongs in durable storage, such as the outbox from The Dispatch That Never Left.",
     },
 
     // 5. deque

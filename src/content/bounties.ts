@@ -40,9 +40,12 @@ import {
  * lab a challenge (issue 322); 9, adds the five lessons decomposed from
  * Correct at the Boundary, gives its Observation Correction Service lab a
  * challenge, and moves later lessons' requirements to the new lessons that
- * now hold what they build on (issue 338).
+ * now hold what they build on (issue 338); 10, adds the six lessons
+ * decomposed from Atomicity Has Boundaries, gives its radio observation relay
+ * lab a challenge, and moves later lessons' requirements the same way
+ * (issue 329).
  */
-export const BOUNTY_CATALOG_VERSION = 9;
+export const BOUNTY_CATALOG_VERSION = 10;
 
 const quiz = (
   ref: string,
@@ -277,15 +280,74 @@ export const bountyInputs: readonly BountyInput[] = [
     "dataclasses-and-value-objects",
     "configured-callables-and-errors",
   ]),
-  // Atomicity Has Boundaries
-  quiz("outbox-and-replay-safety", "greenhorn", "Outbox Clerk", [
-    "duplicate-writes",
+  // Atomicity Has Boundaries: Database Isolation and Business Invariants
+  quiz("isolation-and-invariants", "greenhorn", "Strongbox Clerk", [
+    "optimistic-concurrency",
+    "cancellation-and-rollback",
+  ]),
+  challenge("isolation-and-invariants", "deputy", "Invariant Keeper", [
+    "optimistic-concurrency",
+    "cancellation-and-rollback",
+  ]),
+  // The Dispatch That Never Left: Transactional Outboxes
+  quiz("transactional-outbox", "greenhorn", "Outbox Clerk", [
+    "isolation-and-invariants",
     "service-boundaries",
+  ]),
+  challenge("transactional-outbox", "deputy", "Dispatch Keeper", [
+    "isolation-and-invariants",
+    "service-boundaries",
+  ]),
+  // The Echo That Arrived Twice: Replay-Safe Consumers
+  quiz("replay-safe-consumers", "greenhorn", "Echo Listener", [
+    "transactional-outbox",
+    "shipment-arrived-twice",
+  ]),
+  challenge("replay-safe-consumers", "deputy", "Echo Tamer", [
+    "transactional-outbox",
+    "shipment-arrived-twice",
+  ]),
+  // Different Signals, Different Routes: singledispatch
+  quiz("single-dispatch", "greenhorn", "Route Sorter", [
+    "replay-safe-consumers",
+  ]),
+  challenge("single-dispatch", "deputy", "Chute Builder", [
+    "replay-safe-consumers",
+  ]),
+  // The Gatekeeper: Python Descriptors
+  quiz("descriptors", "greenhorn", "Gate Watcher", [
+    "single-dispatch",
+    "dataclasses-and-value-objects",
+  ]),
+  challenge("descriptors", "deputy", "Gatekeeper", [
+    "single-dispatch",
+    "dataclasses-and-value-objects",
+  ]),
+  // Leave No Trace: pytest Fixtures
+  quiz("pytest-fixtures", "greenhorn", "Camp Sweeper", ["descriptors"]),
+  challenge("pytest-fixtures", "deputy", "Trailless Ranger", ["descriptors"]),
+  // Both Sides of the Boundary: the radio observation relay (issue 329's
+  // cumulative lab, the old Atomicity Has Boundaries slug). A bounty requires
+  // at most four lessons, so both leave out singledispatch and descriptors,
+  // which the graded code doesn't use; the challenge, which also requires its
+  // own lesson, leaves out Leave No Trace too, since its graded code is the
+  // relay, not fixtures. The challenge is intermediate, so it is a deputy
+  // bounty.
+  quiz("outbox-and-replay-safety", "greenhorn", "Relay Rider", [
+    "isolation-and-invariants",
+    "transactional-outbox",
+    "replay-safe-consumers",
+    "pytest-fixtures",
+  ]),
+  challenge("outbox-and-replay-safety", "deputy", "Relay Deputy", [
+    "isolation-and-invariants",
+    "transactional-outbox",
+    "replay-safe-consumers",
   ]),
   // Recovery Is the Normal Path
   quiz("sagas-and-clock-skew", "greenhorn", "Saga Teller", [
     "distributed-systems-failure-recovery-01",
-    "outbox-and-replay-safety",
+    "transactional-outbox",
   ]),
   // Copies Have Obligations
   quiz("replication-and-quorums", "deputy", "Quorum Counter", [
@@ -305,12 +367,12 @@ export const bountyInputs: readonly BountyInput[] = [
   // A Controlled Outcome for Every Message
   quiz("poison-messages-and-shedding", "greenhorn", "Poison Taster", [
     "backpressure-and-failures",
-    "outbox-and-replay-safety",
+    "replay-safe-consumers",
     "duplicate-writes",
   ]),
   lab("poison-messages-and-shedding", "marshal", "Quarantine Officer", [
     "backpressure-and-failures",
-    "outbox-and-replay-safety",
+    "replay-safe-consumers",
     "duplicate-writes",
   ]),
   // The Success Nobody Heard About
@@ -386,7 +448,7 @@ export const bountyInputs: readonly BountyInput[] = [
   ]),
   // What Happened vs What Is Known
   quiz("what-happened-vs-known", "deputy", "Record Keeper", [
-    "outbox-and-replay-safety",
+    "transactional-outbox",
     "replication-and-quorums",
     "expiring-claim",
   ]),
@@ -463,21 +525,21 @@ export const bountyInputs: readonly BountyInput[] = [
   // The Phantom Commit
   quiz("phantom-commit", "greenhorn", "Commit Witness", [
     "duplicate-writes",
-    "outbox-and-replay-safety",
+    "transactional-outbox",
     "what-happened-vs-known",
   ]),
   challenge("phantom-commit", "deputy", "Phantom Hunter", [
     "duplicate-writes",
-    "outbox-and-replay-safety",
+    "transactional-outbox",
     "what-happened-vs-known",
   ]),
   // The Out-of-Order Outpost
   quiz("out-of-order", "greenhorn", "Mail Sorter", [
-    "outbox-and-replay-safety",
+    "replay-safe-consumers",
     "poison-messages-and-shedding",
   ]),
   challenge("out-of-order", "deputy", "Order Restorer", [
-    "outbox-and-replay-safety",
+    "replay-safe-consumers",
     "poison-messages-and-shedding",
   ]),
   // The Snapshot Smuggler

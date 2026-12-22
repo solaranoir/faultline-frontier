@@ -52,12 +52,19 @@ describe("Faultline Frontier", () => {
       "Carved in Stone: Dataclasses and Value Objects",
       "Tools of the Trade: Configured Callables and Exception Translation",
       "Correct at the Boundary: The Observation Correction Service",
+      "Atomicity Has Boundaries: Database Isolation and Business Invariants",
+      "The Dispatch That Never Left: Transactional Outboxes",
+      "The Echo That Arrived Twice: Replay-Safe Consumers",
+      "Different Signals, Different Routes: Runtime Type Dispatch with singledispatch",
+      "The Gatekeeper: Reusable Attribute Validation with Python Descriptors",
+      "Leave No Trace: Advanced pytest Fixtures and Resource Lifecycle",
+      "Both Sides of the Boundary: The Radio Observation Relay",
     ]) {
       expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
     }
     // Held back until their refactors land (src/content/release.ts).
     for (const title of [
-      "Atomicity Has Boundaries: Isolation, Outboxes, and Replay Safety",
+      "Recovery Is the Normal Path: Sagas, Clock Skew, and Type Safety",
     ]) {
       expect(screen.getByRole("article", { name: `${title}, not ready yet` })).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: title })).not.toBeInTheDocument();

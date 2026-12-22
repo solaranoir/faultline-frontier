@@ -1,70 +1,71 @@
 import { SimulationSchema } from "../../schemas/simulation";
 
+/** Both Sides of the Boundary: The Radio Observation Relay, the issue 329 lab. Same ids as the original module; its old steps and questions moved to the six new lessons. */
 export const outboxAndReplaySafetySimulation = SimulationSchema.parse({
   id: "sim-outbox-and-replay-safety-01",
-  title: "The Event That Never Left",
+  title: "The Relay Under Fire",
   description:
-    "Follow one customer update through a dual write, a transactional outbox, a broker outage, a publisher crash, and a duplicate delivery.",
+    "Run the observation relay end to end while the broker, the publisher and the consumer each fail once, and check the business total.",
   category: "messaging",
   initialState:
-    "Customer 1 changes their email. The billing and notification services learn about it only through a CustomerUpdated event.",
+    "The ledger office has recorded three observations for KX-7. The weather desk's tally for KX-7 is 0. Nothing is published yet.",
   learningObjective:
-    "See where a database transaction stops protecting you, and which piece (outbox, publisher, or consumer) covers each failure.",
+    "See the producer boundary, the gap and the consumer boundary each absorb a failure, and verify the result with an independent business total.",
   steps: [
     {
-      id: "dual-write",
-      title: "Incident: Commit, then publish",
+      id: "producer",
+      title: "Producer boundary holds",
       description:
-        "The handler commits the new email, then calls broker.publish(). The broker is restarting and the call raises ConnectionError.",
+        "A fourth observation arrives with signal_db = True and is rejected before any transaction. Then the outbox insert for a fifth fails, injected.",
       systemState:
-        "BROKEN: database has the new email; no event exists anywhere; downstream services still use the old address.",
-      metrics: { db_committed: 1, events_sent: 0, events_pending: 0 },
+        "SAFE: neither left a row. Three observations and three pending events.",
+      metrics: { observations: 3, events_pending: 3 },
       explanation:
-        "The commit and the publish are two separate operations. Nothing remembers that the second one still needs to happen.",
+        "Validate before writing, and keep the observation and its event in one transaction.",
     },
     {
-      id: "outbox-write",
-      title: "Repair: Write the event in the same transaction",
+      id: "outage",
+      title: "The broker refuses the second send",
       description:
-        "The handler now runs UPDATE customers and INSERT INTO outbox_events inside one transaction. The broker is still down.",
+        "The relay sends e1, then the broker refuses e2.",
       systemState:
-        "SAFE: the email change and the CustomerUpdated row committed together; the row has published_at = NULL.",
-      metrics: { db_committed: 1, events_sent: 0, events_pending: 1 },
+        "DELAYED: e1 is published; e2 and e3 wait in order.",
+      metrics: { events_published: 1, events_pending: 2 },
       explanation:
-        "Either both rows exist or neither does. The event can no longer be lost between the commit and the publish.",
+        "Stop at the first failure, so later events never overtake earlier ones.",
     },
     {
-      id: "publisher-retry",
-      title: "Broker recovers",
+      id: "crash",
+      title: "The relay dies after the broker accepted e2",
       description:
-        "The publisher polls the outbox, sends the pending event, and marks it published.",
+        "On retry the broker accepts e2, and the relay is killed before marking it. The restarted relay sends e2 again, then e3.",
       systemState:
-        "DELIVERED: CustomerUpdated reaches billing; the outbox has no pending rows.",
-      metrics: { db_committed: 1, events_sent: 1, events_pending: 0 },
+        "DUPLICATE: the broker holds e1, e2, e2, e3.",
+      metrics: { messages: 4, unique_events: 3 },
       explanation:
-        "Publishing is retried from durable state, so a broker outage only delays delivery.",
+        "The gap between send and mark is where at-least-once comes from. The same event id travels with both copies.",
     },
     {
-      id: "crash-after-send",
-      title: "Publisher crashes after send, before marking",
+      id: "consumer",
+      title: "The consumer fails once, then absorbs repeats",
       description:
-        "A second update produces evt_123. The broker accepts it, then the publisher process is killed before it runs UPDATE ... SET published_at. On restart it sends evt_123 again.",
+        "The tally write for e1 fails, injected, so e1 isn't acknowledged and is redelivered. Then e2 arrives twice.",
       systemState:
-        "DUPLICATE: billing receives evt_123 twice.",
-      metrics: { events_sent: 3, unique_events: 2, deliveries_of_evt_123: 2 },
+        "CORRECT: e1 applied on redelivery; the second e2 is a duplicate.",
+      metrics: { deliveries: 5, effects_applied: 3 },
       explanation:
-        "This is why an outbox gives at-least-once delivery. No ordering of send and mark avoids it; only the consumer can absorb it.",
+        "The consumer's transaction rolls back completely on failure, and its markers recognize repeats.",
     },
     {
-      id: "idempotent-consumer",
-      title: "Consumer deduplicates",
+      id: "invariant",
+      title: "Check the business total",
       description:
-        "Billing inserts evt_123 into processed_events and applies the change in one transaction. The second delivery violates the primary key and the transaction rolls back.",
+        "Compare the weather desk's tally with the ledger office's observations, and replay e3 under a new event id for good measure.",
       systemState:
-        "CORRECT: one billing change for evt_123; the duplicate is acknowledged and ignored.",
-      metrics: { deliveries_of_evt_123: 2, effects_applied: 1 },
+        "VERIFIED: KX-7 has 3 observations and a tally of 3; the replay is already_counted.",
+      metrics: { observations: 3, tally: 3 },
       explanation:
-        "The outbox prevents lost events; the idempotent consumer prevents duplicate effects. You need both.",
+        "The business effect is measured independently of the plumbing, so the test proves the outcome, not just the steps.",
     },
   ],
 });

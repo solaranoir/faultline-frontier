@@ -18,7 +18,7 @@ export const expeditionLinks: readonly ExpeditionLink[] = [
     slug: "land-office",
     title: "The Land Office Rush",
     summary: "Build the service that files land claims, then keep it honest through a rush and a fire.",
-    recommendedLessons: ["duplicate-writes", "last-item", "stale-marshal", "phantom-commit", "outbox-and-replay-safety"],
+    recommendedLessons: ["duplicate-writes", "last-item", "stale-marshal", "phantom-commit", "transactional-outbox"],
   },
 ];
 

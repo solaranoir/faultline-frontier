@@ -19,7 +19,7 @@ export const outOfOrderLesson = LessonSchema.parse({
     "Run one contract test against an in-memory fake and a real store behind a Protocol",
   ],
   prerequisites: [
-    "Atomicity Has Boundaries: Isolation, Outboxes, and Replay Safety",
+    "The Echo That Arrived Twice: Replay-Safe Consumers",
     "A Controlled Outcome for Every Message: Rebalancing, Poison Messages, and Load Shedding",
   ],
   content: [

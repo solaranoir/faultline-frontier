@@ -23,7 +23,7 @@ export const landOfficeContent: ExpeditionContent = {
     "The ledger is SQLite, inside the sandbox. It models transactions, constraints and locking honestly, but it isn't a server database: it allows one writer at a time, every transaction is serializable, and there are no row locks and no SELECT … FOR UPDATE. Each stage's walkthrough says where that matters.",
   ],
   // In stage order: idempotent retries, the rush, then crash recovery.
-  recommendedLessons: ["duplicate-writes", "last-item", "stale-marshal", "phantom-commit", "outbox-and-replay-safety"],
+  recommendedLessons: ["duplicate-writes", "last-item", "stale-marshal", "phantom-commit", "transactional-outbox"],
   stages: [
     {
       id: "stage-1-office",

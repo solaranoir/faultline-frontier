@@ -21,6 +21,7 @@ export const twoVersionLesson = LessonSchema.parse({
   prerequisites: [
     "Test the Assumptions: Hot Partitions, Safe Migrations, and Mutation Testing",
     "Terms of the Treaty: Service Contracts and Compatibility",
+    "Different Signals, Different Routes: Runtime Type Dispatch with singledispatch",
   ],
   content: [
     {
@@ -313,7 +314,7 @@ def test_unknown_types_fail_loudly():
     with pytest.raises(TypeError, match="dict"):
         normalize({"account_id": "A-42"})  # a raw payload, not a parsed event`,
       explanation:
-        "Both versions produce the same three keys. The default implementation raises TypeError, so an unparsed dict or a version nobody registered fails loudly instead of being skipped. Atomicity Has Boundaries used singledispatch for event handlers; here it separates versions.",
+        "Both versions produce the same three keys. The default implementation raises TypeError, so an unparsed dict or a version nobody registered fails loudly instead of being skipped. Different Signals, Different Routes used singledispatch to normalize raw field values; here it separates versions.",
     },
 
     // Lab

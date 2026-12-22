@@ -19,7 +19,7 @@ export const whatHappenedLesson = LessonSchema.parse({
     "Isolate process-level behavior in tests with subprocess, an explicit environment, and a timeout",
   ],
   prerequisites: [
-    "Atomicity Has Boundaries: Isolation, Outboxes, and Replay Safety",
+    "The Dispatch That Never Left: Transactional Outboxes",
     "Copies Have Obligations: Quorums, Replication Lag, and Linearizability",
     "The Expiring Claim: Leases, Clocks, Deadlocks, and Transaction Retries",
   ],
@@ -34,7 +34,7 @@ export const whatHappenedLesson = LessonSchema.parse({
     {
       type: "text",
       content:
-        "1. The outbox delivery gap, from the consumer's side. Atomicity Has Boundaries showed that the outbox gives at-least-once delivery: if the publisher crashes after the broker accepts an event but before marking it published, it sends the event again on restart. That module said the consumer must be idempotent. Here is the detail that makes it work: the consumer's processed-event marker and its business effect must commit in the same transaction.",
+        "1. The outbox delivery gap, from the consumer's side. The Dispatch That Never Left showed that the outbox gives at-least-once delivery: if the publisher crashes after the broker accepts an event but before marking it published, it sends the event again on restart. That module said the consumer must be idempotent. Here is the detail that makes it work: the consumer's processed-event marker and its business effect must commit in the same transaction.",
     },
     {
       type: "code",

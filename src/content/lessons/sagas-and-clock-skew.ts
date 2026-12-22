@@ -20,7 +20,7 @@ export const sagasAndClockSkewLesson = LessonSchema.parse({
   ],
   prerequisites: [
     "When Everything Works Until It Doesn't",
-    "Atomicity Has Boundaries: Isolation, Outboxes, and Replay Safety",
+    "The Dispatch That Never Left: Transactional Outboxes",
   ],
   content: [
     {
