@@ -26,7 +26,7 @@ export const outboxAndReplaySafetyLesson = LessonSchema.parse({
     "Atomicity Has Boundaries: Database Isolation and Business Invariants",
     "The Dispatch That Never Left: Transactional Outboxes",
     "The Echo That Arrived Twice: Replay-Safe Consumers",
-    "Leave No Trace: Advanced pytest Fixtures and Resource Lifecycle",
+    "Leave No Trace: pytest Fixtures and Resource Lifecycle",
   ],
   content: [
     {

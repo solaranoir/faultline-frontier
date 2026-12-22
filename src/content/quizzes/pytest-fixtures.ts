@@ -1,6 +1,6 @@
 import { QuizSchema } from "../../schemas/quiz";
 
-/** Leave No Trace: Advanced pytest Fixtures and Resource Lifecycle (issue 329). Question fixture-scope comes from the original Atomicity Has Boundaries quiz. */
+/** Leave No Trace: pytest Fixtures and Resource Lifecycle (issue 329). Question fixture-scope comes from the original Atomicity Has Boundaries quiz. */
 export const pytestFixturesQuiz = QuizSchema.parse({
   id: "quiz-pytest-fixtures",
   title: "pytest Fixtures Knowledge Check",

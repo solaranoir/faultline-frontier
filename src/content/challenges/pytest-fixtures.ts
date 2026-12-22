@@ -1,6 +1,6 @@
 import { CodingChallengeSchema } from "../../schemas";
 
-/** The Proving Grounds for Leave No Trace: Advanced pytest Fixtures and Resource Lifecycle (issue 329). */
+/** The Proving Grounds for Leave No Trace: pytest Fixtures and Resource Lifecycle (issue 329). */
 export const pytestFixturesChallenge = CodingChallengeSchema.parse({
   "id": "challenge-pytest-fixtures",
   "title": "Leave No Trace: A Fixture That Always Cleans Up",

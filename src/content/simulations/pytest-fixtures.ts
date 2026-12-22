@@ -1,6 +1,6 @@
 import { SimulationSchema } from "../../schemas/simulation";
 
-/** Leave No Trace: Advanced pytest Fixtures and Resource Lifecycle (issue 329). */
+/** Leave No Trace: pytest Fixtures and Resource Lifecycle (issue 329). */
 export const pytestFixturesSimulation = SimulationSchema.parse({
   id: "sim-pytest-fixtures",
   title: "The Suite That Fails One Run in Three",

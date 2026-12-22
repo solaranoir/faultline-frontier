@@ -4,7 +4,7 @@ import { LessonSchema } from "../../schemas/lesson";
 export const pytestFixturesLesson = LessonSchema.parse({
   id: "lesson-pytest-fixtures",
   slug: "pytest-fixtures",
-  title: "Leave No Trace: Advanced pytest Fixtures and Resource Lifecycle",
+  title: "Leave No Trace: pytest Fixtures and Resource Lifecycle",
   summary:
     "The Last Outpost's test suite passes test by test and fails as a whole, and a broken setup leaves database files locked behind it. Learn exactly when fixture teardown runs and when it doesn't, order setup and teardown through dependencies, pick scopes without sharing mutable state, and use temporary resources that clean up after themselves.",
   category: "python",

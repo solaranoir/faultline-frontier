@@ -57,7 +57,7 @@ describe("Faultline Frontier", () => {
       "The Echo That Arrived Twice: Replay-Safe Consumers",
       "Different Signals, Different Routes: Runtime Type Dispatch with singledispatch",
       "The Gatekeeper: Reusable Attribute Validation with Python Descriptors",
-      "Leave No Trace: Advanced pytest Fixtures and Resource Lifecycle",
+      "Leave No Trace: pytest Fixtures and Resource Lifecycle",
       "Both Sides of the Boundary: The Radio Observation Relay",
     ]) {
       expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
