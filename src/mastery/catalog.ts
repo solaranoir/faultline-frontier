@@ -1,5 +1,5 @@
 import { labsByLesson } from "../content/labs";
-import { learningPath } from "../content/registry";
+import { learningPath } from "../content/catalog";
 import type { PracticeCatalog } from "./practice";
 
 /** The real content as a practice catalog, in trail order. */

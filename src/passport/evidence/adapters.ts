@@ -1,6 +1,6 @@
 import { labsByLesson } from "../../content/labs";
 import { expeditionTests } from "../../content/expeditions/concepts";
-import { learningModules } from "../../content/registry";
+import { learningModules } from "../../content/catalog";
 import type { GoalOutcome } from "../../engine/goals";
 import type { TestOutcome } from "../../schemas/code-runner";
 import type { ChallengeAttempt, LabRun, Progress, QuizAttempt } from "../../progress/progress-schema";

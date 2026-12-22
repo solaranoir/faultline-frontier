@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
-import { getLearningModule, getLessonPath } from "../../content/registry";
+import { getLearningModule, getLessonPath } from "../../content/catalog";
 import type { RunnerConfig } from "../../runner/config";
 import { describeRunnerError } from "../../runner/runner";
 import type { Expedition } from "../../schemas/expedition";

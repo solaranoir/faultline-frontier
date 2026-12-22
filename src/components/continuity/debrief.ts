@@ -1,4 +1,4 @@
-import { getLessonPath, getModuleActivities, type LearningModule } from "../../content/registry";
+import { getLessonPath, getModuleActivities, type CatalogModule } from "../../content/catalog";
 import type { LessonCompletion } from "../../progress/progress-schema";
 import { workspaceTabs } from "../workspace/workspace-tabs";
 
@@ -23,7 +23,7 @@ const VERB: Record<Requirement["kind"], string> = {
  * Exactly the milestones getLessonCompletion counts: an optional warm-up
  * challenge is offered on the page but is not a requirement.
  */
-export function debriefRequirements(module: LearningModule, completion: LessonCompletion): Requirement[] {
+export function debriefRequirements(module: CatalogModule, completion: LessonCompletion): Requirement[] {
   const counted = getModuleActivities(module);
   const done: Record<Requirement["kind"], boolean> = {
     manual: completion.lessonComplete,

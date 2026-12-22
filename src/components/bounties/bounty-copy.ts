@@ -1,5 +1,5 @@
 import { describeBounty, getBounty } from "../../content/bounties";
-import { getLearningModule, getLessonPath } from "../../content/registry";
+import { getLearningModule, getLessonPath } from "../../content/catalog";
 import type { UnlockHint } from "../../bounties/unlock";
 import { bountyIdOf, LATE_CLAIM_DAYS, type Assignment, type AssignmentStatus } from "../../bounties/ledger-schema";
 import { dayNumber } from "../../bounties/scheduler";

@@ -1,4 +1,4 @@
-import { getModuleActivities, type LearningModule } from "../content/registry";
+import { getModuleActivities, type CatalogModule } from "../content/catalog";
 import { completionStatus } from "./catalog-filters";
 import {
   getLessonCompletion,
@@ -19,13 +19,13 @@ import {
  */
 
 export type TrailEntry = {
-  module: LearningModule;
+  module: CatalogModule;
   /** Position in the full registry, from 1. */
   trailNumber: number;
   completion: LessonCompletion;
 };
 
-export function trailEntries(modules: readonly LearningModule[], progress: Progress): TrailEntry[] {
+export function trailEntries(modules: readonly CatalogModule[], progress: Progress): TrailEntry[] {
   return modules.map((module, index) => ({
     module,
     trailNumber: index + 1,
@@ -62,7 +62,7 @@ export function latestActivity(lesson: LessonProgress | undefined): number {
  * any expedition run. Progress for lessons no longer in the registry is
  * ignored.
  */
-export function isReturningLearner(modules: readonly LearningModule[], progress: Progress): boolean {
+export function isReturningLearner(modules: readonly CatalogModule[], progress: Progress): boolean {
   const known = modules.some((module) => latestActivity(progress.lessons[module.lesson.slug]) > 0);
   const expeditions = Object.values(progress.expeditions ?? {}).some((expedition) => expedition.runs.length > 0);
   return known || expeditions;

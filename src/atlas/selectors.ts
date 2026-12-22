@@ -1,4 +1,4 @@
-import { getModuleActivities, learningModules, type LearningModule } from "../content/registry";
+import { getModuleActivities, learningModules, type CatalogModule } from "../content/catalog";
 import { completionStatus, STATUS_LABELS, type CompletionStatus } from "../home/catalog-filters";
 import type { ProgressLoadStatus } from "../progress/progress-storage";
 import { getLessonCompletion, type Progress } from "../progress/progress-schema";
@@ -25,7 +25,7 @@ export const DESTINATION_STATUS_LABELS: Record<DestinationStatus, string> = {
 
 export type AtlasProgress = { progress: Progress; loadStatus: ProgressLoadStatus };
 
-type ModuleLookup = (slug: string) => LearningModule | undefined;
+type ModuleLookup = (slug: string) => CatalogModule | undefined;
 const lookup: ModuleLookup = (slug) => (Object.hasOwn(learningModules, slug) ? learningModules[slug] : undefined);
 
 /** A mission's status, or "unknown". Labs have none of their own: see `labRunCount`. */

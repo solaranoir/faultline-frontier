@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { expeditionsForLesson, getExpeditionPath } from "../../content/expeditions/catalog";
-import { getLessonPath, getNextModule, getPreviousModule, type LearningModule } from "../../content/registry";
+import { getLessonPath, getNextModule, getPreviousModule, type CatalogModule } from "../../content/catalog";
 import { Icon } from "../ui/Icon";
 
 const LINK = "inline-flex min-h-11 items-center gap-2 text-ff-accent underline hover:decoration-2 [overflow-wrap:anywhere]";
@@ -10,7 +10,7 @@ const LINK = "inline-flex min-h-11 items-center gap-2 text-ff-accent underline h
  * Previous and next lessons in trail order (#99). The first lesson has no
  * previous link; the last one returns to the trail. Expedition links stay.
  */
-export function MissionNav({ module }: { module: LearningModule }) {
+export function MissionNav({ module }: { module: CatalogModule }) {
   const previous = getPreviousModule(module.lesson.slug);
   const next = getNextModule(module.lesson.slug);
   return (

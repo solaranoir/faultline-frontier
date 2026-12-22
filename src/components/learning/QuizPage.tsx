@@ -1,15 +1,12 @@
-
 import { Navigate, useParams } from "react-router-dom";
 import { QuizPlayer } from "../quizzes/QuizPlayer";
 import { answerDetail } from "../quizzes/quiz-utils";
-import {
-  getLearningModule,
-  getLessonPath,
-} from "../../content/registry";
+import { getLearningModule, getLessonPath } from "../../content/catalog";
 import { NotFoundPage } from "./NotFoundPage";
 import { MissionWorkspace } from "../workspace/MissionWorkspace";
 import { useProgress } from "../../progress/ProgressProvider";
 import { NextStep } from "./NextStep";
+import { ModuleBody } from "./ModuleBody";
 import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
 
 export function QuizPage() {
@@ -17,7 +14,9 @@ export function QuizPage() {
   const module = slug ? getLearningModule(slug) : undefined;
   const { recordQuizAttempt } = useProgress();
 
-  useDocumentTitle(module?.quiz ? `Knowledge Check: ${module.lesson.title}` : NOT_FOUND_TITLE);
+  useDocumentTitle(
+    module?.quiz ? `Knowledge Check: ${module.lesson.title}` : NOT_FOUND_TITLE,
+  );
 
   if (!module) {
     return <NotFoundPage />;
@@ -38,21 +37,28 @@ export function QuizPage() {
         { label: "Knowledge Check" },
       ]}
     >
-      <QuizPlayer
-        key={module.quiz.id}
-        quiz={module.quiz}
-        onSubmit={(result, answers) =>
-          recordQuizAttempt(module.lesson.slug, {
-            score: result.score,
-            passed: result.passed,
-            completedAt: new Date().toISOString(),
-            answers: answerDetail(result, answers),
-          })
-        }
-      />
+      <ModuleBody slug={module.lesson.slug}>
+        {(loaded) =>
+          loaded.quiz && (
+            <>
+              <QuizPlayer
+                key={loaded.quiz.id}
+                quiz={loaded.quiz}
+                onSubmit={(result, answers) =>
+                  recordQuizAttempt(module.lesson.slug, {
+                    score: result.score,
+                    passed: result.passed,
+                    completedAt: new Date().toISOString(),
+                    answers: answerDetail(result, answers),
+                  })
+                }
+              />
 
-      <NextStep module={module} after="quiz" />
+              <NextStep module={module} after="quiz" />
+            </>
+          )
+        }
+      </ModuleBody>
     </MissionWorkspace>
   );
 }
-

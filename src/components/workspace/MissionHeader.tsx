@@ -1,12 +1,12 @@
 import type { LessonCompletion } from "../../progress/progress-schema";
-import type { Lesson } from "../../schemas/lesson";
+import type { LessonSummary } from "../../content/module-types";
 import { categoryLabel } from "../../home/catalog-filters";
 import { LessonArtwork } from "../home/LessonArtwork";
 import { MissionStatus } from "../home/MissionStatus";
 import { Chip, ChipList } from "../ui/Chip";
 
 type MissionHeaderProps = {
-  lesson: Lesson;
+  lesson: LessonSummary;
   completion: LessonCompletion;
   /** The Field Manual names the page after the lesson; activity pages have their own h1. */
   titleIsHeading: boolean;

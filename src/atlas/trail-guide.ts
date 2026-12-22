@@ -2,7 +2,7 @@ import { atlasIndex } from "../content/atlas";
 import { incomingEdges, labNodeId, missionNodeId, outgoingEdges, type GraphIndex } from "../content/atlas/graph";
 import type { AtlasRoute } from "../content/atlas/schemas";
 import { labsByLesson } from "../content/labs";
-import { learningPath } from "../content/registry";
+import { learningPath } from "../content/catalog";
 import { missionStatus, type AtlasProgress, type DestinationStatus } from "./selectors";
 
 /**

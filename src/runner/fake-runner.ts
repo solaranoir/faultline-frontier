@@ -21,7 +21,7 @@ import { RunnerError, type CodeRunner } from "./runner";
  * the second, so the UI exercises its pending state.
  */
 export function createFakeRunner(
-  getChallenge: (id: string) => CodingChallenge | undefined,
+  getChallenge: (id: string) => CodingChallenge | undefined | Promise<CodingChallenge | undefined>,
   { now = () => new Date() }: { now?: () => Date } = {}
 ): CodeRunner {
   const submissions = new Map<
@@ -67,7 +67,7 @@ export function createFakeRunner(
   return {
     async submit(request) {
       const { challengeId, source } = SubmissionRequestSchema.parse(request);
-      const challenge = getChallenge(challengeId);
+      const challenge = await getChallenge(challengeId);
 
       if (!challenge) {
         throw new RunnerError("problem", "Unknown challenge", {

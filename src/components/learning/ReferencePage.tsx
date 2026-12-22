@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { referenceEntries } from "../../content/reference";
-import { getLessonPath, learningModules } from "../../content/registry";
+import { getLessonPath, learningModules } from "../../content/catalog";
 import {
   REFERENCE_SECTIONS,
   type ReferenceEntry,

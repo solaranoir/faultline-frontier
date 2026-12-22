@@ -1,4 +1,4 @@
-import { getLessonPath } from "../../content/registry";
+import { getLessonPath } from "../../content/catalog";
 import type { MissionState, TrailProgressSummary } from "../../home/selectors";
 import { buttonClasses, ButtonLink } from "../ui/Button";
 import { Icon } from "../ui/Icon";

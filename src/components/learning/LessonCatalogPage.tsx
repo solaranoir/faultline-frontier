@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 import { expeditionLinks, getExpeditionPath } from "../../content/expeditions/catalog";
 
-import { learningPath } from "../../content/registry";
+import { learningPath } from "../../content/catalog";
 import { isReturningLearner, missionState, trailEntries, trailProgress } from "../../home/selectors";
 import { expeditionStages, passedStages } from "../../progress/expedition-progress";
 import { useProgress } from "../../progress/ProgressProvider";

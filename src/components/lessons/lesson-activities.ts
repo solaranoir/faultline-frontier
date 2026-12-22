@@ -1,5 +1,5 @@
 import { getLab } from "../../content/labs";
-import { getLessonPath, type LearningModule } from "../../content/registry";
+import { getLessonPath, type CatalogModule } from "../../content/catalog";
 import type { LessonCompletion } from "../../progress/progress-schema";
 
 export type LessonActivity = {
@@ -19,7 +19,7 @@ function plural(count: number, word: string): string {
 
 /** The module's activities in trail order: simulation, lab, quiz, challenge. */
 export function buildLessonActivities(
-  module: LearningModule,
+  module: CatalogModule,
   completion?: Pick<LessonCompletion, "simulationComplete" | "quizPassed" | "challengePassed">
 ): LessonActivity[] {
   const base = getLessonPath(module.lesson.slug);
@@ -79,7 +79,7 @@ export function buildLessonActivities(
 
 /** Where to go after finishing one activity: the next activity, or null. */
 export function nextActivityAfter(
-  module: LearningModule,
+  module: CatalogModule,
   kind: LessonActivity["kind"]
 ): LessonActivity | null {
   const activities = buildLessonActivities(module);

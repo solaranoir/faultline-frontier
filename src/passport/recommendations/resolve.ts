@@ -2,7 +2,7 @@ import { destinationsById } from "../../atlas/destinations";
 import { labNodeId, missionNodeId } from "../../content/atlas/graph";
 import { expeditionLinks, getExpeditionPath } from "../../content/expeditions/catalog";
 import { labsByLesson } from "../../content/labs";
-import { learningPath } from "../../content/registry";
+import { learningPath } from "../../content/catalog";
 import type { Activity, ResolveDestination } from "./recommend";
 
 /**

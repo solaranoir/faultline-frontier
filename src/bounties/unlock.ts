@@ -1,4 +1,4 @@
-import { learningPath } from "../content/registry";
+import { learningPath } from "../content/catalog";
 import type { Progress } from "../progress/progress-schema";
 import type { Bounty, BountyRank } from "../schemas/bounty";
 

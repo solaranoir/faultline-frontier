@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { getModuleActivities, type LearningModule } from "../../content/registry";
+import { getModuleActivities, type CatalogModule } from "../../content/catalog";
 import { useProgress } from "../../progress/ProgressProvider";
 import { getLessonCompletion } from "../../progress/progress-schema";
 import { Breadcrumb, type Crumb } from "../ui/Breadcrumb";
@@ -17,7 +17,7 @@ const CONTENT_WIDTHS = {
 } as const;
 
 type MissionWorkspaceProps = {
-  module: LearningModule;
+  module: CatalogModule;
   active: WorkspaceTabKind;
   breadcrumb: Crumb[];
   /** The activity's own column width (as before the workspace). */

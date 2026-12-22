@@ -1,5 +1,5 @@
 import { workspaceTabs } from "../components/workspace/workspace-tabs";
-import { learningModules } from "../content/registry";
+import { learningModules } from "../content/catalog";
 import { getEvidence, labRunMeetsAllGoals } from "../progress/evidence";
 import type { AtlasProgress } from "./selectors";
 

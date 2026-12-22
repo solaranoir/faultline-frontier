@@ -1,14 +1,11 @@
-
 import { Navigate, useParams } from "react-router-dom";
 import { SimulationPlayer } from "../simulations/SimulationPlayer";
-import {
-  getLearningModule,
-  getLessonPath,
-} from "../../content/registry";
+import { getLearningModule, getLessonPath } from "../../content/catalog";
 import { NotFoundPage } from "./NotFoundPage";
 import { MissionWorkspace } from "../workspace/MissionWorkspace";
 import { useProgress } from "../../progress/ProgressProvider";
 import { NextStep } from "./NextStep";
+import { ModuleBody } from "./ModuleBody";
 import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
 
 export function SimulationPage() {
@@ -16,7 +13,11 @@ export function SimulationPage() {
   const module = slug ? getLearningModule(slug) : undefined;
   const { completeSimulation } = useProgress();
 
-  useDocumentTitle(module?.simulation ? `The Failure Range: ${module.lesson.title}` : NOT_FOUND_TITLE);
+  useDocumentTitle(
+    module?.simulation
+      ? `The Failure Range: ${module.lesson.title}`
+      : NOT_FOUND_TITLE,
+  );
 
   if (!module) {
     return <NotFoundPage />;
@@ -37,14 +38,21 @@ export function SimulationPage() {
         { label: "The Failure Range" },
       ]}
     >
-      <SimulationPlayer
-        key={module.simulation.id}
-        simulation={module.simulation}
-        onComplete={() => completeSimulation(module.lesson.slug)}
-      />
+      <ModuleBody slug={module.lesson.slug}>
+        {(loaded) =>
+          loaded.simulation && (
+            <>
+              <SimulationPlayer
+                key={loaded.simulation.id}
+                simulation={loaded.simulation}
+                onComplete={() => completeSimulation(module.lesson.slug)}
+              />
 
-      <NextStep module={module} after="simulation" />
+              <NextStep module={module} after="simulation" />
+            </>
+          )
+        }
+      </ModuleBody>
     </MissionWorkspace>
   );
 }
-

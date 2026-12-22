@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import {
   getLessonPath,
   getNextModule,
-  type LearningModule,
-} from "../../content/registry";
+  type CatalogModule,
+} from "../../content/catalog";
 import {
   nextActivityAfter,
   type LessonActivity,
@@ -12,7 +12,7 @@ import {
 import { Icon } from "../ui/Icon";
 
 type Props = {
-  module: LearningModule;
+  module: CatalogModule;
   after: LessonActivity["kind"];
 };
 

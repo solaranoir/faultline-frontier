@@ -1,4 +1,4 @@
-import { getLessonPath, type LearningModule } from "../../content/registry";
+import { getLessonPath, type CatalogModule } from "../../content/catalog";
 import type { LessonCompletion } from "../../progress/progress-schema";
 import { buildLessonActivities, type LessonActivity } from "../lessons/lesson-activities";
 
@@ -17,7 +17,7 @@ export type WorkspaceTab = {
  * lock. The activity names are the app's own (owner decision on #86), not the
  * freeze's.
  */
-export function workspaceTabs(module: LearningModule, completion?: LessonCompletion): WorkspaceTab[] {
+export function workspaceTabs(module: CatalogModule, completion?: LessonCompletion): WorkspaceTab[] {
   return [
     {
       kind: "manual",
