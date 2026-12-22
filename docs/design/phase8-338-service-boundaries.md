@@ -197,4 +197,10 @@ Previous/next navigation follows registry order. Each lesson's debrief names the
 
 ### Budgets
 
-Pending owner approval (see the PR).
+With owner approval, three budgets were raised:
+
+- **Progress** (ADR 0004 §8): a worst-case year measured 815,849 bytes (796.7 KB) against 750 KB. Raised to 900 KB.
+- **Sync** (ADR 0004 §8): a heavy year's first sync was 4,267 rows against 4,000. Raised to 4,600.
+- **Atlas payload** (gate E, `e2e/atlas-journey.spec.ts`): the whole `/atlas` page measured 806,615 bytes gzipped against 750 KB. The Atlas's own assets are about 30 KB; the rest is the shared bundle, which carries every lesson. Raised to 850 KB. #405 splits lesson content out of the shared bundle, so the kit's 750 KB can be restored.
+
+The registry baseline and the 11 changed screenshots (8 Bounty Board, 3 home) were regenerated with the same approval.

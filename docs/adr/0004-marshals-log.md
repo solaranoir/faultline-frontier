@@ -225,12 +225,12 @@ Network: the database sits on an internal network that only the log service join
 
 | Budget | Limit | Measured in |
 |---|---|---|
-| Progress in local storage, worst case: 40 attempts at every quiz and challenge in a year | under 750 KB (raised from 400 KB in #165, from 450 KB in #302 when new quiz questions reached 450.1 KB, from 500 KB in #287 when six new lessons reached 586.6 KB, and from 650 KB in #322 when four more lessons and a lab challenge reached 713.0 KB) | #165, #172, #302, #287, #322 |
+| Progress in local storage, worst case: 40 attempts at every quiz and challenge in a year | under 900 KB (raised from 400 KB in #165, from 450 KB in #302 when new quiz questions reached 450.1 KB, from 500 KB in #287 when six new lessons reached 586.6 KB, from 650 KB in #322 when four more lessons and a lab challenge reached 713.0 KB, and from 750 KB in #338 when five more lessons and a lab challenge reached 796.7 KB) | #165, #172, #302, #287, #322, #338 |
 | Bounty ledger | unchanged: under 120 KB (ADR 0003 §8) | — |
 | Mastery and mistakes derivation, heavy learner | under 5 ms median | #167 |
 | Dashboard first render after load | under 100 ms on the CI desktop project | #172 |
 | Sync push batch | under 256 KB; larger histories split into batches | #169 |
-| Database growth | under 4,000 rows per heavy learner per year (about 2,000 in #169; raised to 3,500 in #287 when six new lessons reached 3,121, and to 4,000 in #322 at 3,817) | #169, #287, #322 |
+| Database growth | under 4,600 rows per heavy learner per year (about 2,000 in #169; raised to 3,500 in #287 when six new lessons reached 3,121, to 4,000 in #322 at 3,817, and to 4,600 in #338 at 4,267) | #169, #287, #322, #338 |
 | Bundle | dashboard route lazy-loaded; under +25 KB gzipped to the main bundle | #172 |
 
 ## 9. Privacy *(7.6 + new)*

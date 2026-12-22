@@ -1037,16 +1037,31 @@
     "labId": null
   },
   {
-    "slug": "service-boundaries",
-    "lessonId": "lesson-service-boundaries-01",
+    "slug": "optimistic-concurrency",
+    "lessonId": "lesson-optimistic-concurrency",
     "category": "distributed-systems",
     "difficulty": "intermediate",
-    "simulationId": "sim-service-boundaries-01",
-    "simulationSteps": 4,
-    "quizId": "quiz-service-boundaries-01",
+    "simulationId": "sim-optimistic-concurrency",
+    "simulationSteps": 5,
+    "quizId": "quiz-optimistic-concurrency",
     "questions": [
       {
         "id": "occ-zero-rows",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "occ-check-then-write",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "occ-locks",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "occ-locked-error",
         "type": "single-choice",
         "answer": "b"
       },
@@ -1056,24 +1071,182 @@
         "answer": "a"
       },
       {
+        "id": "occ-tests",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "c"
+        ]
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-optimistic-concurrency",
+    "labId": null
+  },
+  {
+    "slug": "distributed-tracing",
+    "lessonId": "lesson-distributed-tracing",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-distributed-tracing",
+    "simulationSteps": 5,
+    "quizId": "quiz-distributed-tracing",
+    "questions": [
+      {
         "id": "trace-propagation",
         "type": "single-choice",
         "answer": "b"
       },
+      {
+        "id": "trace-exclusive",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "trace-parent-field",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "trace-invalid-header",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "trace-correlation",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "trace-context",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-distributed-tracing",
+    "labId": null
+  },
+  {
+    "slug": "service-contracts",
+    "lessonId": "lesson-service-contracts",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-service-contracts",
+    "simulationSteps": 5,
+    "quizId": "quiz-service-contracts",
+    "questions": [
       {
         "id": "contract",
         "type": "true-false",
         "answer": false
       },
       {
+        "id": "contract-fixture",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "contract-tolerant",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "contract-coercion",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "contract-breaking",
+        "type": "multiple-choice",
+        "answer": [
+          "b",
+          "c"
+        ]
+      },
+      {
+        "id": "contract-provider-verification",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-service-contracts",
+    "labId": null
+  },
+  {
+    "slug": "dataclasses-and-value-objects",
+    "lessonId": "lesson-dataclasses-and-value-objects",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-dataclasses-and-value-objects",
+    "simulationSteps": 5,
+    "quizId": "quiz-dataclasses-and-value-objects",
+    "questions": [
+      {
         "id": "dataclass-validation",
         "type": "single-choice",
         "answer": "c"
       },
       {
+        "id": "dataclass-hash",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "dataclass-shallow",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "dataclass-default-factory",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "dataclass-replace",
+        "type": "true-false",
+        "answer": true
+      },
+      {
+        "id": "dataclass-value-entity",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-dataclasses-and-value-objects",
+    "labId": null
+  },
+  {
+    "slug": "configured-callables-and-errors",
+    "lessonId": "lesson-configured-callables-and-errors",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-configured-callables-and-errors",
+    "simulationSteps": 5,
+    "quizId": "quiz-configured-callables-and-errors",
+    "questions": [
+      {
         "id": "partial",
         "type": "single-choice",
         "answer": "a"
+      },
+      {
+        "id": "partial-override",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "late-binding",
+        "type": "single-choice",
+        "answer": "b"
       },
       {
         "id": "chaining",
@@ -1082,10 +1255,75 @@
           "a",
           "b"
         ]
+      },
+      {
+        "id": "translate-narrow",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "problem-response",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-configured-callables-and-errors",
+    "labId": null
+  },
+  {
+    "slug": "service-boundaries",
+    "lessonId": "lesson-service-boundaries-01",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-service-boundaries-01",
+    "simulationSteps": 6,
+    "quizId": "quiz-service-boundaries-01",
+    "questions": [
+      {
+        "id": "lab-status-mapping",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "lab-validation",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "d"
+        ]
+      },
+      {
+        "id": "lab-event-order",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "lab-locked",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "lab-correlation",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "lab-tests",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "d"
+        ]
       }
     ],
     "passingScore": 80,
-    "challengeId": null,
+    "challengeId": "challenge-observation-corrections",
     "labId": null
   },
   {
