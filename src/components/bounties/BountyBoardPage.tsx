@@ -16,7 +16,7 @@ import type { Assignment, AssignmentStatus, Ledger } from "../../bounties/ledger
 import { getRankProgress } from "../../bounties/rank";
 import { nextUnlock } from "../../bounties/unlock";
 import { bounties } from "../../content/bounties";
-import { getLearningModule, getLessonPath } from "../../content/registry";
+import { getLearningModule, getLessonPath } from "../../content/catalog";
 import { useProgress } from "../../progress/ProgressProvider";
 import type { BountyRank } from "../../schemas/bounty";
 import { useBountyLedger, type LedgerClock } from "../../bounties/useBountyLedger";

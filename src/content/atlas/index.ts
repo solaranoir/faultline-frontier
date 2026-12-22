@@ -1,7 +1,7 @@
 import { conceptMap } from "../concept-map";
 import { concepts } from "../concepts";
 import { labsByLesson } from "../labs";
-import { learningPath } from "../registry";
+import { learningPath } from "../catalog";
 import { conceptDefinitions } from "./concept-definitions";
 import { editorialEdges } from "./editorial-edges";
 import { buildGraph, buildIndex, type GraphReferences } from "./graph";

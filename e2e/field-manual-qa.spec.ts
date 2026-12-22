@@ -21,6 +21,8 @@ for (const width of [375, 1024, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(lessonUrl(lesson.slug));
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // The header shows at once; the lesson's text loads after it (#405).
+    await expect(page.getByRole("article", { name: lesson.title })).toBeVisible();
 
     const seen = new Set<string>();
     for (let step = 0; step < 120; step++) {

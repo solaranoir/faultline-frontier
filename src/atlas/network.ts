@@ -3,7 +3,7 @@ import { incomingEdges, outgoingEdges, type GraphIndex } from "../content/atlas/
 import { RELATIONSHIPS, SYMMETRIC, type AtlasEdge, type AtlasNode, type Relationship } from "../content/atlas/schemas";
 import { concepts } from "../content/concepts";
 import { labsByLesson } from "../content/labs";
-import { learningModules } from "../content/registry";
+import { learningModules } from "../content/catalog";
 
 /**
  * The Engineering Network (7.5, #111): the curriculum graph around one

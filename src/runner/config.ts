@@ -1,4 +1,4 @@
-import { getChallenge } from "../content/registry";
+import { loadChallenge } from "../content/bodies";
 import { getExpeditionLazily } from "../content/expeditions/lazy";
 import {
   createFakeExpeditionRunner,
@@ -53,7 +53,7 @@ export function runnerConfigFromEnv(
   if (env.VITE_RUNNER === "fake") {
     return {
       mode: "fake",
-      runner: createFakeRunner(getChallenge),
+      runner: createFakeRunner(loadChallenge),
       expeditions: createFakeExpeditionRunner(getExpeditionLazily),
     };
   }

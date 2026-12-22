@@ -8,7 +8,7 @@ Faultline Frontier is an interactive academy for Python backend engineering: dis
 
 | Area | What the learner gets |
 |---|---|
-| **Lessons** | 34 modules on a single learning path (`src/content/registry.ts`), each with a lesson, a guided simulation and a quiz. Lessons come from the original six-lesson tutorial and the Daily Engineering Brief editions. |
+| **Lessons** | Modules on a single learning path (`src/content/registry.ts`, one file per module in `src/content/modules/`), each with a lesson, a guided simulation and a quiz. The app ships a small catalog (`src/content/catalog.json`) and loads each module's content when a page needs it; after changing content, run `UPDATE_CONTENT_CATALOG=1 npx vitest run src/content/catalog.test.ts`. Lessons come from the original six-lesson tutorial and the Daily Engineering Brief editions. |
 | **The Proving Grounds** | 17 graded Python challenges, plus 3 optional beginner warm-ups, in a Monaco editor. The runner API evaluates them with pytest (including hidden tests) inside a disposable, network-less sandbox. |
 | **The Failure Range** | 5 deterministic fault-injection labs on a seeded virtual-time engine: timeouts and retries, lease expiry and fencing, checkpoint crashes, circuit-breaker recovery, and the last-item race. The same seed and settings always give the same run. |
 | **Bounty Board** | One bounty a day (`/bounties`), chosen deterministically from 57 quizzes, challenges and labs the learner can already take on. Three ranks (Greenhorn, Deputy, Marshal), late claims within a week, and an exportable history. No streaks, countdowns or currency. |
@@ -197,7 +197,7 @@ images, disables animations, hides the caret and masks the Monaco cursor.
 ```text
 src/
 ├── components/   # UI: lessons, simulations, labs, quizzes, challenges, learning pages
-├── content/      # Lessons, quizzes, simulations, challenges, labs, expeditions, reference; registry.ts defines the path
+├── content/      # Lessons, quizzes, simulations, challenges, labs, expeditions, reference; registry.ts defines the path; catalog.json and bodies.ts split it for the bundle
 ├── engine/       # Deterministic simulation engine and lab models (the Failure Range)
 ├── mastery/      # Evidence, concept mastery, mistakes and recommended practice (pure)
 ├── progress/     # Learner progress schema and local persistence

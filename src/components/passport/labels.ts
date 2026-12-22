@@ -1,6 +1,6 @@
 import { expeditionLinks } from "../../content/expeditions/catalog";
 import { labsByLesson } from "../../content/labs";
-import { learningModules } from "../../content/registry";
+import { learningModules } from "../../content/catalog";
 import { competencyDefinitions, LEVEL_LABELS, type EvidenceMatch, type Level } from "../../passport/definitions";
 import type { CommitFailure } from "../../passport/persistence/repository";
 import type { Evaluation, Status } from "../../passport/rules";

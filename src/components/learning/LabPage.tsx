@@ -3,7 +3,7 @@ import { Navigate, useParams } from "react-router-dom";
 
 import { getLab } from "../../content/labs";
 import { workloadHash } from "../../engine/records/workload";
-import { getLearningModule, getLessonPath } from "../../content/registry";
+import { getLearningModule, getLessonPath } from "../../content/catalog";
 import { useProgress } from "../../progress/ProgressProvider";
 import { labModes } from "../labs/lab-modes";
 import { LabWorkspace, type FinishedLabRun } from "../labs/LabWorkspace";

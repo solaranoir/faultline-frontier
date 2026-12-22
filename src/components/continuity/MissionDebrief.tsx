@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-import { getLessonPath, getModuleActivities, getNextModule, type LearningModule } from "../../content/registry";
+import { getLessonPath, getModuleActivities, getNextModule, type CatalogModule } from "../../content/catalog";
 import { useProgress } from "../../progress/ProgressProvider";
 import { getBestChallengeScore, getBestScore, getLessonCompletion } from "../../progress/progress-schema";
 import { Button } from "../ui/Button";
@@ -19,7 +19,7 @@ const ACTION =
  * the lesson changes nothing. "Mission Cleared" appears only when every
  * counted requirement is met. No badges (those are 7.6).
  */
-export function MissionDebrief({ module }: { module: LearningModule }) {
+export function MissionDebrief({ module }: { module: CatalogModule }) {
   const { getLessonProgress, completeLesson } = useProgress();
   const slug = module.lesson.slug;
   const progress = getLessonProgress(slug);

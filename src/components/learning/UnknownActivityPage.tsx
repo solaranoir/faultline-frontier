@@ -1,6 +1,6 @@
 import { Navigate, useParams } from "react-router-dom";
 
-import { getLearningModule, getLessonPath } from "../../content/registry";
+import { getLearningModule, getLessonPath } from "../../content/catalog";
 import { NotFoundPage } from "./NotFoundPage";
 
 /**

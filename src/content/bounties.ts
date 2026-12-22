@@ -1,5 +1,5 @@
 import { getLab } from "./labs";
-import { getLearningModule, getLessonPath } from "./registry";
+import { getLearningModule, getLessonPath } from "./catalog";
 import {
   BountySchema,
   REWARD_POINTS,

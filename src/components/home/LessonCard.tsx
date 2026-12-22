@@ -1,14 +1,14 @@
 import { Link } from "react-router-dom";
 
-import { getLessonPath } from "../../content/registry";
+import { getLessonPath } from "../../content/catalog";
 import { categoryLabel } from "../../home/catalog-filters";
 import type { LessonCompletion } from "../../progress/progress-schema";
-import type { Lesson } from "../../schemas/lesson";
+import type { LessonSummary } from "../../content/module-types";
 import { LessonArtwork } from "./LessonArtwork";
 import { MissionStatus } from "./MissionStatus";
 
 type LessonCardProps = {
-  lesson: Lesson;
+  lesson: LessonSummary;
   /** Position in the full registry, from 1. It never changes when filters hide lessons. */
   trailNumber: number;
   completion: LessonCompletion;
@@ -67,7 +67,7 @@ export function LessonCard({ lesson, trailNumber, completion, ready = true }: Le
  * with plain text instead of a link and a "Not ready yet" label, so it reads
  * as unavailable without relying on colour alone.
  */
-function NotReadyCard({ lesson, trailNumber }: { lesson: Lesson; trailNumber: number }) {
+function NotReadyCard({ lesson, trailNumber }: { lesson: LessonSummary; trailNumber: number }) {
   return (
     <article
       aria-label={`${lesson.title}, not ready yet`}

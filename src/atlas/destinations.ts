@@ -4,7 +4,7 @@ import type { AtlasNode, Relationship } from "../content/atlas/schemas";
 import { territoriesById, TERRITORY_IDS, type TerritoryId } from "../content/atlas/territories";
 import { concepts } from "../content/concepts";
 import { labsByLesson } from "../content/labs";
-import { getLessonPath, learningPath, type LearningModule } from "../content/registry";
+import { getLessonPath, learningPath, type CatalogModule } from "../content/catalog";
 import { workspaceTabs } from "../components/workspace/workspace-tabs";
 import type { Lesson } from "../schemas/lesson";
 
@@ -63,13 +63,13 @@ const DIFFICULTY_LABELS: Record<Lesson["difficulty"], string> = {
 export const difficultyLabel = (difficulty: Lesson["difficulty"]) => DIFFICULTY_LABELS[difficulty];
 
 /** The lesson's Field Manual and activities, named and ordered as its tabs are. */
-export function moduleActivities(module: LearningModule): Activity[] {
+export function moduleActivities(module: CatalogModule): Activity[] {
   return workspaceTabs(module).map((tab) => ({ label: tab.label, href: tab.path }));
 }
 
 export type DestinationSources = {
   index: GraphIndex;
-  modules: readonly LearningModule[];
+  modules: readonly CatalogModule[];
   labs: Readonly<Record<string, { id: string; title: string; summary: string; lessonSlug: string }>>;
   concepts: readonly { id: string; title: string }[];
   definitions: Readonly<Record<string, string>>;

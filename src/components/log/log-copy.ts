@@ -3,7 +3,7 @@ import { conceptsById, type ConceptId } from "../../content/concepts";
 import { expeditionLinks } from "../../content/expeditions/catalog";
 import { expeditionTests } from "../../content/expeditions/concepts";
 import { labsByLesson } from "../../content/labs";
-import { getLearningModule } from "../../content/registry";
+import { getLearningModule } from "../../content/catalog";
 import type { ItemEvidence, ItemKind } from "../../mastery/evidence";
 import type { ConceptMastery, MasteryState } from "../../mastery/mastery";
 import type { ActivityKind, Practice } from "../../mastery/practice";

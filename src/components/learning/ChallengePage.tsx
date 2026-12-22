@@ -1,11 +1,12 @@
 import { Navigate, useParams } from "react-router-dom";
 
-import { getLearningModule, getLessonPath } from "../../content/registry";
+import { getLearningModule, getLessonPath } from "../../content/catalog";
 import { useRunner } from "../../runner/RunnerProvider";
 import { ChallengeWorkspace } from "../challenges/ChallengeWorkspace";
 import { NotFoundPage } from "./NotFoundPage";
 import { MissionWorkspace } from "../workspace/MissionWorkspace";
 import { NextStep } from "./NextStep";
+import { ModuleBody } from "./ModuleBody";
 import { useProgress } from "../../progress/ProgressProvider";
 import { NOT_FOUND_TITLE, useDocumentTitle } from "../ui/use-document-title";
 
@@ -15,7 +16,11 @@ export function ChallengePage() {
   const runnerConfig = useRunner();
   const { recordChallengeAttempt } = useProgress();
 
-  useDocumentTitle(module?.challenge ? `The Proving Grounds: ${module.lesson.title}` : NOT_FOUND_TITLE);
+  useDocumentTitle(
+    module?.challenge
+      ? `The Proving Grounds: ${module.lesson.title}`
+      : NOT_FOUND_TITLE,
+  );
 
   if (!module) {
     return <NotFoundPage />;
@@ -36,24 +41,37 @@ export function ChallengePage() {
         { label: "The Proving Grounds" },
       ]}
     >
-      <ChallengeWorkspace
-        key={module.challenge.id}
-        challenge={module.challenge}
-        runnerConfig={runnerConfig}
-        onGraded={(submission) => {
-          // A platform failure is not the learner's attempt.
-          if (submission.verdict === "internal_error") return;
-          recordChallengeAttempt(module.lesson.slug, {
-            score: submission.score,
-            passed: submission.verdict === "accepted",
-            verdict: submission.verdict,
-            completedAt: submission.completedAt,
-            tests: Object.fromEntries(submission.tests.map((test) => [test.testId, test.outcome])),
-          });
-        }}
-      />
+      <ModuleBody slug={module.lesson.slug}>
+        {(loaded) =>
+          loaded.challenge && (
+            <>
+              <ChallengeWorkspace
+                key={loaded.challenge.id}
+                challenge={loaded.challenge}
+                runnerConfig={runnerConfig}
+                onGraded={(submission) => {
+                  // A platform failure is not the learner's attempt.
+                  if (submission.verdict === "internal_error") return;
+                  recordChallengeAttempt(module.lesson.slug, {
+                    score: submission.score,
+                    passed: submission.verdict === "accepted",
+                    verdict: submission.verdict,
+                    completedAt: submission.completedAt,
+                    tests: Object.fromEntries(
+                      submission.tests.map((test) => [
+                        test.testId,
+                        test.outcome,
+                      ]),
+                    ),
+                  });
+                }}
+              />
 
-      <NextStep module={module} after="challenge" />
+              <NextStep module={module} after="challenge" />
+            </>
+          )
+        }
+      </ModuleBody>
     </MissionWorkspace>
   );
 }

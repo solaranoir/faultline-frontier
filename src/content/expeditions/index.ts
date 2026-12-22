@@ -1,5 +1,5 @@
 import { buildExpedition, type Expedition } from "../../schemas/expedition";
-import { learningPath } from "../registry";
+import { learningPath } from "../catalog";
 import manifests from "./generated/expeditions.json";
 import { landOfficeContent } from "./land-office";
 import { registerExpeditions } from "./lazy";
