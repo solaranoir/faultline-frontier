@@ -31,9 +31,15 @@
     "family": "forge",
     "fallback": "families/forge.svg",
     "missionTarget": "lessons/badge-without-bloodline.webp",
-    "status": "pending-original-art",
+    "status": "approved",
     "concept": "a badge that fits by shape",
-    "composition": "Marshal's badge outline matched by two different stars"
+    "mission": "lessons/badge-without-bloodline.webp",
+    "thumbnail": "lessons/badge-without-bloodline-300.webp",
+    "composition": "Star outline on a brass plate, an iron star and a brass star that both fit it",
+    "bytes": {
+      "mission": 166342,
+      "thumbnail": 45140
+    }
   },
   "cache-creek": {
     "family": "breaker-ridge",
@@ -67,9 +73,15 @@
     "family": "forge",
     "fallback": "families/forge.svg",
     "missionTarget": "lessons/concurrency-limits.webp",
-    "status": "pending-original-art",
+    "status": "approved",
     "concept": "three anvils, a line of riders waiting",
-    "composition": "Forge yard with three lit anvils, more riders waiting their turn at a rope barrier"
+    "mission": "lessons/concurrency-limits.webp",
+    "thumbnail": "lessons/concurrency-limits-300.webp",
+    "composition": "Three smiths working three anvils, more riders waiting their turn behind a rope",
+    "bytes": {
+      "mission": 176416,
+      "thumbnail": 49994
+    }
   },
   "context-vars": {
     "family": "forge",
@@ -173,17 +185,29 @@
     "family": "last-outpost",
     "fallback": "families/last-outpost.svg",
     "missionTarget": "lessons/fault-injection.webp",
-    "status": "pending-original-art",
+    "status": "approved",
     "concept": "a controlled demolition at the lookout",
-    "composition": "Lookout with instruments trained on one deliberately unplugged cable, the rest still lit"
+    "mission": "lessons/fault-injection.webp",
+    "thumbnail": "lessons/fault-injection-300.webp",
+    "composition": "Lookout instrument desk with one cable deliberately unplugged, the gauges still lit",
+    "bytes": {
+      "mission": 145876,
+      "thumbnail": 40640
+    }
   },
   "fractured-watch": {
     "family": "forge",
     "fallback": "families/forge.svg",
     "missionTarget": "lessons/fractured-watch.webp",
-    "status": "pending-original-art",
+    "status": "approved",
     "concept": "three lookouts reporting at once",
-    "composition": "Three watchtowers lit together, one tower's lamp cracked"
+    "mission": "lessons/fractured-watch.webp",
+    "thumbnail": "lessons/fractured-watch-300.webp",
+    "composition": "Three watchtowers lit together beyond the forge doorway, one tower's lamp cracked",
+    "bytes": {
+      "mission": 158400,
+      "thumbnail": 43028
+    }
   },
   "graceful-degradation": {
     "family": "breaker-ridge",
@@ -231,9 +255,15 @@
     "family": "deadlock-canyon",
     "fallback": "families/deadlock-canyon.svg",
     "missionTarget": "lessons/missing-supply-crate.webp",
-    "status": "pending-original-art",
+    "status": "approved",
     "concept": "two orders reaching for the last crate",
-    "composition": "Quartermaster's ledger with one entry crossed out twice"
+    "mission": "lessons/missing-supply-crate.webp",
+    "thumbnail": "lessons/missing-supply-crate-300.webp",
+    "composition": "Quartermaster's ledger with one row struck through twice, the last crate's shelf space empty",
+    "bytes": {
+      "mission": 174432,
+      "thumbnail": 48868
+    }
   },
   "noisy-neighbor": {
     "family": "breaker-ridge",
@@ -323,9 +353,15 @@
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/read-after-write-consistency.webp",
-    "status": "pending-original-art",
+    "status": "approved",
     "concept": "news that hasn't reached the far office",
-    "composition": "Ledger office on the flat with a fresh entry, a distant twin office still showing the old page"
+    "mission": "lessons/read-after-write-consistency.webp",
+    "thumbnail": "lessons/read-after-write-consistency-300.webp",
+    "composition": "Fresh entry in the near office's ledger, a distant twin office across the flat",
+    "bytes": {
+      "mission": 147240,
+      "thumbnail": 40666
+    }
   },
   "recovery-stampede": {
     "family": "breaker-ridge",
@@ -359,9 +395,15 @@
     "family": "deadlock-canyon",
     "fallback": "families/deadlock-canyon.svg",
     "missionTarget": "lessons/request-deadlines.webp",
-    "status": "pending-original-art",
+    "status": "approved",
     "concept": "a rider racing a station clock",
-    "composition": "Station clock on the canyon wall, a rider below urging a horse toward a closing gate"
+    "mission": "lessons/request-deadlines.webp",
+    "thumbnail": "lessons/request-deadlines-300.webp",
+    "composition": "Station clock near the hour on the canyon wall, a rider racing for a closing gate",
+    "bytes": {
+      "mission": 189316,
+      "thumbnail": 51070
+    }
   },
   "retries-and-shutdown": {
     "family": "breaker-ridge",
@@ -409,17 +451,29 @@
     "family": "phantom-flats",
     "fallback": "families/phantom-flats.svg",
     "missionTarget": "lessons/shipment-arrived-twice.webp",
-    "status": "pending-original-art",
+    "status": "approved",
     "concept": "the same crate delivered twice",
-    "composition": "Supply wagon with a ghostly duplicate crate behind it"
+    "mission": "lessons/shipment-arrived-twice.webp",
+    "thumbnail": "lessons/shipment-arrived-twice-300.webp",
+    "composition": "Supply wagon at the ledger office dock, a solid crate beside its pale ghost copy",
+    "bytes": {
+      "mission": 165998,
+      "thumbnail": 42858
+    }
   },
   "silent-relay": {
     "family": "signal-basin",
     "fallback": "families/signal-basin.svg",
     "missionTarget": "lessons/silent-relay.webp",
-    "status": "pending-original-art",
+    "status": "approved",
     "concept": "relay tower answering on the third call",
-    "composition": "Telegraph relay on a mesa with three signal pulses, two fading"
+    "mission": "lessons/silent-relay.webp",
+    "thumbnail": "lessons/silent-relay-300.webp",
+    "composition": "Relay tower on a mesa sending signal rings, a distant dish answering",
+    "bytes": {
+      "mission": 154164,
+      "thumbnail": 43290
+    }
   },
   "snapshot-smuggler": {
     "family": "phantom-flats",
@@ -551,41 +605,71 @@
     "family": "forge",
     "fallback": "families/forge.svg",
     "missionTarget": "lessons/yesterdays-weather.webp",
-    "status": "pending-original-art",
+    "status": "approved",
     "concept": "a weather board that never changed",
-    "composition": "Weather board showing sun while a dust storm rolls in"
+    "mission": "lessons/yesterdays-weather.webp",
+    "thumbnail": "lessons/yesterdays-weather-300.webp",
+    "composition": "Weather board showing sun while a dust storm rolls in past the doorway",
+    "bytes": {
+      "mission": 168464,
+      "thumbnail": 45032
+    }
   },
   "backpressure-and-queues": {
     "family": "breaker-ridge",
     "fallback": "families/breaker-ridge.svg",
     "missionTarget": "lessons/backpressure-and-queues.webp",
-    "status": "pending-original-art",
+    "status": "approved",
     "concept": "a bottleneck on the trail",
-    "composition": "Wagons backed up at a narrow canyon pass with a gatekeeper letting one through at a time"
+    "mission": "lessons/backpressure-and-queues.webp",
+    "thumbnail": "lessons/backpressure-and-queues-300.webp",
+    "composition": "Wagons queued along a ridge trail toward one gate tower in a storm",
+    "bytes": {
+      "mission": 113148,
+      "thumbnail": 31258
+    }
   },
   "cancellation-and-rollback": {
     "family": "deadlock-canyon",
     "fallback": "families/deadlock-canyon.svg",
     "missionTarget": "lessons/cancellation-and-rollback.webp",
-    "status": "pending-original-art",
+    "status": "approved",
     "concept": "a ledger entry that can't be taken back",
-    "composition": "Assay bank counter with a stamped, inked ledger page and a rider walking away from the window"
+    "mission": "lessons/cancellation-and-rollback.webp",
+    "thumbnail": "lessons/cancellation-and-rollback-300.webp",
+    "composition": "Assay counter with an inked, stamped ledger page, a rider leaving down the canyon",
+    "bytes": {
+      "mission": 165296,
+      "thumbnail": 46356
+    }
   },
   "exception-groups": {
     "family": "forge",
     "fallback": "families/forge.svg",
     "missionTarget": "lessons/exception-groups.webp",
-    "status": "pending-original-art",
+    "status": "approved",
     "concept": "a posse scattering at once",
-    "composition": "Several riders' broken tack laid out together on the forge bench, each tagged with its own fault"
+    "mission": "lessons/exception-groups.webp",
+    "thumbnail": "lessons/exception-groups-300.webp",
+    "composition": "Several riders' broken tack laid out on the forge bench, each piece tagged",
+    "bytes": {
+      "mission": 173866,
+      "thumbnail": 48392
+    }
   },
   "async-iterators": {
     "family": "signal-basin",
     "fallback": "families/signal-basin.svg",
     "missionTarget": "lessons/async-iterators.webp",
-    "status": "pending-original-art",
+    "status": "approved",
     "concept": "signals arriving on the wind",
-    "composition": "Radio mast on a basin ridge with signal pulses arriving one at a time into an operator's notebook"
+    "mission": "lessons/async-iterators.webp",
+    "thumbnail": "lessons/async-iterators-300.webp",
+    "composition": "Signal pulses arriving one by one past the basin mast, an open logbook below",
+    "bytes": {
+      "mission": 148688,
+      "thumbnail": 41340
+    }
   },
   "optimistic-concurrency": {
     "family": "phantom-flats",

@@ -4,7 +4,7 @@ This brief is self-contained. Give it to an image-generation agent together with
 
 ## 1. What the art is for
 
-Faultline Frontier is a course in keeping backend services reliable, told as a space-western frontier: relay stations instead of servers, depots instead of queues, marshals instead of locks. Each of the 34 lessons gets one portrait illustration. It appears:
+Faultline Frontier is a course in keeping backend services reliable, told as a space-western frontier: relay stations instead of servers, depots instead of queues, marshals instead of locks. Each lesson gets one portrait illustration. It appears:
 
 - on lesson cards on the home page, **88–160 px wide** (most of the time it is seen this small);
 - at up to 600×800 in the lesson's header (7.3).
@@ -52,7 +52,7 @@ Each lesson belongs to a family. Images in a family share a setting, a lighting 
 
 **Category fallbacks:** `distributed-systems` can reuse the Breaker Ridge setting, and `python` the Forge setting.
 
-## 5. The 34 missions
+## 5. The missions
 
 Each line gives the lesson title (for context only; never put it in the image) and the picture to make.
 
@@ -71,6 +71,7 @@ Each line gives the lesson title (for context only; never put it in the image) a
 | `cache-creek` | The Stampede at Cache Creek | A crowd of riders converging on a small supply depot beside a creek, all at once. |
 | `noisy-neighbor` | The Noisy Neighbor | One shared relay tower overloaded with cables, one heavy line dominating; small lines squeezed at the edges. |
 | `adaptive-limits` | Measured Reactions | A big brass relay dial with a moving needle and a limit marker, mounted on a ridge-top post. |
+| `backpressure-and-queues` | The Bottleneck Trail: Backpressure and Bounded Queues | A line of wagons queued along a ridge trail under a storm, waiting for one gate tower that lets them through one at a time. |
 
 ### Phantom Flats
 
@@ -86,6 +87,8 @@ Each line gives the lesson title (for context only; never put it in the image) a
 | `phantom-commit` | The Phantom Commit | A receipt slip blowing away across the salt flat from an open telegraph office window. |
 | `snapshot-smuggler` | The Snapshot Smuggler | A courier on horseback carrying a sealed archive chest across the flat at dusk. |
 | `two-version-frontier` | The Two-Version Frontier | Old brass equipment and its new streamlined replacement standing side by side on the same workbench platform. |
+| `read-after-write-consistency` | Word Travels Slow: Read-After-Write Consistency | A ledger in the near office with a fresh entry, and across the salt flat a distant twin office that hasn't received it yet. |
+| `shipment-arrived-twice` | The Shipment That Arrived Twice | A supply wagon at the ledger office's loading dock, one solid crate unloaded and a translucent ghost copy of the same crate beside it. |
 
 ### Deadlock Canyon
 
@@ -94,6 +97,9 @@ Each line gives the lesson title (for context only; never put it in the image) a
 | `deadlines-and-concurrency` | Out of Time | A large station clock high on the canyon wall above two trails crossing below. |
 | `expiring-claim` | The Expiring Claim | A claim stake with a blank ticket nailed to it, an hourglass beside it almost run out. |
 | `stale-marshal` | The Stale Marshal | Two marshals' silhouettes at a single narrow gate, each reaching for its lock. |
+| `cancellation-and-rollback` | No Taking It Back: Cancellation, Commit, and Rollback | An assay bank counter with a stamped, inked ledger page, and through the window a rider already walking away down the canyon. |
+| `missing-supply-crate` | The Missing Supply Crate | A quartermaster's ledger open on a lectern at a canyon supply post, one row struck through twice, and an empty space on the shelf where the last crate stood. |
+| `request-deadlines` | Out of Time: Racing the Deadline | A station clock just short of the hour on the canyon wall, and below it a rider urging a horse toward a gate that is swinging shut. |
 
 ### Signal Basin
 
@@ -104,6 +110,8 @@ Each line gives the lesson title (for context only; never put it in the image) a
 | `poison-messages-and-shedding` | A Controlled Outcome for Every Message | One cracked, smoking message crate set apart in a fenced pen while others move on. |
 | `vanishing-checkpoint` | The Vanishing Checkpoint | A checkpoint marker on the basin trail fading out, the trail behind it clear and the trail ahead uncertain. |
 | `what-happened-vs-known` | What Happened vs What Is Known | Two clocks on the depot wall showing different times, and radio waves arriving late from a distant dish. |
+| `async-iterators` | Signals on the Wind: Async Iterators and Streaming | A radio mast on the basin ridge with signal pulses arriving one at a time, and an operator's logbook open below them. |
+| `silent-relay` | The Silent Relay | A telegraph relay tower on a mesa at night sending rings of signal into the sky, the faint early rings unanswered and the last one picked up by a distant dish. |
 
 ### Last Outpost
 
@@ -111,6 +119,7 @@ Each line gives the lesson title (for context only; never put it in the image) a
 |---|---|---|
 | `green-dashboard` | The Green Dashboard Incident | A monitor in the lookout glowing calm green while, through the window, a long trail of waiting wagons stretches away. |
 | `testing-assumptions` | Test the Assumptions | Test instruments (theodolite, gauges, probes) set up at a network split, measuring both sides of a broken line. |
+| `fault-injection` | Controlled Demolition: Fault Injection | The lookout's instrument desk with one cable deliberately unplugged and laid on the desk, every gauge still lit and watching. |
 
 ### Forge
 
@@ -119,6 +128,11 @@ Each line gives the lesson title (for context only; never put it in the image) a
 | `taskgroup` | TaskGroup: The Posse Stays Together | A posse of riders setting out together in tight formation from the forge yard (small distant figures). |
 | `to-thread` | to_thread: Don't Block the Trail | A worker at a separate workbench off to the side, doing slow heavy work, while the main trail stays clear. |
 | `context-vars` | ContextVars: Trace the Outlaws | A trail through the workshop yard marked with small trace flags that follow each path. |
+| `badge-without-bloodline` | A Badge Without a Bloodline | A star-shaped outline cut into a brass plate on the forge bench, with a plain iron star and an ornate brass star beside it that both fit the outline. |
+| `concurrency-limits` | Hold Your Horses: Concurrency Limits | Three smiths each working an anvil in the forge, while more riders wait their turn behind a rope barrier in the yard. |
+| `exception-groups` | When the Posse Falls Apart: ExceptionGroup and except* | Several riders' broken tack laid out together on the forge bench, each piece with its own tag. |
+| `fractured-watch` | The Fractured Watch | Three timber watchtowers seen through the forge doorway at night, all lit at once, one tower's lamp cracked. |
+| `yesterdays-weather` | Yesterday's Weather Report | A weather board on the workshop wall showing a bright sun, while a rust-coloured dust storm rolls toward the open doorway. |
 
 ## 6. How to produce and deliver
 
