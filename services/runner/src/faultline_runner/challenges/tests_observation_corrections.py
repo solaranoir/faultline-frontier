@@ -201,6 +201,11 @@ def test_lab_check_and_write_atomic(db_path):
         def cursor(self, factory=GatedCursor):
             return super().cursor(factory)
 
+        # Connection.execute makes its cursor through cursor() but then runs
+        # the statement in C, skipping GatedCursor.execute; route it through.
+        def execute(self, sql, parameters=()):
+            return self.cursor().execute(sql, parameters)
+
     statuses = []
 
     def writer(value):
