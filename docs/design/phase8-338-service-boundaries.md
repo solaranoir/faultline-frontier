@@ -188,11 +188,20 @@ Previous/next navigation follows registry order. Each lesson's debrief names the
 - **Quiz passes:** earlier passes stay passed.
 - **Credentials:** passport definitions are drafts. The moved quiz items now point at their new lessons, and the derived lists were recomputed as in issue 322. C-LO-02 (trace and log correlation) gains practical work in a second activity, the tracing challenge, so its Demonstrated level is now available. Only C-XT-05 is still unavailable. (`docs/design/phase6-taxonomy.md` still lists the original seven; it was already out of date after issues 287 and 325.)
 
+### Signals in the Dark route (owner-approved deviation from the kit)
+
+The route "Diagnose failures using evidence" promised traces across service boundaries, and listed Correct at the Boundary for them. After the split, tracing lives in Following the Signal, and the lab teaches correct writes with request IDs, explicitly not tracing. With the owner's approval, the route and its draft seal now require Following the Signal in the lab's place:
+
+- `docs/design/phase5/expeditions/candidates.json`: `lesson-service-boundaries-01` → `lesson-distributed-tracing`, a deliberate change to a kit input, so the route test still pins routes to the kit;
+- `src/content/atlas/routes.ts`: the step and its rationale;
+- `src/passport/definitions/seals.ts`: `seal-signals-in-the-dark`'s requirement, as version 2, following the file's rule that a route change is a new seal version. The seal is still a draft that nobody has earned, so no credential changes.
+
+Following the Signal is primary for C-LO-02 (trace and log correlation), which the route builds, and is the prerequisite of The Green Dashboard Incident, later on the same route.
+
 ### Remaining limitations
 
 - **Art:** the five new lessons use `pending-original-art` placeholders.
 - **Bounty prerequisites:** a bounty requires at most four lessons. Both lab bounties leave out Terms of the Treaty, which Carved in Stone already requires. The challenge bounty also requires its own lesson, so it leaves out Following the Signal, since its graded code uses request IDs, not traces.
-- **The Signals in the Dark route** still lists the lab, because the routes must match the kit's `candidates.json`. The lab no longer teaches tracing, so the route's rationale for it was reworded. Swapping in Following the Signal would also change the route and the Signals in the Dark seal; that is left for the owner.
 - **`http` and `json` code blocks** show lowercase captions, as described above.
 
 ### Budgets
