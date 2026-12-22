@@ -34,12 +34,12 @@ describe("territories", () => {
       counts[territory!] += 1;
     }
     expect(counts).toEqual({
-      "breaker-ridge": 11,
-      "signal-basin": 6,
-      "deadlock-canyon": 5,
-      "phantom-flats": 12,
-      "the-forge": 7,
-      "the-last-outpost": 3,
+      "breaker-ridge": 12,
+      "signal-basin": 8,
+      "deadlock-canyon": 6,
+      "phantom-flats": 13,
+      "the-forge": 10,
+      "the-last-outpost": 4,
     });
   });
 });
@@ -103,6 +103,7 @@ describe("curriculum graph", () => {
   it("indexes destinations by territory and edges in both directions", () => {
     expect(atlasIndex.destinationsByTerritory.get("the-last-outpost")).toEqual([
       "mission:fault-injection",
+      "mission:distributed-tracing",
       "mission:testing-assumptions",
       "mission:green-dashboard",
       "lab:silent-outpost",

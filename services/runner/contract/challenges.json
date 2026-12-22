@@ -37,6 +37,82 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-async-iterators": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from collections.abc import AsyncIterator\nfrom contextlib import aclosing  # noqa: F401  (you will want this)\nfrom typing import Any\n\n\nasync def readings(station: Any, start: int = 0) -> AsyncIterator[dict]:\n    \"\"\"Stream records from station, one page at a time, as an async generator.\n\n    - conn = await station.connect(start) opens a connection; conn.close()\n      closes it. Close it on every exit: finished, failed or abandoned.\n    - await conn.next_page() returns the next list of records (dicts with\n      an \"id\"); an empty list means the stream is finished.\n    - Fetch a page only when the consumer asks for more (pull-based).\n    - A ConnectionError from next_page() propagates to the consumer, who\n      keeps every record already yielded.\n    \"\"\"\n    yield {}  # replace with your implementation\n\n\nasync def take(stream: AsyncIterator[dict], n: int) -> list[dict]:\n    \"\"\"Return the first n records of stream and close it straight away.\n\n    Stopping early must still run the stream's cleanup before take() returns.\n    \"\"\"\n    pass\n\n\nasync def follow(station: Any, *, reconnects: int) -> AsyncIterator[dict]:\n    \"\"\"Stream every record once, reconnecting after a ConnectionError.\n\n    - Keep a checkpoint: the id after the last record delivered. Reconnect\n      with readings(station, checkpoint).\n    - A reconnected station may resend records you already delivered: skip\n      any record whose id is below the checkpoint.\n    - Allow at most `reconnects` reconnections in total; after that,\n      re-raise the ConnectionError.\n    \"\"\"\n    yield {}  # replace with your implementation\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "stream_yields_in_order",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "stream_is_pull_based",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "stream_partial_delivery_then_failure",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "take_closes_early",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "follow_resumes_from_checkpoint",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "follow_gives_up_after_reconnects",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-backpressure-and-queues": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio\nfrom collections.abc import Awaitable, Callable\nfrom typing import Any\n\n\ndef offer(queue: asyncio.Queue, item: Any) -> bool:\n    \"\"\"Admit item without waiting, or reject it.\n\n    Return True if the item was put on the queue, False if the queue is full.\n    Never wait and never raise for a full queue.\n    \"\"\"\n    pass\n\n\nasync def drain(\n    queue: asyncio.Queue,\n    process: Callable[[Any], Awaitable[Any]],\n    *,\n    workers: int,\n) -> tuple[list[Any], list[Any]]:\n    \"\"\"Process everything on the queue with `workers` concurrent workers.\n\n    - Each worker repeatedly takes an item and awaits process(item).\n    - An item whose process() returns goes in `done`; one whose process()\n      raises an Exception goes in `failed`, and the worker carries on.\n    - Call task_done() exactly once for every item taken, success or not.\n    - Wait for the queue to be fully processed (join()), then stop the\n      workers and wait for them to finish: no task may be left running.\n    - If drain() itself is cancelled, cancel the workers too, wait for them,\n      and let the cancellation propagate.\n    - Return (done, failed). Raise ValueError if workers < 1.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "queue_offer_rejects_when_full",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "queue_drain_processes_everything",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "queue_drain_records_failures",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "queue_drain_uses_the_worker_count",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "queue_drain_task_done_accounting",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "queue_drain_cancellation_cleans_up",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-badge-without-bloodline": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -113,6 +189,44 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-cancellation-and-rollback": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from contextlib import asynccontextmanager\n\n\n@asynccontextmanager\nasync def transaction(pool):\n    \"\"\"Run the body of an `async with` block in one database transaction.\n\n    pool.acquire() (awaitable) gives a connection; pool.release(conn) returns it.\n    A connection has awaitable begin(), commit() and rollback().\n\n    - Acquire a connection and begin() before the body runs; yield the connection.\n    - If the body finishes normally, commit().\n    - If the body raises anything, including CancelledError, roll back and\n      re-raise it unchanged.\n    - Once commit() has started, never roll back: the server may already\n      have applied it.\n    - Always release the connection, on every path.\n    \"\"\"\n    yield  # replace with your implementation\n\n\nasync def deposit(pool, request_id: str, account: str, amount: int) -> bool:\n    \"\"\"Credit `amount` to `account` exactly once per request_id.\n\n    Inside one transaction(pool): if conn.seen(request_id) (awaitable) is True,\n    change nothing and return False. Otherwise await conn.credit(account, amount)\n    and conn.record(request_id), and return True once the transaction commits.\n    A caller that retries with the same request_id must never be credited twice.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "tx_commits_on_success",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "tx_rolls_back_on_error",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "tx_cancel_before_commit_rolls_back",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "tx_cancel_after_commit_keeps_the_write",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "deposit_is_idempotent",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "deposit_retry_after_ambiguous_commit",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-circuit-breaker": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -179,6 +293,49 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-configured-callables-and-errors": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import json\nfrom collections.abc import Callable\nfrom functools import partial\nfrom typing import Any\n\n# transport(url, *, timeout) returns the response body as bytes.\nTransport = Callable[..., bytes]\n\n\nclass ProviderError(Exception):\n    \"\"\"Base class for failures of the solar data provider.\"\"\"\n\n\nclass ProviderUnavailable(ProviderError):\n    \"\"\"The provider could not be reached in time.\"\"\"\n\n\nclass ProviderResponseInvalid(ProviderError):\n    \"\"\"The provider answered with something we cannot read.\"\"\"\n\n\ndef fetch_json(\n    transport: Transport, base_url: str, path: str, *, timeout: float = 2.0\n) -> dict[str, Any]:\n    \"\"\"Call transport(base_url + path, timeout=timeout) and return the JSON object.\n\n    Translate narrowly, and keep the cause with raise ... from:\n    - ConnectionError or TimeoutError from the transport: ProviderUnavailable.\n    - A body that is not valid JSON (JSONDecodeError, UnicodeDecodeError):\n      ProviderResponseInvalid. Valid JSON that is not an object (a list,\n      a number) is also ProviderResponseInvalid.\n    - Anything else, such as a TypeError from a bug, a ValueError raised by\n      the transport itself, KeyboardInterrupt or CancelledError, propagates\n      unchanged.\n    \"\"\"\n    pass\n\n\ndef configure(transport: Transport, base_url: str, *, timeout: float = 2.0) -> Callable[..., dict[str, Any]]:\n    \"\"\"Return fetch_json with transport, base_url and timeout already supplied.\n\n    configured(\"/kp\") fetches base_url + \"/kp\" with the configured timeout,\n    and configured(\"/kp\", timeout=0.5) overrides it for that call only.\n    \"\"\"\n    pass\n\n\ndef to_problem(error: BaseException, request_id: str) -> tuple[int, dict[str, str]]:\n    \"\"\"Map an error to a public (status, body) for the API response.\n\n    - ProviderUnavailable: 503, type \"provider-unavailable\".\n    - ProviderResponseInvalid: 502, type \"provider-response-invalid\".\n    - Any other error: 500, type \"internal-error\".\n    The body is {\"type\": ..., \"title\": <fixed text for the type>, \"request_id\": request_id}.\n    Never put the error's message or its cause in the body: hosts, file\n    paths and SQL belong in the server's logs, found by request_id.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "cc_fetch_parses_json",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cc_configure_binds_and_overrides",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cc_translates_unavailable",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cc_translates_invalid_body",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cc_bugs_propagate_unchanged",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cc_problem_responses",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cc_problem_hides_internals",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-context-vars": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -216,6 +373,140 @@
       }
     ],
     "timeLimitSeconds": 5
+  },
+  "challenge-dataclasses-and-value-objects": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from dataclasses import dataclass\n\n\n@dataclass\nclass SignalReading:\n    \"\"\"A value object: equal when every field is equal, and never changed in place.\n\n    - Make it frozen and slotted.\n    - Validate in __post_init__ and raise ValueError for:\n      frequency_mhz not a number above 0; signal_db not a number from -200\n      to 50; receiver not a non-empty string; tags given as a single string.\n      A bool is not a number.\n    - Normalize: store frequency_mhz and signal_db as float, receiver\n      stripped and uppercased, and tags (any iterable of strings) as a tuple.\n    \"\"\"\n\n    frequency_mhz: float\n    signal_db: float\n    receiver: str\n    tags: tuple[str, ...] = ()\n\n\ndef with_signal(reading: SignalReading, signal_db: float) -> SignalReading:\n    \"\"\"A new reading with signal_db replaced and every other field kept.\n\n    The new value is validated like any other; the original is unchanged.\n    \"\"\"\n    pass\n\n\n@dataclass\nclass ObservationRecord:\n    \"\"\"A persisted entity: the same record when the id is the same.\n\n    - Compare and hash by id only.\n    - history starts empty and is never shared between records.\n    \"\"\"\n\n    id: int\n    reading: SignalReading\n    version: int = 1\n    history: list[SignalReading] | None = None\n\n\ndef apply_correction(record: ObservationRecord, signal_db: float) -> None:\n    \"\"\"Correct the record's signal in place.\n\n    Append the old reading to history, store the corrected reading, and add\n    1 to version. An invalid signal_db raises ValueError and changes nothing.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "dc_value_equality",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "dc_frozen_and_slotted",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "dc_invariants",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "dc_normalizes",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "dc_tags_cannot_change",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "dc_replace_validates",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "dc_entity_identity",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "dc_corrections_and_history",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-distributed-tracing": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import secrets\nfrom collections.abc import Iterator, MutableMapping\nfrom contextlib import contextmanager\nfrom contextvars import ContextVar\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass Span:\n    name: str\n    trace_id: str  # 32 lowercase hex characters, shared by the whole trace\n    span_id: str  # 16 lowercase hex characters, this operation's own id\n    parent_id: str | None  # the caller's span id, or None for a root span\n    sampled: bool\n\n\ndef new_trace_id() -> str:\n    return secrets.token_hex(16)\n\n\ndef new_span_id() -> str:\n    return secrets.token_hex(8)\n\n\n_current: ContextVar[Span | None] = ContextVar(\"current_span\", default=None)\n\n\ndef parse_traceparent(header: str | None) -> tuple[str, str, bool] | None:\n    \"\"\"Return (trace_id, parent_span_id, sampled) from a W3C traceparent header.\n\n    Format: version-traceid-parentid-flags, all lowercase hex, for example\n    00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01.\n    - version: 2 hex characters, never \"ff\". Version 00 has exactly four\n      fields. A higher version may append more fields: parse the first four\n      and ignore the rest.\n    - trace id: 32 hex, not all zeros. parent id: 16 hex, not all zeros.\n    - flags: 2 hex; sampled is bit 0 (flags 01 = sampled).\n    Return None for a missing or invalid header.\n    \"\"\"\n    pass\n\n\n@contextmanager\ndef span(name: str, headers: MutableMapping[str, str] | None = None) -> Iterator[Span]:\n    \"\"\"Start a span, make it the current span while the block runs, then restore.\n\n    - headers given (an incoming request): if they hold a valid traceparent\n      (header names are case-insensitive), continue that trace: same trace id\n      and sampled flag, a new span id, and the caller's span as parent.\n      Otherwise start a new trace: new trace id, no parent, sampled.\n    - headers None (local work): become a child of the current span, or start\n      a new trace if there is none.\n    - Restore the previous current span on exit, even if the block raises.\n      Concurrent requests must never see each other's spans.\n    \"\"\"\n    pass\n\n\ndef current_span() -> Span | None:\n    \"\"\"The span the calling code is running in, or None.\"\"\"\n    pass\n\n\ndef inject(headers: MutableMapping[str, str]) -> MutableMapping[str, str]:\n    \"\"\"Write the current span's traceparent into outgoing headers and return them.\n\n    The receiver's parent must be this span, so the parent field is this\n    span's own id. Flags are 01 when sampled, 00 when not. With no current\n    span, return the headers unchanged.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "tr_parse_valid",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "tr_parse_rejects_invalid",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "tr_parse_future_version",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "tr_continue_remote_trace",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "tr_new_trace_when_header_invalid",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "tr_local_children_and_reset",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "tr_inject_across_hops",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "tr_context_isolation",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-exception-groups": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from collections.abc import Callable, Iterable\nfrom typing import Any\n\n\ndef leaves(error: BaseException) -> list[BaseException]:\n    \"\"\"Every non-group exception inside error, in order, through any nesting.\n\n    A plain exception is its own only leaf.\n    \"\"\"\n    pass\n\n\ndef check_all(items: Iterable[Any], check: Callable[[Any], Any]) -> list[Any]:\n    \"\"\"Call check(item) for every item, even after some have failed.\n\n    - If none fail, return the results in item order.\n    - Otherwise raise ExceptionGroup containing every Exception raised, in\n      item order, with a message like \"2 of 5 checks failed\".\n    - Only collect Exception: anything else (KeyboardInterrupt,\n      CancelledError) propagates at once.\n    \"\"\"\n    pass\n\n\ndef import_batch(items: Iterable[Any], check: Callable[[Any], Any]) -> tuple[list[Any], list[str]]:\n    \"\"\"Validate a batch all-or-nothing with check_all().\n\n    - All valid: return (results, []).\n    - ValueError is an expected, per-record problem: if every failure is a\n      ValueError (at any nesting depth), return ([], reasons), where reasons\n      is str() of each ValueError leaf, in order.\n    - Any other failure is unexpected: it must propagate in an exception\n      group that does not contain the ValueErrors. Use except*.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "eg_leaves_flatten_nested",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "eg_check_all_runs_every_item",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "eg_check_all_lets_base_exceptions_through",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "eg_import_batch_accepts_clean_batch",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "eg_import_batch_rejects_expected_failures",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "eg_unexpected_failures_propagate",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
   },
   "challenge-expiring-claim": {
     "memoryLimitMb": 128,
@@ -564,6 +855,97 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-observation-corrections": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import sqlite3\nimport uuid\nfrom collections.abc import Mapping\nfrom typing import Any\n\n\ndef handle_patch(\n    conn: sqlite3.Connection,\n    observation_id: str,\n    body: Any,\n    headers: Mapping[str, str],\n    log: list[dict[str, Any]],\n) -> tuple[int, dict[str, Any]]:\n    \"\"\"PATCH /observations/{observation_id}: correct one observation's signal_db.\n\n    Table: observations(id INTEGER PRIMARY KEY, signal_db REAL, version INTEGER).\n\n    Request id: the X-Request-ID header (any letter case) if present and not\n    empty, otherwise a new uuid4 hex. Every response body has \"request_id\".\n\n    Validation (422, nothing written):\n    - observation_id must be the digits of an integer of at least 1.\n    - body must be a dict with signal_db, a number from -200 to 50, and\n      expected_version, an int of at least 1. A bool is neither. Ignore\n      other fields.\n    - Respond {\"error\": \"validation\", \"fields\": [every bad field, sorted], \"request_id\": ...}.\n\n    Write with one conditional UPDATE that also adds 1 to version, then:\n    - 200 {\"id\": int, \"signal_db\": float, \"version\": new version, \"request_id\": ...},\n      and log {\"event\": \"observation.corrected\", \"request_id\", \"observation_id\", \"version\"}.\n    - Row at another version: 409 {\"error\": \"version_conflict\", \"current_version\": ..., \"request_id\": ...},\n      and log {\"event\": \"observation.conflict\", \"request_id\", \"observation_id\",\n      \"expected_version\", \"current_version\"}.\n    - No such row: 404 {\"error\": \"not_found\", \"request_id\": ...}.\n    - sqlite3.OperationalError (for example \"database is locked\"): 503\n      {\"error\": \"unavailable\", \"request_id\": ...}, with no database message in\n      the body, and log {\"event\": \"observation.failed\", \"request_id\",\n      \"observation_id\", \"error\": the exception's class name}.\n    Never leave a transaction open.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "lab_success",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "lab_versions_increment",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "lab_stale_writer_conflicts",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "lab_missing_is_404",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "lab_validation",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "lab_request_ids",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "lab_concurrent_writers",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "lab_check_and_write_atomic",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "lab_busy_database_is_503",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 15
+  },
+  "challenge-optimistic-concurrency": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import sqlite3\n\n\nclass NotFound(Exception):\n    \"\"\"The observation does not exist (an API answers 404).\"\"\"\n\n    def __init__(self, observation_id: int):\n        super().__init__(f\"observation {observation_id} does not exist\")\n        self.observation_id = observation_id\n\n\nclass VersionConflict(Exception):\n    \"\"\"The observation exists but is no longer at the expected version (409).\"\"\"\n\n    def __init__(self, observation_id: int, expected: int, current: int):\n        super().__init__(\n            f\"observation {observation_id} is at version {current}, not {expected}\"\n        )\n        self.observation_id = observation_id\n        self.expected = expected\n        self.current = current\n\n\ndef correct_signal(\n    conn: sqlite3.Connection, observation_id: int, signal_db: float, expected_version: int\n) -> int:\n    \"\"\"Store a corrected signal_db only if the row is still at expected_version.\n\n    Table: observations(id INTEGER PRIMARY KEY, signal_db REAL, version INTEGER).\n\n    - Success: set signal_db, add 1 to version, commit, return the new version.\n    - The row exists at another version: raise VersionConflict with its\n      current version, and change nothing.\n    - No such row: raise NotFound.\n    - A database error (for example \"database is locked\") is not a conflict:\n      let it propagate.\n    - Never leave a transaction open when the function returns or raises.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "occ_success_increments_version",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "occ_stale_version_conflicts",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "occ_missing_is_not_found",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "occ_concurrent_writers_one_wins",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "occ_check_and_write_are_atomic",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "occ_busy_database_is_not_a_conflict",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 15
+  },
   "challenge-out-of-order": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -792,6 +1174,54 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-service-contracts": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from collections.abc import Iterable, Mapping\nfrom dataclasses import dataclass\nfrom datetime import datetime\nfrom typing import Any\n\n\n@dataclass(frozen=True)\nclass SolarReading:\n    timestamp: datetime  # timezone-aware\n    kp_index: float  # planetary K index, 0 to 9\n    speed_km_s: float | None  # solar wind speed in km/s; optional\n\n\nclass ContractViolation(ValueError):\n    def __init__(self, problems: list[str]):\n        super().__init__(\"; \".join(problems))\n        self.problems = problems  # each starts with the field name and a colon\n\n\ndef read_reading(payload: Mapping[str, Any]) -> SolarReading:\n    \"\"\"Read one provider response as a tolerant reader that is strict about what it uses.\n\n    - Ignore fields you don't use: the provider may add fields at any time.\n    - timestamp (required): an ISO 8601 string with a UTC offset, such as\n      \"2026-10-19T12:00:00Z\". A number, or a time without an offset, is a problem.\n    - kp_index (required): an int or float from 0 to 9. A string such as \"4.0\"\n      or a bool is a problem: don't coerce.\n    - speed_km_s (optional, may be missing or None): if present, a number >= 0.\n    Collect every problem, each as \"<field>: <reason>\", in the order\n    timestamp, kp_index, speed_km_s, and raise ContractViolation(problems).\n    \"\"\"\n    pass\n\n\n@dataclass(frozen=True)\nclass FieldSpec:\n    type: str  # \"string\", \"number\" or \"timestamp\"\n    required: bool\n    unit: str | None = None\n\n\ndef breaking_changes(\n    old: Mapping[str, FieldSpec], new: Mapping[str, FieldSpec], used: Iterable[str]\n) -> list[str]:\n    \"\"\"Changes from old to new that break a tolerant consumer of these fields.\n\n    Only fields in used matter, checked in sorted order. For each, report:\n    - \"<field>: removed\" if new no longer has it; otherwise, in this order,\n    - \"<field>: type <old> -> <new>\" if its type changed,\n    - \"<field>: unit <old> -> <new>\" if its unit changed,\n    - \"<field>: no longer required\" if it was required and now is not.\n    Added fields and changes to unused fields are not breaking.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "ct_reads_current_payload",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ct_tolerates_additions",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ct_rejects_renamed_field",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ct_no_silent_coercion",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "ct_semantic_range",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "ct_reports_every_problem",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ct_breaking_changes",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "ct_unused_and_additive_changes_are_safe",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-shipment-arrived-twice": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -820,6 +1250,44 @@
       {
         "points": 25,
         "testId": "shipment_concurrent_duplicates_apply_once",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-signal-pipeline": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio  # noqa: F401\nfrom collections.abc import AsyncIterator, Awaitable, Callable\nfrom contextlib import aclosing  # noqa: F401\nfrom dataclasses import dataclass, field\n\n\n@dataclass\nclass Report:\n    \"\"\"Where run_pipeline() records each observation's outcome, by id.\"\"\"\n\n    succeeded: list[int] = field(default_factory=list)\n    failed: list[int] = field(default_factory=list)\n\n\nasync def run_pipeline(\n    source: AsyncIterator[dict],\n    process: Callable[[dict], Awaitable[None]],\n    report: Report,\n    *,\n    workers: int = 2,\n    capacity: int = 5,\n) -> None:\n    \"\"\"Feed observations from source through a bounded queue to workers.\n\n    - Admission: put each observation on an asyncio.Queue(maxsize=capacity),\n      waiting while it is full, so the source is not read ahead.\n    - Processing: `workers` concurrent workers await process(observation).\n      Success appends observation[\"id\"] to report.succeeded; an Exception\n      appends it to report.failed, and the worker carries on.\n    - Normal end: when the source is exhausted, wait until every accepted\n      observation is processed, then stop the workers and wait for them.\n    - Source failure: if the source raises, finish every observation already\n      accepted, stop the workers, then re-raise the source's error.\n    - Cancellation: stop reading, cancel the workers, wait for them, and let\n      the cancellation propagate.\n    - Always close the source and leave no task running.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 20,
+        "testId": "pipeline_accounts_for_every_observation",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "pipeline_queue_is_bounded",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "pipeline_honors_workers_and_capacity",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "pipeline_completion_order_is_recorded",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "pipeline_source_failure_drains_accepted",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "pipeline_cancellation_cleans_up",
         "visibility": "hidden"
       }
     ],

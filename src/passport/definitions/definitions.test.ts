@@ -177,8 +177,9 @@ describe("the competency definitions", () => {
       .map((d) => d.id);
     // Issue 287's labs gave C-BR-02, C-SB-01, C-FG-02 and C-XT-01 a second
     // practical activity, and issue 325's fault-injection lab did the same for
-    // C-XT-03, so they can now be demonstrated.
-    expect(unavailable).toEqual(["C-LO-02", "C-XT-05"]);
+    // C-XT-03, so they can now be demonstrated. Issue 338's tracing challenge
+    // gave C-LO-02 its second activity.
+    expect(unavailable).toEqual(["C-XT-05"]);
   });
 
   it("list every non-warm-up practical item for the competency at Applied", () => {

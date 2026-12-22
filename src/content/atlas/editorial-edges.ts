@@ -41,7 +41,7 @@ export const editorialEdges: readonly EditorialEdge[] = [
     to: "concept:C-LO-02",
     relationship: "related",
     explanation: "ContextVars carry a trace id through concurrent tasks without passing it through every function.",
-    evidence: ["context-vars"],
+    evidence: ["context-vars", "distributed-tracing"],
   },
   {
     from: "concept:C-PF-01",
@@ -109,7 +109,7 @@ export const editorialEdges: readonly EditorialEdge[] = [
     to: "concept:C-PF-02",
     relationship: "contrasts",
     explanation: "Cancelling a task stops its work but doesn't undo what it has already written. Rolling back is a separate step.",
-    evidence: ["backpressure-and-failures"],
+    evidence: ["cancellation-and-rollback"],
   },
 
   // extends: foundation to expanded

@@ -1,70 +1,80 @@
 import { SimulationSchema } from "../../schemas/simulation";
 
+/**
+ * Issue 322: rewritten for the Signal Processing Pipeline lab. The breaker
+ * steps moved out (Circuit Breaker Recovery teaches them), the queue steps
+ * to The Bottleneck Trail and the cancellation step to No Taking It Back.
+ */
 export const backpressureAndFailuresSimulation = SimulationSchema.parse({
   id: "sim-backpressure-and-failures-01",
-  title: "The Spot Flood",
+  title: "Twenty Signals, Two Workers",
   description:
-    "A radio-spot ingestion pipeline meets a failing model API, a producer that outruns its database writer, and a cancelled request.",
-  category: "reliability",
+    "Run the relay's signal pipeline: twenty observations, a queue of five, two workers, corrupt observations, a dropped link and a clean shutdown.",
+  category: "messaging",
   initialState:
-    "Ingestion receives 1,000 spots/s; the database writer persists 600/s; the propagation-model API sits behind a circuit breaker (threshold 5, cool-down 30 s).",
+    "An async generator yields 20 radio observations. The producer admits them to an asyncio.Queue(maxsize=5); two workers process them.",
   learningObjective:
-    "Tell accepted work from finished work, and choose the right protection for each failure: breaker, bounded queue, or idempotent retry.",
+    "Follow every observation through the pipeline's states, and check the invariants that prove nothing was lost, duplicated or left running.",
   steps: [
     {
-      id: "unbounded-queue",
-      title: "Incident 1: The queue that only grows",
+      id: "admission",
+      title: "Admission: The queue fills",
       description:
-        "Spots go into an unbounded in-memory queue. After 60 seconds the backlog is about 24,000 spots, and memory keeps climbing.",
+        "Both workers are busy on observations 0 and 1. Observations 2 to 6 fill the queue, and the producer holds observation 7 in put().",
       systemState:
-        "BROKEN: backlog 24,000 and growing by 400/s; the oldest spot is 40 seconds stale.",
-      metrics: { incoming_per_s: 1000, persisted_per_s: 600, backlog: 24000 },
+        "BLOCKED: 8 read, 5 queued, 2 active, 1 held; the source is not read further.",
+      metrics: { read: 8, queued: 5, active: 2, held: 1 },
       explanation:
-        "An unbounded queue postpones overload instead of handling it. Nothing has failed yet, which is exactly why it is dangerous.",
+        "read = held + queued + active + finished. With capacity 5 and 2 workers, at most 8 observations are read but not finished.",
     },
     {
-      id: "bounded-queue",
-      title: "Repair: Bound the queue",
+      id: "processing-failures",
+      title: "Processing: Corrupt observations",
       description:
-        "The queue is capped at 10. When it is full, the producer waits (or, for droppable data, rejects explicitly and counts the rejection).",
+        "Observations 3, 10 and 17 are corrupt. Their workers record them as failed, call task_done() and carry on.",
       systemState:
-        "PROTECTED: queue depth never exceeds 10; intake slows to 600/s; no spot disappears silently.",
-      metrics: { max_queue_depth: 10, lost_silently: 0 },
+        "RUNNING: 3 failed, the rest succeeding; both workers alive.",
+      metrics: { failed: 3, workers_alive: 2 },
       explanation:
-        "Backpressure pushes the limit back to the source, where it can be handled deliberately: slow down, shed, or scale.",
+        "An expected processing error is an outcome to record, not a reason to stop a worker.",
     },
     {
-      id: "breaker-opens",
-      title: "Incident 2: The model API goes down",
+      id: "completion-order",
+      title: "Observation: Out of order",
       description:
-        "Five consecutive calls fail. The breaker opens, and the sixth request is rejected in microseconds without calling the API.",
+        "Observation 5 is slow, so 6 finishes first. The succeeded list reads 0, 1, 2, 4, 6, 5, ...",
       systemState:
-        "OPEN: requests fail fast; worker threads are not tied up waiting on a dead dependency.",
-      metrics: { consecutive_failures: 5, calls_while_open: 0 },
+        "CORRECT: outcomes recorded in completion order; compared as sorted lists.",
+      metrics: { workers: 2, arrival_order_preserved: 0 },
       explanation:
-        "Failing fast keeps a broken dependency from consuming every worker and spreading the outage.",
+        "Two workers finish in whatever order processing completes. Never compare outcomes in arrival order.",
     },
     {
-      id: "half-open",
-      title: "Recovery: One probe after 30 seconds",
+      id: "source-interruption",
+      title: "Interruption: The link drops after 7",
       description:
-        "After the cool-down the breaker goes half-open and lets a single trial request through. It succeeds, and the breaker closes.",
+        "In a second run the source raises ConnectionError after 7 observations. The pipeline stops reading, finishes the 7 it accepted, stops the workers and re-raises.",
       systemState:
-        "CLOSED: normal traffic resumes. Had the probe failed, the breaker would have reopened for another 30 seconds.",
-      metrics: { probes: 1, state_closed: 1 },
+        "INCOMPLETE but exact: 7 accounted for; the caller sees the ConnectionError.",
+      metrics: { accepted: 7, accounted_for: 7, leftover_tasks: 0 },
       explanation:
-        "Test this with a fake clock: advance 30 seconds instead of waiting. Limit half-open probes so recovery itself does not cause a stampede.",
+        "Finish what was accepted, then report the failure: the report stays exact and the caller knows the run was cut short.",
     },
     {
-      id: "cancel-not-rollback",
-      title: "Incident 3: The client hangs up",
+      id: "accounting",
+      title: "Shutdown: Every observation, once",
       description:
-        "A client cancels a slow request after 2 seconds. The server's database transaction committed at 1.9 seconds.",
+        "The full run ends: join() returns, the workers are cancelled and gathered, and the source is closed.",
       systemState:
-        "COMMITTED: the write stands even though the client saw a cancellation; its retry must be idempotent.",
-      metrics: { client_timeout_ms: 2000, committed_at_ms: 1900 },
+        "DONE: sorted(succeeded + failed) == list(range(20)); no id in both; no task left running.",
+      metrics: {
+        succeeded: 17,
+        failed: 3,
+        accounted_for: 20,
+        leftover_tasks: 0,
+      },
       explanation:
-        "Cancellation stops the caller, not work that already finished elsewhere. Uncommitted work should roll back; committed work needs idempotency.",
+        "The accounting invariant from the original lab, plus the runtime ones: capacity never exceeded, workers cleaned up.",
     },
   ],
 });

@@ -20,7 +20,7 @@ export const twoVersionLesson = LessonSchema.parse({
   ],
   prerequisites: [
     "Test the Assumptions: Hot Partitions, Safe Migrations, and Mutation Testing",
-    "Correct at the Boundary: Lost Updates, Traces, and Contracts",
+    "Terms of the Treaty: Service Contracts and Compatibility",
   ],
   content: [
     {

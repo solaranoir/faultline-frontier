@@ -21,7 +21,7 @@ export const referenceEntries: ReferenceEntry[] = [
     return weather.result(), alerts.result()`,
     testingTip:
       "Make one child fail and assert that the other was cancelled and its cleanup ran. Catch the failure with `except*`.",
-    lessons: ["taskgroup", "testing-assumptions"],
+    lessons: ["taskgroup", "exception-groups", "testing-assumptions"],
   },
   {
     id: "to-thread",
@@ -85,7 +85,7 @@ async def fetch(record_id):
         raise`,
     testingTip:
       "Cancel the caller mid-write and assert that the record was still stored exactly once.",
-    lessons: ["retries-and-shutdown", "vanishing-checkpoint", "overloaded-outpost"],
+    lessons: ["cancellation-and-rollback", "retries-and-shutdown", "vanishing-checkpoint", "overloaded-outpost"],
   },
   {
     id: "contextvars",
@@ -142,7 +142,7 @@ async def handle(identifier):
     return result`,
     testingTip:
       "Drive the breaker with a fake clock through closed, open, half-open and closed again. Assert that the open state never calls the dependency.",
-    lessons: ["backpressure-and-failures", "circuit-breaker-recovery", "recovery-stampede"],
+    lessons: ["circuit-breaker-recovery", "recovery-stampede"],
   },
   {
     id: "retry-jitter",
@@ -413,7 +413,7 @@ SET balance = :balance, version = version + 1
 WHERE id = :id AND version = :expected_version;`,
     testingTip:
       "Have two writers read version 7. Assert that exactly one update succeeds.",
-    lessons: ["service-boundaries", "last-item", "snapshot-smuggler"],
+    lessons: ["optimistic-concurrency", "service-boundaries", "last-item", "snapshot-smuggler"],
   },
   {
     id: "atomic-update",
@@ -673,7 +673,7 @@ class Observation:
 updated = replace(original, signal_db=-12, version=2)`,
     testingTip:
       "Assert that assignment raises FrozenInstanceError, and that a list field is shared between the original and the copy.",
-    lessons: ["service-boundaries", "last-item"],
+    lessons: ["dataclasses-and-value-objects", "last-item"],
   },
   {
     id: "default-factory",
@@ -756,7 +756,7 @@ def _(value: str) -> str:
         raise DataProviderError("solar provider failed") from error`,
     testingTip:
       "Assert the domain error type, and that `__cause__` is the original error.",
-    lessons: ["service-boundaries"],
+    lessons: ["configured-callables-and-errors"],
   },
   {
     id: "strenum-transitions",
@@ -815,7 +815,7 @@ async def managed_connection(pool):
         self.now += seconds`,
     testingTip:
       "Test the boundaries one millisecond either side of expiry, and test a clock that goes backwards.",
-    lessons: ["backpressure-and-failures", "tail-latency-and-isolation", "expiring-claim"],
+    lessons: ["circuit-breaker-recovery", "tail-latency-and-isolation", "expiring-claim"],
   },
   {
     id: "hypothesis-properties",
@@ -986,7 +986,7 @@ def should_page(short, long, threshold=14.4):
     return f"{version}-{trace_id}-{secrets.token_hex(8)}-{flags}"`,
     testingTip:
       "Assert that the downstream span keeps the trace ID and has a new span ID.",
-    lessons: ["service-boundaries", "green-dashboard"],
+    lessons: ["distributed-tracing", "green-dashboard"],
   },
   {
     id: "loop-lag",

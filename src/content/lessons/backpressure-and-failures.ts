@@ -1,345 +1,192 @@
 import { LessonSchema } from "../../schemas/lesson";
 
-/** Daily Engineering Brief, Edition 3 (October 18, 2026). Issue #12. */
+/**
+ * Daily Engineering Brief, Edition 3 (October 18, 2026). Issue #12.
+ * Issue 322 split its topics into four lessons; this module is now the
+ * cumulative lab that combines them. Same id and slug, so progress carries over.
+ */
 export const backpressureAndFailuresLesson = LessonSchema.parse({
   id: "lesson-backpressure-and-failures-01",
   slug: "backpressure-and-failures",
-  title: "Accepting Work Isn't Finishing It: Breakers, Backpressure, and Concurrent Failures",
+  title: "Accepting Work Isn't Finishing It: The Signal Processing Pipeline",
   summary:
-    "October 18 engineering lab: circuit-breaker states with a fake clock, bounded queues, cancellation vs rollback, except*, async iterators, and asyncio.Queue.",
+    "Build the relay's whole pipeline: a stream of twenty radio observations, a queue of five, two workers, failures along the way, and an account of every observation at the end. Bounded admission, concurrent processing, expected failures, exact accounting and a clean shutdown, in one engineering lab.",
   category: "distributed-systems",
   difficulty: "intermediate",
-  estimatedMinutes: 55,
+  codingChallengeId: "challenge-signal-pipeline",
+  estimatedMinutes: 45,
   learningObjectives: [
-    "Implement and test closed, open, and half-open circuit-breaker states with an injected clock",
-    "Apply backpressure with bounded queues instead of letting work pile up",
-    "Explain why cancelling a caller is not the same as rolling back remote work",
-    "Handle several concurrent failures with ExceptionGroup and except*",
-    "Stream values with async generators and test failures midway through a stream",
-    "Coordinate producers and consumers with asyncio.Queue, task_done(), and join()",
+    "Assemble a producer, a bounded queue and a pool of workers into one pipeline",
+    "Define the states an observation passes through, and the invariants that hold at every moment",
+    "Set explicit policies for processing errors, unexpected failures, source interruption, cancellation and shutdown",
+    "Distinguish completion order from arrival order",
+    "Test queue capacity, producer blocking, worker cleanup and exactly-once accounting",
   ],
   prerequisites: [
-    "Circuit Breaker Recovery",
-    "TaskGroup: The Posse Stays Together",
-    "Out of Time: Deadlines, Consistency, and Concurrency Limits",
+    "The Bottleneck Trail: Backpressure and Bounded Queues",
+    "No Taking It Back: Cancellation, Commit, and Rollback",
+    "When the Posse Falls Apart: ExceptionGroup and except*",
+    "Signals on the Wind: Async Iterators and Streaming",
   ],
   content: [
     {
       type: "text",
       content:
-        "MISSION: A service that can accept 1,000 events per second but finish only 600 is not healthy; it is failing slowly. This lab covers the tools that keep accepted work and finished work in balance, and that keep one failing dependency from taking everything else down with it.",
+        "MISSION: A service that can accept 1,000 events per second but finish only 600 is not healthy; it is failing slowly. The relay station's radio pipeline has to accept observations no faster than it can process them, keep going when individual observations are corrupt, and at the end say exactly what happened to every one. This lab puts together the four lessons before it: the bounded queue and workers from The Bottleneck Trail, the stream from Signals on the Wind, and the failure handling from No Taking It Back and When the Posse Falls Apart.",
     },
-
-    // 1. Circuit breakers
     {
       type: "text",
       content:
-        "1. Circuit breakers. A breaker sits in front of a dependency and has three states. CLOSED: requests pass and failures are counted. OPEN: requests are rejected immediately without touching the dependency. HALF-OPEN: after a cool-down, a trial request decides whether to close again or reopen. Example: after five consecutive failures calling a propagation-model API, the breaker opens for 30 seconds.",
+        "45-MINUTE LAB: Build the signal processing pipeline. (1) Read twenty radio observations from an async generator. (2) Admit them through an asyncio.Queue(maxsize=5), so the producer waits when the queue is full. (3) Process them with two concurrent workers. (4) Let some observations fail processing, intermittently. (5) Record which succeeded and which failed. (6) Prove that every observation is accounted for exactly once, and that nothing is left running afterwards. The optional Proving Grounds grades exactly this.",
+    },
+    {
+      type: "text",
+      content:
+        "1. The architecture. Source: an async generator yielding observations, pulled one at a time. Producer: a loop that takes each observation from the source and awaits queue.put(), which waits while five are already queued; that wait is the backpressure, and because the source is pull-based it is never read further ahead than the queue allows. Workers: two tasks that each loop forever, taking an observation, awaiting process(), recording the outcome and calling task_done(). Report: two lists of ids, succeeded and failed. Shutdown: when the source is exhausted, join() the queue, then cancel the workers and wait for them.",
     },
     {
       type: "code",
       language: "python",
-      code: `import time
-from collections.abc import Callable
-
-class CircuitOpen(Exception):
-    """Rejected without calling the dependency."""
-
-class CircuitBreaker:
-    def __init__(self, threshold: int = 5, reset_after: float = 30.0,
-                 clock: Callable[[], float] = time.monotonic):
-        self.threshold = threshold
-        self.reset_after = reset_after
-        self.clock = clock          # injected, so tests control time
-        self.failures = 0
-        self.state = "closed"
-        self.opened_at = 0.0
-
-    def call(self, operation):
-        if self.state == "open":
-            if self.clock() - self.opened_at < self.reset_after:
-                raise CircuitOpen()
-            self.state = "half-open"   # cool-down over: allow a trial
-
-        try:
-            result = operation()
-        except Exception:
-            self._record_failure()
-            raise
-        self.failures = 0
-        self.state = "closed"
-        return result
-
-    def _record_failure(self):
-        self.failures += 1
-        if self.state == "half-open" or self.failures >= self.threshold:
-            self.state = "open"
-            self.opened_at = self.clock()`,
+      code: `# Illustrative. The signal processing pipeline.
+#
+#  observations()       producer             queue (maxsize 5)       workers (2)
+#  async generator ──► async for ... ──put()──► [ · · · · · ] ──get()──► process() ─┬─► succeeded
+#   (pulled one        waits here when                                              └─► failed
+#    at a time)        the queue is full                         task_done() for each
+#
+#  shutdown: source exhausted → await queue.join() → cancel workers → gather them`,
       explanation:
-        "The Proving Grounds challenge for Circuit Breaker Recovery grades the counting part of this class. Here it gains the cool-down and the half-open trial. A failed trial reopens immediately: one bad probe is enough evidence.",
+        "Illustrative. Each arrow is a handoff with a limit: the producer pulls one observation at a time, the queue holds at most five, and at most two are in process() at once.",
     },
-    {
-      type: "code",
-      language: "python",
-      code: `import pytest
-
-class FakeClock:
-    def __init__(self):
-        self.now = 0.0
-    def __call__(self):
-        return self.now
-
-def test_breaker_opens_fails_fast_and_recovers():
-    clock = FakeClock()
-    breaker = CircuitBreaker(threshold=5, reset_after=30, clock=clock)
-    calls = 0
-
-    def failing():
-        nonlocal calls
-        calls += 1
-        raise ConnectionError("model API down")
-
-    for _ in range(5):
-        with pytest.raises(ConnectionError):
-            breaker.call(failing)
-
-    with pytest.raises(CircuitOpen):
-        breaker.call(failing)
-    assert calls == 5            # the 6th request never reached the dependency
-
-    clock.now += 30              # no real waiting
-    assert breaker.call(lambda: "ok") == "ok"
-    assert breaker.state == "closed"`,
-      explanation:
-        "Inject five failures, prove the sixth request never reaches the dependency, advance the fake clock by 30 seconds, and check that a successful trial closes the circuit.",
-    },
-    {
-      type: "callout",
-      variant: "warning",
-      content:
-        "Half-open is where breakers go wrong under concurrency: if every waiting request is let through the moment the cool-down ends, the recovering dependency is flattened again. Allow a limited number of probes (often one) and reject the rest until the probe settles. Edition 15 tests this with ten concurrent requests.",
-    },
-
-    // 2. Backpressure
     {
       type: "text",
       content:
-        "2. Backpressure. A producer at 1,000 events per second feeding a consumer at 600 grows its queue by about 400 events every second. An unbounded queue does not remove that overload; it postpones it while consuming memory, and every queued event gets staler. Backpressure makes the producer feel the consumer's limit: a bounded queue that blocks the producer, producer throttling, or an explicit rejection.",
+        '2. The states of an observation. Every observation is, at any moment, in exactly one state. Unread: still in the source. Held: read by the producer, waiting in put() for room. Queued: in the queue. Active: taken by a worker, inside process(). Succeeded or failed: outcome recorded. Accepted means read from the source, so held, queued, active and finished all count as accepted. Naming the states turns "every observation is accounted for" into arithmetic you can check while the pipeline runs, not only at the end.',
     },
-    {
-      type: "code",
-      language: "python",
-      code: `import asyncio
-
-async def test_bounded_queue_applies_backpressure():
-    queue: asyncio.Queue[int] = asyncio.Queue(maxsize=10)
-    consumed: list[int] = []
-    peak = 0
-
-    async def producer():
-        nonlocal peak
-        for item in range(100):
-            await queue.put(item)          # blocks while the queue is full
-            peak = max(peak, queue.qsize())
-
-    async def slow_consumer():
-        for _ in range(100):
-            consumed.append(await queue.get())
-            await asyncio.sleep(0)         # deliberately slower than the producer
-            queue.task_done()
-
-    await asyncio.gather(producer(), slow_consumer())
-
-    assert peak <= 10                      # never exceeds capacity
-    assert consumed == list(range(100))    # nothing disappeared`,
-      explanation:
-        "Assert all three properties from the brief: the queue never exceeds 10, the producer waits instead of overflowing, and every message is accounted for. To reject instead of block, use put_nowait() and handle asyncio.QueueFull explicitly.",
-    },
-
-    // 3. Distributed cancellation
     {
       type: "text",
       content:
-        "3. Cancellation does not cross the network. A client that gives up after two seconds cancels its own task, but the database transaction or downstream request it started may keep running. If the remote side has already committed, cancelling the caller cannot undo it.",
+        "3. Invariants and their assumptions. At every moment: read = held + queued + active + succeeded + failed; queued ≤ 5; active ≤ 2; held ≤ 1. So at most 5 + 2 + 1 = 8 observations have been read but not finished, which is what the bounded queue buys: memory and staleness are capped no matter how fast the source could go. After a normal run: sorted(succeeded + failed) == list(range(20)), with no id in both lists. These hold under stated assumptions: one producer; ids unique and 0 to 19; process() either returns or raises an Exception; task_done() is called exactly once per get(); and nobody else touches the queue. Break an assumption, such as a source that repeats an id, and the invariant needs restating, not just retesting.",
     },
-    {
-      type: "callout",
-      variant: "important",
-      content:
-        "Cancellation is not rollback. Test cancellation at every resource boundary: start a long operation, cancel the calling task, then assert that connections were released, no half-written state remains, and an uncommitted transaction was rolled back. For work that may already have committed, make retries idempotent rather than hoping cancellation undoes it.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import asyncio
-
-async def test_cancelled_caller_rolls_back_uncommitted_work(fake_db):
-    started = asyncio.Event()
-
-    async def transfer():
-        async with fake_db.transaction():     # rolls back on any exception
-            await fake_db.debit("A", 100)
-            started.set()
-            await asyncio.Event().wait()      # stuck before commit
-
-    task = asyncio.create_task(transfer())
-    await started.wait()
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
-
-    assert fake_db.balance("A") == 1_000      # debit rolled back
-    assert fake_db.open_connections == 0      # connection released`,
-      explanation:
-        "Use Events, not sleeps, to cancel at an exact point. A real database needs the same test against a real connection, because the rollback has to happen on the server.",
-    },
-
-    // 4. ExceptionGroup
     {
       type: "text",
       content:
-        "4. ExceptionGroup and except* (Python 3.11+). Concurrent work can fail in more than one way at once. An ExceptionGroup carries several exceptions, and each except* clause handles the ones matching its type; a single group can trigger more than one clause.",
+        "4. Policies for when things go wrong. Write them down before writing code. An expected processing error (process() raises an Exception, such as a corrupt observation): record the id as failed and keep going. An unexpected failure that is not an Exception, such as KeyboardInterrupt, is not an observation problem: let it stop the pipeline. Source interruption (the radio link raises mid-stream): stop reading, finish every observation already accepted, stop the workers, then re-raise the source's error so the caller knows the run was incomplete; the report is still exact for everything that was read. Cancellation (the caller gives up): stop reading, cancel the workers, wait for them, and propagate; observations that were queued or active when it happened are neither succeeded nor failed, which is the honest answer, as in No Taking It Back. Shutdown: join() first, then cancel, then gather, on every path, with the source closed by aclosing().",
     },
-    {
-      type: "code",
-      language: "python",
-      code: `import asyncio
-
-async def main():
-    both_ready = asyncio.Event()
-
-    async def fail(error: Exception):
-        await both_ready.wait()   # release both failures in the same step
-        raise error
-
-    try:
-        async with asyncio.TaskGroup() as group:
-            group.create_task(fail(ConnectionError("Database unavailable")))
-            group.create_task(fail(TimeoutError("API timed out")))
-            both_ready.set()
-    except* ConnectionError as errors:
-        print("Connection failures:", len(errors.exceptions))
-    except* TimeoutError as errors:
-        print("Timeout failures:", len(errors.exceptions))
-
-asyncio.run(main())
-# Connection failures: 1
-# Timeout failures: 1`,
-      explanation:
-        "TaskGroup cancels the remaining children as soon as one fails, so a test that wants both failures must coordinate them. Here both tasks wake in the same event-loop step and raise before cancellation can reach either one.",
-    },
-
-    // 5. Async iterators
     {
       type: "text",
       content:
-        "5. Async iterators and async for. An async generator yields values as they arrive, awaiting between them without blocking the event loop. It suits streaming API responses and incoming radio observations: data that arrives over time rather than all at once.",
+        "5. Completion order is not arrival order. Observations enter the queue in id order, but two workers finish them in whatever order process() completes: a slow observation 3 can finish after a quick observation 4. Record each outcome when it completes, and compare outcomes as sets or sorted lists, never as sequences in arrival order. If the next stage needs arrival order, it must sort or buffer by id itself; the pipeline does not provide it, and adding workers makes the difference larger.",
     },
     {
       type: "code",
       language: "python",
       code: `import asyncio
 from collections.abc import AsyncIterator
+from contextlib import aclosing
 
-async def stream_events(fail_at: int | None = None) -> AsyncIterator[int]:
-    for event_id in range(5):
+async def observations(count: int = 20) -> AsyncIterator[dict]:
+    for n in range(count):
+        await asyncio.sleep(0)                      # waiting on the radio link
+        yield {"id": n, "signal_db": -60 - n}
+
+async def process(observation: dict) -> None:
+    for _ in range(observation["id"] % 3):          # some take longer
         await asyncio.sleep(0)
-        if event_id == fail_at:
-            raise ConnectionError("stream dropped")
-        yield event_id
+    if observation["id"] % 7 == 3:
+        raise ValueError(f"observation {observation['id']} is corrupt")
 
-async def test_stream_order_and_midway_failure():
-    assert [e async for e in stream_events()] == [0, 1, 2, 3, 4]
+async def run_pipeline(source, process, *, workers=2, capacity=5):
+    queue: asyncio.Queue[dict] = asyncio.Queue(maxsize=capacity)
+    succeeded: list[int] = []
+    failed: list[int] = []
 
-    seen = []
-    with pytest.raises(ConnectionError):
-        async for event in stream_events(fail_at=3):
-            seen.append(event)
-    assert seen == [0, 1, 2]   # consumer kept what arrived before the failure`,
-      explanation:
-        "Check both that events arrive in order and that the consumer handles an exception raised partway through the stream.",
-    },
+    async def worker() -> None:
+        while True:
+            observation = await queue.get()
+            try:
+                await process(observation)
+            except Exception:
+                failed.append(observation["id"])     # expected: record, carry on
+            else:
+                succeeded.append(observation["id"])
+            finally:
+                queue.task_done()
 
-    // 6. asyncio.Queue
-    {
-      type: "text",
-      content:
-        "6. asyncio.Queue. A semaphore limits how many operations run at once; a queue manages work waiting to be done. Producers put(), consumers get(), and each consumer calls task_done() when it finishes an item so that join() can tell when everything has been handled.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import asyncio
-import contextlib
-
-async def consumer(queue: asyncio.Queue[int], done: list[int]):
-    while True:
-        item = await queue.get()
+    tasks = [asyncio.create_task(worker()) for _ in range(workers)]
+    try:
         try:
-            await asyncio.sleep(0)    # process
-            done.append(item)
-        finally:
-            queue.task_done()         # bookkeeping, even if processing failed
+            async with aclosing(source) as stream:
+                async for observation in stream:
+                    await queue.put(observation)     # backpressure
+        except Exception:
+            await queue.join()                       # source failed: finish what was accepted
+            raise
+        await queue.join()
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+    return succeeded, failed
 
 async def main():
-    queue: asyncio.Queue[int] = asyncio.Queue(maxsize=2)
-    done: list[int] = []
-    worker = asyncio.create_task(consumer(queue, done))
-
-    for item in range(5):
-        await queue.put(item)
-    await queue.join()                # every item marked done
-
-    worker.cancel()
-    with contextlib.suppress(asyncio.CancelledError):
-        await worker
-    assert done == [0, 1, 2, 3, 4]
+    succeeded, failed = await run_pipeline(observations(), process)
+    print("succeeded", succeeded)
+    print("failed   ", failed)
+    assert sorted(succeeded + failed) == list(range(20))
+    assert not set(succeeded) & set(failed)
+    print("accounted for:", len(succeeded) + len(failed), "leftover tasks:", len(asyncio.all_tasks()) - 1)
 
 asyncio.run(main())`,
       explanation:
-        "task_done() means the bookkeeping is finished, not that processing succeeded: record failures separately. An asyncio.Queue lives inside one process; for durable messaging between services, use a message broker.",
+        "Executable. A complete pipeline: run it and the succeeded list is not in id order, because the workers finish out of order, while the accounting invariant still holds and no worker task is left. The Proving Grounds version takes a Report object instead of returning lists, so that its tests can inspect the outcome when the source fails.",
     },
-
-    // Lab
     {
       type: "text",
       content:
-        "10-MINUTE LAB: Build a fault-tolerant event processor. (1) Generate 20 radio observations with an async generator. (2) Put them into an asyncio.Queue(maxsize=5). (3) Process them with two concurrent workers. (4) Simulate intermittent processing failures. (5) Record which observations succeeded and which failed. (6) Verify that every observation is accounted for.",
+        "6. The tests that matter. Four properties are central, and each needs a test that creates the condition rather than hoping for it. Queue capacity and producer blocking: hold both workers inside process() with an Event, let the event loop run, and count how many observations the source has yielded. With a capacity of 5 and 2 workers the answer must be exactly 8: two active, five queued and one held in put(). More means the queue is unbounded; the original lab's suggestion to check qsize() after each put never observed a wait at all. Worker cleanup: after the pipeline returns, no task other than the test's own may be unfinished. Accounting: every id exactly once, in a run with failures. And the failure policies: a source that raises after seven observations still yields an exact report for those seven, and cancellation leaves no task behind and the source closed.",
     },
     {
       type: "code",
       language: "python",
-      code: `import asyncio
-from collections.abc import AsyncIterator, Awaitable, Callable
+      code: `async def test_queue_is_bounded_and_producer_blocks():
+    read = 0
+    gate = asyncio.Event()
 
-async def observations(count: int = 20) -> AsyncIterator[dict]:
-    # TODO: yield {"id": n, "signal_db": ...} with an await between items
-    ...
+    async def counted(count=20):
+        nonlocal read
+        for n in range(count):
+            await asyncio.sleep(0)
+            read += 1
+            yield {"id": n}
 
-async def run_pipeline(process: Callable[[dict], Awaitable[None]],
-                       workers: int = 2) -> tuple[list[int], list[int]]:
-    queue: asyncio.Queue[dict] = asyncio.Queue(maxsize=5)
-    succeeded: list[int] = []
-    failed: list[int] = []
-    # TODO: start the workers; each one calls process(), records the outcome,
-    #       and always calls task_done()
-    # TODO: feed the queue from observations(), join(), then stop the workers
-    return succeeded, failed`,
+    async def held(observation):
+        await gate.wait()                   # both workers stay busy
+
+    pipeline = asyncio.create_task(run_pipeline(counted(), held))
+    for _ in range(50):
+        await asyncio.sleep(0)              # let everything that can run, run
+    assert read == 2 + 5 + 1                # active + queued + held in put()
+
+    gate.set()
+    succeeded, failed = await asyncio.wait_for(pipeline, 2)
+    assert sorted(succeeded) == list(range(20)) and failed == []
+    assert [t for t in asyncio.all_tasks() if t is not asyncio.current_task()] == []
+
+asyncio.run(test_queue_is_bounded_and_producer_blocks())`,
       explanation:
-        "The invariant to test: sorted(succeeded + failed) == list(range(20)), with no observation counted twice.",
+        "Executable, appended to the pipeline above. The count of observations read is the observable proof of backpressure. Change maxsize=capacity to an unbounded asyncio.Queue() and this test fails with 20 read.",
     },
     {
       type: "callout",
       variant: "tip",
       content:
-        "Bonus: wrap the simulated database in the CircuitBreaker above with threshold=3, so that after three consecutive failures the workers record observations as failed without calling it. Testing challenge: with pytest-asyncio, assert the queue never holds more than 5 items and that both workers shut down cleanly (no pending tasks left behind).",
+        "Optional extension: put a circuit breaker in front of the simulated database so that, after three consecutive failures, workers record observations as failed without calling it. The RecoveringBreaker from Circuit Breaker Recovery was written for one caller at a time: with two workers it can let both through in half-open, so it is not safe here as it stands. Make admission to half-open atomic first; The Half-Open Stampede shows how, with no await between checking and claiming the probe.",
     },
-
-    // Interview and principle
     {
       type: "text",
       content:
-        "INTERVIEW: How do rate limiting, concurrency limiting, backpressure, and circuit breakers differ? Rate limiting controls how often requests arrive or are accepted (a token bucket). Concurrency limiting controls how many operations run at once (a semaphore). Backpressure controls how producers respond to limited downstream capacity (a bounded queue). A circuit breaker decides whether requests should reach an unhealthy dependency at all (a state machine). Together they protect a system from overload and cascading failure.",
+        "INTERVIEW: How do rate limiting, concurrency limiting, backpressure, and circuit breakers differ? Rate limiting controls how often requests arrive or are accepted (a token bucket). Concurrency limiting controls how many operations run at once (a semaphore, or a fixed number of workers). Backpressure controls how producers respond to limited downstream capacity (a bounded queue). A circuit breaker decides whether requests should reach an unhealthy dependency at all (a state machine). Together they protect a system from overload and cascading failure.",
     },
     {
       type: "callout",
@@ -351,14 +198,13 @@ async def run_pipeline(process: Callable[[dict], Awaitable[None]],
   simulationId: "sim-backpressure-and-failures-01",
   quizId: "quiz-backpressure-and-failures-01",
   tags: [
-    "circuit-breaker",
     "backpressure",
-    "cancellation",
-    "exception-groups",
-    "async-iterators",
     "asyncio-queue",
+    "async-iterators",
+    "worker-shutdown",
+    "accounting",
     "pytest",
   ],
   published: true,
-  version: 1,
+  version: 2,
 });

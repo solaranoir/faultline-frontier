@@ -554,5 +554,77 @@
     "status": "pending-original-art",
     "concept": "a weather board that never changed",
     "composition": "Weather board showing sun while a dust storm rolls in"
+  },
+  "backpressure-and-queues": {
+    "family": "breaker-ridge",
+    "fallback": "families/breaker-ridge.svg",
+    "missionTarget": "lessons/backpressure-and-queues.webp",
+    "status": "pending-original-art",
+    "concept": "a bottleneck on the trail",
+    "composition": "Wagons backed up at a narrow canyon pass with a gatekeeper letting one through at a time"
+  },
+  "cancellation-and-rollback": {
+    "family": "deadlock-canyon",
+    "fallback": "families/deadlock-canyon.svg",
+    "missionTarget": "lessons/cancellation-and-rollback.webp",
+    "status": "pending-original-art",
+    "concept": "a ledger entry that can't be taken back",
+    "composition": "Assay bank counter with a stamped, inked ledger page and a rider walking away from the window"
+  },
+  "exception-groups": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/exception-groups.webp",
+    "status": "pending-original-art",
+    "concept": "a posse scattering at once",
+    "composition": "Several riders' broken tack laid out together on the forge bench, each tagged with its own fault"
+  },
+  "async-iterators": {
+    "family": "signal-basin",
+    "fallback": "families/signal-basin.svg",
+    "missionTarget": "lessons/async-iterators.webp",
+    "status": "pending-original-art",
+    "concept": "signals arriving on the wind",
+    "composition": "Radio mast on a basin ridge with signal pulses arriving one at a time into an operator's notebook"
+  },
+  "optimistic-concurrency": {
+    "family": "phantom-flats",
+    "fallback": "families/phantom-flats.svg",
+    "missionTarget": "lessons/optimistic-concurrency.webp",
+    "status": "pending-original-art",
+    "concept": "two clerks, one ledger",
+    "composition": "Ledger office counter with one open ledger and two pens reaching for the same line, one entry struck through"
+  },
+  "distributed-tracing": {
+    "family": "last-outpost",
+    "fallback": "families/last-outpost.svg",
+    "missionTarget": "lessons/distributed-tracing.webp",
+    "status": "pending-original-art",
+    "concept": "following one signal through every relay",
+    "composition": "Lookout instrument desk with a chain of relay lamps lit one after another across the dusk horizon, each linked to the last"
+  },
+  "service-contracts": {
+    "family": "signal-basin",
+    "fallback": "families/signal-basin.svg",
+    "missionTarget": "lessons/service-contracts.webp",
+    "status": "pending-original-art",
+    "concept": "terms both sides keep",
+    "composition": "Message depot window where an incoming dispatch crate is checked against a stencil outline on the counter"
+  },
+  "dataclasses-and-value-objects": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/dataclasses-and-value-objects.webp",
+    "status": "pending-original-art",
+    "concept": "values cast once and never changed",
+    "composition": "Rack of identical cast brass tokens cooling on the forge bench, one held in tongs beside its mould"
+  },
+  "configured-callables-and-errors": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/configured-callables-and-errors.webp",
+    "status": "pending-original-art",
+    "concept": "one tool, many fittings",
+    "composition": "Pegboard of interchangeable fittings for a single brass instrument, one fitting cracked and tagged on the bench"
   }
 }

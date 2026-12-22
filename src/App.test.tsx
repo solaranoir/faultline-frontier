@@ -41,12 +41,23 @@ describe("Faultline Frontier", () => {
       "Word Travels Slow: Read-After-Write Consistency",
       "Controlled Demolition: Fault Injection",
       "Last Dispatch: Building a Resilient Async Client",
+      "The Bottleneck Trail: Backpressure and Bounded Queues",
+      "No Taking It Back: Cancellation, Commit, and Rollback",
+      "When the Posse Falls Apart: ExceptionGroup and except*",
+      "Signals on the Wind: Async Iterators and Streaming",
+      "Accepting Work Isn't Finishing It: The Signal Processing Pipeline",
+      "Two Clerks, One Ledger: Optimistic Concurrency Control",
+      "Following the Signal: Distributed Tracing",
+      "Terms of the Treaty: Service Contracts and Compatibility",
+      "Carved in Stone: Dataclasses and Value Objects",
+      "Tools of the Trade: Configured Callables and Exception Translation",
+      "Correct at the Boundary: The Observation Correction Service",
     ]) {
       expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
     }
     // Held back until their refactors land (src/content/release.ts).
     for (const title of [
-      "Accepting Work Isn't Finishing It: Breakers, Backpressure, and Concurrent Failures",
+      "Atomicity Has Boundaries: Isolation, Outboxes, and Replay Safety",
     ]) {
       expect(screen.getByRole("article", { name: `${title}, not ready yet` })).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: title })).not.toBeInTheDocument();
