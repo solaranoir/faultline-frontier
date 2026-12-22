@@ -3,15 +3,15 @@ import { describe, expect, it } from "vitest";
 import { heavyYear } from "./testing/heavy-year";
 
 /**
- * ADR 0004 §8: progress stays under 900 KB in the worst case, 40 attempts at
+ * ADR 0004 §8: progress stays under 950 KB in the worst case, 40 attempts at
  * every quiz and challenge in a year, with detail on the 10 most recent.
  */
-const BUDGET_BYTES = 900 * 1024;
+const BUDGET_BYTES = 950 * 1024;
 
 describe("progress size budget", () => {
-  it("stays under 900 KB after a worst-case year", () => {
+  it("stays under 950 KB after a worst-case year", () => {
     const bytes = new TextEncoder().encode(JSON.stringify(heavyYear())).length;
-    console.log(`MEASURE progress after a heavy year: ${(bytes / 1024).toFixed(1)} KB (budget 900 KB)`);
+    console.log(`MEASURE progress after a heavy year: ${(bytes / 1024).toFixed(1)} KB (budget 950 KB)`);
     expect(bytes).toBeLessThan(BUDGET_BYTES);
   });
 });

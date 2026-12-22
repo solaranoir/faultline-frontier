@@ -48,10 +48,10 @@ Mission art for the six lessons is tracked in issue #407, with issue 338's five.
 | 32 | `replay-safe-consumers` | The Echo That Arrived Twice: Replay-Safe Consumers | 35 | `sim-replay-safe-consumers` Echoes at the Weather Desk (5) | `quiz-replay-safe-consumers` (6, 75%) | `challenge-replay-safe-consumers` (6) |
 | 33 | `single-dispatch` | Different Signals, Different Routes: Runtime Type Dispatch with singledispatch | 25 | `sim-single-dispatch` The Sorting Chute (5) | `quiz-single-dispatch` (6, 75%) | `challenge-single-dispatch` (7) |
 | 34 | `descriptors` | The Gatekeeper: Reusable Attribute Validation with Python Descriptors | 30 | `sim-descriptors` The Gate Every Value Passes (5) | `quiz-descriptors` (6, 75%) | `challenge-descriptors` (8) |
-| 35 | `pytest-fixtures` | Leave No Trace: Advanced pytest Fixtures and Resource Lifecycle | 30 | `sim-pytest-fixtures` The Suite That Fails One Run in Three (5) | `quiz-pytest-fixtures` (6, 75%) | `challenge-pytest-fixtures` (8) |
+| 35 | `pytest-fixtures` | Leave No Trace: pytest Fixtures and Resource Lifecycle | 30 | `sim-pytest-fixtures` The Suite That Fails One Run in Three (5) | `quiz-pytest-fixtures` (6, 75%) | `challenge-pytest-fixtures` (8) |
 | 36 | `outbox-and-replay-safety` | Both Sides of the Boundary: The Radio Observation Relay | 45 | `sim-outbox-and-replay-safety-01` The Relay Under Fire (5) | `quiz-outbox-and-replay-safety-01` (6, 80%) | `challenge-observation-relay` (9, optional) |
 
-Total: 235 minutes, replacing one 55-minute module. The first lesson keeps the original title's opening, "Atomicity Has Boundaries", because the isolation material is where that principle starts.
+Total: 235 minutes, replacing one 55-minute module. One title differs from the brief, with the owner's approval: lesson 35 drops "Advanced" (the brief has "Leave No Trace: Advanced pytest Fixtures and Resource Lifecycle"), because with the web font loaded the longer title wraps to a third line on the 1440 px trail and fails the font-swap layout test. The first lesson keeps the original title's opening, "Atomicity Has Boundaries", because the isolation material is where that principle starts.
 
 ## Migration map
 
@@ -208,7 +208,21 @@ Previous/next navigation follows registry order. Each lesson's debrief names the
 
 ### 7. Test results
 
-RESULTS_PLACEHOLDER
+- **Runner:** `pytest`, 441 passed. `ruff check` and `ruff format --check` are clean. `contract/challenges.json` was regenerated.
+- **Application:** `tsc` and `eslint` are clean. vitest: 124 files, 3,113 tests passed.
+- **End to end:** Playwright (desktop, mobile and the Midnight Watch accessibility projects) 2,383 passed and 385 skipped. This covers desktop and mobile layouts, reflow at 320 px, and axe checks.
+- **Visual** (pinned Docker image, as in CI): 256 passed after the one approved baseline.
+- **Production build:** `npm run build` succeeds; Playwright serves it.
+
+### Budgets and baselines (owner-approved)
+
+- **Progress** (ADR 0004 §8): a worst-case year measured 924,414 bytes (902.7 KB) against 900 KB. Raised to 950 KB.
+- **Sync** (ADR 0004 §8): a heavy year's first sync was 4,799 rows against 4,600. Raised to 5,000.
+- **Atlas payload:** still under 850 KB; unchanged.
+- **Registry baseline:** regenerated, because the lab's quiz and challenge are new. Its ids are unchanged.
+- **Screenshots:** only `home-midnight-1440.png` changed. That baseline dated from before the Atlas and Passport nav links, and had stayed just inside the 1% tolerance; the new lesson counts took it over.
+
+Issue #405 (moving lesson content out of the main bundle) is the lasting fix for the growing budgets.
 
 ### 8. Remaining limitations and deferred work
 
