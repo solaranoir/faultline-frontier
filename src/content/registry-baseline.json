@@ -1327,13 +1327,13 @@
     "labId": null
   },
   {
-    "slug": "outbox-and-replay-safety",
-    "lessonId": "lesson-outbox-and-replay-safety-01",
+    "slug": "isolation-and-invariants",
+    "lessonId": "lesson-isolation-and-invariants",
     "category": "distributed-systems",
     "difficulty": "intermediate",
-    "simulationId": "sim-outbox-and-replay-safety-01",
+    "simulationId": "sim-isolation-and-invariants",
     "simulationSteps": 5,
-    "quizId": "quiz-outbox-and-replay-safety-01",
+    "quizId": "quiz-isolation-and-invariants",
     "questions": [
       {
         "id": "anomaly",
@@ -1346,6 +1346,44 @@
         "answer": "b"
       },
       {
+        "id": "read-vs-write",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "database-specific",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "d"
+        ]
+      },
+      {
+        "id": "validation",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "forced-interleaving",
+        "type": "true-false",
+        "answer": false
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-isolation-and-invariants",
+    "labId": null
+  },
+  {
+    "slug": "transactional-outbox",
+    "lessonId": "lesson-transactional-outbox",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-transactional-outbox",
+    "simulationSteps": 5,
+    "quizId": "quiz-transactional-outbox",
+    "questions": [
+      {
         "id": "outbox-what",
         "type": "single-choice",
         "answer": "a"
@@ -1356,6 +1394,44 @@
         "answer": false
       },
       {
+        "id": "publish-first",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "event-id",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "assumptions",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "d"
+        ]
+      },
+      {
+        "id": "two-publishers",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-transactional-outbox",
+    "labId": null
+  },
+  {
+    "slug": "replay-safe-consumers",
+    "lessonId": "lesson-replay-safe-consumers",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-replay-safe-consumers",
+    "simulationSteps": 5,
+    "quizId": "quiz-replay-safe-consumers",
+    "questions": [
+      {
         "id": "replay",
         "type": "multiple-choice",
         "answer": [
@@ -1364,18 +1440,225 @@
         ]
       },
       {
+        "id": "broad-catch",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "identities",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "ack-timing",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "retention",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "outside-effects",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-replay-safe-consumers",
+    "labId": null
+  },
+  {
+    "slug": "single-dispatch",
+    "lessonId": "lesson-single-dispatch",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-single-dispatch",
+    "simulationSteps": 5,
+    "quizId": "quiz-single-dispatch",
+    "questions": [
+      {
         "id": "dispatch",
         "type": "single-choice",
         "answer": "b"
       },
       {
-        "id": "fixture-scope",
+        "id": "bool",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "register",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      {
+        "id": "first-argument",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "inspect",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "fallback",
+        "type": "true-false",
+        "answer": false
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-single-dispatch",
+    "labId": null
+  },
+  {
+    "slug": "descriptors",
+    "lessonId": "lesson-descriptors",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-descriptors",
+    "simulationSteps": 5,
+    "quizId": "quiz-descriptors",
+    "questions": [
+      {
+        "id": "precedence",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "shared",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "set-name",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "non-data",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "contract",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "d"
+        ]
+      },
+      {
+        "id": "unset",
         "type": "single-choice",
         "answer": "b"
       }
     ],
+    "passingScore": 75,
+    "challengeId": "challenge-descriptors",
+    "labId": null
+  },
+  {
+    "slug": "pytest-fixtures",
+    "lessonId": "lesson-pytest-fixtures",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-pytest-fixtures",
+    "simulationSteps": 5,
+    "quizId": "quiz-pytest-fixtures",
+    "questions": [
+      {
+        "id": "fixture-scope",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "setup-failure",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "order",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "teardown-on-failure",
+        "type": "true-false",
+        "answer": true
+      },
+      {
+        "id": "tmp-path",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "isolation",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "d"
+        ]
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-pytest-fixtures",
+    "labId": null
+  },
+  {
+    "slug": "outbox-and-replay-safety",
+    "lessonId": "lesson-outbox-and-replay-safety-01",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-outbox-and-replay-safety-01",
+    "simulationSteps": 5,
+    "quizId": "quiz-outbox-and-replay-safety-01",
+    "questions": [
+      {
+        "id": "lab-boundaries",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "lab-validation",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "lab-crash",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "lab-consumer-failure",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "lab-tests",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      {
+        "id": "lab-invariant",
+        "type": "single-choice",
+        "answer": "a"
+      }
+    ],
     "passingScore": 80,
-    "challengeId": null,
+    "challengeId": "challenge-observation-relay",
     "labId": null
   },
   {

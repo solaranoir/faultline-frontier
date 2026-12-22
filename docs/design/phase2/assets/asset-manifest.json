@@ -626,5 +626,53 @@
     "status": "pending-original-art",
     "concept": "one tool, many fittings",
     "composition": "Pegboard of interchangeable fittings for a single brass instrument, one fitting cracked and tagged on the bench"
+  },
+  "isolation-and-invariants": {
+    "family": "phantom-flats",
+    "fallback": "families/phantom-flats.svg",
+    "missionTarget": "lessons/isolation-and-invariants.webp",
+    "status": "pending-original-art",
+    "concept": "one strongbox, two drafts",
+    "composition": "Assay office counter with one open strongbox between two teller windows and two blank payment slips pushed in at once"
+  },
+  "transactional-outbox": {
+    "family": "phantom-flats",
+    "fallback": "families/phantom-flats.svg",
+    "missionTarget": "lessons/transactional-outbox.webp",
+    "status": "pending-original-art",
+    "concept": "a dispatch written but never sent",
+    "composition": "Ledger office desk with a sealed dispatch in the outbox tray while the mail rider leaves across the flat without it"
+  },
+  "replay-safe-consumers": {
+    "family": "signal-basin",
+    "fallback": "families/signal-basin.svg",
+    "missionTarget": "lessons/replay-safe-consumers.webp",
+    "status": "pending-original-art",
+    "concept": "one signal and its echo",
+    "composition": "Receiving dish on the basin ridge with a pulse and its fainter echo off the mesa wall, and a tally board with a single notch"
+  },
+  "single-dispatch": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/single-dispatch.webp",
+    "status": "pending-original-art",
+    "concept": "each piece to its own bin",
+    "composition": "Brass sorting chute routing horseshoes, nails and ingots into separate bins, one odd piece caught in a tray at the end"
+  },
+  "descriptors": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/descriptors.webp",
+    "status": "pending-original-art",
+    "concept": "a gate every piece must pass",
+    "composition": "Brass gauge gate on the workbench that every bolt passes through, one rejected bolt in a tray beside it"
+  },
+  "pytest-fixtures": {
+    "family": "last-outpost",
+    "fallback": "families/last-outpost.svg",
+    "missionTarget": "lessons/pytest-fixtures.webp",
+    "status": "pending-original-art",
+    "concept": "a camp left as it was found",
+    "composition": "Campsite at the foot of the lookout at dawn: fire doused, tools hung back on their pegs, ground swept clean"
   }
 }

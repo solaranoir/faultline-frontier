@@ -1,401 +1,286 @@
 import { LessonSchema } from "../../schemas/lesson";
 
-/** Daily Engineering Brief, Edition 5 (October 20, 2026). Issue #14. */
+/**
+ * Daily Engineering Brief, Edition 5 (October 20, 2026). Issue #14.
+ * Issue 329 split its topics into six lessons; this module is now the
+ * cumulative lab that combines them. Same id and slug, so progress carries over.
+ */
 export const outboxAndReplaySafetyLesson = LessonSchema.parse({
   id: "lesson-outbox-and-replay-safety-01",
   slug: "outbox-and-replay-safety",
-  title: "Atomicity Has Boundaries: Isolation, Outboxes, and Replay Safety",
+  title: "Both Sides of the Boundary: The Radio Observation Relay",
   summary:
-    "October 20 engineering lab: isolation anomalies and business invariants, the transactional outbox, replay-safe consumers, singledispatch, descriptors, and yield fixtures.",
+    "Build the relay that carries radio observations from the ledger office to the weather desk: a validated producer that writes the observation and its event atomically, a publisher that survives outages and crashes, and a consumer that counts each observation exactly once. Prove it with deterministic failure injection and a business total you can check.",
   category: "distributed-systems",
   difficulty: "intermediate",
-  estimatedMinutes: 55,
+  codingChallengeId: "challenge-observation-relay",
+  estimatedMinutes: 45,
   learningObjectives: [
-    "Name dirty, non-repeatable, and phantom reads, and test the business invariant they threaten",
-    "Publish events reliably with a transactional outbox instead of a dual write",
-    "Make consumers replay-safe with an event-ID marker written in the same transaction as the effect",
-    "Dispatch on the runtime type of an argument with functools.singledispatch",
-    "Reuse attribute validation with descriptors (__set_name__, __get__, __set__)",
-    "Manage setup and teardown with yield fixtures and avoid shared mutable fixture state",
+    "Draw the producer and consumer transaction boundaries, and explain what crosses the gap between them",
+    "Validate an observation, then persist it and its outbox event in one transaction with a stable event id",
+    "Publish pending events in order through controlled broker failures, including a crash after the broker accepted an event",
+    "Consume events with targeted duplicate detection on event and business identity, acknowledging only after commit",
+    "Verify an independently measurable business effect under a seeded schedule of failures and redeliveries",
   ],
   prerequisites: [
-    "Duplicate Writes: The Phantom POST",
-    "Correct at the Boundary: The Observation Correction Service",
+    "Atomicity Has Boundaries: Database Isolation and Business Invariants",
+    "The Dispatch That Never Left: Transactional Outboxes",
+    "The Echo That Arrived Twice: Replay-Safe Consumers",
+    "Leave No Trace: pytest Fixtures and Resource Lifecycle",
   ],
   content: [
     {
       type: "text",
       content:
-        "MISSION: A database transaction makes several database changes atomic. It cannot make a message broker, an email provider, or another service part of that same atomic step. Today's lab is about knowing exactly where that boundary sits, and building systems that stay correct on both sides of it.",
+        "MISSION: A database transaction can make several database changes atomic. It cannot make a message broker, or another service's database, part of that same atomic step. The ledger office records radio observations from the stations; the weather desk keeps a tally of observations per station. Between them sit two databases, two transactions and a broker that can be down, slow or repetitive. Today you build the whole path and prove that, whatever fails, every recorded observation is counted exactly once.",
     },
-
-    // 1. Isolation levels
     {
       type: "text",
       content:
-        "1. Database isolation levels. Isolation decides what concurrent transactions can see of each other. Three anomalies to know: a dirty read sees another transaction's uncommitted change; a non-repeatable read gets a different value when it reads the same row twice, because someone committed an update in between; a phantom read gets a different set of rows when it repeats a query, because someone inserted or deleted matching rows. Two workers each process an $80 withdrawal from a $100 balance. Both read 100, both decide there is enough, and both write.",
+        "45-MINUTE LAB: Build the radio observation relay. (1) Validate each observation before touching the database. (2) Store the observation and an ObservationReceived event in the producer's outbox in one transaction, with an event id chosen once. (3) Publish pending events in order, marking each only after the broker accepts it, and stop at the first failure. (4) Consume each event in one transaction on the consumer's database, detecting duplicates by event id and by observation id. (5) Inject failures deterministically: a failing outbox write, a refused send, a publisher killed after the broker accepted, a failing consumer write. (6) Check the business effect: each station's tally equals the observations recorded for it. (7) Run a seeded schedule of refusals and redeliveries and check it again.",
     },
-    {
-      type: "code",
-      language: "python",
-      code: `import sqlite3
-
-def open_bank(path) -> sqlite3.Connection:
-    db = sqlite3.connect(path, isolation_level=None)  # autocommit per statement
-    db.execute("CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY, balance INT)")
-    return db
-
-def balance(db) -> int:
-    return db.execute("SELECT balance FROM accounts WHERE id = 1").fetchone()[0]
-
-def test_check_then_act_breaks_the_invariant(tmp_path):
-    worker_a = open_bank(tmp_path / "bank.db")
-    worker_b = open_bank(tmp_path / "bank.db")       # a second, independent connection
-    worker_a.execute("INSERT INTO accounts VALUES (1, 100)")
-
-    seen_by_a = balance(worker_a)                     # both read 100 ...
-    seen_by_b = balance(worker_b)
-    assert seen_by_a >= 80 and seen_by_b >= 80        # ... so both checks pass
-    worker_a.execute("UPDATE accounts SET balance = ? WHERE id = 1", (seen_by_a - 80,))
-    worker_b.execute("UPDATE accounts SET balance = ? WHERE id = 1", (seen_by_b - 80,))
-
-    assert balance(worker_a) == 20    # looks fine, but $160 was paid out of $100`,
-      explanation:
-        "Two connections and a forced interleaving reproduce the race deterministically. Note what the final assertion shows: every statement succeeded and the balance looks plausible. Only the business invariant (total paid out never exceeds the balance) reveals the bug.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import sqlite3
-
-def withdraw(db: sqlite3.Connection, account_id: int, amount: int) -> bool:
-    with db:
-        cursor = db.execute(
-            "UPDATE accounts SET balance = balance - ? WHERE id = ? AND balance >= ?",
-            (amount, account_id, amount),
-        )
-    return cursor.rowcount == 1
-
-def test_only_one_withdrawal_fits(tmp_path):
-    worker_a = sqlite3.connect(tmp_path / "bank.db")
-    worker_b = sqlite3.connect(tmp_path / "bank.db")
-    with worker_a:
-        worker_a.execute("CREATE TABLE accounts (id INTEGER PRIMARY KEY, balance INT)")
-        worker_a.execute("INSERT INTO accounts VALUES (1, 100)")
-
-    results = [withdraw(worker_a, 1, 80), withdraw(worker_b, 1, 80)]
-
-    assert sorted(results) == [False, True]          # exactly one payout
-    assert worker_b.execute("SELECT balance FROM accounts").fetchone() == (20,)`,
-      explanation:
-        "Moving the check into the UPDATE makes check and write one atomic statement, so there is no window to interleave. The alternatives are SELECT ... FOR UPDATE (lock the row first) or running the transaction at SERIALIZABLE and retrying on serialization failures.",
-    },
-    {
-      type: "callout",
-      variant: "warning",
-      content:
-        "Isolation guarantees differ by database. PostgreSQL's default READ COMMITTED allows non-repeatable reads and lost updates from read-then-write code; REPEATABLE READ and SERIALIZABLE reject some of those interleavings with errors you must retry. Run concurrency tests against the database you deploy, and assert the business invariant, not just that every transaction committed.",
-    },
-
-    // 2. Outbox
     {
       type: "text",
       content:
-        "2. The transactional outbox. Updating a customer and then publishing CustomerUpdated is a dual write: the database commit succeeds, the publish fails, and downstream services never hear about the change. The outbox pattern writes the business change and an event row in the same transaction. A separate publisher reads unpublished rows, sends them to the broker, and marks them published.",
+        "1. Two boundaries and a gap. The producer and the consumer each have their own SQLite database, as two services would. Each side can make its own writes atomic; nothing makes both sides atomic together, and the broker sits in the gap. The outbox carries the producer's promise across that gap durably, and the consumer's markers make repeated deliveries harmless. The station tallies are the business effect, and they are what the tests measure, independently of any of the plumbing.",
     },
     {
       type: "code",
       language: "python",
-      code: `import json
-import sqlite3
-import uuid
-import pytest
-
-SCHEMA = """
-CREATE TABLE customers (id INTEGER PRIMARY KEY, email TEXT NOT NULL);
-CREATE TABLE outbox_events (
-    event_id     TEXT PRIMARY KEY,
-    type         TEXT NOT NULL,
-    payload      TEXT NOT NULL,
-    published_at TEXT              -- NULL until the broker has it
+      code: `PRODUCER = """
+CREATE TABLE observations (id INTEGER PRIMARY KEY, station TEXT NOT NULL, signal_db REAL NOT NULL);
+CREATE TABLE outbox (
+    position INTEGER PRIMARY KEY, event_id TEXT NOT NULL UNIQUE, type TEXT NOT NULL,
+    payload TEXT NOT NULL, published_at TEXT
 );
 """
 
-def update_email(db: sqlite3.Connection, customer_id: int, email: str) -> None:
-    with db:  # the change and its event commit together, or not at all
-        db.execute("UPDATE customers SET email = ? WHERE id = ?", (email, customer_id))
-        db.execute(
-            "INSERT INTO outbox_events (event_id, type, payload) VALUES (?, ?, ?)",
-            (str(uuid.uuid4()), "CustomerUpdated",
-             json.dumps({"customer_id": customer_id, "email": email})),
-        )
-
-def publish_pending(db: sqlite3.Connection, broker) -> int:
-    pending = db.execute(
-        "SELECT event_id, type, payload FROM outbox_events "
-        "WHERE published_at IS NULL ORDER BY rowid"
-    ).fetchall()
-    for event_id, event_type, payload in pending:
-        broker.send({"event_id": event_id, "type": event_type, **json.loads(payload)})
-        with db:  # a crash before this line means the event is sent again later
-            db.execute(
-                "UPDATE outbox_events SET published_at = datetime('now') WHERE event_id = ?",
-                (event_id,),
-            )
-    return len(pending)
-
-class FlakyBroker:
-    def __init__(self):
-        self.up = False
-        self.received = []
-
-    def send(self, message: dict) -> None:
-        if not self.up:
-            raise ConnectionError("broker unavailable")
-        self.received.append(message)
-
-def test_broker_outage_after_commit_loses_nothing():
-    db = sqlite3.connect(":memory:")
-    db.executescript(SCHEMA)
-    with db:
-        db.execute("INSERT INTO customers VALUES (1, 'old@example.com')")
-    broker = FlakyBroker()
-
-    update_email(db, 1, "new@example.com")
-    with pytest.raises(ConnectionError):
-        publish_pending(db, broker)
-
-    assert db.execute("SELECT email FROM customers").fetchone() == ("new@example.com",)
-    assert db.execute(
-        "SELECT count(*) FROM outbox_events WHERE published_at IS NULL"
-    ).fetchone() == (1,)
-
-    broker.up = True                                   # the broker recovers
-    assert publish_pending(db, broker) == 1
-    assert broker.received[0]["type"] == "CustomerUpdated"
-    assert publish_pending(db, broker) == 0            # nothing left to send`,
+CONSUMER = """
+CREATE TABLE processed_events (
+    event_id TEXT PRIMARY KEY, observation_id INTEGER NOT NULL, outcome TEXT NOT NULL
+);
+CREATE TABLE counted_observations (observation_id INTEGER PRIMARY KEY);
+CREATE TABLE station_tallies (station TEXT PRIMARY KEY, observations INTEGER NOT NULL);
+"""`,
       explanation:
-        "The test simulates a broker outage immediately after the commit and checks all three promises: the business update stays committed, the event stays in the outbox, and publishing resumes when the broker recovers.",
+        "Executable as a module. The producer has observations and outbox; the consumer has processed_events (event identity), counted_observations (business identity) and station_tallies (the effect).",
     },
-    {
-      type: "callout",
-      variant: "important",
-      content:
-        "The outbox gives at-least-once delivery, not exactly-once. If the publisher crashes after broker.send() succeeds but before the row is marked published, the event is sent again on restart. That is why the consumer side must be idempotent.",
-    },
-
-    // 3. Replay safety
     {
       type: "text",
       content:
-        "3. Duplicate events and replay safety. Brokers redeliver, publishers retry, and operators replay history after incidents. A replay-safe consumer applies each business effect once no matter how often it sees the event. Duplicate Writes: The Phantom POST used idempotency keys for HTTP requests; the same idea works for events. Insert a processed-event marker with a unique event_id and apply the business change in the same transaction, so they succeed or fail together.",
+        "2. The contract. Implement three functions in relay.py. Each docstring states what the tests will check. The Dispatch That Never Left built the producer and the relay, and The Echo That Arrived Twice built the consumer; the lab is where they have to work together.",
     },
     {
       type: "code",
       language: "python",
       code: `import sqlite3
 
-SCHEMA = """
-CREATE TABLE processed_events (event_id TEXT PRIMARY KEY);
-CREATE TABLE receipts (invoice_id INTEGER PRIMARY KEY);   -- one receipt per invoice
-"""
 
-def handle_invoice_paid(db: sqlite3.Connection, event: dict) -> bool:
-    """Return True if this delivery applied the business effect."""
-    try:
-        with db:  # marker and effect commit together or roll back together
-            db.execute("INSERT INTO processed_events VALUES (?)", (event["event_id"],))
-            db.execute("INSERT INTO receipts VALUES (?)", (event["invoice_id"],))
-    except sqlite3.IntegrityError:
-        return False      # already handled: a duplicate delivery or a duplicate operation
-    return True
+class InvalidObservation(ValueError):
+    """The observation can't be accepted; nothing was stored."""
 
-def test_duplicate_delivery_has_one_effect():
-    db = sqlite3.connect(":memory:")
-    db.executescript(SCHEMA)
-    event = {"event_id": "evt_123", "type": "invoice.paid", "invoice_id": 456}
 
-    results = [handle_invoice_paid(db, event) for _ in range(3)]
+def receive_observation(conn: sqlite3.Connection, station: str, signal_db: float) -> str:
+    """Producer. Validate first: a non-blank station (stored stripped) and a finite
+    int or float signal_db, not a bool, from -200 to 50; otherwise InvalidObservation.
+    Then, in one transaction, INSERT the observation and an ObservationReceived
+    outbox row with a new event_id and a JSON payload. Return the event_id."""
+    ...
 
-    assert results == [True, False, False]
-    assert db.execute("SELECT count(*) FROM receipts").fetchone() == (1,)
 
-def test_new_event_id_for_the_same_payment_is_still_one_receipt():
-    db = sqlite3.connect(":memory:")
-    db.executescript(SCHEMA)
-    handle_invoice_paid(db, {"event_id": "evt_123", "invoice_id": 456})
+def publish_pending(conn: sqlite3.Connection, broker) -> int:
+    """Relay. Send pending rows in position order with their stored event_id; mark
+    each published, and commit, only after broker.send returns. Stop at the first
+    failure and let it propagate. Never hold a transaction across a send."""
+    ...
 
-    assert handle_invoice_paid(db, {"event_id": "evt_999", "invoice_id": 456}) is False
-    assert db.execute("SELECT count(*) FROM processed_events").fetchone() == (1,)`,
+
+def consume(conn: sqlite3.Connection, message: dict) -> str:
+    """Consumer. In one transaction, committed before returning: "duplicate" for an
+    event_id seen before; "already_counted" (recorded) for a new event_id whose
+    observation was counted; otherwise "applied", adding 1 to the station's tally.
+    Use ON CONFLICT DO NOTHING and the row count; let other errors propagate."""
+    ...`,
       explanation:
-        "The second test is the important nuance: event-ID deduplication does not stop two different events from describing the same business operation. The primary key on receipts.invoice_id is the business-level uniqueness rule that catches it, and because both inserts share a transaction, the rejected delivery leaves no marker behind.",
+        "Illustrative: the starting point, to be filled in. Keep the signatures and the exception class; the tests import them by name.",
+    },
+    {
+      type: "text",
+      content:
+        "3. Decisions that make it hold. Producer: validate before opening a transaction, so an invalid observation stores nothing; reject bools explicitly, because bool is a subclass of int; choose the event id inside receive_observation and store it. Relay: send, then mark, and commit each mark on its own; stop at the first refused send so events never overtake each other; never call the broker with a transaction open. Consumer: INSERT ... ON CONFLICT DO NOTHING for the event id, then for the observation id, checking the row count each time; record a new event id for counted work as already_counted; let any other error raise, so the message is not acknowledged and the broker redelivers it.",
+    },
+    {
+      type: "text",
+      content:
+        "4. Deterministic failure injection. No live broker and no real crashes. QueueBroker accepts messages into a list and refuses chosen send numbers. failing_on makes a connection fail any statement that contains a given fragment: the outbox INSERT for a producer failure, the outbox UPDATE for a publisher killed between send and mark, the tally write for a consumer failure. drain() plays the broker's redelivery by handing some messages to the consumer twice. The seeded test uses random.Random(329), so its schedule of refusals and redeliveries is the same on every run, and a failure is reproducible.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `import contextlib
+import json
+import random
+import sqlite3
+
+import pytest
+
+from relay import InvalidObservation, consume, publish_pending, receive_observation
+from schemas import CONSUMER, PRODUCER
+
+
+class QueueBroker:
+    """Accepts messages into a queue; refuses the sends whose numbers are in refuse."""
+
+    def __init__(self, refuse=()):
+        self.refuse, self.calls, self.queue = set(refuse), 0, []
+
+    def send(self, message):
+        self.calls += 1
+        if self.calls in self.refuse:
+            raise ConnectionError("broker unavailable")
+        self.queue.append(json.loads(json.dumps(message)))     # as if serialized
+
+    def drain(self, conn, redeliver_every=0):
+        for n, message in enumerate(self.queue, start=1):
+            consume(conn, dict(message))
+            if redeliver_every and n % redeliver_every == 0:
+                consume(conn, dict(message))                    # the broker redelivers
+        self.queue.clear()
+
+
+def failing_on(fragment):
+    """A Connection class whose execute raises when a statement contains fragment."""
+
+    class Failing(sqlite3.Connection):
+        def execute(self, sql, parameters=()):
+            if fragment in sql:
+                raise sqlite3.OperationalError("injected failure")
+            return super().execute(sql, parameters)
+
+    return Failing
+
+
+@pytest.fixture
+def paths(tmp_path):
+    made = []
+    for name, schema in (("producer.db", PRODUCER), ("consumer.db", CONSUMER)):
+        with contextlib.closing(sqlite3.connect(tmp_path / name)) as setup:
+            setup.executescript(schema)
+        made.append(tmp_path / name)
+    return made
+
+
+@pytest.fixture
+def producer(paths):
+    with contextlib.closing(sqlite3.connect(paths[0])) as connection:
+        yield connection
+
+
+@pytest.fixture
+def consumer(paths):
+    with contextlib.closing(sqlite3.connect(paths[1])) as connection:
+        yield connection
+
+
+def tallies(conn):
+    return dict(conn.execute("SELECT station, observations FROM station_tallies"))
+
+
+def pending(conn):
+    return [r[0] for r in conn.execute(
+        "SELECT event_id FROM outbox WHERE published_at IS NULL ORDER BY position")]
+
+
+@pytest.mark.parametrize("station, signal_db", [
+    ("  ", -10.0), (None, -10.0), ("KX-7", True), ("KX-7", float("nan")), ("KX-7", 50.5),
+])
+def test_invalid_observations_store_nothing(producer, station, signal_db):
+    with pytest.raises(InvalidObservation):
+        receive_observation(producer, station, signal_db)
+    assert producer.execute("SELECT count(*) FROM outbox").fetchone() == (0,)
+
+
+def test_producer_boundary_is_atomic(paths, producer):
+    with contextlib.closing(sqlite3.connect(paths[0], factory=failing_on("INTO outbox"))) as broken:
+        with pytest.raises(sqlite3.OperationalError):
+            receive_observation(broken, "KX-7", -12.0)
+    assert producer.execute("SELECT count(*) FROM observations").fetchone() == (0,)
+
+
+def test_outage_delays_but_loses_nothing(producer, consumer):
+    ids = [receive_observation(producer, "KX-7", -12.0) for _ in range(3)]
+    broker = QueueBroker(refuse={2})
+    with pytest.raises(ConnectionError):
+        publish_pending(producer, broker)
+    assert pending(producer) == ids[1:]
+    publish_pending(producer, broker)
+    broker.drain(consumer)
+    assert tallies(consumer) == {"KX-7": 3}
+
+
+def test_crash_after_broker_accepted_counts_once(paths, producer, consumer):
+    event_id = receive_observation(producer, "KX-7", -12.0)
+    broker = QueueBroker()
+    with contextlib.closing(sqlite3.connect(paths[0], factory=failing_on("UPDATE outbox"))) as crashing:
+        with pytest.raises(sqlite3.OperationalError):
+            publish_pending(crashing, broker)       # accepted, never marked
+    publish_pending(producer, broker)               # the restarted relay
+    assert [m["event_id"] for m in broker.queue] == [event_id, event_id]
+    broker.drain(consumer)
+    assert tallies(consumer) == {"KX-7": 1}
+
+
+def test_consumer_boundary_rolls_back_for_redelivery(paths, producer, consumer):
+    receive_observation(producer, "KX-7", -12.0)
+    broker = QueueBroker()
+    publish_pending(producer, broker)
+    with contextlib.closing(sqlite3.connect(paths[1], factory=failing_on("station_tallies"))) as broken:
+        with pytest.raises(sqlite3.OperationalError):
+            consume(broken, dict(broker.queue[0]))  # not acknowledged
+    assert consume(consumer, dict(broker.queue[0])) == "applied"
+    assert tallies(consumer) == {"KX-7": 1}
+
+
+def test_replay_under_a_new_event_id(producer, consumer):
+    receive_observation(producer, "KX-7", -12.0)
+    broker = QueueBroker()
+    publish_pending(producer, broker)
+    original = broker.queue[0]
+    assert consume(consumer, original) == "applied"
+    assert consume(consumer, dict(original, event_id="replayed")) == "already_counted"
+    assert tallies(consumer) == {"KX-7": 1}
+
+
+def test_seeded_failures_keep_the_invariant(producer, consumer):
+    rng = random.Random(329)                        # same schedule every run
+    broker = QueueBroker(refuse={n for n in range(1, 80) if rng.random() < 0.25})
+    expected = {}
+    for _ in range(30):
+        station = rng.choice(["KX-7", "KX-9", "QN-2"])
+        receive_observation(producer, station, rng.uniform(-150, 40))
+        expected[station] = expected.get(station, 0) + 1
+        with contextlib.suppress(ConnectionError):
+            publish_pending(producer, broker)
+        broker.drain(consumer, redeliver_every=3)
+    while pending(producer):
+        with contextlib.suppress(ConnectionError):
+            publish_pending(producer, broker)
+    broker.drain(consumer, redeliver_every=2)
+    assert tallies(consumer) == expected            # every observation counted exactly once`,
+      explanation:
+        "Executable with pytest, with schemas.py and your relay.py beside it. The fixtures use contextlib.closing, so every connection is closed even when a test fails. The last test is the invariant: thirty observations, about a quarter of the sends refused, every second or third delivery repeated, and each station's tally must equal what was recorded.",
+    },
+    {
+      type: "text",
+      content:
+        "5. What the tests prove, boundary by boundary. Producer boundary: an invalid observation stores nothing, and a failing outbox write takes the observation with it. The gap: a refused send delays delivery without losing or reordering anything, and a crash after acceptance produces a duplicate with the same event id. Consumer boundary: a failing write keeps no marker, so the redelivery applies; a replay under a new event id is recognized by the observation id. The invariant ties them together: the business total is right however the failures fell.",
     },
     {
       type: "callout",
       variant: "tip",
       content:
-        "Treat duplicate delivery as a normal operating condition. Every consumer test suite should deliver the same event at least twice and assert that the business effect happened exactly once.",
+        "Stretch goals: run two publishers against the same outbox and make them claim rows so no event is sent by both; add a retention job that prunes old processed_events while counted_observations keeps late replays harmless; park an event that fails every time after three attempts, so it stops blocking the events behind it. The Proving Grounds challenge for this lab is optional and grades the same three functions.",
     },
-
-    // 4. singledispatch
-    {
-      type: "text",
-      content:
-        "4. functools.singledispatch. A singledispatch function picks an implementation based on the runtime type of its first argument. It suits ingestion pipelines that normalize values arriving as different types, without a growing if/elif isinstance chain.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `from functools import singledispatch
-import pytest
-
-@singledispatch
-def normalize(value):
-    raise TypeError(f"Unsupported type: {type(value).__name__}")
-
-@normalize.register
-def _(value: str) -> str:
-    return value.strip()
-
-@normalize.register
-def _(value: float) -> float:
-    return round(value, 2)
-
-def test_each_registered_type():
-    assert normalize("  signal  ") == "signal"
-    assert normalize(14.074123) == 14.07
-
-def test_unregistered_types_fail_loudly():
-    with pytest.raises(TypeError):
-        normalize(14)          # int is not float: register it explicitly if you want it
-    with pytest.raises(TypeError):
-        normalize(b"signal")`,
-      explanation:
-        "Test every registered implementation and at least one unsupported type. The int case surprises people: the annotation says float, and int is not a subclass of float, so 14 falls through to the base function. Dispatch looks only at the first argument, never at the others.",
-    },
-
-    // 5. Descriptors
-    {
-      type: "text",
-      content:
-        "5. Descriptors. A descriptor is an object stored on a class that controls how an attribute is read, assigned, or deleted. property, classmethod, and most ORM fields are descriptors. __set_name__ tells the descriptor which attribute name it was assigned to, so one validator class can guard many fields.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import pytest
-
-class PositiveNumber:
-    def __set_name__(self, owner, name):
-        self.name = name                      # "frequency", learned from the class body
-
-    def __get__(self, instance, owner):
-        if instance is None:
-            return self                       # accessed on the class itself
-        return instance.__dict__[self.name]
-
-    def __set__(self, instance, value):
-        if value <= 0:
-            raise ValueError(f"{self.name} must be positive")
-        instance.__dict__[self.name] = value
-
-class Signal:
-    frequency = PositiveNumber()
-    bandwidth = PositiveNumber()
-
-    def __init__(self, frequency, bandwidth):
-        self.frequency = frequency            # goes through PositiveNumber.__set__
-        self.bandwidth = bandwidth
-
-@pytest.mark.parametrize("bad", [0, -14.074])
-def test_rejects_non_positive_values(bad):
-    with pytest.raises(ValueError, match="frequency"):
-        Signal(bad, 2.5)
-
-def test_validates_later_assignments_too():
-    signal = Signal(14.074, 2.5)
-    with pytest.raises(ValueError, match="bandwidth"):
-        signal.bandwidth = 0
-    assert signal.bandwidth == 2.5`,
-      explanation:
-        "Because PositiveNumber defines __set__, it is a data descriptor and takes priority over the instance __dict__, so every assignment is validated, not just the one in __init__. For ordinary application code, property, dataclasses, or Pydantic are usually simpler; reach for descriptors when the same rule repeats across many attributes.",
-    },
-
-    // 6. Fixtures
-    {
-      type: "text",
-      content:
-        "6. Advanced pytest fixtures. In a yield fixture, everything before yield is setup and everything after it is teardown. pytest runs the teardown even when the test fails, which makes yield fixtures the right home for temporary databases, test clients, fake brokers, and dependency overrides.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import sqlite3
-import pytest
-
-@pytest.fixture
-def db(tmp_path):
-    connection = sqlite3.connect(tmp_path / "test.db")   # fresh file per test
-    connection.execute("CREATE TABLE observations (id INTEGER PRIMARY KEY, status TEXT)")
-    yield connection                                    # the test runs here
-    connection.close()                                  # teardown, even if the test failed
-
-def test_insert(db):
-    db.execute("INSERT INTO observations VALUES (1, 'processed')")
-    assert db.execute("SELECT count(*) FROM observations").fetchone() == (1,)
-
-def test_starts_empty(db):
-    assert db.execute("SELECT count(*) FROM observations").fetchone() == (0,)`,
-      explanation:
-        "test_starts_empty passes in any order because each test gets its own database. Share one connection at session scope (built with tmp_path_factory, since tmp_path is function-scoped) and it fails whenever test_insert runs first: that is the classic shared-mutable-state pitfall.",
-    },
-    {
-      type: "callout",
-      variant: "warning",
-      content:
-        "Use function scope when isolation matters. Wider scopes (module, session) are for expensive, read-only resources such as a started container or a compiled schema; if a wide fixture must hold mutable state, reset it in a function-scoped fixture that depends on it.",
-    },
-
-    // Lab
-    {
-      type: "text",
-      content:
-        "10-MINUTE LAB: Build a mini transactional outbox for incoming radio observations. (1) Store the observation in SQLite. (2) Insert an ObservationReceived event into an outbox table in the same transaction. (3) Implement a publisher that reads unpublished events. (4) Simulate a broker failure during publishing. (5) Verify that the event remains available for a later retry. (6) Process the same event twice and verify that the consumer records its business effect only once.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import sqlite3
-import pytest
-
-@pytest.fixture
-def db(tmp_path):
-    connection = sqlite3.connect(tmp_path / "atlas.db")
-    connection.executescript("""
-        CREATE TABLE observations (id INTEGER PRIMARY KEY, receiver TEXT, signal_db REAL);
-        CREATE TABLE outbox_events (event_id TEXT PRIMARY KEY, type TEXT,
-                                    payload TEXT, published_at TEXT);
-        CREATE TABLE processed_events (event_id TEXT PRIMARY KEY);
-    """)
-    yield connection
-    connection.close()
-
-def receive_observation(db, receiver: str, signal_db: float) -> int:
-    ...  # TODO: one transaction: INSERT observation + INSERT ObservationReceived
-
-def publish_pending(db, broker) -> int:
-    ...  # TODO: send unpublished rows in order; mark each published after send
-
-def consume(db, event: dict) -> bool:
-    ...  # TODO: marker + business effect in one transaction; False on duplicates
-
-def test_broker_failure_keeps_event_for_retry(db): ...
-def test_same_event_twice_has_one_effect(db): ...`,
-      explanation:
-        "Bonus: the db fixture already gives every test a fresh temporary database. Advanced: write a test where the broker accepts the event but the publisher crashes before marking it published. Run the publisher again: the event is delivered twice, and your idempotent consumer must still record one effect.",
-    },
-
-    // Interview and principle
     {
       type: "text",
       content:
@@ -410,15 +295,7 @@ def test_same_event_twice_has_one_effect(db): ...`,
   ],
   simulationId: "sim-outbox-and-replay-safety-01",
   quizId: "quiz-outbox-and-replay-safety-01",
-  tags: [
-    "isolation-levels",
-    "transactional-outbox",
-    "idempotency",
-    "event-driven",
-    "functools",
-    "descriptors",
-    "pytest-fixtures",
-  ],
+  tags: ["transactional-outbox", "idempotency", "event-driven", "sqlite", "pytest-fixtures", "testing"],
   published: true,
-  version: 1,
+  version: 2,
 });

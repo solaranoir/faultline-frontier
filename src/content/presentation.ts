@@ -91,17 +91,29 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   "expiring-claim": {
     diagrams: [{ diagram: "expiring-lease", blockIndex: 1, blockStart: "1. Lease renewal." }],
   },
-  "outbox-and-replay-safety": {
-    diagrams: [{ diagram: "outbox-boundary", blockIndex: 5, blockStart: "2. The transactional outbox." }],
-    // From the explanations: the race reproduced, then "one atomic statement".
-    comparisons: [
-      {
-        blockIndex: 2,
-        codeStart: "import sqlite3\n\ndef open_bank",
-        secondStart: "import sqlite3\n\ndef withdraw",
-        labels: ["The race, reproduced", "Check and write in one statement"],
-      },
+  "isolation-and-invariants": {
+    diagrams: [
+      { diagram: "report-snapshot", blockIndex: 2, blockStart: "2. Read anomalies." },
+      { diagram: "lost-update-ledger", blockIndex: 6, blockStart: "4. The lost update, measured properly." },
     ],
+  },
+  "transactional-outbox": {
+    diagrams: [
+      { diagram: "dual-write", blockIndex: 1, blockStart: "1. The dual write." },
+      { diagram: "outbox-crash", blockIndex: 7, blockStart: "4. The crash nobody can order away." },
+    ],
+  },
+  "replay-safe-consumers": {
+    diagrams: [{ diagram: "ack-timing", blockIndex: 9, blockStart: "5. When to acknowledge." }],
+  },
+  descriptors: {
+    diagrams: [{ diagram: "attribute-lookup", blockIndex: 3, blockStart: "2. Descriptors and precedence." }],
+  },
+  "pytest-fixtures": {
+    diagrams: [{ diagram: "fixture-lifecycle", blockIndex: 3, blockStart: "2. What \"always\" really means." }],
+  },
+  "outbox-and-replay-safety": {
+    diagrams: [{ diagram: "outbox-boundary", blockIndex: 2, blockStart: "1. Two boundaries and a gap." }],
   },
   "to-thread": {
     diagrams: [{ diagram: "to-thread-ownership", blockIndex: 0, blockStart: "The Legacy Ledger." }],

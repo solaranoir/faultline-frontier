@@ -169,7 +169,7 @@ def record_observation(conn: psycopg.Connection, key: str, body: dict):
       type: "callout",
       variant: "warning",
       content:
-        "The guarantee covers only what commits in this database transaction. An email sent or a payment-provider call made while handling the request is not rolled back and not deduplicated by your unique constraint. Pass the idempotency key on to providers that accept one, or record the side effect in the same transaction and perform it afterwards, as Atomicity Has Boundaries: Isolation, Outboxes, and Replay Safety shows later on the trail.",
+        "The guarantee covers only what commits in this database transaction. An email sent or a payment-provider call made while handling the request is not rolled back and not deduplicated by your unique constraint. Pass the idempotency key on to providers that accept one, or record the side effect in the same transaction and perform it afterwards, as The Dispatch That Never Left: Transactional Outboxes shows later on the trail.",
     },
     {
       type: "text",

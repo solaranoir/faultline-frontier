@@ -256,7 +256,7 @@ def test_a_side_effect_inside_the_transaction_repeats():
     execute_with_retry(db, spend_and_email)
     assert emails_sent == ["receipt", "receipt"]           # the customer got two`,
       explanation:
-        "In the first test the retried operation re-reads the credits, and the outbox row from the failed attempt rolled back with it, so exactly one receipt is queued; a relay sends committed outbox rows later (Atomicity Has Boundaries). The second test sends the email inside the transaction: the rollback undoes the UPDATE but not the email, and the customer gets two receipts. Retry with jitter, and cap the attempts.",
+        "In the first test the retried operation re-reads the credits, and the outbox row from the failed attempt rolled back with it, so exactly one receipt is queued; a relay sends committed outbox rows later (The Dispatch That Never Left). The second test sends the email inside the transaction: the rollback undoes the UPDATE but not the email, and the customer gets two receipts. Retry with jitter, and cap the attempts.",
     },
 
     // 5. Deadlocks

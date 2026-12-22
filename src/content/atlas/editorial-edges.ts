@@ -34,7 +34,7 @@ export const editorialEdges: readonly EditorialEdge[] = [
     relationship: "related",
     explanation:
       "A message should announce only a change that has committed. The transactional outbox and checkpoints that commit with their effects tie delivery to the transaction.",
-    evidence: ["outbox-and-replay-safety", "vanishing-checkpoint"],
+    evidence: ["transactional-outbox", "vanishing-checkpoint"],
   },
   {
     from: "concept:C-FG-01",
@@ -149,7 +149,7 @@ export const editorialEdges: readonly EditorialEdge[] = [
     relationship: "extends",
     explanation:
       "An idempotent write grows into a replay-safe consumer that records each message id in the same transaction as its effect.",
-    evidence: ["outbox-and-replay-safety"],
+    evidence: ["replay-safe-consumers"],
   },
 
   // mitigates: technique to the failure a mission is about

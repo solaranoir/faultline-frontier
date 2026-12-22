@@ -7,7 +7,7 @@ const briefModules = [
   { source: "Edition 2", slug: "deadlines-and-concurrency", steps: 5, questions: 6 }, // Last Dispatch since issue 325
   { source: "Edition 3", slug: "backpressure-and-failures", steps: 5, questions: 6 }, // Signal Processing Pipeline since issue 322
   { source: "Edition 4", slug: "service-boundaries", steps: 6, questions: 6 }, // Observation Correction Service since issue 338
-  { source: "Edition 5", slug: "outbox-and-replay-safety", steps: 5, questions: 7 },
+  { source: "Edition 5", slug: "outbox-and-replay-safety", steps: 5, questions: 6 }, // radio observation relay since issue 329
   { source: "Edition 6", slug: "sagas-and-clock-skew", steps: 5, questions: 7 },
   { source: "Edition 8", slug: "replication-and-quorums", steps: 5, questions: 7 },
   { source: "Edition 9", slug: "data-distribution-and-repair", steps: 5, questions: 7 },

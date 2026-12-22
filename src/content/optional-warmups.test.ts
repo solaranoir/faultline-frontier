@@ -30,10 +30,12 @@ const WARMUPS: Record<string, string> = {
   // And the Observation Correction Service lab's challenge (issue 338), for
   // the same reason.
   "service-boundaries": "challenge-observation-corrections",
+  // And the radio observation relay lab's challenge (issue 329).
+  "outbox-and-replay-safety": "challenge-observation-relay",
 };
 
 describe("optional warm-up challenges", () => {
-  it("are exactly the Phantom POST warm-up and the four lab challenges", () => {
+  it("are exactly the Phantom POST warm-up and the five lab challenges", () => {
     const optional = Object.fromEntries(
       learningPath
         .filter((module) => module.challenge?.optional)

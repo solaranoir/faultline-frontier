@@ -19,7 +19,7 @@ export const phantomCommitLesson = LessonSchema.parse({
   ],
   prerequisites: [
     "Duplicate Writes: The Phantom POST",
-    "Atomicity Has Boundaries: Isolation, Outboxes, and Replay Safety",
+    "The Dispatch That Never Left: Transactional Outboxes",
     "What Happened vs What Is Known: Delivery Gaps, Skewed Clocks, and Read-Your-Writes",
   ],
   content: [
@@ -32,7 +32,7 @@ export const phantomCommitLesson = LessonSchema.parse({
       type: "callout",
       variant: "tip",
       content:
-        "Already covered, so not repeated here: the transactional outbox and duplicate-tolerant consumers (Atomicity Has Boundaries, What Happened vs What Is Known), shared deadlines with asyncio.timeout() (Out of Time, The Stampede at Cache Creek), AsyncExitStack cleanup (Redundancy Is Not Resilience, The Vanishing Checkpoint), and except* routing (The Overloaded Outpost).",
+        "Already covered, so not repeated here: the transactional outbox and duplicate-tolerant consumers (The Dispatch That Never Left, The Echo That Arrived Twice, What Happened vs What Is Known), shared deadlines with asyncio.timeout() (Out of Time, The Stampede at Cache Creek), AsyncExitStack cleanup (Redundancy Is Not Resilience, The Vanishing Checkpoint), and except* routing (The Overloaded Outpost).",
     },
 
     // 1. Ambiguous outcomes

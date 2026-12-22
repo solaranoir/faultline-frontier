@@ -422,6 +422,54 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-descriptors": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import math\n\n\nclass Bounded:\n    \"\"\"A reusable numeric field: Bounded(minimum=None, maximum=None).\n\n    The contract, for every assignment (in __init__ and any time after):\n    - The value must be an int or a float. A bool, str, None or anything else\n      raises TypeError.\n    - It must be finite: NaN or an infinity raises ValueError.\n    - It must be within [minimum, maximum], inclusive; a bound of None means\n      no limit on that side. Outside raises ValueError, and the message names\n      the attribute (for example \"gain_db\").\n    - It is stored as a float, separately for each instance.\n    - A rejected assignment leaves the previous value in place.\n\n    Reading the attribute on the class returns the descriptor itself. Reading\n    it on an instance that was never assigned raises AttributeError.\n    \"\"\"\n\n    def __init__(self, minimum=None, maximum=None):\n        self.minimum = minimum\n        self.maximum = maximum\n\n    def __set_name__(self, owner, name):\n        pass\n\n    def __get__(self, instance, owner=None):\n        pass\n\n    def __set__(self, instance, value):\n        pass\n\n\nclass Receiver:\n    frequency_mhz = Bounded(minimum=0.1, maximum=30.0)\n    gain_db = Bounded(minimum=-20.0, maximum=60.0)\n\n    def __init__(self, frequency_mhz, gain_db):\n        self.frequency_mhz = frequency_mhz\n        self.gain_db = gain_db\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "ds_valid_values_stored_as_floats",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ds_rejects_wrong_types",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "ds_rejects_non_finite",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ds_bounds_are_inclusive_and_named",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ds_later_assignments_are_validated",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ds_each_instance_has_its_own_value",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ds_descriptor_protocol",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ds_reusable_on_another_class",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
   "challenge-distributed-tracing": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -698,6 +746,49 @@
     ],
     "timeLimitSeconds": 5
   },
+  "challenge-isolation-and-invariants": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import sqlite3\n\n\nclass InvalidAmount(ValueError):\n    \"\"\"The amount is not a positive whole number of dollars.\"\"\"\n\n\nclass UnknownAccount(LookupError):\n    \"\"\"No account has this id.\"\"\"\n\n\nclass InsufficientFunds(Exception):\n    \"\"\"The account exists but its balance does not cover the amount.\"\"\"\n\n\ndef withdraw(conn: sqlite3.Connection, account_id: int, amount: int) -> int:\n    \"\"\"Pay out amount from the account and return the new balance.\n\n    Tables:\n      accounts(id INTEGER PRIMARY KEY, balance INTEGER NOT NULL)\n      payouts(id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL, amount INTEGER NOT NULL)\n\n    - amount must be an int greater than 0 (not a bool, float or string):\n      otherwise raise InvalidAmount before touching the database.\n    - In one transaction, lower the balance and record a payouts row, but only\n      if the balance covers the amount. Two withdrawals must never both spend\n      the same dollars, however their statements interleave.\n    - No such account: raise UnknownAccount. Not enough money: raise\n      InsufficientFunds. Either way, change nothing.\n    - A database error must leave both tables as they were: let it propagate.\n    - Never leave a transaction open when the function returns or raises.\n    \"\"\"\n    pass\n\n\ndef payout_summary(conn: sqlite3.Connection) -> tuple[int, int]:\n    \"\"\"Return (number of payouts, total amount paid) from one consistent view.\n\n    Another connection may record a payout while this runs. The two numbers\n    must describe the same set of rows. Leave no transaction open.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "iso_withdraw_success",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "iso_rejects_invalid_amounts",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "iso_insufficient_and_unknown",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "iso_concurrent_withdrawals_keep_the_invariant",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "iso_check_and_write_cannot_interleave",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "iso_balance_and_payout_commit_together",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "iso_summary_is_one_snapshot",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 15
+  },
   "challenge-last-dispatch": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -908,6 +999,59 @@
     ],
     "timeLimitSeconds": 15
   },
+  "challenge-observation-relay": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import json\nimport math\nimport sqlite3\nimport uuid\n\n\nclass InvalidObservation(ValueError):\n    \"\"\"The observation can't be accepted; nothing was stored.\"\"\"\n\n\ndef receive_observation(conn: sqlite3.Connection, station: str, signal_db: float) -> str:\n    \"\"\"Producer side: validate, then store the observation and its event together.\n\n    Producer tables:\n      observations(id INTEGER PRIMARY KEY, station TEXT NOT NULL, signal_db REAL NOT NULL)\n      outbox(position INTEGER PRIMARY KEY, event_id TEXT NOT NULL UNIQUE,\n             type TEXT NOT NULL, payload TEXT NOT NULL, published_at TEXT)\n\n    - station must be a str that isn't blank; it is stored stripped.\n    - signal_db must be an int or float (not a bool), finite, from -200 to 50.\n    - Anything else raises InvalidObservation before touching the database.\n    - One transaction: the observation and an \"ObservationReceived\" outbox row\n      with a new event_id and a JSON payload of observation_id, station and\n      signal_db. Return the event_id.\n    \"\"\"\n    pass\n\n\ndef publish_pending(conn: sqlite3.Connection, broker) -> int:\n    \"\"\"Relay: send pending events in order, marking each after the broker takes it.\n\n    Call broker.send(message) with event_id, type and the payload's fields.\n    Stop at the first failure, leaving that event and later ones pending, and\n    let the error propagate. Return how many were sent.\n    \"\"\"\n    pass\n\n\ndef consume(conn: sqlite3.Connection, message: dict) -> str:\n    \"\"\"Consumer side: count each observation once for its station.\n\n    Consumer tables:\n      processed_events(event_id TEXT PRIMARY KEY, observation_id INTEGER NOT NULL,\n                       outcome TEXT NOT NULL)\n      counted_observations(observation_id INTEGER PRIMARY KEY)\n      station_tallies(station TEXT PRIMARY KEY, observations INTEGER NOT NULL)\n\n    Return \"applied\", \"duplicate\" (this event_id was handled before) or\n    \"already_counted\" (a new event_id for an observation already counted;\n    record the event_id with that outcome). Marker, identity and tally commit\n    together, before returning. Other database errors propagate.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "lab_happy_path",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "lab_validation",
+        "visibility": "public"
+      },
+      {
+        "points": 5,
+        "testId": "lab_bounds_are_inclusive",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "lab_producer_is_atomic",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "lab_outage_then_recovery",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "lab_crash_after_accept_counts_once",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "lab_republished_observation",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "lab_consumer_failure_is_redelivered",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "lab_seeded_chaos_keeps_the_invariant",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 15
+  },
   "challenge-optimistic-concurrency": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -1060,6 +1204,54 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-pytest-fixtures": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import copy\nimport sqlite3\nfrom contextlib import ExitStack\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass Station:\n    db: sqlite3.Connection\n    broker: object\n\n\ndef station_resources(tmp_path, broker_factory):\n    \"\"\"The body of a pytest yield fixture: set up, yield a Station, tear down.\n\n    The tests wrap it like this:\n\n        @pytest.fixture\n        def station(tmp_path):\n            yield from station_resources(tmp_path, FakeBroker)\n\n    Setup, in this order:\n    1. Open a SQLite connection to tmp_path / \"station.db\" and create\n       observations(id INTEGER PRIMARY KEY, station TEXT NOT NULL).\n    2. Start the broker by calling broker_factory(). It may raise.\n    Then yield Station(db, broker).\n\n    Teardown, in reverse order: broker.close(), then db.close().\n\n    The guarantees:\n    - If broker_factory() raises, the connection is still closed and the\n      error propagates.\n    - If broker.close() raises, the connection is still closed and the\n      error propagates.\n    - Teardown also runs if the generator is closed without being resumed\n      (gen.close()).\n    \"\"\"\n    raise NotImplementedError\n    yield\n\n\ndef isolated_registry(registry: dict):\n    \"\"\"The body of a fixture that lends tests a shared, long-lived dict.\n\n    Yield the same dict object. When the test is done, put it back exactly as\n    it was before: same keys, same values, even values that were changed in\n    place (such as a list that had items appended), and still the same object.\n    \"\"\"\n    raise NotImplementedError\n    yield\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "fx_setup_yields_ready_resources",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "fx_teardown_in_reverse_order",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "fx_setup_failure_still_closes",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "fx_teardown_error_still_closes",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "fx_close_without_resume",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "fx_registry_restored_in_place",
+        "visibility": "public"
+      },
+      {
+        "points": 5,
+        "testId": "fx_order_independent_first",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "fx_order_independent_second",
+        "visibility": "public"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
   "challenge-read-after-write": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -1130,6 +1322,44 @@
       }
     ],
     "timeLimitSeconds": 5
+  },
+  "challenge-replay-safe-consumers": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import sqlite3\n\n\ndef handle_observation_received(conn: sqlite3.Connection, event: dict) -> str:\n    \"\"\"Count one radio observation for its station, exactly once.\n\n    event: {\"event_id\": str, \"type\": \"ObservationReceived\",\n            \"observation_id\": int, \"station\": str, \"signal_db\": float}\n\n    Tables:\n      processed_events(event_id TEXT PRIMARY KEY, observation_id INTEGER NOT NULL,\n                       outcome TEXT NOT NULL)\n      counted_observations(observation_id INTEGER PRIMARY KEY)\n      station_tallies(station TEXT PRIMARY KEY CHECK (length(station) > 0),\n                      observations INTEGER NOT NULL)\n\n    In one transaction, committed before returning:\n    - event_id already in processed_events: return \"duplicate\" and change nothing.\n    - A new event_id for an observation_id that was already counted (the\n      producer published the same observation twice): record the event_id\n      with outcome \"already_counted\", leave the tally alone, and return\n      \"already_counted\".\n    - Otherwise record the event_id with outcome \"applied\", record the\n      observation_id, add 1 to the station's tally, and return \"applied\".\n    - Any other database error (for example a CHECK constraint failing on a\n      malformed event) is not a duplicate: let it propagate, with nothing kept.\n    - Two deliveries of the same event at the same moment must still count once.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "rc_first_delivery_applies",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "rc_redelivery_is_a_duplicate",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "rc_new_event_id_same_observation",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "rc_other_errors_are_not_duplicates",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "rc_failure_rolls_back_for_redelivery",
+        "visibility": "hidden"
+      },
+      {
+        "points": 20,
+        "testId": "rc_concurrent_redelivery_counts_once",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
   },
   "challenge-request-deadlines": {
     "memoryLimitMb": 128,
@@ -1331,6 +1561,49 @@
     ],
     "timeLimitSeconds": 5
   },
+  "challenge-single-dispatch": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import math\nfrom decimal import Decimal\nfrom functools import singledispatch\n\n\n@singledispatch\ndef normalize(value):\n    \"\"\"Turn one raw field from a station report into a clean value.\n\n    Implement the base function and register one implementation per type:\n    - str (and its subclasses): the text with surrounding whitespace removed.\n    - bool: raise TypeError. A reading of True is a bug upstream, even though\n      bool is a subclass of int.\n    - int: the same number as a float (7 becomes 7.0).\n    - float: rounded to 2 decimal places; NaN or an infinity raises ValueError.\n    - Decimal: as a float, rounded to 2 places, with the same finiteness rule.\n      Register it with the call form: normalize.register(Decimal, function).\n    - None: None (the station sent no reading).\n    - list or tuple: a list with every item normalized.\n    - anything else: the base function raises TypeError naming the type.\n    \"\"\"\n    raise NotImplementedError\n\n\ndef supported_types() -> set[type]:\n    \"\"\"Every type normalize has an implementation for, except object.\n\n    Read it from normalize's dispatch registry, so a type registered later\n    appears too.\n    \"\"\"\n    raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "sd_strings",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "sd_numbers",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "sd_bool_is_not_an_int",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "sd_non_finite_rejected",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "sd_none_and_sequences",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "sd_unsupported_types_fail_loudly",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "sd_registry_is_inspectable",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
   "challenge-snapshot-smuggler": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -1435,6 +1708,49 @@
       {
         "points": 25,
         "testId": "to_thread_cancel_keeps_the_bound",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-transactional-outbox": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import json\nimport sqlite3\nimport uuid\n\n\ndef record_observation(conn: sqlite3.Connection, station: str, signal_db: float) -> str:\n    \"\"\"Store an observation and its ObservationReceived event; return the event id.\n\n    Tables:\n      observations(id INTEGER PRIMARY KEY, station TEXT NOT NULL, signal_db REAL NOT NULL)\n      outbox(position INTEGER PRIMARY KEY, event_id TEXT NOT NULL UNIQUE,\n             type TEXT NOT NULL, payload TEXT NOT NULL, published_at TEXT)\n\n    - Insert the observation and one outbox row in the same transaction:\n      both commit, or neither does. A database error propagates.\n    - The outbox row has type \"ObservationReceived\", published_at NULL, a new\n      event_id (str(uuid.uuid4())), and a JSON payload with observation_id,\n      station and signal_db.\n    - Never leave a transaction open.\n    \"\"\"\n    pass\n\n\ndef publish_pending(conn: sqlite3.Connection, broker) -> int:\n    \"\"\"Send unpublished outbox events in position order; return how many were sent.\n\n    - For each pending row, call broker.send(message) with a dict holding\n      event_id, type, and the payload's fields; then mark that row published\n      (set published_at) and commit before sending the next one.\n    - If broker.send raises, stop: leave that event and every later one\n      pending, keep the ones already marked, and let the error propagate.\n    - Don't hold a transaction open while calling the broker.\n    - The same event must always be sent with the same event_id.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "ob_record_writes_both",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ob_producer_rolls_back_together",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ob_publish_sends_in_order_and_marks",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ob_broker_outage_keeps_events",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ob_failure_midway_keeps_order",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "ob_crash_after_accept_resends_same_id",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ob_event_ids_are_stable_and_unique",
         "visibility": "hidden"
       }
     ],

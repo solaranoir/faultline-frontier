@@ -62,5 +62,11 @@
   {"nodeId": "mission:distributed-tracing", "mapId": "the-last-outpost", "x": 0.92, "y": 0.46, "labelAnchor": "left", "minDetailLevel": "territory"},
   {"nodeId": "mission:service-contracts", "mapId": "signal-basin", "x": 0.3, "y": 0.16, "labelAnchor": "right", "minDetailLevel": "territory"},
   {"nodeId": "mission:dataclasses-and-value-objects", "mapId": "the-forge", "x": 0.04, "y": 0.76, "labelAnchor": "right", "minDetailLevel": "territory"},
-  {"nodeId": "mission:configured-callables-and-errors", "mapId": "the-forge", "x": 0.76, "y": 0.34, "labelAnchor": "left", "minDetailLevel": "territory"}
+  {"nodeId": "mission:configured-callables-and-errors", "mapId": "the-forge", "x": 0.76, "y": 0.34, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:isolation-and-invariants", "mapId": "phantom-flats", "x": 0.72, "y": 0.44, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:transactional-outbox", "mapId": "phantom-flats", "x": 0.28, "y": 0.62, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:replay-safe-consumers", "mapId": "signal-basin", "x": 0.66, "y": 0.9, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:single-dispatch", "mapId": "the-forge", "x": 0.86, "y": 0.64, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:descriptors", "mapId": "the-forge", "x": 0.34, "y": 0.9, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:pytest-fixtures", "mapId": "the-last-outpost", "x": 0.42, "y": 0.62, "labelAnchor": "right", "minDetailLevel": "territory"}
 ]
