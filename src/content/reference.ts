@@ -413,7 +413,7 @@ SET balance = :balance, version = version + 1
 WHERE id = :id AND version = :expected_version;`,
     testingTip:
       "Have two writers read version 7. Assert that exactly one update succeeds.",
-    lessons: ["service-boundaries", "last-item", "snapshot-smuggler"],
+    lessons: ["optimistic-concurrency", "service-boundaries", "last-item", "snapshot-smuggler"],
   },
   {
     id: "atomic-update",
@@ -673,7 +673,7 @@ class Observation:
 updated = replace(original, signal_db=-12, version=2)`,
     testingTip:
       "Assert that assignment raises FrozenInstanceError, and that a list field is shared between the original and the copy.",
-    lessons: ["service-boundaries", "last-item"],
+    lessons: ["dataclasses-and-value-objects", "last-item"],
   },
   {
     id: "default-factory",
@@ -756,7 +756,7 @@ def _(value: str) -> str:
         raise DataProviderError("solar provider failed") from error`,
     testingTip:
       "Assert the domain error type, and that `__cause__` is the original error.",
-    lessons: ["service-boundaries"],
+    lessons: ["configured-callables-and-errors"],
   },
   {
     id: "strenum-transitions",
@@ -986,7 +986,7 @@ def should_page(short, long, threshold=14.4):
     return f"{version}-{trace_id}-{secrets.token_hex(8)}-{flags}"`,
     testingTip:
       "Assert that the downstream span keeps the trace ID and has a new span ID.",
-    lessons: ["service-boundaries", "green-dashboard"],
+    lessons: ["distributed-tracing", "green-dashboard"],
   },
   {
     id: "loop-lag",

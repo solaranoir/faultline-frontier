@@ -71,7 +71,7 @@ export const routes: readonly AtlasRoute[] = [
       "Builds the evidence a diagnosis needs: context that follows a request, traces across service boundaries, an honest line between what happened and what is known, and metrics that show the tail.",
     required: [
       { lessonSlug: "context-vars", rationale: "Carry a trace id through concurrent code." },
-      { lessonSlug: "service-boundaries", rationale: "Trace requests across services and catch lost updates at the boundary." },
+      { lessonSlug: "service-boundaries", rationale: "Leave a correlated record of every outcome at a service boundary, and tell a conflict from a failure." },
       { lessonSlug: "what-happened-vs-known", rationale: "Separate what happened from what a service can know about it." },
       { lessonSlug: "green-dashboard", rationale: "Diagnose an incident that a green dashboard hides." },
     ],

@@ -20,7 +20,7 @@ export const snapshotSmugglerLesson = LessonSchema.parse({
   ],
   prerequisites: [
     "The Out-of-Order Outpost: Version Guards, Redelivery, and Reorder Buffers",
-    "Correct at the Boundary: Lost Updates, Traces, and Contracts",
+    "Two Clerks, One Ledger: Optimistic Concurrency Control",
   ],
   content: [
     {
@@ -132,7 +132,7 @@ def test_two_writers_read_version_7_and_one_wins():
     assert db.execute("SELECT balance, version FROM accounts").fetchone() == (120, 8)
     # the loser re-reads version 8 and recomputes: 120 - 30, not 100 - 30`,
       explanation:
-        "rowcount is the conflict signal: 1 for the winner, 0 for the loser. The stored version becomes 8, and the loser's retry starts from 120. Correct at the Boundary covered the API side of this (ETags and If-Match); the graded challenge below makes you write the retry loop.",
+        "rowcount is the conflict signal: 1 for the winner, 0 for the loser. The stored version becomes 8, and the loser's retry starts from 120. Two Clerks, One Ledger covered the API side of this (409 Conflict, ETags and If-Match); the graded challenge below makes you write the retry loop.",
     },
 
     // 3. Model-based testing

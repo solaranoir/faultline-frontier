@@ -443,8 +443,8 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
   "version-conflict": {
     kind: "sequence",
     reviewedAgainst: [
-      "service-boundaries: section 1, optimistic concurrency control (account 42 at version 3), the callout on retrying, and the lab's 409",
-      "sim-service-boundaries: step 2, write only if still at version 3",
+      "optimistic-concurrency (issue 338): section 2 (write only if nothing changed), section 3 (zero rows: refused, then classify), section 6 (409 with the current version) and section 7 (re-read and decide)",
+      "sim-optimistic-concurrency, steps 2 and 5: write only if still at version 3; Clerk B re-reads version 4 and decides",
     ],
     spec: {
       title: "Optimistic concurrency: two writers, one version",
@@ -463,6 +463,62 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
         { from: "b", to: "db", label: "UPDATE ... WHERE version = 3", kind: "normal" },
         { from: "db", to: "b", label: "0 rows: conflict (409)", kind: "failure" },
         { from: "b", to: "db", label: "Re-read version 4, then retry", kind: "retry" },
+      ],
+    },
+  },
+
+  "span-tree": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "distributed-tracing (issue 338): mission (POST /predict, 115 ms) and section 2 (a trace is a tree of spans sharing a trace ID; the gateway is the root, the propagation service and the database insert are its children, the Solar Data API call is the propagation service's child)",
+      "sim-distributed-tracing, step 2: gateway 115 ms, propagation 85 ms, Solar Data API 60 ms, PostgreSQL 18 ms",
+    ],
+    spec: {
+      title: "One trace, four spans",
+      description:
+        "Every span in the trace shares trace ID 4bf9…4736 and has its own span ID. The root span is the gateway's POST /predict, 115 ms, with no parent. Its two children are the propagation service's span, 85 ms, and the PostgreSQL insert, 18 ms; each records the gateway's span ID as its parent. The Solar Data API call, 60 ms, is a child of the propagation service's span and records that span's ID as its parent. A backend rebuilds this tree from the parent IDs, whatever order the spans arrive in.",
+      width: 700,
+      height: 400,
+      nodes: [
+        { id: "gateway", label: "Gateway: POST /predict\n115 ms, root (no parent)", kind: "service", x: 350, y: 60, width: 240 },
+        { id: "propagation", label: "Propagation service\n85 ms", kind: "service", x: 190, y: 200, width: 200 },
+        { id: "postgres", label: "PostgreSQL insert\n18 ms", kind: "database", x: 520, y: 200, width: 190 },
+        { id: "solar", label: "Solar Data API call\n60 ms", kind: "service", x: 190, y: 340, width: 200 },
+      ],
+      edges: [
+        { from: "gateway", to: "propagation", label: "parent of", kind: "normal", labelAt: [230, 125] },
+        { from: "gateway", to: "postgres", label: "parent of", kind: "normal", labelAt: [480, 125] },
+        { from: "propagation", to: "solar", label: "parent of", kind: "normal", labelAt: [250, 272] },
+      ],
+    },
+  },
+
+  "trace-waterfall": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "distributed-tracing (issue 338): section 3 and its code (gateway 0 to 115 ms, propagation 5 to 90, Solar Data API 20 to 80, PostgreSQL 92 to 110; exclusive times 12, 25, 60 and 18 ms)",
+      "sim-distributed-tracing, step 2: the Solar Data API call accounts for most of the propagation service's time",
+    ],
+    spec: {
+      title: "The waterfall for POST /predict",
+      description:
+        "The gateway's span runs from 0 to 115 ms. The propagation service's span starts at 5 ms and ends at 90 ms, 85 ms in all. Inside it, the Solar Data API call runs from 20 to 80 ms, 60 ms, so the propagation service itself accounts for only 25 ms. After the propagation service returns, the gateway's PostgreSQL insert runs from 92 to 110 ms, 18 ms. The gateway's own work, outside its two children, is 12 ms.",
+      lanes: [
+        { id: "gateway", label: "Gateway" },
+        { id: "propagation", label: "Propagation" },
+        { id: "solar", label: "Solar Data API" },
+        { id: "postgres", label: "PostgreSQL" },
+      ],
+      moments: ["0 ms", "5 ms", "20 ms", "80 ms", "90 ms", "92 ms", "110 ms", "115 ms"],
+      marks: [
+        { lane: "gateway", at: 0, label: "Request\narrives", kind: "event" },
+        { lane: "propagation", at: 1, label: "Span\nstarts", kind: "event" },
+        { lane: "solar", at: 2, label: "Call\nsent", kind: "event" },
+        { lane: "solar", at: 3, label: "Returns:\n60 ms", kind: "event" },
+        { lane: "propagation", at: 4, label: "Ends: 85 ms,\n25 ms self", kind: "observation" },
+        { lane: "postgres", at: 5, label: "Insert\nstarts", kind: "event" },
+        { lane: "postgres", at: 6, label: "Ends:\n18 ms", kind: "event" },
+        { lane: "gateway", at: 7, label: "Responds: 115 ms,\n12 ms self", kind: "observation" },
       ],
     },
   },

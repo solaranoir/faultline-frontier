@@ -37,9 +37,12 @@ import {
  * Time, retires its timeout warm-up and gives Last Dispatch its client
  * challenge (issue 325); 8, adds the four lessons decomposed from
  * Accepting Work Isn't Finishing It and gives its Signal Processing Pipeline
- * lab a challenge (issue 322).
+ * lab a challenge (issue 322); 9, adds the five lessons decomposed from
+ * Correct at the Boundary, gives its Observation Correction Service lab a
+ * challenge, and moves later lessons' requirements to the new lessons that
+ * now hold what they build on (issue 338).
  */
-export const BOUNTY_CATALOG_VERSION = 8;
+export const BOUNTY_CATALOG_VERSION = 9;
 
 const quiz = (
   ref: string,
@@ -222,10 +225,57 @@ export const bountyInputs: readonly BountyInput[] = [
     "exception-groups",
     "async-iterators",
   ]),
-  // Correct at the Boundary
-  quiz("service-boundaries", "greenhorn", "Boundary Rider", [
+  // Two Clerks, One Ledger: Optimistic Concurrency Control
+  quiz("optimistic-concurrency", "greenhorn", "Version Keeper", [
     "stale-marshal",
     "duplicate-writes",
+    "cancellation-and-rollback",
+  ]),
+  challenge("optimistic-concurrency", "deputy", "Conflict Catcher", [
+    "stale-marshal",
+    "duplicate-writes",
+    "cancellation-and-rollback",
+  ]),
+  // Following the Signal: Distributed Tracing
+  quiz("distributed-tracing", "greenhorn", "Span Reader", ["context-vars"]),
+  challenge("distributed-tracing", "deputy", "Span Stitcher", ["context-vars"]),
+  // Terms of the Treaty: Service Contracts and Compatibility
+  quiz("service-contracts", "greenhorn", "Treaty Reader", [
+    "badge-without-bloodline",
+  ]),
+  challenge("service-contracts", "deputy", "Treaty Keeper", [
+    "badge-without-bloodline",
+  ]),
+  // Carved in Stone: Dataclasses and Value Objects
+  quiz("dataclasses-and-value-objects", "greenhorn", "Stone Carver", [
+    "service-contracts",
+  ]),
+  challenge("dataclasses-and-value-objects", "deputy", "Value Smith", [
+    "service-contracts",
+  ]),
+  // Tools of the Trade: Configured Callables and Exception Translation
+  quiz("configured-callables-and-errors", "greenhorn", "Tool Fitter", [
+    "exception-groups",
+  ]),
+  challenge("configured-callables-and-errors", "deputy", "Error Translator", [
+    "exception-groups",
+  ]),
+  // The Observation Correction Service (issue 338's cumulative lab, the old
+  // Correct at the Boundary slug). A bounty requires at most four lessons, so
+  // both leave out Terms of the Treaty, which Carved in Stone already
+  // requires; the challenge, which also requires its own lesson, leaves out
+  // Following the Signal too, since its graded code uses request IDs, not
+  // traces. The challenge is advanced, so it is a marshal bounty.
+  quiz("service-boundaries", "greenhorn", "Boundary Rider", [
+    "optimistic-concurrency",
+    "distributed-tracing",
+    "dataclasses-and-value-objects",
+    "configured-callables-and-errors",
+  ]),
+  challenge("service-boundaries", "marshal", "Correction Marshal", [
+    "optimistic-concurrency",
+    "dataclasses-and-value-objects",
+    "configured-callables-and-errors",
   ]),
   // Atomicity Has Boundaries
   quiz("outbox-and-replay-safety", "greenhorn", "Outbox Clerk", [
@@ -240,7 +290,7 @@ export const bountyInputs: readonly BountyInput[] = [
   // Copies Have Obligations
   quiz("replication-and-quorums", "deputy", "Quorum Counter", [
     "deadlines-and-concurrency",
-    "service-boundaries",
+    "optimistic-concurrency",
   ]),
   // Redundancy Is Not Resilience
   quiz("data-distribution-and-repair", "deputy", "Ring Mender", [
@@ -304,17 +354,17 @@ export const bountyInputs: readonly BountyInput[] = [
   ]),
   // The Last Item Problem
   quiz("last-item", "deputy", "Stockkeeper", [
-    "service-boundaries",
+    "optimistic-concurrency",
     "sagas-and-clock-skew",
     "duplicate-writes",
   ]),
   challenge("last-item", "marshal", "Last Kit Guardian", [
-    "service-boundaries",
+    "optimistic-concurrency",
     "sagas-and-clock-skew",
     "duplicate-writes",
   ]),
   lab("last-item", "marshal", "Antenna Kit Auditor", [
-    "service-boundaries",
+    "optimistic-concurrency",
     "sagas-and-clock-skew",
     "duplicate-writes",
   ]),
@@ -433,33 +483,33 @@ export const bountyInputs: readonly BountyInput[] = [
   // The Snapshot Smuggler
   quiz("snapshot-smuggler", "greenhorn", "Snapshot Inspector", [
     "out-of-order",
-    "service-boundaries",
+    "optimistic-concurrency",
   ]),
   challenge("snapshot-smuggler", "deputy", "Smuggler Catcher", [
     "out-of-order",
-    "service-boundaries",
+    "optimistic-concurrency",
   ]),
   // The Green Dashboard Incident
   quiz("green-dashboard", "greenhorn", "Signal Reader", [
     "adaptive-limits",
-    "service-boundaries",
+    "distributed-tracing",
   ]),
   challenge("green-dashboard", "deputy", "Incident Unmasker", [
     "adaptive-limits",
-    "service-boundaries",
+    "distributed-tracing",
   ]),
   lab("green-dashboard", "marshal", "Tail Tracker", [
     "adaptive-limits",
-    "service-boundaries",
+    "distributed-tracing",
   ]),
   // The Two-Version Frontier
   quiz("two-version-frontier", "greenhorn", "Migration Guide", [
     "testing-assumptions",
-    "service-boundaries",
+    "service-contracts",
   ]),
   challenge("two-version-frontier", "deputy", "Rollback Ranger", [
     "testing-assumptions",
-    "service-boundaries",
+    "service-contracts",
   ]),
   // The Stale Marshal
   quiz("stale-marshal", "greenhorn", "Race Caller", []),

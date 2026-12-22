@@ -57,5 +57,10 @@
   {"nodeId": "mission:backpressure-and-queues", "mapId": "breaker-ridge", "x": 0.48, "y": 0.66, "labelAnchor": "right", "minDetailLevel": "territory"},
   {"nodeId": "mission:cancellation-and-rollback", "mapId": "deadlock-canyon", "x": 0.06, "y": 0.72, "labelAnchor": "right", "minDetailLevel": "territory"},
   {"nodeId": "mission:exception-groups", "mapId": "the-forge", "x": 0.62, "y": 0.58, "labelAnchor": "left", "minDetailLevel": "territory"},
-  {"nodeId": "mission:async-iterators", "mapId": "signal-basin", "x": 0.1, "y": 0.7, "labelAnchor": "right", "minDetailLevel": "territory"}
+  {"nodeId": "mission:async-iterators", "mapId": "signal-basin", "x": 0.1, "y": 0.7, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:optimistic-concurrency", "mapId": "phantom-flats", "x": 0.36, "y": 0.18, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:distributed-tracing", "mapId": "the-last-outpost", "x": 0.92, "y": 0.46, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:service-contracts", "mapId": "signal-basin", "x": 0.3, "y": 0.16, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:dataclasses-and-value-objects", "mapId": "the-forge", "x": 0.04, "y": 0.76, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:configured-callables-and-errors", "mapId": "the-forge", "x": 0.76, "y": 0.34, "labelAnchor": "left", "minDetailLevel": "territory"}
 ]

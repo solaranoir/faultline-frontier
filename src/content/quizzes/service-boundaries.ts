@@ -1,103 +1,93 @@
 import { QuizSchema } from "../../schemas/quiz";
 
+/**
+ * Issue 338: the lab's quiz. Its seven original questions moved to the five
+ * new lessons' quizzes; these six cover the combined endpoint. Same id.
+ */
 export const serviceBoundariesQuiz = QuizSchema.parse({
   id: "quiz-service-boundaries-01",
-  title: "Service Boundaries Knowledge Check",
+  title: "Observation Correction Service Knowledge Check",
   description:
-    "Seven questions on optimistic concurrency, tracing, contract tests, dataclasses, partial, and exception chaining.",
+    "Six questions on the correction endpoint's contract, its conditional write, event logging and the tests that prove it.",
   passingScore: 80,
   questions: [
     {
-      id: "occ-zero-rows",
+      id: "lab-status-mapping",
       type: "single-choice",
       prompt:
-        "`UPDATE accounts SET balance = 500, version = version + 1 WHERE id = 42 AND version = 3` updates zero rows. What does that mean?",
+        "A correction's conditional UPDATE matches zero rows, and the follow-up SELECT finds observation 42 at version 5. What does the endpoint return?",
       options: [
-        { id: "a", text: "The database failed and the update should be retried as is" },
-        { id: "b", text: "Account 42 is no longer at version 3, or it does not exist" },
-        { id: "c", text: "The update succeeded but the row count is not reported" },
+        { id: "a", text: "200, because the observation exists" },
+        { id: "b", text: "409 with current_version 5, having written nothing" },
+        { id: "c", text: "404, because no row was updated" },
       ],
       correctAnswer: "b",
       explanation:
-        "Someone changed it first (409 Conflict) or it is missing (404). Retrying with the same stale version can never succeed.",
+        "The record exists at another version, so the stale write is refused and the client is told what to re-read. 404 is for a record that doesn't exist.",
     },
     {
-      id: "occ-when",
-      type: "single-choice",
-      prompt: "When is optimistic concurrency control the best fit?",
-      options: [
-        { id: "a", text: "When conflicting writes are relatively uncommon" },
-        { id: "b", text: "When every request updates the same hot counter" },
-        { id: "c", text: "When the database has no transactions" },
-      ],
-      correctAnswer: "a",
-      explanation:
-        "With rare conflicts nobody waits for locks. Under high contention, retries pile up and locking or atomic updates work better.",
-    },
-    {
-      id: "trace-propagation",
-      type: "single-choice",
-      prompt: "A request passes from service A to service B. What should B's span have?",
-      options: [
-        { id: "a", text: "A new trace ID and a new span ID" },
-        { id: "b", text: "The same trace ID and its own span ID" },
-        { id: "c", text: "The same trace ID and the same span ID" },
-      ],
-      correctAnswer: "b",
-      explanation:
-        "One trace per request; each operation within it gets its own span, linked to its parent.",
-    },
-    {
-      id: "contract",
-      type: "true-false",
-      prompt:
-        "Contract tests need a complete end-to-end environment with every service running.",
-      correctAnswer: false,
-      explanation:
-        "They check the agreed interface (for example a provider response against your Pydantic model) without the full environment.",
-    },
-    {
-      id: "dataclass-validation",
-      type: "single-choice",
-      prompt:
-        "`RadioObservation(frequency_mhz=\"fast\", signal_db=None, receiver=42)` is created from a frozen, slotted dataclass. What happens?",
-      options: [
-        { id: "a", text: "TypeError, because the field types do not match" },
-        { id: "b", text: "FrozenInstanceError" },
-        { id: "c", text: "It is created; dataclasses do not validate types at runtime" },
-      ],
-      correctAnswer: "c",
-      explanation:
-        "Annotations are not enforced. Use Pydantic to validate external payloads.",
-    },
-    {
-      id: "partial",
-      type: "single-choice",
-      prompt:
-        "`urban = partial(signal_loss, environment_factor=1.5)`. What does `urban(14.2, 100)` call?",
-      options: [
-        { id: "a", text: "signal_loss(14.2, 100, environment_factor=1.5)" },
-        { id: "b", text: "signal_loss(1.5, 14.2, 100)" },
-        { id: "c", text: "It raises, because partial needs every argument" },
-      ],
-      correctAnswer: "a",
-      explanation:
-        "partial stores the pre-filled keyword and appends the call's arguments.",
-    },
-    {
-      id: "chaining",
+      id: "lab-validation",
       type: "multiple-choice",
       prompt:
-        "`raise DataProviderError(\"Unable to retrieve\") from exc` runs inside `except ConnectionError as exc`. Which statements are true?",
+        "Which request bodies should get 422 before any database work? The contract is signal_db from -200 to 50 and expected_version an integer of at least 1.",
       options: [
-        { id: "a", text: "Callers see a DataProviderError" },
-        { id: "b", text: "The ConnectionError is available as __cause__" },
-        { id: "c", text: "The ConnectionError is discarded" },
-        { id: "d", text: "pytest.raises(ConnectionError) would catch it" },
+        { id: "a", text: "{\"signal_db\": 60, \"expected_version\": 3}" },
+        { id: "b", text: "{\"signal_db\": -12, \"expected_version\": true}" },
+        { id: "c", text: "{\"signal_db\": -12, \"expected_version\": 3, \"note\": \"re-read\"}" },
+        { id: "d", text: "{\"signal_db\": \"-12\", \"expected_version\": 3}" },
       ],
-      correctAnswers: ["a", "b"],
+      correctAnswers: ["a", "b", "d"],
       explanation:
-        "Chaining gives callers a meaningful error and keeps the technical cause for debugging.",
+        "Out of range, a bool for a version and a string for a number are all invalid. An unknown extra field is ignored.",
+    },
+    {
+      id: "lab-event-order",
+      type: "single-choice",
+      prompt: "When should the endpoint log the observation.corrected event?",
+      options: [
+        { id: "a", text: "Before the UPDATE, so the attempt is recorded" },
+        { id: "b", text: "After the transaction commits, with the new version" },
+        { id: "c", text: "Only when the request fails" },
+      ],
+      correctAnswer: "b",
+      explanation:
+        "A success event logged before the write would remain even if the write then failed or conflicted.",
+    },
+    {
+      id: "lab-locked",
+      type: "single-choice",
+      prompt:
+        "The write fails with `sqlite3.OperationalError: database is locked`. Which response is right?",
+      options: [
+        { id: "a", text: "409, because another writer holds the lock" },
+        { id: "b", text: "503 with no database message, after rolling back" },
+        { id: "c", text: "500 with the exception message, so the client can report it" },
+      ],
+      correctAnswer: "b",
+      explanation:
+        "The version condition was never evaluated, so it isn't a conflict. Report a temporary failure and keep details in the logs.",
+    },
+    {
+      id: "lab-correlation",
+      type: "true-false",
+      prompt: "Because every event carries the request's correlation ID, the service has distributed tracing.",
+      correctAnswer: false,
+      explanation:
+        "A correlation ID joins log lines. Tracing records spans with durations and parents, propagated with traceparent.",
+    },
+    {
+      id: "lab-tests",
+      type: "multiple-choice",
+      prompt: "Which tests are central for the correction endpoint?",
+      options: [
+        { id: "a", text: "Two corrections from the same version: one 200, one 409, and the first value stays" },
+        { id: "b", text: "Several requests on independent connections to one database file, released together, with exactly one success" },
+        { id: "c", text: "Running the concurrent test against an in-memory dict instead of a database, to make it faster" },
+        { id: "d", text: "Each successful correction increases the version by exactly one" },
+      ],
+      correctAnswers: ["a", "b", "d"],
+      explanation:
+        "A dict has no atomic conditional write, so it can't show whether the database prevents lost updates.",
     },
   ],
 });

@@ -20,7 +20,7 @@ export const greenDashboardLesson = LessonSchema.parse({
   ],
   prerequisites: [
     "Measured Reactions: Adaptive Limits, Retry Budgets, and Honest Load Tests",
-    "Correct at the Boundary: Lost Updates, Traces, and Contracts",
+    "Following the Signal: Distributed Tracing",
   ],
   content: [
     {
