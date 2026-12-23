@@ -518,6 +518,54 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-error-budgets": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass Request:\n    route: str\n    status: int\n    duration_ms: float\n\n\nNOT_USER_TRAFFIC = frozenset({\"/healthz\", \"/metrics\"})\n\n# Alert policies for a 30-day, 99.9% objective. Windows are in minutes.\nPAGE = {\"short\": 5, \"long\": 60, \"threshold\": 14.4}  # 2% of the budget in an hour\nTICKET = {\"short\": 30, \"long\": 360, \"threshold\": 6.0}  # 5% of the budget in six hours\nMIN_REQUESTS = 100  # a window with fewer requests than this never counts as burning\n\n\ndef availability_counts(requests) -> tuple[int, int]:\n    \"\"\"Return (eligible, bad) for an availability SLI.\n\n    Requests to NOT_USER_TRAFFIC routes are not eligible. An eligible request\n    is bad if its status is 500 or higher, or exactly 429.\n    \"\"\"\n    pass\n\n\ndef burn_rate(total: int, bad: int, slo: float = 0.999) -> float:\n    \"\"\"Observed bad fraction divided by the allowed bad fraction (1 - slo).\n\n    Return 0.0 when total is 0. Raise ValueError if slo is not strictly between\n    0 and 1, if a count is negative, or if bad is greater than total.\n    \"\"\"\n    pass\n\n\ndef page_threshold(budget_fraction: float, window_hours: float, period_days: float = 30) -> float:\n    \"\"\"The burn rate at which budget_fraction of the period's error budget is\n    spent in window_hours. 2% of a 30-day budget in one hour is 14.4.\"\"\"\n    pass\n\n\ndef evaluate(per_minute, end: int, slo: float = 0.999) -> str:\n    \"\"\"Decide what to do at minute `end`.\n\n    per_minute[i] is (total, bad) for minute i. A window of w minutes ending at\n    `end` covers minutes end - w to end - 1, cut off at minute 0.\n\n    Return, checking in this order:\n      \"no-data\" if the PAGE policy's long window has no requests at all;\n      \"page\"    if both PAGE windows burn at or above PAGE[\"threshold\"];\n      \"ticket\"  if both TICKET windows burn at or above TICKET[\"threshold\"];\n      \"ok\"      otherwise.\n    A window with fewer than MIN_REQUESTS requests is not burning. Treat a burn\n    rate that equals the threshold up to floating-point error as reaching it.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "eb_availability_counts",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "eb_burn_rate_values",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "eb_burn_rate_rejects_invalid",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "eb_page_threshold",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "eb_sustained_burn_pages",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "eb_spikes_and_recovery",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "eb_boundaries_and_low_traffic",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "eb_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
   "challenge-exception-groups": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -1248,6 +1296,64 @@
         "points": 15,
         "testId": "fx_order_independent_second",
         "visibility": "public"
+      }
+    ],
+    "timeLimitSeconds": 5
+  },
+  "challenge-queue-tracing": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import contextvars\nimport itertools\nfrom dataclasses import dataclass, field\n\n# ---- Provided: an in-memory teaching recorder. Do not change this part. ----\n\n\n@dataclass(frozen=True)\nclass SpanContext:\n    trace_id: str  # 32 lowercase hex digits\n    span_id: str  # 16 lowercase hex digits\n    sampled: bool = True\n\n\n@dataclass\nclass Span:\n    name: str\n    context: SpanContext\n    parent_id: str | None\n    links: list = field(default_factory=list)  # SpanContext values\n    attributes: dict = field(default_factory=dict)\n\n\nclass Recorder:\n    \"\"\"Records spans in a list. Ids come from a counter, so tests can predict them.\"\"\"\n\n    def __init__(self):\n        self.spans = []\n        self._ids = itertools.count(1)\n\n    def start(self, name, parent=None, links=(), **attributes) -> Span:\n        \"\"\"A child of `parent` (a SpanContext), or a new trace when parent is None.\"\"\"\n        n = next(self._ids)\n        span = Span(\n            name,\n            SpanContext(\n                parent.trace_id if parent else f\"{n:032x}\",\n                f\"{n:016x}\",\n                parent.sampled if parent else True,\n            ),\n            parent.span_id if parent else None,\n            list(links),\n            dict(attributes),\n        )\n        self.spans.append(span)\n        return span\n\n\nCURRENT = contextvars.ContextVar(\"current_span\", default=None)  # a SpanContext or None\n\n# ---- Yours. ----\n\n\ndef format_traceparent(ctx: SpanContext) -> str:\n    \"\"\"Version 00: \"00-<trace_id>-<span_id>-<flags>\", flags \"01\" if sampled, else \"00\".\"\"\"\n    pass\n\n\ndef parse_traceparent(header) -> SpanContext | None:\n    \"\"\"Return the context in a W3C traceparent header, or None if it is missing or invalid.\n\n    - Ignore leading and trailing whitespace. Anything that is not a str is invalid.\n    - Fields: version (2 hex), trace id (32 hex), span id (16 hex), flags (2 hex),\n      all lowercase, separated by \"-\".\n    - Version \"ff\" is invalid. A trace id of all zeros or a span id of all zeros is invalid.\n    - Version \"00\" has exactly those four fields. A later version may append more\n      after another \"-\": parse the first four and ignore the rest.\n    - sampled is bit 0x01 of the flags.\n    \"\"\"\n    pass\n\n\ndef publish(recorder: Recorder, body: dict, message_id: str) -> bytes:\n    \"\"\"Start a span named \"publish\" whose parent is CURRENT.get(), with the attribute\n    \"messaging.message.id\" set to message_id. Return the message as UTF-8 JSON bytes:\n    {\"id\": message_id, \"headers\": {\"traceparent\": <the publish span's context>}, \"body\": body}.\n    \"\"\"\n    pass\n\n\ndef consume(recorder: Recorder, raw: bytes, handler):\n    \"\"\"Process one message and return its span, named \"process\".\n\n    - The span's parent is the message's traceparent context. If that is missing or\n      invalid, start a new trace: never use whatever span happens to be current.\n    - Set the attribute \"messaging.message.id\" to the message's id.\n    - Call handler(body) with CURRENT set to the process span's context, and restore\n      CURRENT afterwards, even if the handler raises. Let the exception propagate.\n    \"\"\"\n    pass\n\n\ndef consume_batch(recorder: Recorder, raws: list, handler):\n    \"\"\"Process a batch under one span, named \"process batch\", and return it.\n\n    - The batch span starts a new trace (no parent). It links to the context of every\n      message with a valid traceparent, in message order, one link per such message.\n    - Set the attribute \"messaging.batch.message_count\" to the number of messages.\n    - Call handler(body) for each message, in order, with CURRENT set to the batch\n      span's context, and restore CURRENT afterwards, even if a handler raises.\n    \"\"\"\n    pass\n\n\ndef export(span: Span, allowed) -> dict:\n    \"\"\"What may leave the process:\n    {\"name\", \"trace_id\", \"span_id\", \"parent_id\", \"sampled\",\n     \"links\": [{\"trace_id\", \"span_id\"}, ...], \"attributes\": {...}}.\n    Keep only attributes whose key is in `allowed` and whose value is a str, int, float\n    or bool. Nested values (dicts, lists) are dropped even when their key is allowed.\n    \"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "qt_traceparent_round_trip",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "qt_traceparent_rejects_invalid",
+        "visibility": "public"
+      },
+      {
+        "points": 5,
+        "testId": "qt_traceparent_future_version",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "qt_publish_consume_continues_trace",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "qt_missing_context_new_root_not_ambient",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "qt_context_reset_and_isolation",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "qt_batch_links_identities",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "qt_redelivery_and_message_identity",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "qt_export_allowlist",
+        "visibility": "public"
+      },
+      {
+        "points": 5,
+        "testId": "qt_sampled_flag_propagates",
+        "visibility": "hidden"
       }
     ],
     "timeLimitSeconds": 5
