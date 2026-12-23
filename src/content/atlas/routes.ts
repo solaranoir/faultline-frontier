@@ -68,11 +68,13 @@ export const routes: readonly AtlasRoute[] = [
     title: "Signals in the Dark",
     objective: "Diagnose failures using evidence.",
     rationale:
-      "Builds the evidence a diagnosis needs: context that follows a request, traces across service boundaries, an honest line between what happened and what is known, and metrics that show the tail.",
+      "Builds the evidence a diagnosis needs: context that follows a request, traces across service boundaries and queues, an honest line between what happened and what is known, alerts on error-budget burn, and metrics that show the tail.",
     required: [
       { lessonSlug: "context-vars", rationale: "Carry a trace id through concurrent code." },
       { lessonSlug: "distributed-tracing", rationale: "Follow one request across services with spans and propagated trace context." },
+      { lessonSlug: "queue-tracing", rationale: "Keep the trace when the work crosses a queue." },
       { lessonSlug: "what-happened-vs-known", rationale: "Separate what happened from what a service can know about it." },
+      { lessonSlug: "error-budgets", rationale: "Alert on how fast the error budget burns, not on monthly averages." },
       { lessonSlug: "green-dashboard", rationale: "Diagnose an incident that a green dashboard hides." },
     ],
     supplementaryLabs: [{ labId: "silent-outpost", rationale: "Work the Incident Drill from symptoms to cause." }],

@@ -47,7 +47,9 @@
     "requiredLessonIds": [
       "lesson-context-vars",
       "lesson-distributed-tracing",
+      "lesson-queue-tracing",
       "lesson-what-happened-vs-known-01",
+      "lesson-error-budgets",
       "lesson-green-dashboard-01"
     ],
     "supplementaryLabCandidate": "silent-outpost",

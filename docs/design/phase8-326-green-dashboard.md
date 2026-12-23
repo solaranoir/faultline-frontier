@@ -8,7 +8,7 @@ Brief: `refactors/greendash.md`. Branch `phase_8/326-green-dashboard`, from main
 2. **Placement: the same pattern as issues 338 and 329.** The new lessons go at trail positions 37 and 38, and `green-dashboard` (same slug, same challenge) moves to 39. `READY_LESSON_COUNT` goes from 36 to 39. Each new lesson has a required graded challenge that uses only the standard library.
 3. **Grading unchanged.** Green Dashboard's learner-facing tests, instructions and verdicts stay as they are. Only the runner's own checks get stronger: negative controls and an independent reference model. The lesson now documents the contracts the tests already enforce.
 
-Mission art for the two new lessons needs a new art ticket, proposed in the PR. Until then they use The Last Outpost's family fallback.
+Mission art for the two new lessons was added to issue #407. Until then they use The Last Outpost's family fallback.
 
 ## Original inventory
 
@@ -79,7 +79,7 @@ Each new lesson has the established four parts: the Field Manual page, a five-st
 - **The Burning Ledger builds on Fail Closed or Degrade Gracefully?** (lesson 2), whose section 7 now points to it instead of to the old Green Dashboard title.
 - **Follow the Freight builds on Following the Signal and ContextVars.**
 - **The two extensions are section 9 of their lessons**, before a renumbered "10. Debrief", with one new objective each.
-- **Atlas routes are unchanged.** They are owner-reviewed candidates, and adding the new lessons as required stops would change what the Signals in the Dark and Reliability Engineer's Trail seals require. Green Dashboard stays on its three routes. Whether to add the new lessons is a decision for you.
+- **Atlas route (owner decision).** Both new lessons join Signals in the Dark: Follow the Freight after Following the Signal, The Burning Ledger just before Green Dashboard, so neither comes after a lesson that needs it. `candidates.json` and the route's seal follow; the seal goes to version 3, as issue 338 did with version 2. Green Dashboard stays on its other two routes.
 
 ### 2. Technical corrections
 
@@ -244,10 +244,9 @@ See the PR description for the final run. All lesson examples were executed with
 
 ### 12. Remaining limitations
 
-- **The hidden randomized test reuses the open-loop recurrence.** Its oracle repeats the reference's formula, which the brief asks to avoid. Changing it would change grading. Instead, the runner suite now checks the reference against an event-driven simulation, which protects the oracle by transitivity.
+- **The hidden randomized test reuses the open-loop recurrence (accepted by the owner).** Its oracle repeats the reference's formula, which the brief asks to avoid. Changing it would change grading. Instead, the runner suite now checks the reference against an event-driven simulation, which protects the oracle by transitivity.
 - **Green Dashboard's `should_page` compares with plain `>=`.** That is graded behavior. The boundary tests avoid the floating-point edge, and the lesson explains it.
-- **Mission art** for `error-budgets` and `queue-tracing` is pending, and needs a new art ticket.
-- **Atlas route membership** for the two new lessons is your decision (section 1).
+- **Mission art** for `error-budgets` and `queue-tracing` is pending, tracked in #407.
 - **Visual checks:**
   - clipped code and faint text in print were not re-checked, because Docker was not running;
   - the new diagrams are checked by the presentation tests, but their screenshots are not.

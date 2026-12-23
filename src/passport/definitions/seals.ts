@@ -48,12 +48,13 @@ export const sealDefinitions: readonly SealDefinition[] = [
   {
     id: "seal-signals-in-the-dark",
     // Version 2 (issue 338): Following the Signal replaced Correct at the
-    // Boundary on the route when the lesson was split.
-    version: 2,
+    // Boundary on the route when the lesson was split. Version 3 (issue
+    // 326): The Burning Ledger and Follow the Freight joined the route.
+    version: 3,
     status: "draft",
     title: "Signals in the Dark",
     route: "signals-in-the-dark",
-    requirement: route("seal-signals-in-the-dark", ["context-vars", "distributed-tracing", "what-happened-vs-known", "green-dashboard"]),
+    requirement: route("seal-signals-in-the-dark", ["context-vars", "distributed-tracing", "queue-tracing", "what-happened-vs-known", "error-budgets", "green-dashboard"]),
     draftReasons: [REASON],
   },
   {
