@@ -43,6 +43,8 @@ import singleDispatchModule from "./modules/single-dispatch";
 import descriptorsModule from "./modules/descriptors";
 import pytestFixturesModule from "./modules/pytest-fixtures";
 import outboxAndReplaySafetyModule from "./modules/outbox-and-replay-safety";
+import errorBudgetsModule from "./modules/error-budgets";
+import queueTracingModule from "./modules/queue-tracing";
 import sagasAndClockSkewModule from "./modules/sagas-and-clock-skew";
 import replicationAndQuorumsModule from "./modules/replication-and-quorums";
 import dataDistributionAndRepairModule from "./modules/data-distribution-and-repair";
@@ -75,7 +77,8 @@ export { getLessonPath, getModuleActivities, type LearningModule } from "./modul
  * Doesn't and that lesson as their capstone (issue 287), then the four
  * lessons decomposed from Out of Time and its Last Dispatch lab (issue 325),
  * then the four lessons decomposed from Accepting Work Isn't Finishing It and
- * its Signal Processing Pipeline lab (issue 322), then the remaining Daily
+ * its Signal Processing Pipeline lab (issue 322), then the later splits
+ * (issues 338, 329 and 326) with their labs, then the remaining Daily
  * Engineering Brief labs in edition order, then the
  * Stale Marshal capstone.
  */
@@ -116,6 +119,9 @@ export const learningPath: readonly LearningModule[] = [
   descriptorsModule,
   pytestFixturesModule,
   outboxAndReplaySafetyModule,
+  errorBudgetsModule,
+  queueTracingModule,
+  greenDashboardModule,
   sagasAndClockSkewModule,
   replicationAndQuorumsModule,
   dataDistributionAndRepairModule,
@@ -136,7 +142,6 @@ export const learningPath: readonly LearningModule[] = [
   phantomCommitModule,
   outOfOrderModule,
   snapshotSmugglerModule,
-  greenDashboardModule,
   twoVersionFrontierModule,
   staleMarshalModule,
 ];

@@ -277,7 +277,7 @@ def test_unknown_balance_fails_closed_and_nothing_is_captured():
     {
       type: "text",
       content:
-        "7. Make degradation visible to operators. A dashboard that silently serves stale data for a day looks perfectly healthy. Count degraded responses per operation and reason (timeout, circuit open, expired cache), log the age of every stale copy served, and alert when the share of stale responses or fail-closed refusals rises. Degradation is supposed to be temporary; the metrics are how you notice when it is not. The Green Dashboard Incident: Percentiles, Burn Rates, and Traces That Survive Queues covers measuring this in depth.",
+        "7. Make degradation visible to operators. A dashboard that silently serves stale data for a day looks perfectly healthy. Count degraded responses per operation and reason (timeout, circuit open, expired cache), log the age of every stale copy served, and alert when the share of stale responses or fail-closed refusals rises. Degradation is supposed to be temporary; the metrics are how you notice when it is not. The Burning Ledger: Error Budgets and Multi-Window Alerting covers how to alert on it.",
     },
     {
       type: "callout",

@@ -1,11 +1,11 @@
 import { QuizSchema } from "../../schemas/quiz";
 
-/** Issue 338: one question moved from the Service Boundaries quiz, five added. */
+/** Issue 338: one question moved from the Service Boundaries quiz, five added. Issue 326 moves autospec here from The Green Dashboard Incident. */
 export const serviceContractsQuiz = QuizSchema.parse({
   id: "quiz-service-contracts",
   title: "Service Contracts Knowledge Check",
   description:
-    "Six questions on reader policies, coercion, breaking changes and what each kind of contract test can detect.",
+    "Seven questions on reader policies, coercion, breaking changes, what each kind of contract test can detect, and honest mocks.",
   passingScore: 75,
   questions: [
     {
@@ -85,6 +85,20 @@ export const serviceContractsQuiz = QuizSchema.parse({
       correctAnswer: "b",
       explanation:
         "Provider verification replays every consumer's expectations in the provider's build, so a break fails there before it ships.",
+    },
+    {
+      id: "autospec",
+      type: "single-choice",
+      prompt:
+        "Code calls gateway.charge(\"acct-123\") but the real method needs an amount. With patch.object(..., autospec=True), the test:",
+      options: [
+        { id: "a", text: "Passes, because the mock accepts any call" },
+        { id: "b", text: "Fails with TypeError, as production would" },
+        { id: "c", text: "Calls the real gateway" },
+      ],
+      correctAnswer: "b",
+      explanation:
+        "autospec copies the real signature onto the mock, so a call the real method would reject fails in the test too. It checks the call's shape, not its types or meaning.",
     },
   ],
 });

@@ -10,13 +10,14 @@ export const configuredCallablesAndErrorsLesson = LessonSchema.parse({
   category: "python",
   difficulty: "intermediate",
   codingChallengeId: "challenge-configured-callables-and-errors",
-  estimatedMinutes: 25,
+  estimatedMinutes: 37,
   learningObjectives: [
     "Bind arguments with functools.partial, override keywords at call time, and test configured callables by behavior",
     "Choose between partial, closures, lambdas and small classes, and avoid late binding in loops",
     "Build a configured provider adapter with injected transport and settings",
     "Explain explicit causes, implicit context, re-raising and from None, and read the attributes each one sets",
     "Translate narrowly to service-level errors without catching bugs or cancellations, and keep diagnostics out of public responses",
+    "Time every outcome of a call, including business failures, timeouts and cancellation, with an injected clock and recorder that can never break the call",
   ],
   prerequisites: ["When the Posse Falls Apart: ExceptionGroup and except*"],
   content: [
@@ -242,7 +243,182 @@ except AttributeError as bug:
     {
       type: "text",
       content:
-        "9. Debrief. functools.partial binds configuration to behavior, keywords stay overridable, and partial avoids the late-binding trap of lambdas in loops. Test configured callables by what they do, not by how they were built. Translate low-level errors into service-level ones with raise ... from, so the cause survives, and catch only the exceptions that mean what you are translating to. Bugs, cancellations and interrupts pass through. Typed errors let breakers, task groups and except* classify failures. Public responses carry a type and a request ID; logs carry the chain. The Observation Correction Service lab puts all five lessons together at one endpoint.",
+        "9. Timing Every Outcome. A decorator factory is a configured callable too: timed(record, clock) binds where measurements go and which clock reads time, and returns the decorator. Decide what you are measuring before you measure it. The boundary here is the wrapped call, from entering the wrapper until it returns or raises, including time spent awaiting; it does not include time a request waited before the call. Measure elapsed time with time.perf_counter(), a monotonic clock, not CPU time with time.process_time(): a call that waits two seconds on the network uses almost no CPU, and the user still waited two seconds. Then label how each call ended. A returned value can be a business failure (a declined charge) that is not an exception. A TimeoutError is its own outcome, because it says the caller gave up, not that the dependency answered no. Cancellation is labelled and re-raised, so it still propagates. Two subtleties: a task cancelled before the wrapper starts records nothing, because no call happened; and a call cancelled while it waits on a thread (to_thread) may still be running there, so 'cancelled' means the caller stopped waiting, not that the work stopped. Inject the recorder and the clock, so tests own both and nothing global is shared between tests. Never let the recorder change what the caller sees, and bound its buffer, counting what it drops, so a slow metrics backend cannot grow memory without limit or lose data silently.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `import asyncio
+import functools
+import time
+from collections import deque
+
+
+class BoundedRecorder:
+    """Keeps the newest \`capacity\` records and counts what it had to drop."""
+
+    def __init__(self, capacity: int = 1000):
+        self.records = deque(maxlen=capacity)
+        self.dropped = 0
+
+    def __call__(self, name: str, outcome: str, seconds: float) -> None:
+        if len(self.records) == self.records.maxlen:
+            self.dropped += 1                    # visible, so a full buffer is not silent
+        self.records.append((name, outcome, seconds))
+
+
+def timed(record, clock=time.perf_counter, failed=lambda result: False):
+    """Decorator factory: time an async function and label each call's outcome.
+
+    record and clock are injected, so each test has its own and nothing is global.
+    failed(result) says whether a returned value is a business failure.
+    """
+    def decorate(fn):
+        @functools.wraps(fn)
+        async def wrapper(*args, **kwargs):
+            start, outcome = clock(), "error"
+            try:
+                result = await fn(*args, **kwargs)
+                outcome = "rejected" if failed(result) else "ok"
+                return result
+            except TimeoutError:
+                outcome = "timeout"
+                raise
+            except asyncio.CancelledError:
+                outcome = "cancelled"
+                raise
+            finally:
+                try:
+                    record(fn.__name__, outcome, clock() - start)
+                except Exception:
+                    pass  # metrics must never change what the caller sees
+        return wrapper
+    return decorate`,
+      explanation:
+        "timed() is configured once with a recorder, a clock and a rule for business failures. The finally block records every outcome; a recorder that raises is ignored there, so the caller still gets the original result or exception. BoundedRecorder keeps the newest records and counts the ones it dropped.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `import asyncio
+import time
+
+import pytest
+from timing import BoundedRecorder, timed
+
+
+class FakeClock:
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        return self.now
+
+
+def make(record, clock):
+    @timed(record, clock, failed=lambda result: result == "declined")
+    async def charge(amount, *, gate=None, fail=None, cost=0.0):
+        clock.now += cost
+        if gate is not None:
+            await gate.wait()            # explicit synchronization, not a sleep
+        if fail is not None:
+            raise fail
+        return "declined" if amount > 100 else "approved"
+    return charge
+
+
+def test_each_outcome_gets_its_own_label():
+    clock, recorder = FakeClock(), BoundedRecorder()
+    charge = make(recorder, clock)
+
+    async def scenario():
+        await charge(50, cost=0.040)
+        await charge(500, cost=0.030)                                  # returned, but a failure
+        with pytest.raises(ConnectionError):
+            await charge(50, cost=2.0, fail=ConnectionError("reset"))
+        with pytest.raises(TimeoutError):
+            await charge(50, cost=5.0, fail=TimeoutError())
+
+    asyncio.run(scenario())
+    assert list(recorder.records) == [
+        ("charge", "ok", pytest.approx(0.040)),
+        ("charge", "rejected", pytest.approx(0.030)),
+        ("charge", "error", pytest.approx(2.0)),
+        ("charge", "timeout", pytest.approx(5.0)),
+    ]
+
+
+def test_cancellation_is_timed_and_still_propagates():
+    clock, recorder = FakeClock(), BoundedRecorder()
+    charge = make(recorder, clock)
+
+    async def scenario():
+        gate = asyncio.Event()
+        task = asyncio.create_task(charge(50, gate=gate, cost=0.5))
+        await asyncio.sleep(0)            # the call is now waiting on the gate
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert list(recorder.records) == [("charge", "cancelled", pytest.approx(0.5))]
+
+
+def test_cancelled_before_it_started_records_nothing():
+    clock, recorder = FakeClock(), BoundedRecorder()
+    charge = make(recorder, clock)
+
+    async def scenario():
+        task = asyncio.create_task(charge(50))
+        task.cancel()                     # before the wrapper ever ran
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert list(recorder.records) == []   # no call, so no measurement
+
+
+def test_a_broken_recorder_changes_nothing_the_caller_sees():
+    def broken(*record):
+        raise RuntimeError("metrics backend down")
+
+    clock = FakeClock()
+    charge = make(broken, clock)
+
+    async def scenario():
+        assert await charge(50) == "approved"
+        with pytest.raises(ConnectionError):
+            await charge(50, fail=ConnectionError("reset"))
+        gate = asyncio.Event()
+        task = asyncio.create_task(charge(50, gate=gate))
+        await asyncio.sleep(0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+
+
+def test_a_full_buffer_counts_what_it_drops():
+    recorder = BoundedRecorder(capacity=2)
+    for i in range(5):
+        recorder("charge", "ok", i)
+    assert [seconds for _, _, seconds in recorder.records] == [3, 4]
+    assert recorder.dropped == 3
+
+
+def test_elapsed_time_is_not_cpu_time():
+    start_wall, start_cpu = time.perf_counter(), time.process_time()
+    asyncio.run(asyncio.sleep(0.05))     # waiting costs wall time, almost no CPU
+    assert time.perf_counter() - start_wall >= 0.045
+    assert time.process_time() - start_cpu < 0.045`,
+      explanation:
+        "A FakeClock that the wrapped function advances makes every duration exact. The cancellation test holds the call on an asyncio.Event and cancels it once it is waiting, so the test never depends on how long a sleep takes. The broken-recorder test runs a success, a failure and a cancellation, and each still reaches the caller unchanged. The last test is a demonstration rather than a unit test: it uses the real clocks to show that waiting costs elapsed time but almost no CPU time.",
+    },
+    {
+      type: "text",
+      content:
+        "10. Debrief. functools.partial binds configuration to behavior, keywords stay overridable, and partial avoids the late-binding trap of lambdas in loops. Test configured callables by what they do, not by how they were built. Translate low-level errors into service-level ones with raise ... from, so the cause survives, and catch only the exceptions that mean what you are translating to. Bugs, cancellations and interrupts pass through. Typed errors let breakers, task groups and except* classify failures. Public responses carry a type and a request ID; logs carry the chain. The Observation Correction Service lab puts all five lessons together at one endpoint. A timing decorator is configured the same way: inject the clock and the recorder, label every outcome, and never let measurement change the result.",
     },
     {
       type: "callout",

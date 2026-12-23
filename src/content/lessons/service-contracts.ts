@@ -10,13 +10,14 @@ export const serviceContractsLesson = LessonSchema.parse({
   category: "distributed-systems",
   difficulty: "intermediate",
   codingChallengeId: "challenge-service-contracts",
-  estimatedMinutes: 35,
+  estimatedMinutes: 47,
   learningObjectives: [
     "Describe a service contract as fields, types, units, meaning and error behavior, not only a schema",
     "Validate provider responses at the boundary, and choose strict or tolerant reader policies and explicit coercion rules",
     "Classify schema changes as additive or breaking, including semantic and unit changes that keep the same shape",
     "Distinguish runtime validation, recorded fixture tests, sandbox verification, consumer-driven contracts and end-to-end tests by what each can detect",
     "Write parametrized compatibility tests with complete fixtures, and explain provider verification and Pact conceptually",
+    "Use spec, spec_set and autospec so mocks reject calls the real dependency would reject, and know what they still cannot check",
   ],
   prerequisites: ["A Badge Without a Bloodline"],
   content: [
@@ -201,7 +202,118 @@ def test_a_renamed_unit_passes_silently():
     {
       type: "text",
       content:
-        "9. Debrief. A contract is fields, types, units, meaning and change rules, so write all of them down. Validate responses at the boundary, be tolerant of additions and strict about what you use, and decide coercion explicitly. A semantic or unit change keeps the same shape and slips past schema checks, so name units in fields and test the cases that matter. A recorded fixture cannot see the provider's next release. Sandbox verification sees changes that reach the sandbox, and consumer-driven contracts let the provider catch a break before shipping it. Carved in Stone turns from data crossing the boundary to the objects your own code builds from it.",
+        "9. The Mock That Lied. Mocks are contracts too, and a careless one claims a contract that does not exist. PaymentGateway.charge takes an account and an amount in cents. A refactor of checkout drops the amount, and a test that patches the gateway with a plain mock still passes, because a plain mock accepts any call: the first time anyone hears of the bug is production's TypeError. Python offers three levels of strictness. spec=SomeClass restricts which attribute names exist, and turns async methods into AsyncMocks, but does not check call arguments. spec_set also refuses assignment to names the class does not have. autospec (in patch, or create_autospec) copies each method's signature, so a call the real method would reject raises TypeError, and an async method must be awaited: assert_awaited_once_with checks that it was. Three limits remain. Patching a method on the class with autospec includes self in the recorded call. Attributes created in __init__, such as api_key, are not on the class, so a class-based spec does not know them. And autospec checks the shape of a call, not its types or meaning: it accepts 'five dollars' or a negative amount without complaint. Give mocks realistic return values (a Receipt, not another mock), patch the name where the code under test looks it up (checkout.PaymentGateway, not gateway.PaymentGateway), and keep the contract tests from the earlier sections for what mocks cannot know.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `# gateway.py
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Receipt:
+    charge_id: str
+    amount_cents: int
+
+
+class PaymentGateway:
+    def __init__(self, api_key: str):
+        self.api_key = api_key           # set in __init__: not visible on the class
+
+    async def charge(self, account_id: str, amount_cents: int) -> Receipt:
+        raise RuntimeError("would call the real payment provider")
+
+
+# checkout.py
+from gateway import PaymentGateway  # checkout looks it up here
+
+
+async def checkout(account_id: str, amount_cents: int) -> str:
+    gateway = PaymentGateway(api_key="live-key")
+    receipt = await gateway.charge(account_id, amount_cents)
+    return receipt.charge_id
+
+
+async def checkout_after_refactor(account_id: str, amount_cents: int) -> str:
+    gateway = PaymentGateway(api_key="live-key")
+    receipt = await gateway.charge(account_id)        # the amount was dropped
+    return receipt.charge_id`,
+      explanation:
+        "Two small modules. checkout() calls the gateway correctly; checkout_after_refactor() is the deliberately defective version that drops the amount. checkout imports PaymentGateway into its own namespace, which is why the tests patch checkout.PaymentGateway.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `import asyncio
+from unittest.mock import AsyncMock, MagicMock, create_autospec, patch
+
+import pytest
+
+import checkout
+from gateway import PaymentGateway, Receipt
+
+
+def test_a_plain_mock_passes_the_broken_refactor():
+    with patch("checkout.PaymentGateway") as gateway_class:   # patched where checkout looks it up
+        gateway_class.return_value.charge = AsyncMock(return_value=Receipt("ch-1", 500))
+        assert asyncio.run(checkout.checkout_after_refactor("acct-1", 500)) == "ch-1"   # the lie
+
+
+def test_autospec_rejects_the_call_the_real_method_would_reject():
+    with patch("checkout.PaymentGateway", autospec=True) as gateway_class:
+        gateway_class.return_value.charge.return_value = Receipt("ch-1", 500)
+        with pytest.raises(TypeError, match="amount_cents"):
+            asyncio.run(checkout.checkout_after_refactor("acct-1", 500))
+
+
+def test_autospec_checks_the_call_and_the_await():
+    with patch("checkout.PaymentGateway", autospec=True) as gateway_class:
+        charge = gateway_class.return_value.charge
+        charge.return_value = Receipt("ch-1", 500)            # a realistic return value
+        assert asyncio.run(checkout.checkout("acct-1", 500)) == "ch-1"
+        gateway_class.assert_called_once_with(api_key="live-key")
+        charge.assert_awaited_once_with("acct-1", 500)        # awaited, not just called
+
+
+def test_patching_the_method_on_the_class_includes_self():
+    with patch.object(PaymentGateway, "charge", autospec=True) as charge:
+        charge.return_value = Receipt("ch-1", 500)
+        gateway = PaymentGateway(api_key="test")
+        asyncio.run(gateway.charge("acct-1", 500))
+        charge.assert_awaited_once_with(gateway, "acct-1", 500)   # unbound: self comes first
+
+
+def test_spec_and_spec_set_check_names_not_calls():
+    loose = MagicMock(spec=PaymentGateway)
+    asyncio.run(loose.charge("acct-1"))       # an AsyncMock, but the wrong arguments pass
+    with pytest.raises(AttributeError):
+        loose.refund                          # but unknown attributes fail
+    loose.status = "anything"                 # and assigning new attributes is allowed
+    strict = MagicMock(spec_set=PaymentGateway)
+    with pytest.raises(AttributeError):
+        strict.status = "anything"            # spec_set refuses that too
+
+
+def test_attributes_set_in_init_are_invisible_to_a_class_spec():
+    mock = create_autospec(PaymentGateway, instance=True)
+    with pytest.raises(AttributeError):
+        mock.api_key                          # only an attribute of instances, not of the class
+
+
+def test_annotations_and_meaning_are_not_checked():
+    with patch.object(PaymentGateway, "charge", autospec=True) as charge:
+        charge.return_value = Receipt("ch-1", 500)
+        asyncio.run(PaymentGateway("test").charge("acct-1", "five dollars"))   # wrong type: accepted
+        asyncio.run(PaymentGateway("test").charge("acct-1", -500))             # a refund by accident: accepted
+        assert charge.await_count == 2`,
+      explanation:
+        "The first test is the negative control: with a plain mock, the broken refactor passes. With autospec, the same scenario fails with the TypeError production would raise. The remaining tests pin down what each tool checks: autospec checks arguments and awaiting; patching on the class records self; spec and spec_set check names, not calls; attributes set in __init__ are invisible to a class spec; and neither checks types or business meaning, which is the job of the contract tests above.",
+    },
+    {
+      type: "text",
+      content:
+        "10. Debrief. A contract is fields, types, units, meaning and change rules, so write all of them down. Validate responses at the boundary, be tolerant of additions and strict about what you use, and decide coercion explicitly. A semantic or unit change keeps the same shape and slips past schema checks, so name units in fields and test the cases that matter. A recorded fixture cannot see the provider's next release. Sandbox verification sees changes that reach the sandbox, and consumer-driven contracts let the provider catch a break before shipping it. Carved in Stone turns from data crossing the boundary to the objects your own code builds from it. A mock is a contract claim as well: autospec makes it check call shapes, and contract tests check the rest.",
     },
     {
       type: "callout",

@@ -39,7 +39,7 @@ describe("territories", () => {
       "deadlock-canyon": 6,
       "phantom-flats": 15,
       "the-forge": 12,
-      "the-last-outpost": 5,
+      "the-last-outpost": 7,
     });
   });
 });
@@ -105,8 +105,10 @@ describe("curriculum graph", () => {
       "mission:fault-injection",
       "mission:distributed-tracing",
       "mission:pytest-fixtures",
-      "mission:testing-assumptions",
+      "mission:error-budgets",
+      "mission:queue-tracing",
       "mission:green-dashboard",
+      "mission:testing-assumptions",
       "lab:silent-outpost",
     ]);
     const incoming = atlasIndex.incoming.get("mission:recovery-stampede")!.map((edge) => edge.id);

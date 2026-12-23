@@ -27,6 +27,7 @@ const CATALOG_FINGERPRINTS: Record<number, string> = {
   8: "edbc14ad",
   9: "c52e6d04",
   10: "67596127",
+  11: "dd758c0a",
 };
 
 function fingerprint(): string {

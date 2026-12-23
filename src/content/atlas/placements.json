@@ -42,6 +42,8 @@
   {"nodeId": "mission:context-vars", "mapId": "the-forge", "x": 0.475, "y": 0.864, "labelAnchor": "right", "minDetailLevel": "territory"},
   {"nodeId": "lab:posse-stays-together", "mapId": "the-forge", "x": 0.05, "y": 0.301, "labelAnchor": "right", "minDetailLevel": "territory"},
   {"nodeId": "mission:testing-assumptions", "mapId": "the-last-outpost", "x": 0.424, "y": 0.171, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:error-budgets", "mapId": "the-last-outpost", "x": 0.568, "y": 0.757, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:queue-tracing", "mapId": "the-last-outpost", "x": 0.7, "y": 0.66, "labelAnchor": "right", "minDetailLevel": "territory"},
   {"nodeId": "mission:green-dashboard", "mapId": "the-last-outpost", "x": 0.888, "y": 0.923, "labelAnchor": "left", "minDetailLevel": "territory"},
   {"nodeId": "lab:silent-outpost", "mapId": "the-last-outpost", "x": 0.784, "y": 0.923, "labelAnchor": "left", "minDetailLevel": "territory"},
   {"nodeId": "mission:missing-supply-crate", "mapId": "deadlock-canyon", "x": 0.56, "y": 0.34, "labelAnchor": "left", "minDetailLevel": "territory"},
