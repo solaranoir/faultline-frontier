@@ -35,7 +35,7 @@ export const recoveryStampedeLesson = LessonSchema.parse({
     {
       type: "text",
       content:
-        "1. The half-open state. Circuit Breaker Recovery taught the counting half of a breaker: open after N consecutive failures. Recovery is the other half. CLOSED \u2192 (threshold failures) \u2192 OPEN \u2192 (recovery timeout) \u2192 HALF_OPEN. In HALF_OPEN a successful probe closes the breaker and a failed probe reopens it. The key word is probe: half-open must let a small, fixed number of requests through, usually one, not everyone who has been waiting.",
+        "1. The half-open stampede. Circuit Breaker Recovery covered the states and their transitions, why half-open admits a single probe, and a RecoveringBreaker that makes the recovery decisions for one caller at a time. Its docstring admits the gap this section fills: nothing stops two simultaneous callers from both probing. In production they are never one at a time. Every caller that waited out the recovery timeout arrives in the same instant, and each one that gets through is another request against a dependency that has only just come back.",
     },
     {
       type: "code",
@@ -61,27 +61,160 @@ def test_the_stampede():
     async def scenario():
         now = [0.0]
         breaker = NaiveBreaker(recovery_timeout=10, clock=lambda: now[0])
+        release = asyncio.Event()
         calls = 0
 
         async def recovering_dependency():
             nonlocal calls
             calls += 1
-            await asyncio.sleep(0.01)
+            await release.wait()            # hold the probe in flight
             return "ok"
 
         now[0] = 10.0                       # the timeout has just expired
-        await asyncio.gather(*(breaker.call(recovering_dependency) for _ in range(20)))
-        return calls
+        callers = [asyncio.create_task(breaker.call(recovering_dependency))
+                   for _ in range(20)]
+        await asyncio.sleep(0)              # every caller reaches admission
+        in_flight = calls                   # counted while the probe is still running
+        release.set()
+        await asyncio.gather(*callers)
+        return in_flight
 
-    assert asyncio.run(scenario()) == 20    # 20 probes hit a dependency that just came back`,
+    assert asyncio.run(scenario()) == 20    # 20 probes hit a dependency that just came back
+
+def test_an_instant_fake_hides_the_race():
+    async def scenario():
+        now = [0.0]
+        breaker = NaiveBreaker(recovery_timeout=10, clock=lambda: now[0])
+        seen = []
+
+        async def instant_dependency():
+            seen.append(breaker.state)      # no await: returns at once
+            return "ok"
+
+        now[0] = 10.0
+        await asyncio.gather(*(breaker.call(instant_dependency) for _ in range(20)))
+        return seen
+
+    # The first caller closes the breaker before the second one checks.
+    assert asyncio.run(scenario()) == ["half_open"] + ["closed"] * 19`,
       explanation:
-        "This breaker has a half-open state in name only. When the timeout expires, 20 waiting callers all see half_open and all call the dependency that has just recovered. The test drives that with gather() and counts 20 calls. The fix is the graded challenge at the end of this module: decide admission and claim the single probe slot without awaiting in between, and reject everyone else.",
+        "NaiveBreaker moves to half_open when the timeout expires but never records that a probe is under way, so every caller that checks before the first probe finishes is admitted. The first test holds each call inside the dependency with an asyncio.Event, lets all 20 callers reach admission with one asyncio.sleep(0), and counts the calls while the probe is still in flight: 20. The second test uses a fake dependency that returns at once, and it shows why that fake hides the bug. With no await inside the call, the first caller runs to completion and closes the breaker before the second caller even checks, so the probes never overlap.",
+    },
+    {
+      type: "text",
+      content:
+        "Why the test holds the probe in flight. A stampede only happens while a probe is running, so a test has to create that window and look inside it. The Event keeps every call inside the dependency until the test sets it. asyncio.sleep(0) yields once, which is enough for all 20 tasks to run up to their first await: each passes admission and enters the dependency or is rejected. Count the downstream calls at that point, before release.set(). A breaker that admits one probe shows 1; NaiveBreaker shows 20. Two tempting shortcuts both fail. A fake that returns immediately never leaves a probe in flight, so a correct breaker and a broken one make the same calls, as the second test shows. A fake that sleeps for real (asyncio.sleep(0.01)) makes the callers overlap only if the timing works out: the test gets slower, depends on the machine, and proves nothing on a loaded CI runner.",
+    },
+    {
+      type: "text",
+      content:
+        "Check and claim are one step. Admission is two operations: the check (is a probe in flight?) and the claim (I am the probe). If anything can run between them, two callers can both pass the check before either claims, and both probe. On a single asyncio event loop, code between two awaits runs without interruption, so the rule is simply that there is no await between the check and the claim; the claim must happen before the probe call is awaited. With threads there is no such guarantee, because the interpreter can switch threads between any two bytecodes. The decision then needs a threading.Lock, held for the check and the claim only and never across the call itself.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `import threading
+
+class ProbeSlot:
+    """At most one probe in flight, shared by threads."""
+    def __init__(self):
+        self._lock = threading.Lock()
+        self.taken = False
+
+    def try_claim(self) -> bool:
+        with self._lock:                    # held for the decision only
+            if self.taken:
+                return False
+            self.taken = True               # check and claim: one indivisible step
+            return True
+
+    def release(self) -> None:
+        with self._lock:
+            self.taken = False
+
+def test_twenty_threads_one_claim():
+    slot = ProbeSlot()
+    start = threading.Barrier(20)
+    claimed = []
+
+    def caller():
+        start.wait()                        # all 20 decide at the same moment
+        claimed.append(slot.try_claim())
+
+    threads = [threading.Thread(target=caller) for _ in range(20)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert claimed.count(True) == 1 and claimed.count(False) == 19`,
+      explanation:
+        "The lock makes the check and the claim indivisible across threads. The Barrier releases all 20 threads at once, and exactly one claim succeeds however they are scheduled. The lock is released before anyone calls the dependency: holding it across the call would turn rejection into waiting, which is the mistake in the warning below. In the asyncio challenge you need no lock at all, only the same two lines with no await between them.",
     },
     {
       type: "callout",
       variant: "warning",
       content:
         "Holding an asyncio.Lock across the probe does not fix the stampede; it only staggers it. The other 19 callers queue behind the lock and then call the dependency one after another. Callers that arrive during a probe should be rejected immediately (fail fast), not queued.",
+    },
+    {
+      type: "text",
+      content:
+        "Releasing the probe slot. Claiming the slot is half the job; every probe must give it back, however it ends. A success closes the breaker and a counted failure reopens it, and both are easy to remember. The cases that get missed are the others: a probe that is cancelled (its caller timed out or shut down) and a probe that fails with an error that does not count against the dependency's health, such as a rejected malformed request. If the slot is released only on the success and failure paths, either case leaves the breaker half-open with a probe marked in flight that no longer exists, and from then on every caller is rejected. Release the slot in a finally block. Catching Exception is not enough: asyncio.CancelledError is a BaseException.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `import asyncio
+import pytest
+
+class ProbeSlot:
+    """At most one probe in flight on one event loop: no lock needed."""
+    def __init__(self):
+        self.taken = False
+
+    def try_claim(self) -> bool:
+        if self.taken:
+            return False
+        self.taken = True                   # no await between the check and the claim
+        return True
+
+    def release(self) -> None:
+        self.taken = False
+
+async def run_probe(slot: ProbeSlot, operation):
+    """Run a claimed probe and give the slot back however it ends."""
+    try:
+        return await operation()
+    finally:
+        slot.release()                      # success, failure, ignored error or cancellation
+
+def test_a_cancelled_probe_releases_the_slot():
+    async def scenario():
+        slot = ProbeSlot()
+        assert slot.try_claim()
+        probe = asyncio.create_task(run_probe(slot, asyncio.Event().wait))  # never finishes
+        await asyncio.sleep(0)
+        probe.cancel()                      # the caller gave up
+        with pytest.raises(asyncio.CancelledError):
+            await probe
+        return slot.try_claim()
+
+    assert asyncio.run(scenario())          # the next caller can probe
+
+def test_an_error_that_does_not_count_still_releases_the_slot():
+    async def bad_request():
+        raise ValueError("malformed request")   # the caller's fault, not the dependency's
+
+    async def scenario():
+        slot = ProbeSlot()
+        assert slot.try_claim()
+        with pytest.raises(ValueError):
+            await run_probe(slot, bad_request)
+        return slot.try_claim()
+
+    assert asyncio.run(scenario())`,
+      explanation:
+        "run_probe() releases the slot in finally, so the slot comes back after a success, a failure, an error the breaker ignores, or a cancellation. The first test cancels a probe that would otherwise wait forever and checks that the next caller can claim the slot. The second uses an error the breaker would not count against the dependency. Move the release into the success path and both tests fail: the slot stays taken, and in a breaker that means every later caller is rejected.",
     },
 
     // 2. Deadline budget
