@@ -1171,6 +1171,11 @@
         "id": "contract-provider-verification",
         "type": "single-choice",
         "answer": "b"
+      },
+      {
+        "id": "autospec",
+        "type": "single-choice",
+        "answer": "b"
       }
     ],
     "passingScore": 75,
@@ -1268,6 +1273,11 @@
           "a",
           "b"
         ]
+      },
+      {
+        "id": "timing-outcome",
+        "type": "single-choice",
+        "answer": "b"
       }
     ],
     "passingScore": 75,
@@ -1660,6 +1670,161 @@
     "passingScore": 80,
     "challengeId": "challenge-observation-relay",
     "labId": null
+  },
+  {
+    "slug": "error-budgets",
+    "lessonId": "lesson-error-budgets",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-error-budgets",
+    "simulationSteps": 5,
+    "quizId": "quiz-error-budgets",
+    "questions": [
+      {
+        "id": "eligible",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "budget-left",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "threshold",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "short-window",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "spike",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "silence",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-error-budgets",
+    "labId": null
+  },
+  {
+    "slug": "queue-tracing",
+    "lessonId": "lesson-queue-tracing",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-queue-tracing",
+    "simulationSteps": 5,
+    "quizId": "quiz-queue-tracing",
+    "questions": [
+      {
+        "id": "trace",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "d"
+        ]
+      },
+      {
+        "id": "boundary",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "malformed",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "links",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "d"
+        ]
+      },
+      {
+        "id": "dedupe",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "export",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-queue-tracing",
+    "labId": null
+  },
+  {
+    "slug": "green-dashboard",
+    "lessonId": "lesson-green-dashboard-01",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-green-dashboard-01",
+    "simulationSteps": 5,
+    "quizId": "quiz-green-dashboard-01",
+    "questions": [
+      {
+        "id": "tail",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "convention",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "burn",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "windows",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "aggregate",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "omission",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "evidence",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "c",
+          "d"
+        ]
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-green-dashboard",
+    "labId": "silent-outpost"
   },
   {
     "slug": "sagas-and-clock-skew",
@@ -2701,54 +2866,6 @@
     "passingScore": 80,
     "challengeId": "challenge-snapshot-smuggler",
     "labId": null
-  },
-  {
-    "slug": "green-dashboard",
-    "lessonId": "lesson-green-dashboard-01",
-    "category": "distributed-systems",
-    "difficulty": "intermediate",
-    "simulationId": "sim-green-dashboard-01",
-    "simulationSteps": 5,
-    "quizId": "quiz-green-dashboard-01",
-    "questions": [
-      {
-        "id": "tail",
-        "type": "single-choice",
-        "answer": "c"
-      },
-      {
-        "id": "convention",
-        "type": "true-false",
-        "answer": false
-      },
-      {
-        "id": "burn",
-        "type": "single-choice",
-        "answer": "b"
-      },
-      {
-        "id": "windows",
-        "type": "single-choice",
-        "answer": "a"
-      },
-      {
-        "id": "trace",
-        "type": "multiple-choice",
-        "answer": [
-          "a",
-          "b",
-          "d"
-        ]
-      },
-      {
-        "id": "autospec",
-        "type": "single-choice",
-        "answer": "b"
-      }
-    ],
-    "passingScore": 80,
-    "challengeId": "challenge-green-dashboard",
-    "labId": "silent-outpost"
   },
   {
     "slug": "two-version-frontier",
