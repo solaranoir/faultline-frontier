@@ -3,7 +3,7 @@ import { QuizSchema } from "../../schemas/quiz";
 export const badgeWithoutBloodlineQuiz = QuizSchema.parse({
   id: "quiz-badge-without-bloodline",
   title: "Badge Office Knowledge Check",
-  description: "Coupling, Protocols, static and runtime checks, and test doubles.",
+  description: "Coupling, Protocols, static and runtime checks, test doubles, and behavioural contracts for fakes.",
   passingScore: 75,
   questions: [
     {
@@ -73,6 +73,21 @@ export const badgeWithoutBloodlineQuiz = QuizSchema.parse({
       correctAnswer: "a",
       explanation:
         "The fake satisfies the protocol, so a type checker can check it, and the test controls the outcome. The bare AsyncMock accepts the typo check_heath, so the test may not test anything. A real stopped broker makes the test slow and environment-dependent.",
+      points: 10,
+    },
+    {
+      id: "fake-contract",
+      type: "multiple-choice",
+      prompt: "An in-memory fake and a SQLite store both satisfy the EventStore protocol. Which steps make the fake trustworthy in tests?",
+      options: [
+        { id: "a", text: "Run the same contract tests against the fake and the real store" },
+        { id: "b", text: "Include a deliberately wrong fake and assert that the contract catches it" },
+        { id: "c", text: "Rely on the type checker, since both match the protocol's signatures" },
+        { id: "d", text: "Return the fake's stored dict directly, so tests run faster" },
+      ],
+      correctAnswers: ["a", "b"],
+      explanation:
+        "A protocol checks shape, not behaviour: a store that saves only one field still type-checks. One contract run against every implementation, plus a fake that is wrong on purpose, shows the tests can tell the difference. Returning stored objects lets callers change history.",
       points: 10,
     },
   ],

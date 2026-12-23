@@ -19,7 +19,7 @@ export const snapshotSmugglerLesson = LessonSchema.parse({
     "Keep decorator signatures with ParamSpec and per-instance containers with default_factory",
   ],
   prerequisites: [
-    "The Out-of-Order Outpost: Version Guards, Redelivery, and Reorder Buffers",
+    "The Out-of-Order Outpost: Version Guards, Redelivery, and Quarantine",
     "Two Clerks, One Ledger: Optimistic Concurrency Control",
   ],
   content: [

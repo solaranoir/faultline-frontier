@@ -10,7 +10,7 @@ describe("ready lessons (temporary)", () => {
     expect(isLessonReady(READY_LESSON_COUNT + 1)).toBe(false);
   });
 
-  it("are the first thirty-nine lessons on the trail", () => {
+  it("are the first forty-two lessons on the trail", () => {
     expect(learningPath.slice(0, READY_LESSON_COUNT).map((m) => m.lesson.slug)).toEqual([
       "circuit-breaker-recovery",
       "graceful-degradation",
@@ -51,6 +51,9 @@ describe("ready lessons (temporary)", () => {
       "error-budgets",
       "queue-tracing",
       "green-dashboard",
+      "missing-dispatch",
+      "yesterdays-orders",
+      "out-of-order",
     ]);
   });
 });

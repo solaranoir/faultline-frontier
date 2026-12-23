@@ -334,6 +334,30 @@ async def call(dependency, operation):
     lessons: ["out-of-order", "overloaded-outpost", "snapshot-smuggler"],
   },
   {
+    id: "reorder-buffer",
+    section: "messaging",
+    title: "Release a strictly ordered stream in sequence",
+    summary:
+      "Drop sequence numbers already released, compare payloads before calling a delivery a duplicate, and release while the next number is waiting. Start from the durable checkpoint plus one.",
+    language: "python",
+    code: `def offer(self, seq, payload):
+    if seq < self.next_seq:
+        return "already-released", []
+    if seq in self.pending:
+        if self.pending[seq] != payload:
+            raise ConflictingEvent(seq)
+        return "duplicate", []
+    self.pending[seq] = payload
+    released = []
+    while self.next_seq in self.pending:
+        released.append(self.pending.pop(self.next_seq))
+        self.next_seq += 1
+    return "released" if released else "buffered", released`,
+    testingTip:
+      "Redeliver an entry that was already released, then deliver the missing one, and assert that everything behind it is released.",
+    lessons: ["missing-dispatch", "out-of-order"],
+  },
+  {
     id: "contiguous-offsets",
     section: "messaging",
     title: "Commit only contiguous offsets",
@@ -736,11 +760,31 @@ def _(value: str) -> str:
       "A Protocol describes the methods you need, without inheritance. Fakes and real implementations both satisfy it, and the type checker catches a wrong signature.",
     language: "python",
     code: `class EventStore(Protocol):
-    async def save(self, event_id: str, payload: dict) -> bool: ...
-    async def load(self, event_id: str) -> dict | None: ...`,
+    def append(self, event_id: str, payload: dict) -> None: ...
+    def get(self, event_id: str) -> dict | None: ...`,
     testingTip:
-      "Run one contract test against every implementation, including the fake, so the fake cannot drift.",
-    lessons: ["tail-latency-and-isolation", "out-of-order"],
+      "Run one contract test against every implementation, including the fake, so the fake cannot drift. A protocol checks shape, not behaviour.",
+    lessons: ["tail-latency-and-isolation", "badge-without-bloodline"],
+  },
+  {
+    id: "frozen-cache",
+    section: "python",
+    title: "Cache immutable values by version",
+    summary:
+      "lru_cache returns one shared object to every caller. Key it by something whose answer can't change, and return a frozen value so no caller can alter it.",
+    language: "python",
+    code: `@dataclass(frozen=True)
+class Policy:
+    version: int
+    regions: tuple[str, ...]
+
+@lru_cache(maxsize=128)
+def policy(name: str, version: int) -> Policy:
+    raw = load(name, version)
+    return Policy(version, tuple(raw["regions"]))`,
+    testingTip:
+      "Clear module-level caches in a fixture before and after each test, so no test reads an answer cached by another.",
+    lessons: ["yesterdays-orders", "dataclasses-and-value-objects"],
   },
   {
     id: "exception-chaining",
@@ -890,7 +934,7 @@ def test_get_returns_what_put_stored(repository):
     assert repository.get("k") == "v"`,
     testingTip:
       "Add a deliberately broken fake and assert that the contract catches it.",
-    lessons: ["replication-and-quorums", "out-of-order"],
+    lessons: ["replication-and-quorums", "badge-without-bloodline"],
   },
   {
     id: "autospec",

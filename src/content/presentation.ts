@@ -155,6 +155,12 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   "out-of-order": {
     diagrams: [{ diagram: "version-guard", blockIndex: 1, blockStart: "1. Arrival order is not event order." }],
   },
+  "missing-dispatch": {
+    diagrams: [{ diagram: "reorder-buffer", blockIndex: 2, blockStart: "2. The heap that stopped the ledger." }],
+  },
+  "yesterdays-orders": {
+    diagrams: [{ diagram: "shared-cached-value", blockIndex: 3, blockStart: "2. A versioned key doesn't freeze the value." }],
+  },
   "sagas-and-clock-skew": {
     diagrams: [{ diagram: "saga-compensation", blockIndex: 1, blockStart: "1. The saga pattern." }],
   },

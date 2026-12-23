@@ -18,6 +18,7 @@
   {"nodeId": "mission:vanishing-checkpoint", "mapId": "signal-basin", "x": 0.929, "y": 0.297, "labelAnchor": "left", "minDetailLevel": "territory"},
   {"nodeId": "mission:overloaded-outpost", "mapId": "signal-basin", "x": 0.426, "y": 0.826, "labelAnchor": "right", "minDetailLevel": "territory"},
   {"nodeId": "mission:out-of-order", "mapId": "signal-basin", "x": 0.929, "y": 0.775, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:missing-dispatch", "mapId": "signal-basin", "x": 0.8, "y": 0.7, "labelAnchor": "left", "minDetailLevel": "territory"},
   {"nodeId": "lab:poisoned-dispatch", "mapId": "signal-basin", "x": 0.546, "y": 0.123, "labelAnchor": "right", "minDetailLevel": "territory"},
   {"nodeId": "lab:checkpoint-paradox-lab", "mapId": "signal-basin", "x": 0.882, "y": 0.364, "labelAnchor": "left", "minDetailLevel": "territory"},
   {"nodeId": "lab:overloaded-outpost-lab", "mapId": "signal-basin", "x": 0.36, "y": 0.826, "labelAnchor": "right", "minDetailLevel": "territory"},
@@ -70,5 +71,6 @@
   {"nodeId": "mission:replay-safe-consumers", "mapId": "signal-basin", "x": 0.66, "y": 0.9, "labelAnchor": "left", "minDetailLevel": "territory"},
   {"nodeId": "mission:single-dispatch", "mapId": "the-forge", "x": 0.86, "y": 0.64, "labelAnchor": "left", "minDetailLevel": "territory"},
   {"nodeId": "mission:descriptors", "mapId": "the-forge", "x": 0.34, "y": 0.9, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:yesterdays-orders", "mapId": "the-forge", "x": 0.5, "y": 0.54, "labelAnchor": "left", "minDetailLevel": "territory"},
   {"nodeId": "mission:pytest-fixtures", "mapId": "the-last-outpost", "x": 0.42, "y": 0.62, "labelAnchor": "right", "minDetailLevel": "territory"}
 ]

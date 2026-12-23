@@ -1170,16 +1170,17 @@
       "id": "lesson-badge-without-bloodline",
       "slug": "badge-without-bloodline",
       "title": "A Badge Without a Bloodline",
-      "summary": "The watch only accepts checkers descended from its base class, so a vendor's perfectly good client is turned away. Describe dependencies by shape with typing.Protocol, and know what a type checker proves and what runtime checks don't.",
+      "summary": "The watch only accepts checkers descended from its base class, so a vendor's perfectly good client is turned away. Describe dependencies by shape with typing.Protocol, know what a type checker proves and what runtime checks don't, and hold every fake to the same behavioural contract as the real thing.",
       "category": "python",
       "difficulty": "intermediate",
-      "estimatedMinutes": 25,
+      "estimatedMinutes": 35,
       "learningObjectives": [
         "Recognize coupling to a base class that a dependency doesn't need",
         "Distinguish nominal typing, duck typing and structural typing",
         "Define a typing.Protocol and satisfy it without inheritance",
         "Explain what a static type checker guarantees and what @runtime_checkable isinstance checks",
-        "Substitute a simple test double for a real dependency through the same protocol"
+        "Substitute a simple test double for a real dependency through the same protocol",
+        "Hold fakes and real implementations to one behavioural contract, with deliberately wrong fakes as negative controls"
       ],
       "prerequisites": [
         "Python classes and methods",
@@ -1198,7 +1199,7 @@
         "pytest"
       ],
       "published": true,
-      "version": 1
+      "version": 2
     },
     "simulation": {
       "id": "sim-badge-without-bloodline",
@@ -1242,6 +1243,10 @@
         {
           "id": "test-double",
           "prompt": "Which test double best tests the watch's handling of a down dependency?"
+        },
+        {
+          "id": "fake-contract",
+          "prompt": "An in-memory fake and a SQLite store both satisfy the EventStore protocol. Which steps make the fake trustworthy in tests?"
         }
       ]
     },
@@ -5332,6 +5337,458 @@
   },
   {
     "lesson": {
+      "id": "lesson-missing-dispatch",
+      "slug": "missing-dispatch",
+      "title": "The Missing Dispatch: Reorder Buffers and Sequence Gaps",
+      "summary": "Ledger entries 1, 3 and 4 have arrived; 2 has not. Some streams can't be applied out of order, so they must wait. Build a reorder buffer that a late copy can't block, that refuses conflicting events, stays bounded, notices a gap that won't close, and restarts from a durable checkpoint instead of from whatever was in memory.",
+      "category": "distributed-systems",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 35,
+      "learningObjectives": [
+        "Tell streams that need strict order from replacement-state events that need only a version guard",
+        "Separate message ID, entity ID, entity version, broker offset and sequence number",
+        "Show how a late copy or a duplicate blocks a naive heap buffer forever, and fix it",
+        "Choose between a heap and a dict for exact-sequence release, with their invariants and costs",
+        "Bound the buffer, detect a gap with an injected monotonic clock, and recover without skipping silently",
+        "Distinguish received, released, applied and checkpointed events, and restart from the checkpoint"
+      ],
+      "prerequisites": [
+        "The Echo That Arrived Twice: Replay-Safe Consumers"
+      ],
+      "simulationId": "sim-missing-dispatch",
+      "quizId": "quiz-missing-dispatch",
+      "codingChallengeId": "challenge-missing-dispatch",
+      "tags": [
+        "reorder-buffer",
+        "sequence-numbers",
+        "heapq",
+        "event-driven",
+        "testing"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-missing-dispatch",
+      "title": "The Missing Dispatch",
+      "steps": [
+        {
+          "id": "late-copy"
+        },
+        {
+          "id": "entry-2"
+        },
+        {
+          "id": "conflict"
+        },
+        {
+          "id": "gap"
+        },
+        {
+          "id": "restart"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-missing-dispatch",
+      "title": "The Missing Dispatch Knowledge Check",
+      "passingScore": 75,
+      "questions": [
+        {
+          "id": "needs-order",
+          "prompt": "Which stream needs a reorder buffer rather than a version guard?"
+        },
+        {
+          "id": "heap",
+          "prompt": "A heap-based reorder buffer has received sequence numbers 1, 3, 4, and 5. What does it release?"
+        },
+        {
+          "id": "late-copy",
+          "prompt": "A heap buffer that pushes every delivery is safe from redelivery, because a late copy of entry 1 is simply popped again."
+        },
+        {
+          "id": "conflict",
+          "prompt": "Entry 7 is waiting with deposit 20, and another entry 7 arrives with deposit 70. What should the buffer do?"
+        },
+        {
+          "id": "gap",
+          "prompt": "Entry 4 has been missing for longer than the gap timeout. Which responses are sound?"
+        },
+        {
+          "id": "checkpoint",
+          "prompt": "After a restart, where should a reorder buffer start?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-missing-dispatch",
+      "title": "The Missing Dispatch: Hold the Line",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "in-order",
+          "testId": "rb_releases_in_order",
+          "name": "Releases in order",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "late-copies",
+          "testId": "rb_late_copies_and_duplicates_never_block",
+          "name": "Late copies and duplicates",
+          "points": 12,
+          "visibility": "public"
+        },
+        {
+          "id": "conflicts",
+          "testId": "rb_conflicts_and_unorderable_payloads",
+          "name": "Conflicts and dict payloads",
+          "points": 12,
+          "visibility": "public"
+        },
+        {
+          "id": "capacity",
+          "testId": "rb_capacity",
+          "name": "Bounded capacity",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "start",
+          "testId": "rb_start_and_validation",
+          "name": "Checkpoint start and validation",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "gap-timeout",
+          "testId": "rb_gap_timeout",
+          "name": "Gap timeout",
+          "points": 12,
+          "visibility": "hidden"
+        },
+        {
+          "id": "recovery",
+          "testId": "rb_recovery",
+          "name": "Recovery",
+          "points": 12,
+          "visibility": "hidden"
+        },
+        {
+          "id": "skip",
+          "testId": "rb_skip",
+          "name": "Skip on purpose",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "randomized",
+          "testId": "rb_randomized",
+          "name": "Shuffled redeliveries",
+          "points": 12,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-yesterdays-orders",
+      "slug": "yesterdays-orders",
+      "title": "Yesterday's Orders: Version-Aware Caching",
+      "summary": "The Outpost cached its retry policy by version, so it seemed safe, until one request changed the cached dict and every later request inherited the change. Decide what makes a cached answer safe, freeze what you cache, look up the current version separately, and know what lru_cache does with eviction, processes, async functions and tests.",
+      "category": "python",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 30,
+      "learningObjectives": [
+        "Explain when a cached answer is safe: an identity whose answer can't change, bounded staleness, or reliable invalidation",
+        "Show that a versioned key doesn't stop callers from mutating a cached object, and return frozen values instead",
+        "Separate discovering the current version from caching what a version names",
+        "Describe lru_cache eviction, its per-process scope, and why it must not wrap an async function",
+        "Share one in-flight async load between concurrent callers without caching failures",
+        "Keep tests independent of module-level caches with fixtures that clear them"
+      ],
+      "prerequisites": [
+        "Carved in Stone: Dataclasses and Value Objects"
+      ],
+      "simulationId": "sim-yesterdays-orders",
+      "quizId": "quiz-yesterdays-orders",
+      "codingChallengeId": "challenge-yesterdays-orders",
+      "tags": [
+        "caching",
+        "lru-cache",
+        "dataclasses",
+        "asyncio",
+        "testing"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-yesterdays-orders",
+      "title": "Yesterday's Orders",
+      "steps": [
+        {
+          "id": "mutated"
+        },
+        {
+          "id": "frozen"
+        },
+        {
+          "id": "publish"
+        },
+        {
+          "id": "workers"
+        },
+        {
+          "id": "burst"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-yesterdays-orders",
+      "title": "Yesterday's Orders Knowledge Check",
+      "passingScore": 75,
+      "questions": [
+        {
+          "id": "cache",
+          "prompt": "Which is a safe use of functools.lru_cache?"
+        },
+        {
+          "id": "versioned-mutation",
+          "prompt": "If a cache key includes a version, the cached value is safe even if it is a dict that callers can modify."
+        },
+        {
+          "id": "discovery",
+          "prompt": "Policies are cached forever by (name, version). How should the code find which version is current?"
+        },
+        {
+          "id": "scope",
+          "prompt": "Which statements about lru_cache are true?"
+        },
+        {
+          "id": "async",
+          "prompt": "What goes wrong when lru_cache decorates an async def?"
+        },
+        {
+          "id": "test-isolation",
+          "prompt": "A test passes alone but fails after another test that calls the same cached function. What fixes it?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-yesterdays-orders",
+      "title": "Yesterday's Orders: The Policy Desk",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "freeze",
+          "testId": "pc_freeze_policy",
+          "name": "Frozen policies",
+          "points": 12,
+          "visibility": "public"
+        },
+        {
+          "id": "freeze-invalid",
+          "testId": "pc_freeze_rejects_invalid",
+          "name": "Invalid policies",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "version-ttl",
+          "testId": "pc_version_ttl",
+          "name": "Current version ttl",
+          "points": 12,
+          "visibility": "public"
+        },
+        {
+          "id": "by-version",
+          "testId": "pc_policies_cached_by_version",
+          "name": "Cached by version",
+          "points": 12,
+          "visibility": "public"
+        },
+        {
+          "id": "lru",
+          "testId": "pc_lru_eviction",
+          "name": "LRU eviction",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "invalidate",
+          "testId": "pc_invalidate",
+          "name": "Invalidate",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "single-flight",
+          "testId": "pc_async_single_flight",
+          "name": "One fetch per key",
+          "points": 12,
+          "visibility": "hidden"
+        },
+        {
+          "id": "async-failures",
+          "testId": "pc_async_failures",
+          "name": "Failures aren't cached",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "randomized",
+          "testId": "pc_randomized",
+          "name": "Random workloads",
+          "points": 12,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-out-of-order-01",
+      "slug": "out-of-order",
+      "title": "The Out-of-Order Outpost: Version Guards, Redelivery, and Quarantine",
+      "summary": "Messages arrive in a different order from the events they describe, and some arrive twice. Apply replacement-state events with a conditional write the database checks, record every message's identity in the same transaction as its outcome, quarantine what can never succeed, and test the whole consumer against shuffled, repeated and concurrent deliveries.",
+      "category": "distributed-systems",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 35,
+      "learningObjectives": [
+        "Distinguish replacement-state events, incremental effects and strictly ordered streams, and choose the right defense for each",
+        "Apply only newer versions with one conditional write, and say what rowcount does and doesn't prove",
+        "Record each message's identity, including stale ones, in the same transaction as its outcome",
+        "Reason about a known rollback, a commit, an uncertain commit and a failed acknowledgement",
+        "Quarantine malformed and invalid messages with their original body and a reason, and retry transient failures",
+        "Test with every arrival order, a reference model, and concurrent consumers on a real database file"
+      ],
+      "prerequisites": [
+        "The Echo That Arrived Twice: Replay-Safe Consumers",
+        "The Missing Dispatch: Reorder Buffers and Sequence Gaps"
+      ],
+      "simulationId": "sim-out-of-order-01",
+      "quizId": "quiz-out-of-order-01",
+      "codingChallengeId": "challenge-out-of-order",
+      "tags": [
+        "event-driven",
+        "ordering",
+        "idempotency",
+        "sqlite",
+        "dead-letters",
+        "testing"
+      ],
+      "published": true,
+      "version": 2
+    },
+    "simulation": {
+      "id": "sim-out-of-order-01",
+      "title": "The Out-of-Order Outpost",
+      "steps": [
+        {
+          "id": "v3"
+        },
+        {
+          "id": "v1-v2"
+        },
+        {
+          "id": "crash"
+        },
+        {
+          "id": "poison"
+        },
+        {
+          "id": "concurrent"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-out-of-order-01",
+      "title": "Event Ordering Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
+          "id": "guard",
+          "prompt": "Events for one account arrive as versions 3, 1, 2. What should the stored state be?"
+        },
+        {
+          "id": "atomic",
+          "prompt": "With several consumers, reading the stored version and then writing if the event is newer is safe, as long as both happen in Python quickly."
+        },
+        {
+          "id": "crash",
+          "prompt": "Where should a consumer record the IDs of messages it has processed?"
+        },
+        {
+          "id": "poison",
+          "prompt": "Which deliveries should be quarantined rather than retried?"
+        },
+        {
+          "id": "equal",
+          "prompt": "Account A is stored at version 5, active. A message with version 5, frozen, arrives. What should happen?"
+        },
+        {
+          "id": "stale-recorded",
+          "prompt": "A stale message changes nothing, so there is no need to record its message ID."
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-out-of-order",
+      "title": "The Proving Grounds: The Out-of-Order Outpost",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "brief",
+          "testId": "out_of_order_brief_events",
+          "name": "The brief's events",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "duplicate",
+          "testId": "out_of_order_duplicate_delivery",
+          "name": "Redelivery",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "before-commit",
+          "testId": "out_of_order_failure_before_commit",
+          "name": "Failure before commit",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "poison",
+          "testId": "out_of_order_poison_messages",
+          "name": "Poison messages",
+          "points": 20,
+          "visibility": "public"
+        },
+        {
+          "id": "equal",
+          "testId": "out_of_order_equal_versions_and_entities",
+          "name": "Equal versions and other entities",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "concurrent",
+          "testId": "out_of_order_concurrent_deliveries",
+          "name": "Concurrent deliveries",
+          "points": 20,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
       "id": "lesson-sagas-and-clock-skew-01",
       "slug": "sagas-and-clock-skew",
       "title": "Recovery Is the Normal Path: Sagas, Clock Skew, and Type Safety",
@@ -7450,144 +7907,6 @@
   },
   {
     "lesson": {
-      "id": "lesson-out-of-order-01",
-      "slug": "out-of-order",
-      "title": "The Out-of-Order Outpost: Version Guards, Redelivery, and Reorder Buffers",
-      "summary": "Messages arrive in a different order from the events they describe. Guard every update with a version check the database enforces, record each message ID in the same transaction as its effect, buffer with heapq when order matters, cache only what is keyed by version, and hold fakes to the same contract as the real store.",
-      "category": "distributed-systems",
-      "difficulty": "intermediate",
-      "estimatedMinutes": 40,
-      "learningObjectives": [
-        "Show how processing in arrival order lets an older event overwrite newer state",
-        "Apply only newer versions with a single conditional update, not a read and then a write",
-        "Store the processed message ID in the same transaction as the business change",
-        "Use heapq to release buffered events in order, and explain what a buffer cannot fix",
-        "Cache with lru_cache only when the key includes a version",
-        "Run one contract test against an in-memory fake and a real store behind a Protocol"
-      ],
-      "prerequisites": [
-        "The Echo That Arrived Twice: Replay-Safe Consumers",
-        "A Controlled Outcome for Every Message: Rebalancing, Poison Messages, and Load Shedding"
-      ],
-      "simulationId": "sim-out-of-order-01",
-      "quizId": "quiz-out-of-order-01",
-      "codingChallengeId": "challenge-out-of-order",
-      "tags": [
-        "ordering",
-        "idempotency",
-        "messaging",
-        "sqlite",
-        "heapq",
-        "testing"
-      ],
-      "published": true,
-      "version": 1
-    },
-    "simulation": {
-      "id": "sim-out-of-order-01",
-      "title": "The Out-of-Order Outpost",
-      "steps": [
-        {
-          "id": "v3"
-        },
-        {
-          "id": "v1-v2"
-        },
-        {
-          "id": "crash"
-        },
-        {
-          "id": "poison"
-        },
-        {
-          "id": "concurrent"
-        }
-      ]
-    },
-    "quiz": {
-      "id": "quiz-out-of-order-01",
-      "title": "Event Ordering Knowledge Check",
-      "passingScore": 80,
-      "questions": [
-        {
-          "id": "guard",
-          "prompt": "Events for one account arrive as versions 3, 1, 2. What should the stored state be?"
-        },
-        {
-          "id": "atomic",
-          "prompt": "With several consumers, reading the stored version and then writing if the event is newer is safe, as long as both happen in Python quickly."
-        },
-        {
-          "id": "crash",
-          "prompt": "Where should a consumer record the IDs of messages it has processed?"
-        },
-        {
-          "id": "poison",
-          "prompt": "Which deliveries should be quarantined rather than retried?"
-        },
-        {
-          "id": "heap",
-          "prompt": "A heap-based reorder buffer has received sequence numbers 1, 3, 4, and 5. What does it release?"
-        },
-        {
-          "id": "cache",
-          "prompt": "Which is a safe use of functools.lru_cache?"
-        }
-      ]
-    },
-    "challenge": {
-      "id": "challenge-out-of-order",
-      "title": "The Proving Grounds: The Out-of-Order Outpost",
-      "difficulty": "intermediate",
-      "optional": false,
-      "tests": [
-        {
-          "id": "brief",
-          "testId": "out_of_order_brief_events",
-          "name": "The brief's events",
-          "points": 15,
-          "visibility": "public"
-        },
-        {
-          "id": "duplicate",
-          "testId": "out_of_order_duplicate_delivery",
-          "name": "Redelivery",
-          "points": 15,
-          "visibility": "public"
-        },
-        {
-          "id": "before-commit",
-          "testId": "out_of_order_failure_before_commit",
-          "name": "Failure before commit",
-          "points": 15,
-          "visibility": "public"
-        },
-        {
-          "id": "poison",
-          "testId": "out_of_order_poison_messages",
-          "name": "Poison messages",
-          "points": 20,
-          "visibility": "public"
-        },
-        {
-          "id": "equal",
-          "testId": "out_of_order_equal_versions_and_entities",
-          "name": "Equal versions and other entities",
-          "points": 15,
-          "visibility": "public"
-        },
-        {
-          "id": "concurrent",
-          "testId": "out_of_order_concurrent_deliveries",
-          "name": "Concurrent deliveries",
-          "points": 20,
-          "visibility": "hidden"
-        }
-      ]
-    }
-  },
-  {
-    "lesson": {
       "id": "lesson-snapshot-smuggler-01",
       "slug": "snapshot-smuggler",
       "title": "The Snapshot Smuggler: CDC Handoffs, Optimistic Writes, and Reference Models",
@@ -7604,7 +7923,7 @@
         "Keep decorator signatures with ParamSpec and per-instance containers with default_factory"
       ],
       "prerequisites": [
-        "The Out-of-Order Outpost: Version Guards, Redelivery, and Reorder Buffers",
+        "The Out-of-Order Outpost: Version Guards, Redelivery, and Quarantine",
         "Two Clerks, One Ledger: Optimistic Concurrency Control"
       ],
       "simulationId": "sim-snapshot-smuggler-01",

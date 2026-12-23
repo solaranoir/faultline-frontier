@@ -918,6 +918,59 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-missing-dispatch": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "class ConflictingEvent(Exception):\n    \"\"\"The same sequence number arrived with a different payload.\"\"\"\n\n\nclass BufferFull(Exception):\n    \"\"\"Too many events are already waiting behind a gap.\"\"\"\n\n\nclass SequenceBuffer:\n    \"\"\"Releases one stream's events in exact sequence order.\n\n    clock is a function returning monotonic seconds (time.monotonic in\n    production, a fake in tests). start is the first sequence number not yet\n    released, for example the stored checkpoint plus one.\n    \"\"\"\n\n    def __init__(self, clock, gap_timeout: float, start: int = 1, capacity: int = 100):\n        self.skipped = []  # (seq, reason) for every event given up on purpose\n\n    @property\n    def checkpoint(self) -> int:\n        \"\"\"The last sequence number released or skipped (start - 1 before any).\"\"\"\n        pass\n\n    def offer(self, seq: int, payload) -> tuple[str, list]:\n        \"\"\"Accept one delivery and return (outcome, released payloads in order).\n\n        outcome is one of:\n          \"released\"         - this delivery let one or more events out\n          \"buffered\"         - it waits for an earlier sequence number\n          \"duplicate\"        - the same seq and an equal payload are already waiting\n          \"already-released\" - seq is at or below the checkpoint; drop it\n        Raise ConflictingEvent if seq is waiting with a different payload.\n        Raise BufferFull if capacity events are already waiting and seq is not\n        the next one needed (the next one is always accepted). Raise ValueError\n        if seq is not an int (bool is not accepted) or is less than 1.\n        A delivery that raises changes nothing.\n        \"\"\"\n        pass\n\n    def stalled(self) -> int | None:\n        \"\"\"Return the missing sequence number once events have waited behind it\n        for at least gap_timeout seconds, measured from when that gap opened;\n        otherwise None. A gap opens when an event is buffered behind a missing\n        number and no gap is open, or when a release leaves events still waiting.\"\"\"\n        pass\n\n    def recover(self, fetch) -> tuple[str, list]:\n        \"\"\"Call fetch(missing_seq) once. If it returns None, return\n        (\"unavailable\", []) and change nothing; otherwise offer the payload\n        and return what offer returns.\"\"\"\n        pass\n\n    def skip(self, seq: int, reason: str) -> list:\n        \"\"\"Give up on the missing event on purpose: record (seq, reason) in\n        skipped, move past it, and return the payloads that are now released.\n        Raise ValueError unless seq is the next missing sequence number.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "rb_releases_in_order",
+        "visibility": "public"
+      },
+      {
+        "points": 12,
+        "testId": "rb_late_copies_and_duplicates_never_block",
+        "visibility": "public"
+      },
+      {
+        "points": 12,
+        "testId": "rb_conflicts_and_unorderable_payloads",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rb_capacity",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rb_start_and_validation",
+        "visibility": "public"
+      },
+      {
+        "points": 12,
+        "testId": "rb_gap_timeout",
+        "visibility": "hidden"
+      },
+      {
+        "points": 12,
+        "testId": "rb_recovery",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rb_skip",
+        "visibility": "hidden"
+      },
+      {
+        "points": 12,
+        "testId": "rb_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-missing-supply-crate": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -1970,6 +2023,59 @@
       }
     ],
     "timeLimitSeconds": 5
+  },
+  "challenge-yesterdays-orders": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import asyncio  # noqa: F401 (for AsyncPolicyLoader)\nfrom collections import OrderedDict  # noqa: F401 (an LRU in a few lines)\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass Policy:\n    name: str\n    version: int\n    max_retries: int\n    regions: tuple[str, ...]\n\n\ndef freeze_policy(raw: dict) -> Policy:\n    \"\"\"Build a Policy from a raw dict such as\n    {\"name\": \"retry\", \"version\": 2, \"max_retries\": 5, \"regions\": [\"north\", \"south\"]}.\n\n    regions becomes a tuple, so no caller can change a cached Policy. Raise\n    ValueError if name is not a str, version is not an int of at least 1,\n    max_retries is not an int of at least 0 (bool counts as neither), or\n    regions is not a list or tuple of strings. Changing raw afterwards must not\n    change the Policy.\n    \"\"\"\n    pass\n\n\nclass PolicyCache:\n    \"\"\"Serve the current Policy for a name.\n\n    fetch_current_version(name) -> int asks which version is current; that\n    answer is reused for less than version_ttl seconds by clock().\n    fetch_policy(name, version) -> raw dict loads a version, which never\n    changes: keep the frozen Policy by (name, version), evicting the least\n    recently used once more than maxsize are held.\n    \"\"\"\n\n    def __init__(\n        self, fetch_current_version, fetch_policy, clock, version_ttl: float, maxsize: int = 128\n    ):\n        pass\n\n    def get(self, name: str) -> Policy:\n        pass\n\n    def invalidate(self, name: str) -> None:\n        \"\"\"Forget the current version for name, so the next get asks again.\n        Cached policies stay: a version's contents never change.\"\"\"\n        pass\n\n\nclass AsyncPolicyLoader:\n    \"\"\"Async loading by (name, version). Concurrent misses for the same key\n    share one fetch; results are kept; a failed fetch is not kept, and every\n    caller waiting on it gets the exception.\"\"\"\n\n    def __init__(self, fetch):  # async fetch(name, version) -> raw dict\n        pass\n\n    async def get(self, name: str, version: int) -> Policy:\n        pass\n",
+    "tests": [
+      {
+        "points": 12,
+        "testId": "pc_freeze_policy",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "pc_freeze_rejects_invalid",
+        "visibility": "public"
+      },
+      {
+        "points": 12,
+        "testId": "pc_version_ttl",
+        "visibility": "public"
+      },
+      {
+        "points": 12,
+        "testId": "pc_policies_cached_by_version",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "pc_lru_eviction",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "pc_invalidate",
+        "visibility": "hidden"
+      },
+      {
+        "points": 12,
+        "testId": "pc_async_single_flight",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "pc_async_failures",
+        "visibility": "hidden"
+      },
+      {
+        "points": 12,
+        "testId": "pc_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
   },
   "challenge-yesterdays-weather": {
     "memoryLimitMb": 128,
