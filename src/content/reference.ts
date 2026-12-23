@@ -708,7 +708,7 @@ def traced(fn: Callable[P, R]) -> Callable[P, R]:
     return wrapper`,
     testingTip:
       "Assert that `inspect.signature` of the decorated function matches the original.",
-    lessons: ["sagas-and-clock-skew", "snapshot-smuggler", "green-dashboard"],
+    lessons: ["sagas-and-clock-skew", "snapshot-smuggler", "configured-callables-and-errors"],
   },
   {
     id: "singledispatch",
@@ -905,7 +905,7 @@ def test_get_returns_what_put_stored(repository):
     gateway.charge.assert_awaited_once_with("acct-1", amount=500)`,
     testingTip:
       "Assert `assert_awaited_once_with`, not `assert_called_once_with`: a called coroutine that is never awaited never ran.",
-    lessons: ["green-dashboard", "data-distribution-and-repair"],
+    lessons: ["service-contracts", "data-distribution-and-repair"],
   },
   {
     id: "boundary-tests",
@@ -963,16 +963,21 @@ def make_observation():
     section: "observability",
     title: "SLO burn-rate alerts",
     summary:
-      "Page on how fast the error budget is burning, and require both a short and a long window so you neither miss fast burns nor page on blips.",
+      "Page on how fast the error budget is burning, at a threshold derived from policy (2% of a 30-day budget in an hour is 14.4), and require both a short and a long window: mild blips stay quiet, while a severe outage still pages. Alert separately when there is no data.",
     language: "python",
     code: `def burn_rate(total, failures, objective=0.999):
+    if total == 0:
+        return 0.0  # nothing burned; silence needs its own alert
     return (failures / total) / (1 - objective)
 
+def at_least(value, threshold):
+    return value >= threshold or math.isclose(value, threshold)
+
 def should_page(short, long, threshold=14.4):
-    return short >= threshold and long >= threshold`,
+    return at_least(short, threshold) and at_least(long, threshold)`,
     testingTip:
-      "Assert that 2% failures against a 99.9% objective burn about 20 times too fast, even when the monthly number still looks fine.",
-    lessons: ["green-dashboard"],
+      "Test the exact boundary: 144 failures in 10,000 is a burn of 14.4 on paper but 14.3999… in floating point, and must still page.",
+    lessons: ["error-budgets", "green-dashboard"],
   },
   {
     id: "traceparent",
@@ -986,7 +991,7 @@ def should_page(short, long, threshold=14.4):
     return f"{version}-{trace_id}-{secrets.token_hex(8)}-{flags}"`,
     testingTip:
       "Assert that the downstream span keeps the trace ID and has a new span ID.",
-    lessons: ["distributed-tracing", "green-dashboard"],
+    lessons: ["distributed-tracing", "queue-tracing"],
   },
   {
     id: "loop-lag",

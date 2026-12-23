@@ -1,11 +1,11 @@
 import { QuizSchema } from "../../schemas/quiz";
 
-/** Issue 338: two questions moved from the Service Boundaries quiz, four added. */
+/** Issue 338: two questions moved from the Service Boundaries quiz, four added. Issue 326 adds timing-outcome. */
 export const configuredCallablesAndErrorsQuiz = QuizSchema.parse({
   id: "quiz-configured-callables-and-errors",
   title: "Configured Callables and Exception Translation Knowledge Check",
   description:
-    "Six questions on functools.partial, late binding, exception chaining, narrow translation and public error responses.",
+    "Seven questions on functools.partial, late binding, exception chaining, narrow translation, public error responses and timing every outcome.",
   passingScore: 75,
   questions: [
     {
@@ -95,6 +95,20 @@ export const configuredCallablesAndErrorsQuiz = QuizSchema.parse({
       correctAnswers: ["a", "b"],
       explanation:
         "Clients get the kind of failure and a reference; hosts, messages and tracebacks go to the server's logs.",
+    },
+    {
+      id: "timing-outcome",
+      type: "single-choice",
+      prompt:
+        "A timed() decorator records each call's duration and outcome. A task is cancelled while the call awaits a thread started with to_thread. What does a 'cancelled' record tell you?",
+      options: [
+        { id: "a", text: "The work in the thread stopped at that moment" },
+        { id: "b", text: "The caller stopped waiting; the work in the thread may still be running" },
+        { id: "c", text: "Nothing: cancelled calls should not be recorded" },
+      ],
+      correctAnswer: "b",
+      explanation:
+        "Cancellation stops the awaiting coroutine, not a thread that is already running. Record it, re-raise it, and do not assume the underlying work stopped.",
     },
   ],
 });

@@ -506,6 +506,7 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       "contract-coercion": ["C-FG-02"],
       "contract-breaking": ["C-XT-01"],
       "contract-provider-verification": ["C-FG-03"],
+      autospec: ["C-FG-03"],
     },
     tests: {
       ct_reads_current_payload: ["C-FG-02"],
@@ -550,6 +551,7 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
       chaining: ["C-LO-03"],
       "translate-narrow": ["C-XT-01", "C-LO-03"],
       "problem-response": ["C-LO-03"],
+      "timing-outcome": ["C-LO-01", "C-DC-02"],
     },
     tests: {
       cc_fetch_parses_json: ["C-FG-02"],
@@ -1114,15 +1116,64 @@ export const conceptMap: Readonly<Record<string, ModuleConcepts>> = {
     },
     goals: {},
   },
+  "error-budgets": {
+    lesson: ["C-LO-01", "C-LO-03"],
+    quiz: {
+      eligible: ["C-LO-01"],
+      "budget-left": ["C-LO-01"],
+      threshold: ["C-LO-03"],
+      "short-window": ["C-LO-03"],
+      spike: ["C-LO-03"],
+      silence: ["C-LO-03", "C-LO-01"],
+    },
+    tests: {
+      eb_availability_counts: ["C-LO-01"],
+      eb_burn_rate_values: ["C-LO-01"],
+      eb_burn_rate_rejects_invalid: ["C-XT-02"],
+      eb_page_threshold: ["C-LO-03"],
+      eb_sustained_burn_pages: ["C-LO-03"],
+      eb_spikes_and_recovery: ["C-LO-03"],
+      eb_boundaries_and_low_traffic: ["C-LO-03", "C-LO-01"],
+      eb_randomized: ["C-XT-06"],
+    },
+    goals: {},
+  },
+  "queue-tracing": {
+    lesson: ["C-LO-02", "C-SB-03"],
+    quiz: {
+      trace: ["C-LO-02"],
+      boundary: ["C-LO-02", "C-FG-03"],
+      malformed: ["C-LO-02"],
+      links: ["C-LO-02"],
+      dedupe: ["C-SB-03", "C-PF-01"],
+      export: ["C-LO-02"],
+    },
+    tests: {
+      qt_traceparent_round_trip: ["C-LO-02"],
+      qt_traceparent_rejects_invalid: ["C-LO-02"],
+      qt_traceparent_future_version: ["C-LO-02"],
+      qt_publish_consume_continues_trace: ["C-LO-02"],
+      qt_missing_context_new_root_not_ambient: ["C-LO-02"],
+      qt_context_reset_and_isolation: ["C-LO-02", "C-FG-01"],
+      qt_batch_links_identities: ["C-LO-02"],
+      qt_redelivery_and_message_identity: ["C-SB-03", "C-LO-02"],
+      qt_export_allowlist: ["C-LO-02"],
+      qt_sampled_flag_propagates: ["C-LO-02"],
+    },
+    goals: {},
+  },
   "green-dashboard": {
-    lesson: ["C-LO-01", "C-LO-02"],
+    lesson: ["C-LO-01", "C-LO-02", "C-LO-03"],
+    // Issue 326: trace and autospec moved to queue-tracing and
+    // service-contracts with their concepts.
     quiz: {
       tail: ["C-LO-01"],
       convention: ["C-LO-01"],
       burn: ["C-LO-01"],
       windows: ["C-LO-03"],
-      trace: ["C-LO-02"],
-      autospec: ["C-FG-03"],
+      aggregate: ["C-LO-01"],
+      omission: ["C-XT-03", "C-LO-01"],
+      evidence: ["C-LO-03"],
     },
     tests: {
       green_dashboard_brief_dataset: ["C-LO-01"],

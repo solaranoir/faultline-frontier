@@ -1,79 +1,106 @@
 import { QuizSchema } from "../../schemas/quiz";
 
+/** The Green Dashboard Incident (issue 46). Reworked as an evidence-led investigation in issue 326. */
 export const greenDashboardQuiz = QuizSchema.parse({
   id: "quiz-green-dashboard-01",
-  title: "Observability Knowledge Check",
-  description: "Six questions on percentiles, burn rates, trace propagation, timing, and autospec.",
+  title: "The Green Dashboard Incident Knowledge Check",
+  description:
+    "Seven questions on what a latency number measures, percentile conventions and aggregation, open-loop measurement, alert windows, and evidence.",
   passingScore: 80,
   questions: [
     {
       id: "tail",
       type: "single-choice",
       prompt:
-        "Latencies are 90 × 20 ms, 5 × 80 ms, 4 × 500 ms, and 1 × 3,000 ms, with a 200 ms objective. Which number reveals the problem?",
+        "Mean 72 ms, p95 about 101 ms (inclusive), objective 200 ms. Which single number reveals that the objective was broken?",
       options: [
         { id: "a", text: "The mean, 72 ms" },
         { id: "b", text: "p95, about 101 ms (inclusive)" },
         { id: "c", text: "5% of requests over 200 ms" },
       ],
       correctAnswer: "c",
-      explanation: "The mean and even p95 are under the objective. The share over the threshold is not.",
+      explanation:
+        "The mean and p95 are both under 200 ms. Only the share over the threshold shows that 5 requests in 100 broke it.",
     },
     {
       id: "convention",
       type: "true-false",
-      prompt: "Different percentile methods give the same p95 for the same data, so the convention does not matter.",
+      prompt:
+        "Different percentile methods give the same p95 for the same data, so the convention does not matter.",
       correctAnswer: false,
-      explanation: "On this dataset inclusive gives about 101 ms and exclusive about 479 ms. Write the convention down.",
+      explanation:
+        "On the Outpost's data, inclusive interpolation gives 101 ms, the exclusive method 479 ms and nearest-rank 80 ms.",
     },
     {
       id: "burn",
       type: "single-choice",
-      prompt: "The SLO is 99.9% success, and 200 of 10,000 recent requests failed. What is the burn rate?",
+      prompt:
+        "The SLO is 99.9% success, and 200 of 10,000 recent requests failed. What is the burn rate?",
       options: [
         { id: "a", text: "2×" },
         { id: "b", text: "20×" },
         { id: "c", text: "200×" },
       ],
       correctAnswer: "b",
-      explanation: "A 2% failure rate divided by a 0.1% budget is 20.",
+      explanation:
+        "2% failing against a 0.1% budget is 20 times the sustainable rate.",
     },
     {
       id: "windows",
       type: "single-choice",
-      prompt: "Why require both a short and a long window before paging?",
+      prompt:
+        "Why require both a short and a long window before paging?",
       options: [
-        { id: "a", text: "The short window shows it is happening now; the long window shows it is not a brief blip" },
+        { id: "a", text: "The short window shows it is happening now; the long window shows enough budget has been spent to matter" },
         { id: "b", text: "It halves the number of metrics to store" },
         { id: "c", text: "Long windows are more precise, so the short one is only a backup" },
       ],
       correctAnswer: "a",
-      explanation: "Together they avoid paging for spikes and for incidents that have already recovered.",
+      explanation:
+        "The long window filters out mild blips; the short window lets the page clear soon after recovery. A severe enough spike can still cross the long window's threshold on its own.",
     },
     {
-      id: "trace",
-      type: "multiple-choice",
-      prompt: "A request publishes an event that a worker processes later. What keeps the trace connected and safe?",
-      options: [
-        { id: "a", text: "A traceparent header carried in the message" },
-        { id: "b", text: "The worker continuing the trace from that header" },
-        { id: "c", text: "Copying the customer's email onto every span for searchability" },
-        { id: "d", text: "Copying the order ID onto spans" },
-      ],
-      correctAnswers: ["a", "b", "d"],
-      explanation: "Business identifiers help debugging; personal data does not belong in spans.",
-    },
-    {
-      id: "autospec",
+      id: "aggregate",
       type: "single-choice",
-      prompt: "Code calls gateway.charge(\"acct-123\") but the real method needs an amount. With patch.object(..., autospec=True), the test:",
+      prompt:
+        "Two workers report p99s of 40 ms and 2,000 ms. What is the fleet's p99?",
       options: [
-        { id: "a", text: "Passes, because the mock accepts any call" },
-        { id: "b", text: "Fails with TypeError, as production would" },
-        { id: "c", text: "Calls the real gateway" },
+        { id: "a", text: "1,020 ms, their average" },
+        { id: "b", text: "2,000 ms, the larger one" },
+        { id: "c", text: "It cannot be known from the two p99s: merge the samples or the histogram counts" },
+      ],
+      correctAnswer: "c",
+      explanation:
+        "Percentiles do not average or combine. Histogram bucket counts do: add them, then estimate.",
+    },
+    {
+      id: "omission",
+      type: "single-choice",
+      prompt:
+        "During a two-second stall, a closed-loop load test reports p99 = 10 ms. Why?",
+      options: [
+        { id: "a", text: "The stall was too short to matter" },
+        { id: "b", text: "It stopped sending while it waited, so the requests users would have sent were never measured" },
+        { id: "c", text: "p99 ignores the slowest 1%" },
       ],
       correctAnswer: "b",
-      explanation: "autospec copies the real signature onto the mock.",
+      explanation:
+        "Measure from when each request was due. An open-loop replay shows 180 of 300 requests over 200 ms.",
+    },
+    {
+      id: "evidence",
+      type: "multiple-choice",
+      prompt:
+        "Users report freezes while the dashboard is green. Which are observations rather than hypotheses?",
+      options: [
+        { id: "a", text: "5% of the last 100 requests took longer than 200 ms" },
+        { id: "b", text: "The database stalled" },
+        { id: "c", text: "A slow order's trace ends at the queue" },
+        { id: "d", text: "Load-balancer timeouts are missing from the application's metrics" },
+      ],
+      correctAnswers: ["a", "c", "d"],
+      explanation:
+        "Each of a, c and d was measured. 'The database stalled' is a plausible cause that nothing has shown yet.",
     },
   ],
 });

@@ -946,4 +946,128 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
       ],
     },
   },
+
+  "burn-rate-windows": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "error-budgets (issue 326): sections 5 and 6 and test_ex4_windows.py (per-minute traffic of 1,000 requests, 99.9% objective, 5- and 60-minute windows, threshold 14.4)",
+      "sim-error-budgets, steps 2 to 4: the mild spike, the five-minute outage and the cleared page",
+    ],
+    spec: {
+      title: "Two windows at 14.4x: a mild spike, an outage, and a cleared page",
+      description:
+        "Three moments, each judged by a 5-minute and a 60-minute window against a page threshold of 14.4. First, 5% of requests fail for five minutes: the short window burns at 50x but the hour only at about 4x, so there is no page. Second, after a clean hour, every request fails for five minutes: the short window burns at 1,000x and the hour at about 83x, so it pages; a severe spike is not suppressed. Third, five clean minutes later, the short window is back to 0x and the page condition clears, while the hour still shows about 83x: the alert has cleared, but the spent budget and the cause remain.",
+      lanes: [
+        { id: "errors", label: "Errors" },
+        { id: "short", label: "5-min window" },
+        { id: "long", label: "60-min window" },
+        { id: "page", label: "Page?" },
+      ],
+      moments: ["Mild spike", "Five-minute outage", "Five minutes later"],
+      marks: [
+        { lane: "errors", at: 0, label: "5% fail\nfor 5 min", kind: "event" },
+        { lane: "short", at: 0, label: "50x", kind: "observation" },
+        { lane: "long", at: 0, label: "About 4x", kind: "observation" },
+        { lane: "page", at: 0, label: "No: the hour\nis below 14.4", kind: "event" },
+        { lane: "errors", at: 1, label: "Every request\nfails", kind: "event" },
+        { lane: "short", at: 1, label: "1,000x", kind: "observation" },
+        { lane: "long", at: 1, label: "About 83x", kind: "observation" },
+        { lane: "page", at: 1, label: "Yes: both\nwindows agree", kind: "event" },
+        { lane: "errors", at: 2, label: "Errors stop", kind: "event" },
+        { lane: "short", at: 2, label: "0x", kind: "observation" },
+        { lane: "long", at: 2, label: "Still about 83x", kind: "observation" },
+        { lane: "page", at: 2, label: "Cleared,\nnot resolved", kind: "event" },
+      ],
+    },
+  },
+
+  "queue-trace-propagation": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "queue-tracing (issue 326): sections 1 to 3, freight.py and test_ex1_roundtrip.py / test_ex3_ambient.py",
+      "sim-queue-tracing, steps 2 and 3: context carried in the message, and a message with none",
+    ],
+    spec: {
+      title: "Trace context crosses the queue only inside the message",
+      description:
+        "In order: 1. A customer calls POST /orders, which starts the request span. 2. The API starts a publish span as a child of the request span. 3. The API sends the message to the freight queue as JSON bytes whose headers carry the publish span's context as a traceparent: this is inject. 4. Minutes later the queue delivers the same bytes to a worker in another process. 5. The worker extracts the traceparent and starts its process span with the publish span as its parent, so the trace continues. 6. The handler's spans run under the process span, and the worker resets its context in finally. 7. A message from an old producer arrives with no traceparent. 8. The worker starts a new trace for it, never a child of whatever span happens to be current.",
+      participants: [
+        { id: "customer", label: "Customer", kind: "client" },
+        { id: "api", label: "POST /orders", kind: "service" },
+        { id: "queue", label: "Freight queue", kind: "queue" },
+        { id: "worker", label: "Worker", kind: "worker" },
+      ],
+      messages: [
+        { from: "customer", to: "api", label: "Request: request span starts", kind: "normal" },
+        { from: "api", to: "api", label: "Publish span, child of the request", kind: "normal" },
+        { from: "api", to: "queue", label: "JSON bytes + traceparent (inject)", kind: "normal" },
+        { from: "queue", to: "worker", label: "Same bytes, minutes later", kind: "normal" },
+        { from: "worker", to: "worker", label: "Extract: parent = publish span", kind: "normal" },
+        { from: "worker", to: "worker", label: "Handler spans; reset in finally", kind: "normal" },
+        { from: "queue", to: "worker", label: "A message with no traceparent", kind: "failure" },
+        { from: "worker", to: "worker", label: "New trace, not the current span", kind: "normal" },
+      ],
+    },
+  },
+
+  "open-loop-queue": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "green-dashboard v2 (issue 326): section 4's worked example and test_ex3_open_loop.py (due every 10 ms, service 5, 100, 5 and 5 ms; latencies 5, 100, 95 and 90)",
+      "sim-green-dashboard-01, step 3: an open-loop replay measures from when each request was due",
+    ],
+    spec: {
+      title: "Open-loop latency: measured from when each request was due",
+      description:
+        "One worker serves requests in order. Request 0 is due at 0 ms and finishes at 5 ms: latency 5. Request 1 is due at 10 ms and takes 100 ms of work, finishing at 110 ms: latency 100. Requests 2 and 3 are due at 20 and 30 ms while the worker is busy. Request 2 starts at 110 ms and finishes at 115 ms: latency 95, of which 90 ms was waiting. Request 3 starts at 115 ms and finishes at 120 ms: latency 90. A closed-loop client would have recorded only the service times, 5, 100, 5 and 5 ms.",
+      lanes: [
+        { id: "due", label: "Schedule" },
+        { id: "worker", label: "Worker" },
+        { id: "latency", label: "Latency" },
+      ],
+      moments: ["0–5 ms", "10 ms", "20–30 ms", "110 ms", "115–120 ms"],
+      marks: [
+        { lane: "due", at: 0, label: "R0 due", kind: "event" },
+        { lane: "worker", at: 0, label: "R0: 5 ms\nof work", kind: "event" },
+        { lane: "latency", at: 0, label: "R0: 5 ms", kind: "observation" },
+        { lane: "due", at: 1, label: "R1 due", kind: "event" },
+        { lane: "worker", at: 1, label: "R1 starts:\n100 ms of work", kind: "event" },
+        { lane: "due", at: 2, label: "R2, R3 due:\nworker busy", kind: "event" },
+        { lane: "worker", at: 3, label: "R1 done;\nR2 starts", kind: "event" },
+        { lane: "latency", at: 3, label: "R1: 100 ms", kind: "observation" },
+        { lane: "worker", at: 4, label: "R2 done at 115,\nR3 at 120", kind: "event" },
+        { lane: "latency", at: 4, label: "R2: 95, R3: 90\n(closed loop: 5, 5)", kind: "observation" },
+      ],
+    },
+  },
+
+  "latency-histogram": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "green-dashboard v2 (issue 326): sections 2 and 5 and test_ex4_histogram.py (100 requests: 90 at 20 ms, 5 at 80, 4 at 500, 1 at 3,000; cumulative counts 90, 95, 95, 99, 100)",
+      "sim-green-dashboard-01, step 2: 5% of requests over the 200 ms objective",
+    ],
+    spec: {
+      title: "Cumulative buckets: the objective as a boundary",
+      description:
+        "The Outpost's 100 requests in cumulative buckets. The 25 ms bucket counts 90 requests. The 100 ms bucket counts 95, five more, the requests at 80 ms. The 200 ms bucket, the objective, still counts 95. The 500 ms bucket counts 99, four more at 500 ms, and the last bucket, +Inf, counts all 100, including the one at 3 seconds. Because 200 ms is a bucket boundary, the requests over the objective are an exact count: 100 minus 95 is 5. Histograms from different workers merge by adding the counts in each bucket.",
+      width: 860,
+      height: 250,
+      nodes: [
+        { id: "b25", label: "≤ 25 ms\n90 requests", kind: "state", x: 90, y: 70, width: 140 },
+        { id: "b100", label: "≤ 100 ms\n95", kind: "state", x: 260, y: 70, width: 140 },
+        { id: "b200", label: "≤ 200 ms (objective)\n95", kind: "decision", x: 430, y: 70, width: 170 },
+        { id: "b500", label: "≤ 500 ms\n99", kind: "state", x: 600, y: 70, width: 140 },
+        { id: "inf", label: "+Inf\n100 (all)", kind: "state", x: 770, y: 70, width: 140 },
+        { id: "over", label: "Over the objective:\n100 − 95 = 5, exact", kind: "outcome", x: 430, y: 190, width: 200 },
+      ],
+      edges: [
+        { from: "b25", to: "b100", label: "+5 at 80 ms", kind: "normal" },
+        { from: "b100", to: "b200", label: "+0", kind: "normal" },
+        { from: "b200", to: "b500", label: "+4 at 500 ms", kind: "failure" },
+        { from: "b500", to: "inf", label: "+1 at 3 s", kind: "failure" },
+        { from: "b200", to: "over", label: "Total minus this bucket", kind: "normal" },
+      ],
+    },
+  },
 };

@@ -687,6 +687,22 @@
     "concept": "following one signal through every relay",
     "composition": "Lookout instrument desk with a chain of relay lamps lit one after another across the dusk horizon, each linked to the last"
   },
+  "error-budgets": {
+    "family": "last-outpost",
+    "fallback": "families/last-outpost.svg",
+    "missionTarget": "lessons/error-budgets.webp",
+    "status": "pending-original-art",
+    "concept": "a ledger burning faster than the month",
+    "composition": "Quartermaster's desk at dusk with an open ledger whose lower pages are singed, an hourglass and a pocket watch beside it"
+  },
+  "queue-tracing": {
+    "family": "last-outpost",
+    "fallback": "families/last-outpost.svg",
+    "missionTarget": "lessons/queue-tracing.webp",
+    "status": "pending-original-art",
+    "concept": "a tag that travels with the freight",
+    "composition": "Loading dock where a freight crate on a hand cart carries a stamped shipping tag, the same stamp visible on a waybill pinned at the dispatch window"
+  },
   "service-contracts": {
     "family": "signal-basin",
     "fallback": "families/signal-basin.svg",

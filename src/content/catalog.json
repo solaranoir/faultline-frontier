@@ -3249,13 +3249,14 @@
       "summary": "The solar data provider renamed kp_index to kp, and the forecast desk's contract test stayed green while production broke, because it checked a response recorded in September. Decide how strictly to read what a provider sends, tell additive changes from breaking ones, and pick the verification that actually sees the provider's next release.",
       "category": "distributed-systems",
       "difficulty": "intermediate",
-      "estimatedMinutes": 35,
+      "estimatedMinutes": 47,
       "learningObjectives": [
         "Describe a service contract as fields, types, units, meaning and error behavior, not only a schema",
         "Validate provider responses at the boundary, and choose strict or tolerant reader policies and explicit coercion rules",
         "Classify schema changes as additive or breaking, including semantic and unit changes that keep the same shape",
         "Distinguish runtime validation, recorded fixture tests, sandbox verification, consumer-driven contracts and end-to-end tests by what each can detect",
-        "Write parametrized compatibility tests with complete fixtures, and explain provider verification and Pact conceptually"
+        "Write parametrized compatibility tests with complete fixtures, and explain provider verification and Pact conceptually",
+        "Use spec, spec_set and autospec so mocks reject calls the real dependency would reject, and know what they still cannot check"
       ],
       "prerequisites": [
         "A Badge Without a Bloodline"
@@ -3322,6 +3323,10 @@
         {
           "id": "contract-provider-verification",
           "prompt": "In consumer-driven contract testing with Pact, who runs the consumer's contract against the real provider code?"
+        },
+        {
+          "id": "autospec",
+          "prompt": "Code calls gateway.charge(\"acct-123\") but the real method needs an amount. With patch.object(..., autospec=True), the test:"
         }
       ]
     },
@@ -3547,13 +3552,14 @@
       "summary": "One handler sent a database file path to API clients; another replaced every failure with \"provider failed\" and threw the cause away. Configure adapters with functools.partial instead of copy-pasted wrappers, translate only the errors you mean to with the cause attached, and keep diagnostics in logs instead of responses.",
       "category": "python",
       "difficulty": "intermediate",
-      "estimatedMinutes": 25,
+      "estimatedMinutes": 37,
       "learningObjectives": [
         "Bind arguments with functools.partial, override keywords at call time, and test configured callables by behavior",
         "Choose between partial, closures, lambdas and small classes, and avoid late binding in loops",
         "Build a configured provider adapter with injected transport and settings",
         "Explain explicit causes, implicit context, re-raising and from None, and read the attributes each one sets",
-        "Translate narrowly to service-level errors without catching bugs or cancellations, and keep diagnostics out of public responses"
+        "Translate narrowly to service-level errors without catching bugs or cancellations, and keep diagnostics out of public responses",
+        "Time every outcome of a call, including business failures, timeouts and cancellation, with an injected clock and recorder that can never break the call"
       ],
       "prerequisites": [
         "When the Posse Falls Apart: ExceptionGroup and except*"
@@ -3621,6 +3627,10 @@
         {
           "id": "problem-response",
           "prompt": "What belongs in the public body of a 503 response for an unavailable provider?"
+        },
+        {
+          "id": "timing-outcome",
+          "prompt": "A timed() decorator records each call's duration and outcome. A task is cancelled while the call awaits a thread started with to_thread. What does a 'cancelled' record tell you?"
         }
       ]
     },
@@ -4861,6 +4871,460 @@
           "testId": "lab_seeded_chaos_keeps_the_invariant",
           "name": "Seeded chaos",
           "points": 15,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-error-budgets",
+      "slug": "error-budgets",
+      "title": "The Burning Ledger: Error Budgets and Multi-Window Alerting",
+      "summary": "Monthly availability said 99.997% while users failed for an hour. Define what counts as a good and a bad request, turn an objective into an error budget, measure how fast it burns, derive the page threshold from a written policy, and alert on two windows without trusting silence or a single request at 3 a.m.",
+      "category": "distributed-systems",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 30,
+      "learningObjectives": [
+        "Define SLI, SLO, SLA, error budget and burn rate, and decide which requests are eligible and which are bad",
+        "Compute a burn rate, and how long the remaining budget lasts at that rate, stating the assumptions",
+        "Derive a page threshold such as 14.4 from a budget policy and its window",
+        "Combine a long and a short window, and explain which spikes still page and why a cleared alert is not a resolved incident",
+        "Handle missing telemetry, low traffic and alert severity explicitly, and test exact threshold boundaries"
+      ],
+      "prerequisites": [
+        "Fail Closed or Degrade Gracefully?"
+      ],
+      "simulationId": "sim-error-budgets",
+      "quizId": "quiz-error-budgets",
+      "codingChallengeId": "challenge-error-budgets",
+      "tags": [
+        "observability",
+        "slo",
+        "error-budgets",
+        "alerting",
+        "testing"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-error-budgets",
+      "title": "The Ledger at Burn Rate",
+      "steps": [
+        {
+          "id": "sustained"
+        },
+        {
+          "id": "mild-spike"
+        },
+        {
+          "id": "outage"
+        },
+        {
+          "id": "cleared"
+        },
+        {
+          "id": "night"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-error-budgets",
+      "title": "The Burning Ledger Knowledge Check",
+      "passingScore": 75,
+      "questions": [
+        {
+          "id": "eligible",
+          "prompt": "Which request should count as bad for an availability SLI?"
+        },
+        {
+          "id": "budget-left",
+          "prompt": "The burn rate is 20x on a 30-day, 99.9% objective, and 60% of this month's budget is already spent. At constant traffic, how long until it is gone?"
+        },
+        {
+          "id": "threshold",
+          "prompt": "Your policy pages when 5% of a 30-day budget is spent within six hours. What burn rate is that?"
+        },
+        {
+          "id": "short-window",
+          "prompt": "The page policy's long window is 60 minutes. Why pair it with a 5-minute window rather than a second long one?"
+        },
+        {
+          "id": "spike",
+          "prompt": "With a 60-minute and a 5-minute window at 14.4x, a spike that lasts only five minutes can never page."
+        },
+        {
+          "id": "silence",
+          "prompt": "At night, a service gets very little traffic, and sometimes its metrics stop arriving. Which are sound policies?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-error-budgets",
+      "title": "The Burning Ledger: An Alert Policy",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "availability",
+          "testId": "eb_availability_counts",
+          "name": "Availability counts",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "burn",
+          "testId": "eb_burn_rate_values",
+          "name": "Burn rate",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "invalid",
+          "testId": "eb_burn_rate_rejects_invalid",
+          "name": "Impossible inputs",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "threshold",
+          "testId": "eb_page_threshold",
+          "name": "Thresholds from policy",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "sustained",
+          "testId": "eb_sustained_burn_pages",
+          "name": "Sustained burns",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "spikes",
+          "testId": "eb_spikes_and_recovery",
+          "name": "Spikes and recovery",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "boundaries",
+          "testId": "eb_boundaries_and_low_traffic",
+          "name": "Boundaries and sparse traffic",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "randomized",
+          "testId": "eb_randomized",
+          "name": "Randomized traffic",
+          "points": 15,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-queue-tracing",
+      "slug": "queue-tracing",
+      "title": "Follow the Freight: Trace Context Across Queues",
+      "summary": "An order's trace stops at the loading dock: the worker that ships it starts a trace of its own. Put trace context into the message, continue it from the message and nowhere else, link batches to every producer, tell trace identity from message identity, and decide which attributes may ever leave the process.",
+      "category": "distributed-systems",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 35,
+      "learningObjectives": [
+        "Distinguish in-process execution context (ContextVar) from context serialized into a message, and carry a traceparent through a serialization round trip",
+        "Validate traceparent fields, keep the sampled flag, and start a new trace for missing or malformed context",
+        "Take a consumer span's parent from the message only, and reset context so nothing leaks between messages",
+        "Link a batch span to each producer by trace id and span id, and handle redelivery and mixed-trace batches",
+        "Export only approved attributes, keep personal data out of spans, metrics labels and baggage, and explain sampling and export limits"
+      ],
+      "prerequisites": [
+        "Following the Signal: Distributed Tracing",
+        "ContextVars: Trace the Outlaws"
+      ],
+      "simulationId": "sim-queue-tracing",
+      "quizId": "quiz-queue-tracing",
+      "codingChallengeId": "challenge-queue-tracing",
+      "tags": [
+        "observability",
+        "tracing",
+        "queues",
+        "privacy",
+        "testing"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-queue-tracing",
+      "title": "Context in the Crate",
+      "steps": [
+        {
+          "id": "broken"
+        },
+        {
+          "id": "inject"
+        },
+        {
+          "id": "ambient"
+        },
+        {
+          "id": "batch"
+        },
+        {
+          "id": "export"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-queue-tracing",
+      "title": "Follow the Freight Knowledge Check",
+      "passingScore": 75,
+      "questions": [
+        {
+          "id": "trace",
+          "prompt": "A request publishes an event that a worker processes later. What keeps the trace connected and safe?"
+        },
+        {
+          "id": "boundary",
+          "prompt": "A test passes trace context through Python's queue.Queue in one process. What does it prove?"
+        },
+        {
+          "id": "malformed",
+          "prompt": "A message arrives with a malformed traceparent. What should the consumer do?"
+        },
+        {
+          "id": "links",
+          "prompt": "A batch span processes three messages from two traces. Which are right?"
+        },
+        {
+          "id": "dedupe",
+          "prompt": "Because a redelivered message continues the same trace, consumers can deduplicate by trace id."
+        },
+        {
+          "id": "export",
+          "prompt": "Which belong in an approved-attribute export policy?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-queue-tracing",
+      "title": "Follow the Freight: Context Through the Queue",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "round-trip",
+          "testId": "qt_traceparent_round_trip",
+          "name": "traceparent round trip",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "invalid",
+          "testId": "qt_traceparent_rejects_invalid",
+          "name": "Invalid headers",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "future",
+          "testId": "qt_traceparent_future_version",
+          "name": "Future versions",
+          "points": 5,
+          "visibility": "public"
+        },
+        {
+          "id": "continue",
+          "testId": "qt_publish_consume_continues_trace",
+          "name": "Publish and consume",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "no-ambient",
+          "testId": "qt_missing_context_new_root_not_ambient",
+          "name": "No ambient parents",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "reset",
+          "testId": "qt_context_reset_and_isolation",
+          "name": "Context reset",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "batch",
+          "testId": "qt_batch_links_identities",
+          "name": "Batch links",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "redelivery",
+          "testId": "qt_redelivery_and_message_identity",
+          "name": "Redelivery and identity",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "export",
+          "testId": "qt_export_allowlist",
+          "name": "Approved attributes only",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "sampled",
+          "testId": "qt_sampled_flag_propagates",
+          "name": "Sampling decision",
+          "points": 5,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-green-dashboard-01",
+      "slug": "green-dashboard",
+      "title": "The Green Dashboard Incident: Measuring What Users Experience",
+      "summary": "The status page showed a 72 ms average and 99.99% availability while support collected forty tickets about freezes. Decide what you are measuring, read the tail with an explicit percentile convention, measure from when work was due rather than when it was sent, aggregate with histograms instead of averaged percentiles, and time every outcome.",
+      "category": "distributed-systems",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 50,
+      "learningObjectives": [
+        "Define the population, window and boundary of a latency measurement, and tell an objective from a percentile summary",
+        "Compute percentiles with a stated convention, including its edge cases, and explain why worker percentiles cannot be averaged",
+        "Compute open-loop latency for a single first-come-first-served worker, and show how a closed-loop test hides a stall",
+        "Use cumulative histogram buckets aligned with the objective, and merge them across workers",
+        "Separate observed evidence from hypotheses when a dashboard and its users disagree"
+      ],
+      "prerequisites": [
+        "The Burning Ledger: Error Budgets and Multi-Window Alerting",
+        "Follow the Freight: Trace Context Across Queues"
+      ],
+      "simulationId": "sim-green-dashboard-01",
+      "quizId": "quiz-green-dashboard-01",
+      "codingChallengeId": "challenge-green-dashboard",
+      "tags": [
+        "observability",
+        "latency",
+        "slo",
+        "tracing",
+        "testing",
+        "statistics"
+      ],
+      "published": true,
+      "version": 2
+    },
+    "simulation": {
+      "id": "sim-green-dashboard-01",
+      "title": "The Green Dashboard Incident",
+      "steps": [
+        {
+          "id": "dashboard"
+        },
+        {
+          "id": "distribution"
+        },
+        {
+          "id": "replay"
+        },
+        {
+          "id": "burn"
+        },
+        {
+          "id": "gaps"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-green-dashboard-01",
+      "title": "The Green Dashboard Incident Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
+          "id": "tail",
+          "prompt": "Mean 72 ms, p95 about 101 ms (inclusive), objective 200 ms. Which single number reveals that the objective was broken?"
+        },
+        {
+          "id": "convention",
+          "prompt": "Different percentile methods give the same p95 for the same data, so the convention does not matter."
+        },
+        {
+          "id": "burn",
+          "prompt": "The SLO is 99.9% success, and 200 of 10,000 recent requests failed. What is the burn rate?"
+        },
+        {
+          "id": "windows",
+          "prompt": "Why require both a short and a long window before paging?"
+        },
+        {
+          "id": "aggregate",
+          "prompt": "Two workers report p99s of 40 ms and 2,000 ms. What is the fleet's p99?"
+        },
+        {
+          "id": "omission",
+          "prompt": "During a two-second stall, a closed-loop load test reports p99 = 10 ms. Why?"
+        },
+        {
+          "id": "evidence",
+          "prompt": "Users report freezes while the dashboard is green. Which are observations rather than hypotheses?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-green-dashboard",
+      "title": "The Proving Grounds: The Green Dashboard Incident",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "brief",
+          "testId": "green_dashboard_brief_dataset",
+          "name": "The brief's dataset",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "edges",
+          "testId": "green_dashboard_edge_cases",
+          "name": "Edge cases",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "boundaries",
+          "testId": "green_dashboard_percentile_boundaries",
+          "name": "Percentile boundaries",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "open-loop",
+          "testId": "green_dashboard_open_loop",
+          "name": "Open-loop latency",
+          "points": 20,
+          "visibility": "public"
+        },
+        {
+          "id": "burn",
+          "testId": "green_dashboard_burn_rate",
+          "name": "Burn rate and paging",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "randomized",
+          "testId": "green_dashboard_randomized",
+          "name": "Randomized datasets",
+          "points": 20,
           "visibility": "hidden"
         }
       ]
@@ -7254,144 +7718,6 @@
           "id": "concurrent",
           "testId": "snapshot_smuggler_concurrent_updates",
           "name": "Concurrent updates",
-          "points": 20,
-          "visibility": "hidden"
-        }
-      ]
-    }
-  },
-  {
-    "lesson": {
-      "id": "lesson-green-dashboard-01",
-      "slug": "green-dashboard",
-      "title": "The Green Dashboard Incident: Percentiles, Burn Rates, and Traces That Survive Queues",
-      "summary": "A dashboard can show a healthy average while users wait seconds. Measure the tail with an explicit percentile convention, measure from when work was due, alert on how fast the error budget burns over two windows, carry trace context through queues, time every outcome with perf_counter, and keep mocks honest with autospec.",
-      "category": "distributed-systems",
-      "difficulty": "intermediate",
-      "estimatedMinutes": 40,
-      "learningObjectives": [
-        "Show how a mean and even a p95 can hide a breach that percent-over-threshold reveals",
-        "State a percentile convention and handle samples too small for it",
-        "Compute an error-budget burn rate and page only when short and long windows agree",
-        "Carry trace context across a queue with a traceparent header, without sensitive data",
-        "Record latency for success, failure, and cancellation without letting metrics break requests",
-        "Use autospec so a mock rejects calls the real method would reject"
-      ],
-      "prerequisites": [
-        "Measured Reactions: Adaptive Limits, Retry Budgets, and Honest Load Tests",
-        "Following the Signal: Distributed Tracing"
-      ],
-      "simulationId": "sim-green-dashboard-01",
-      "quizId": "quiz-green-dashboard-01",
-      "codingChallengeId": "challenge-green-dashboard",
-      "tags": [
-        "observability",
-        "latency",
-        "slo",
-        "tracing",
-        "testing",
-        "statistics"
-      ],
-      "published": true,
-      "version": 1
-    },
-    "simulation": {
-      "id": "sim-green-dashboard-01",
-      "title": "The Green Dashboard Incident",
-      "steps": [
-        {
-          "id": "average"
-        },
-        {
-          "id": "percentiles"
-        },
-        {
-          "id": "closed-loop"
-        },
-        {
-          "id": "open-loop"
-        },
-        {
-          "id": "burn"
-        }
-      ]
-    },
-    "quiz": {
-      "id": "quiz-green-dashboard-01",
-      "title": "Observability Knowledge Check",
-      "passingScore": 80,
-      "questions": [
-        {
-          "id": "tail",
-          "prompt": "Latencies are 90 × 20 ms, 5 × 80 ms, 4 × 500 ms, and 1 × 3,000 ms, with a 200 ms objective. Which number reveals the problem?"
-        },
-        {
-          "id": "convention",
-          "prompt": "Different percentile methods give the same p95 for the same data, so the convention does not matter."
-        },
-        {
-          "id": "burn",
-          "prompt": "The SLO is 99.9% success, and 200 of 10,000 recent requests failed. What is the burn rate?"
-        },
-        {
-          "id": "windows",
-          "prompt": "Why require both a short and a long window before paging?"
-        },
-        {
-          "id": "trace",
-          "prompt": "A request publishes an event that a worker processes later. What keeps the trace connected and safe?"
-        },
-        {
-          "id": "autospec",
-          "prompt": "Code calls gateway.charge(\"acct-123\") but the real method needs an amount. With patch.object(..., autospec=True), the test:"
-        }
-      ]
-    },
-    "challenge": {
-      "id": "challenge-green-dashboard",
-      "title": "The Proving Grounds: The Green Dashboard Incident",
-      "difficulty": "intermediate",
-      "optional": false,
-      "tests": [
-        {
-          "id": "brief",
-          "testId": "green_dashboard_brief_dataset",
-          "name": "The brief's dataset",
-          "points": 15,
-          "visibility": "public"
-        },
-        {
-          "id": "edges",
-          "testId": "green_dashboard_edge_cases",
-          "name": "Edge cases",
-          "points": 15,
-          "visibility": "public"
-        },
-        {
-          "id": "boundaries",
-          "testId": "green_dashboard_percentile_boundaries",
-          "name": "Percentile boundaries",
-          "points": 15,
-          "visibility": "public"
-        },
-        {
-          "id": "open-loop",
-          "testId": "green_dashboard_open_loop",
-          "name": "Open-loop latency",
-          "points": 20,
-          "visibility": "public"
-        },
-        {
-          "id": "burn",
-          "testId": "green_dashboard_burn_rate",
-          "name": "Burn rate and paging",
-          "points": 15,
-          "visibility": "public"
-        },
-        {
-          "id": "randomized",
-          "testId": "green_dashboard_randomized",
-          "name": "Randomized datasets",
           "points": 20,
           "visibility": "hidden"
         }

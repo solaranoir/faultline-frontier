@@ -170,6 +170,18 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   "two-version-frontier": {
     diagrams: [{ diagram: "expand-contract", blockIndex: 1, blockStart: "1. Expand and contract." }],
   },
+  "error-budgets": {
+    diagrams: [{ diagram: "burn-rate-windows", blockIndex: 8, blockStart: "5. Two windows, and which spikes still page." }],
+  },
+  "queue-tracing": {
+    diagrams: [{ diagram: "queue-trace-propagation", blockIndex: 1, blockStart: "1. Two kinds of context." }],
+  },
+  "green-dashboard": {
+    diagrams: [
+      { diagram: "open-loop-queue", blockIndex: 6, blockStart: "4. Measure from when the work was due." },
+      { diagram: "latency-histogram", blockIndex: 8, blockStart: "5. Histograms: counts that add up." },
+    ],
+  },
 };
 
 const ANCHOR = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

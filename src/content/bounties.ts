@@ -43,9 +43,10 @@ import {
  * now hold what they build on (issue 338); 10, adds the six lessons
  * decomposed from Atomicity Has Boundaries, gives its radio observation relay
  * lab a challenge, and moves later lessons' requirements the same way
- * (issue 329).
+ * (issue 329); 11, adds the two lessons split from The Green Dashboard
+ * Incident and moves its requirements to them (issue 326).
  */
-export const BOUNTY_CATALOG_VERSION = 10;
+export const BOUNTY_CATALOG_VERSION = 11;
 
 const quiz = (
   ref: string,
@@ -344,6 +345,33 @@ export const bountyInputs: readonly BountyInput[] = [
     "transactional-outbox",
     "replay-safe-consumers",
   ]),
+  // The Burning Ledger: Error Budgets and Multi-Window Alerting
+  quiz("error-budgets", "greenhorn", "Ledger Keeper", ["graceful-degradation"]),
+  challenge("error-budgets", "deputy", "Burn Watcher", ["graceful-degradation"]),
+  // Follow the Freight: Trace Context Across Queues
+  quiz("queue-tracing", "greenhorn", "Freight Tracker", [
+    "distributed-tracing",
+    "context-vars",
+  ]),
+  challenge("queue-tracing", "deputy", "Crate Tagger", [
+    "distributed-tracing",
+    "context-vars",
+  ]),
+  // The Green Dashboard Incident: Measuring What Users Experience. Issue 326
+  // moved its prerequisites from Measured Reactions and Following the Signal
+  // to the two lessons above, which now hold what it builds on.
+  quiz("green-dashboard", "greenhorn", "Signal Reader", [
+    "error-budgets",
+    "queue-tracing",
+  ]),
+  challenge("green-dashboard", "deputy", "Incident Unmasker", [
+    "error-budgets",
+    "queue-tracing",
+  ]),
+  lab("green-dashboard", "marshal", "Tail Tracker", [
+    "error-budgets",
+    "queue-tracing",
+  ]),
   // Recovery Is the Normal Path
   quiz("sagas-and-clock-skew", "greenhorn", "Saga Teller", [
     "distributed-systems-failure-recovery-01",
@@ -550,19 +578,6 @@ export const bountyInputs: readonly BountyInput[] = [
   challenge("snapshot-smuggler", "deputy", "Smuggler Catcher", [
     "out-of-order",
     "optimistic-concurrency",
-  ]),
-  // The Green Dashboard Incident
-  quiz("green-dashboard", "greenhorn", "Signal Reader", [
-    "adaptive-limits",
-    "distributed-tracing",
-  ]),
-  challenge("green-dashboard", "deputy", "Incident Unmasker", [
-    "adaptive-limits",
-    "distributed-tracing",
-  ]),
-  lab("green-dashboard", "marshal", "Tail Tracker", [
-    "adaptive-limits",
-    "distributed-tracing",
   ]),
   // The Two-Version Frontier
   quiz("two-version-frontier", "greenhorn", "Migration Guide", [
