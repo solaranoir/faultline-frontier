@@ -341,6 +341,54 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-close-every-gate": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Close Every Gate: dynamic async resources with AsyncExitStack (issue 324).\n\nopener(name) returns an async context manager for one gate; entering it opens\nthe gate. Which gates, and how many, is only known at runtime.\n\"\"\"\n\nfrom collections.abc import Awaitable, Callable, Sequence\nfrom contextlib import AbstractAsyncContextManager, AsyncExitStack\nfrom typing import Any\n\nOpener = Callable[[str], AbstractAsyncContextManager[Any]]\n\n\ndef _check(names: Sequence[str]) -> list[str]:\n    names = list(names)\n    if any(not isinstance(name, str) or not name for name in names):\n        raise ValueError(\"gate names must be non-empty strings\")\n    if len(set(names)) != len(names):\n        raise ValueError(\"gate names must be unique\")\n    return names\n\n\nasync def open_gates(names: Sequence[str], opener: Opener) -> tuple[dict[str, Any], AsyncExitStack]:\n    \"\"\"Open every gate, in order, and hand the caller a stack that now owns them.\n\n    If one fails to open, the gates already open are closed (newest first) and the\n    error propagates; the caller never receives a half-open set.\n    \"\"\"\n    # TODO: validate with _check, then enter each gate on an AsyncExitStack and transfer\n    # ownership to the caller with pop_all() only once every gate is open.\n    raise NotImplementedError\n\n\nasync def patrol(names: Sequence[str], opener: Opener,\n                 work: Callable[[dict[str, Any]], Awaitable[Any]],\n                 audit: Callable[[], Awaitable[None]]) -> Any:\n    \"\"\"Open the gates, run work(gates), close everything, then await audit() last.\n\n    Every exit path closes every gate that opened, newest first: success, a gate that\n    fails to open, work that raises, cancellation, and a gate whose close raises.\n    \"\"\"\n    # TODO: validate with _check; register audit so it runs after every gate has closed;\n    # open the gates on the same stack; return the result of work(gates).\n    raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "cg_reverse_order",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cg_failed_acquisition",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "cg_work_failure",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "cg_dynamic_and_mocks",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cg_cancellation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "cg_cleanup_failure",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "cg_ownership_transfer",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "cg_validation",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-concurrency-limits": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -1727,6 +1775,54 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-place-the-keys": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Place the Keys: a consistent-hash ring (issue 324).\n\nRing rules: positions are 64-bit integers from point(label); node \"n\" owns the\npoints of labels \"n#0\" .. \"n#<vnodes-1>\". A key belongs to the first point at or\nafter its own position, clockwise (an exact match belongs to that point), and\nwraps to the lowest point past the top. Two points at the same position are\nordered by node name, so the lower name owns the shared position.\n\"\"\"\n\nimport bisect  # noqa: F401  (bisect_left finds the first point at or after a position)\nimport hashlib\nfrom collections.abc import Callable, Iterable\n\n\ndef point(label: str) -> int:\n    \"\"\"Supplied: a stable 64-bit position. Never use hash(): it changes per process.\"\"\"\n    return int.from_bytes(hashlib.sha256(label.encode()).digest()[:8], \"big\")\n\n\nclass HashRing:\n    def __init__(self, nodes: Iterable[str], vnodes: int = 100,\n                 position: Callable[[str], int] = point) -> None:\n        # TODO: validate (ValueError): at least one node; names are non-empty, unique\n        # strings; vnodes is an int >= 1 (not a bool).\n        # TODO: self.nodes = the names, sorted, as a tuple; build the sorted ring of\n        # (position(f\"{name}#{i}\"), name) points.\n        raise NotImplementedError\n\n    def owner(self, key: str) -> str:\n        # TODO: the first point at or after position(key), wrapping past the top.\n        raise NotImplementedError\n\n    def preference_list(self, key: str, n: int) -> list[str]:\n        # TODO: the first n distinct nodes clockwise from the key (ValueError for a bad n).\n        raise NotImplementedError\n\n    def with_node(self, name: str) -> \"HashRing\":\n        # TODO: a new ring with one more node (ValueError if it's already there).\n        raise NotImplementedError\n\n    def without_node(self, name: str) -> \"HashRing\":\n        # TODO: a new ring without the node (ValueError if it isn't there).\n        raise NotImplementedError\n\n\ndef moved_keys(before: HashRing, after: HashRing, keys: Iterable[str]) -> dict[str, tuple[str, str]]:\n    # TODO: {key: (old owner, new owner)} for every key whose owner changed.\n    raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "pk_validation",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "pk_exact_match_and_wraparound",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "pk_deterministic",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "pk_adding_moves_only_to_newcomer",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "pk_collisions",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "pk_removing_moves_only_from_departed",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "pk_balance",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "pk_preference_list",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-preserve-the-contract": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -1919,6 +2015,64 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-recover-the-replicas": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Recover the Replicas: a cumulative replication-recovery exercise (issue 324).\n\nSimulator contract, all in memory:\n- Availability: a replica is up or down. A down replica applies nothing, answers\n  nothing and is left alone by repair; recover() brings it back exactly as it was.\n- Acceptance: the coordinator knows who is up. A write needs at least w replicas\n  up; otherwise it is refused before anything is applied, and uses no version.\n  An accepted write is applied to, and acknowledged by, every replica that is up.\n- Versions: one coordinator numbers each key's writes 1, 2, 3, ... A delete is a\n  write of a tombstone (value None).\n- Repair: anti_entropy() compares the replicas that are up. For each key, the\n  newest version wins. A copy that is absent is \"missing\"; an older one is\n  \"stale\"; each copy written counts once. Two different records under the newest\n  version are a conflict: reported, never settled by looking at values.\n- Convergence: every replica is up and all hold identical data.\n\"\"\"\n\nfrom dataclasses import dataclass, field\n\n\nclass QuorumError(Exception):\n    \"\"\"Fewer replicas are up than the write quorum needs.\"\"\"\n\n\n@dataclass(frozen=True)\nclass Record:\n    version: int\n    value: str | None  # None marks a tombstone\n\n\n@dataclass\nclass Replica:\n    name: str\n    up: bool = True\n    data: dict[str, Record] = field(default_factory=dict)\n\n\n@dataclass\nclass RecoveryReport:\n    missing: int = 0\n    stale: int = 0\n    conflicts: list[str] = field(default_factory=list)  # sorted keys\n\n    @property\n    def repairs(self) -> int:\n        return self.missing + self.stale\n\n\nclass Cluster:\n    def __init__(self, names: list[str], w: int) -> None:\n        # TODO: validate (ValueError): names non-empty, unique, non-empty strings; w an int\n        # from 1 to len(names), not a bool. self.replicas = {name: Replica(name)}.\n        raise NotImplementedError\n\n    def write(self, key: str, value: str) -> tuple[int, int]:\n        # TODO: QuorumError (and nothing applied, no version used) if fewer than w are up;\n        # otherwise the key's next version on every replica that is up. Return (version, acks).\n        raise NotImplementedError\n\n    def delete(self, key: str) -> tuple[int, int]:\n        raise NotImplementedError  # TODO: a write of a tombstone\n\n    def fail(self, name: str) -> None:\n        raise NotImplementedError  # TODO: ValueError for an unknown name\n\n    def recover(self, name: str) -> None:\n        raise NotImplementedError  # TODO: back up, exactly as it was: no repair yet\n\n    def read(self, name: str, key: str) -> str | None:\n        raise NotImplementedError  # TODO: one replica's value; None if absent or deleted; QuorumError if down\n\n    def force(self, name: str, key: str, record: Record) -> None:\n        \"\"\"Supplied for tests: place a record directly, as a partitioned writer might have.\"\"\"\n        self.replicas[name].data[key] = record\n        # TODO: make sure later writes to key get a higher version than record.version.\n\n    def anti_entropy(self) -> RecoveryReport:\n        # TODO: repair the replicas that are up, as the contract above says.\n        raise NotImplementedError\n\n    def converged(self) -> bool:\n        raise NotImplementedError  # TODO\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "rr_healthy",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rr_outage",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rr_insufficient_replicas",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rr_reconnect_and_repair",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rr_repeated_cycles",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rr_conflicts",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rr_tombstones",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rr_down_replicas_untouched",
+        "visibility": "hidden"
+      },
+      {
+        "points": 5,
+        "testId": "rr_validation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "rr_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-recovery-coordinator": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -1951,6 +2105,54 @@
       }
     ],
     "timeLimitSeconds": 5
+  },
+  "challenge-repair-the-dispatches": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Repair the Dispatches: bucket digests, tombstones and repair (issue 324).\n\nAssumptions: each key's versions come from one writer and only grow; a record\nwith value None is a tombstone (a deletion that must spread like a write). The\ndigest scheme is Merkle-inspired, one level deep: a hash per bucket, not a tree.\n\"\"\"\n\nimport hashlib\nimport json\nfrom dataclasses import dataclass, field\n\n\ndef point(key: str) -> int:\n    \"\"\"Supplied: a stable 64-bit position.\"\"\"\n    return int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], \"big\")\n\n\n@dataclass(frozen=True)\nclass Record:\n    version: int\n    value: str | None  # None marks a tombstone\n\n    @property\n    def deleted(self) -> bool:\n        return self.value is None\n\n\nStore = dict[str, Record]\n\n\n@dataclass\nclass RepairReport:\n    copied: int = 0                                     # records written, on either side\n    compared: int = 0                                   # keys examined in mismatched buckets\n    conflicts: list[str] = field(default_factory=list)  # keys left for a policy, sorted\n\n\ndef _check_buckets(buckets: int) -> None:\n    if type(buckets) is not int or buckets < 1:\n        raise ValueError(\"buckets must be an int of at least 1\")\n\n\ndef serialize(key: str, record: Record) -> bytes:\n    # TODO: a deterministic, unambiguous encoding of (key, version, value).\n    raise NotImplementedError\n\n\ndef digests(store: Store, buckets: int = 16) -> list[str]:\n    # TODO: one SHA-256 hex digest per bucket (bucket = point(key) % buckets), over the\n    # bucket's records in sorted key order. ValueError if buckets isn't an int >= 1.\n    raise NotImplementedError\n\n\ndef mismatched(a: Store, b: Store, buckets: int = 16) -> list[int]:\n    # TODO: the indices of buckets whose digests differ, in order.\n    raise NotImplementedError\n\n\ndef repair(a: Store, b: Store, buckets: int = 16) -> RepairReport:\n    # TODO: examine only keys in mismatched buckets. Copy a missing record, or the higher\n    # version, to the other side; report same-version disagreements as conflicts and\n    # leave both copies alone. Tombstones are records: they spread like writes.\n    raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "rd_serialization",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rd_digests",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "rd_missing_and_stale",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "rd_tombstones",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "rd_conflicts",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rd_idempotent",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rd_scans_only_suspect_buckets",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "rd_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
   },
   "challenge-replay-safe-consumers": {
     "memoryLimitMb": 128,
@@ -1989,6 +2191,59 @@
       }
     ],
     "timeLimitSeconds": 10
+  },
+  "challenge-report-whats-missing": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Report What's Missing: partial results with a completeness contract (issue 324).\n\nThe expected sources come from the report's contract, not from whichever\nproviders happen to be configured or to answer. Every expected source ends up\nin data or in missing, with a reason.\n\"\"\"\n\nimport asyncio\nfrom collections.abc import Awaitable, Callable, Mapping, Sequence\nfrom dataclasses import dataclass\n\n\nclass ProviderError(Exception):\n    \"\"\"An expected, recoverable failure reported by a provider.\"\"\"\n\n\nclass NoSourcesError(Exception):\n    \"\"\"The all-providers-failed policy: a report with no data is an error, not a result.\"\"\"\n\n    def __init__(self, missing: dict[str, str]) -> None:\n        super().__init__(f\"every expected source is missing: {missing}\")\n        self.missing = missing\n\n\n@dataclass(frozen=True)\nclass Reading:\n    value: object\n    as_of: float  # when the provider measured it, on the injected clock\n\n\n@dataclass\nclass Report:\n    data: dict[str, object]\n    missing: dict[str, str]  # \"not-configured\", \"timeout\", \"error\", \"invalid\", \"stale\" or \"deadline\"\n\n    @property\n    def complete(self) -> bool:\n        return not self.missing\n\n\nProvider = Callable[[], Awaitable[Reading]]\n\n\nasync def assemble(expected: Sequence[str], providers: Mapping[str, Provider], *,\n                   timeout: float, deadline: float, max_age: float,\n                   clock: Callable[[], float]) -> Report:\n    # TODO: validate (ValueError): expected is non-empty and unique; timeout and deadline\n    # are positive numbers; max_age is a number >= 0 (no bools).\n    # TODO: call each expected, configured provider once, concurrently, each under its own\n    # timeout, all under one overall deadline. Never call a provider that isn't expected.\n    # Reasons: \"not-configured\", \"timeout\", \"error\" (ProviderError or ConnectionError),\n    # \"invalid\" (not a Reading), \"stale\" (older than max_age by clock()), \"deadline\".\n    # Any other exception is a bug: let it propagate and cancel the calls still running.\n    # Don't swallow cancellation. If no data at all, raise NoSourcesError(missing).\n    raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "rw_complete",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rw_expected_not_configured",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rw_timeout_and_errors",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rw_all_failed",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "rw_stale_and_invalid",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "rw_deadline",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rw_bugs_propagate",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rw_cancellation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rw_validation",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 15
   },
   "challenge-request-deadlines": {
     "memoryLimitMb": 128,
@@ -2546,6 +2801,54 @@
       }
     ],
     "timeLimitSeconds": 5
+  },
+  "challenge-yesterdays-coordinates": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Yesterday's Coordinates: derived state that knows when it's stale (issue 324).\n\ncached_property stores its result in the instance __dict__ on first access and\nnever looks at the inputs again; correctness comes from invalidating it whenever\nan input changes. Since Python 3.12 it has no lock, so a value that must be\ncomputed once per instance under threads needs its own.\n\"\"\"\n\nimport math\nimport threading\nfrom collections.abc import Callable, Iterable\nfrom functools import cached_property\n\nPoint = tuple[float, float]\n\n\ndef haversine_km(a: Point, b: Point) -> float:\n    \"\"\"Supplied: great-circle distance between two (lat, lon) points in degrees.\"\"\"\n    lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))\n    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2\n    return 2 * 6371.0 * math.asin(math.sqrt(h))\n\n\ndef _number(x: object) -> bool:\n    return isinstance(x, int | float) and not isinstance(x, bool)\n\n\nclass Route:\n    def __init__(self, waypoints: Iterable[Point], lookup: Callable[[tuple[Point, ...]], list[float]]) -> None:\n        # TODO: keep a private, immutable copy of the waypoints (ValueError for anything that\n        # isn't a (lat, lon) pair of numbers in range); keep lookup for elevation_profile.\n        self.calculations = {\"distance_km\": 0, \"bounding_box\": 0, \"elevation_profile\": 0}\n        raise NotImplementedError\n\n    @property\n    def waypoints(self) -> tuple[Point, ...]:\n        raise NotImplementedError  # TODO: read-only\n\n    def add_waypoint(self, point: Point) -> None:\n        raise NotImplementedError  # TODO: change the inputs, and invalidate what depends on them\n\n    def replace_waypoints(self, waypoints: Iterable[Point]) -> None:\n        raise NotImplementedError  # TODO\n\n    def invalidate(self) -> None:\n        raise NotImplementedError  # TODO: drop every cached value; safe before any is computed\n\n    @cached_property\n    def distance_km(self) -> float:\n        self.calculations[\"distance_km\"] += 1\n        raise NotImplementedError  # TODO: sum of haversine_km over consecutive waypoints\n\n    @cached_property\n    def bounding_box(self) -> tuple[float, float, float, float]:\n        self.calculations[\"bounding_box\"] += 1\n        raise NotImplementedError  # TODO: (min lat, min lon, max lat, max lon); ValueError if empty\n\n    @property\n    def elevation_profile(self) -> list[float]:\n        # TODO: self._lookup(waypoints), called once per set of waypoints even when many\n        # threads ask at the same moment. cached_property has no lock since Python 3.12.\n        raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "yc_computed_once",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "yc_invalidation",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "yc_mutable_input",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "yc_failed_calculation",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "yc_independent_instances",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "yc_thread_safe_profile",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "yc_invalidate_only_cached",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "yc_validation",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
   },
   "challenge-yesterdays-orders": {
     "memoryLimitMb": 128,
