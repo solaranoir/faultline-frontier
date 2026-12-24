@@ -1,10 +1,11 @@
 import { QuizSchema } from "../../schemas/quiz";
 
+/** Recovery Is the Normal Path: Sagas and Compensating Transactions (issue 337 keeps this module's IDs). */
 export const sagasAndClockSkewQuiz = QuizSchema.parse({
   id: "quiz-sagas-and-clock-skew-01",
-  title: "Sagas and Clock Skew Knowledge Check",
+  title: "Sagas and Compensation Knowledge Check",
   description:
-    "Seven questions on sagas, compensation, clocks, property-based testing, typing, and mocking.",
+    "Six questions on compensation order, compensation versus rollback, uncertain outcomes, durable state and failed compensation.",
   passingScore: 80,
   questions: [
     {
@@ -24,78 +25,63 @@ export const sagasAndClockSkewQuiz = QuizSchema.parse({
     {
       id: "compensation",
       type: "true-false",
-      prompt: "A compensating action restores the system to exactly the state before the saga started.",
+      prompt:
+        "A compensating action restores the system to exactly the state before the saga started.",
       correctAnswer: false,
       explanation:
         "A refund does not erase the charge; both remain on record. Compensation reaches an acceptable business state, not the original one.",
     },
     {
-      id: "monotonic",
-      type: "single-choice",
-      prompt: "Which clock should a request handler use to enforce a 2-second local deadline?",
-      options: [
-        { id: "a", text: "time.time()" },
-        { id: "b", text: "time.monotonic()" },
-        { id: "c", text: "datetime.now(timezone.utc)" },
-      ],
-      correctAnswer: "b",
-      explanation:
-        "The monotonic clock never jumps backwards when NTP adjusts wall time. Use wall time only to record when things happened.",
-    },
-    {
-      id: "causality",
+      id: "uncertain",
       type: "single-choice",
       prompt:
-        "Service B's response is stamped 50 ms earlier than service A's request. What is the most likely explanation?",
+        "The charge request times out. What should the saga do?",
       options: [
-        { id: "a", text: "B processed the request before it was sent" },
-        { id: "b", text: "The two servers' clocks are skewed" },
-        { id: "c", text: "The network reordered the packets" },
+        { id: "a", text: "Refund the charge and release the stock" },
+        { id: "b", text: "Retry the charge with the same operation ID, or query its status, before deciding" },
+        { id: "c", text: "Mark the order failed and move on" },
       ],
       correctAnswer: "b",
       explanation:
-        "Wall clocks on different machines disagree. Use logical clocks or sequence numbers for causal order.",
+        "A timeout says nothing about whether the charge happened. Only a definite answer moves the saga forward or into compensation.",
     },
     {
-      id: "property",
+      id: "record-when",
       type: "single-choice",
-      prompt: "Which is a good property for a token-bucket rate limiter?",
+      prompt:
+        "When should the orchestrator record a step as completed?",
       options: [
-        { id: "a", text: "After five requests, exactly five tokens are gone" },
-        { id: "b", text: "Tokens stay between 0 and capacity after every operation" },
-        { id: "c", text: "The bucket refills in under a second" },
+        { id: "a", text: "Before calling the service, so a crash can't lose it" },
+        { id: "b", text: "After the call returns successfully" },
+        { id: "c", text: "Only when the whole saga finishes" },
       ],
       correctAnswer: "b",
       explanation:
-        "A property is an invariant that must hold for any generated sequence of operations, not one scenario.",
+        "Recording first would mark a step done that may never have run. Recording after means a crash repeats one call, which a stable operation ID makes harmless.",
     },
     {
-      id: "typing",
+      id: "stuck",
       type: "multiple-choice",
-      prompt: "Which statements are true?",
+      prompt:
+        "A refund has failed three times. Which responses are sound?",
       options: [
-        { id: "a", text: "ParamSpec lets a type checker see the wrapped function's parameters through a decorator" },
-        { id: "b", text: "A TypedDict rejects a missing key at runtime" },
-        { id: "c", text: "A TypedDict value is a plain dict at runtime" },
-        { id: "d", text: "TypedDict is the right tool for validating untrusted JSON" },
+        { id: "a", text: "Mark the saga stuck and keep the compensations still to run in the durable record" },
+        { id: "b", text: "Skip to releasing the stock so the order is cleaned up" },
+        { id: "c", text: "Alert, and reconcile or hand the order to a person under a recovery policy" },
+        { id: "d", text: "Record the order as compensated, since most of it was" },
       ],
       correctAnswers: ["a", "c"],
       explanation:
-        "TypedDict is static typing only. Validate untrusted payloads at runtime with Pydantic.",
+        "Don't pretend the order is clean, and don't run compensations out of order. Stop, record, alert, and recover by policy.",
     },
     {
-      id: "patch-where",
-      type: "single-choice",
+      id: "memory",
+      type: "true-false",
       prompt:
-        "service.py does from external_api import fetch_data. Which patch target makes get_observations() use the mock?",
-      options: [
-        { id: "a", text: "patch(\"external_api.fetch_data\")" },
-        { id: "b", text: "patch(\"service.fetch_data\")" },
-        { id: "c", text: "Either; they refer to the same function" },
-      ],
-      correctAnswer: "b",
+        "If the orchestrator keeps its progress in memory, idempotent services make recovery after a crash just as safe.",
+      correctAnswer: false,
       explanation:
-        "The import created a separate name in service. Patch the name where the code under test looks it up.",
+        "After a restart, memory is empty: the orchestrator can't tell which steps ran, or which compensations are pending. Idempotency makes repeats harmless; only durable state tells recovery where to resume.",
     },
   ],
 });

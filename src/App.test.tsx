@@ -59,12 +59,14 @@ describe("Faultline Frontier", () => {
       "The Gatekeeper: Reusable Attribute Validation with Python Descriptors",
       "Leave No Trace: pytest Fixtures and Resource Lifecycle",
       "Both Sides of the Boundary: The Radio Observation Relay",
+      "When Clocks Disagree: Wall, Monotonic, and Logical Time",
+      "Recovery Is the Normal Path: Sagas and Compensating Transactions",
     ]) {
       expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
     }
     // Held back until their refactors land (src/content/release.ts).
     for (const title of [
-      "Recovery Is the Normal Path: Sagas, Clock Skew, and Type Safety",
+      "Copies Have Obligations: Quorums, Replication Lag, and Linearizability",
     ]) {
       expect(screen.getByRole("article", { name: `${title}, not ready yet` })).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: title })).not.toBeInTheDocument();

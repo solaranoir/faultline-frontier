@@ -839,11 +839,134 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
     },
   },
 
+  "saga-uncertain": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "sagas-and-clock-skew v2 (issue 337): section 3 (definite failure or uncertain outcome) and the warning callout; tests_order_saga.py os_uncertain_is_not_failure",
+      "sim-sagas-and-clock-skew: step lost-reply",
+    ],
+    spec: {
+      title: "A lost reply is uncertain, not failed",
+      description:
+        "The orchestrator and Payments, in order: 1. The orchestrator sends charge with operation ID 7732:charge. 2. Payments applies the charge, but the reply is lost and the orchestrator sees a timeout. 3. The orchestrator does not refund: it records the step as uncertain. 4. It retries the charge with the same operation ID. 5. Payments recognizes the ID and returns the original success without charging again. 6. The orchestrator records the step and moves on to shipping.",
+      participants: [
+        { id: "orchestrator", label: "Orchestrator", kind: "worker" },
+        { id: "payments", label: "Payments", kind: "service" },
+      ],
+      messages: [
+        { from: "orchestrator", to: "payments", label: "charge 7732:charge", kind: "normal" },
+        { from: "payments", to: "orchestrator", label: "applied, reply lost", kind: "failure" },
+        { from: "orchestrator", to: "orchestrator", label: "uncertain: no refund", kind: "inactive" },
+        { from: "orchestrator", to: "payments", label: "retry 7732:charge", kind: "normal" },
+        { from: "payments", to: "orchestrator", label: "same ID: original success", kind: "normal" },
+        { from: "orchestrator", to: "orchestrator", label: "record: charged; continue", kind: "normal" },
+      ],
+    },
+  },
+  "lamport-messages": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "clocks-disagree (issue 337): section 3 (Lamport clocks), lamport.py and test_ex2_lamport.py",
+      "sim-clocks-disagree: steps wall and lamport",
+    ],
+    spec: {
+      title: "A message orders send before receive, whatever the wall clocks say",
+      description:
+        "Server A runs half a second fast and server B half a second slow. In order: 1. A has two local events, Lamport times 1 and 2. 2. B has one local event, time 1. 3. A sends a request at time 3, logged at wall time 10:00:00.500. 4. B receives it and sets max(1, 3) plus 1, time 4. 5. B replies at time 5, logged at wall time 09:59:59.520, earlier than the request on the wall clock. 6. A receives the reply and sets max(3, 5) plus 1, time 6. Lamport times follow the message chain; wall times reverse it.",
+      participants: [
+        { id: "a", label: "Server A (fast)", kind: "service" },
+        { id: "b", label: "Server B (slow)", kind: "service" },
+      ],
+      messages: [
+        { from: "a", to: "a", label: "local events: 1, 2", kind: "inactive" },
+        { from: "b", to: "b", label: "local event: 1", kind: "inactive" },
+        { from: "a", to: "b", label: "send at 3 (wall 10:00:00.500)", kind: "normal" },
+        { from: "b", to: "b", label: "receive: max(1, 3) + 1 = 4", kind: "normal" },
+        { from: "b", to: "a", label: "reply at 5 (wall 09:59:59.520)", kind: "failure" },
+        { from: "a", to: "a", label: "receive: max(3, 5) + 1 = 6", kind: "normal" },
+      ],
+    },
+  },
+  "model-lockstep": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "find-the-counterexample (issue 337): section 3 (transition properties and a reference model), test_ex2_behaviour.py and proptest.py first_mismatch",
+      "sim-find-the-counterexample: step model",
+    ],
+    spec: {
+      title: "A reference model runs in lockstep and catches a wrong refill",
+      description:
+        "A test runner applies the same generated operations to the token bucket and to a simple reference model, both with capacity 3 and one token a second, and compares the answer and the tokens after each one. In order: 1. Take: both grant, both have 2 tokens. 2. Take: both grant, both have 1 token. 3. Advance one second: the model has 2 tokens, but the broken bucket refilled to 3. 4. The runner reports a mismatch at the third operation.",
+      participants: [
+        { id: "bucket", label: "Token bucket", kind: "service" },
+        { id: "runner", label: "Test runner", kind: "client" },
+        { id: "model", label: "Reference model", kind: "worker" },
+      ],
+      messages: [
+        { from: "runner", to: "bucket", label: "take: granted, 2 left", kind: "normal" },
+        { from: "runner", to: "model", label: "take: granted, 2 left", kind: "normal" },
+        { from: "runner", to: "bucket", label: "take: granted, 1 left", kind: "normal" },
+        { from: "runner", to: "model", label: "take: granted, 1 left", kind: "normal" },
+        { from: "runner", to: "bucket", label: "advance 1 s: 3 tokens", kind: "failure" },
+        { from: "runner", to: "model", label: "advance 1 s: 2 tokens", kind: "normal" },
+        { from: "runner", to: "runner", label: "mismatch at operation 3", kind: "failure" },
+      ],
+    },
+  },
+  "paramspec-flow": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "preserve-the-contract (issue 337): sections 1 and 2, paramspec_lost.py and paramspec_kept.py, checked by services/runner/tests/test_typing_examples.py",
+      "sim-preserve-the-contract: steps untyped and paramspec",
+    ],
+    spec: {
+      title: "What the type checker sees through a decorator",
+      description:
+        "A call site calls calculate_total(9.99, '3') through a logging decorator. With the decorator typed Callable[..., Any]: 1. The type checker asks the decorated function's type. 2. It gets any arguments, returning Any. 3. The bad call passes, and fails only at runtime. With the decorator typed Callable[P, R]: 4. The type checker asks again. 5. It gets price: float, quantity: int, returning float. 6. It reports the bad call: argument 2 is a str, expected int.",
+      participants: [
+        { id: "caller", label: "Call site", kind: "client" },
+        { id: "checker", label: "Type checker", kind: "worker" },
+        { id: "decorated", label: "Decorated function", kind: "service" },
+      ],
+      messages: [
+        { from: "checker", to: "decorated", label: "Callable[..., Any]: your type?", kind: "normal" },
+        { from: "decorated", to: "checker", label: "any arguments, returns Any", kind: "inactive" },
+        { from: "checker", to: "caller", label: "calculate_total(9.99, '3'): no error", kind: "failure" },
+        { from: "checker", to: "decorated", label: "Callable[P, R]: your type?", kind: "normal" },
+        { from: "decorated", to: "checker", label: "(price: float, quantity: int) -> float", kind: "normal" },
+        { from: "checker", to: "caller", label: "argument 2: str, expected int", kind: "normal" },
+      ],
+    },
+  },
+  "boundary-validation": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "dispatch-manifest (issue 337): section 2 (erased at runtime), boundary.py and test_ex1_runtime.py",
+      "sim-dispatch-manifest: steps erased and validate",
+    ],
+    spec: {
+      title: "Validate where JSON enters; the TypedDict describes what's been checked",
+      description:
+        "A provider sends observations as JSON to a boundary validator, which passes only checked observations to the report. In order: 1. An observation without signal_db arrives: it is valid, and passed on with signal_db left absent. 2. An observation with frequency_khz as a string arrives: it is rejected with the field named. 3. An observation with signal_db set to null arrives: it is rejected, because the key may be absent but not null. 4. The report reads signal_db with .get() and a default.",
+      participants: [
+        { id: "provider", label: "Provider", kind: "service" },
+        { id: "validator", label: "Boundary validator", kind: "worker" },
+        { id: "report", label: "Report", kind: "client" },
+      ],
+      messages: [
+        { from: "provider", to: "validator", label: "no signal_db: valid", kind: "normal" },
+        { from: "validator", to: "report", label: "Observation, signal_db absent", kind: "normal" },
+        { from: "provider", to: "validator", label: "frequency_khz \"7074\": rejected", kind: "failure" },
+        { from: "provider", to: "validator", label: "signal_db null: rejected", kind: "failure" },
+        { from: "report", to: "report", label: "obs.get(\"signal_db\", default)", kind: "normal" },
+      ],
+    },
+  },
   "saga-compensation": {
     kind: "schematic",
     reviewedAgainst: [
-      "sagas-and-clock-skew: section 1, the saga pattern (run_saga and the failure-at-every-step table) and the 'compensation is not reversal' callout",
-      "sim-sagas-and-clock-skew: forward steps, shipping rejects the address, compensate in reverse, redelivery",
+      "sagas-and-clock-skew v2 (issue 337): sections 1 and 2 (no rollback across services; compensation is not rollback; stable operation IDs) and test_ex1_compensation.py",
+      "sim-sagas-and-clock-skew: steps forward and declined",
     ],
     spec: {
       title: "A saga: forward steps, and compensations in reverse",

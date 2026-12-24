@@ -161,8 +161,25 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   "yesterdays-orders": {
     diagrams: [{ diagram: "shared-cached-value", blockIndex: 3, blockStart: "2. A versioned key doesn't freeze the value." }],
   },
+  "clocks-disagree": {
+    diagrams: [{ diagram: "lamport-messages", blockIndex: 5, blockStart: "3. Lamport clocks." }],
+  },
+  "find-the-counterexample": {
+    diagrams: [
+      { diagram: "model-lockstep", blockIndex: 6, blockStart: "3. Transition properties and a reference model." },
+    ],
+  },
+  "preserve-the-contract": {
+    diagrams: [{ diagram: "paramspec-flow", blockIndex: 3, blockStart: "2. ParamSpec and TypeVar." }],
+  },
+  "dispatch-manifest": {
+    diagrams: [{ diagram: "boundary-validation", blockIndex: 4, blockStart: "2. Erased at runtime." }],
+  },
   "sagas-and-clock-skew": {
-    diagrams: [{ diagram: "saga-compensation", blockIndex: 1, blockStart: "1. The saga pattern." }],
+    diagrams: [
+      { diagram: "saga-compensation", blockIndex: 1, blockStart: "1. No rollback across services." },
+      { diagram: "saga-uncertain", blockIndex: 4, blockStart: "3. Definite failure or uncertain outcome." },
+    ],
   },
   "request-deadlines": {
     diagrams: [{ diagram: "deadline-budget", blockIndex: 2, blockStart: "1. Timeouts vs deadlines." }],

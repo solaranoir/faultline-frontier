@@ -21,6 +21,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "mypy>=2.5.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
@@ -34,7 +35,9 @@ markers = ["docker: runs real sandbox containers (needs Docker and the sandbox i
 line-length = 100
 target-version = "py312"
 # Starter code must match the frontend's copy byte for byte; don't reformat it.
-extend-exclude = ["src/faultline_runner/challenges/starter_*.py"]
+# Typing examples mirror lesson text line for line, and their '# mypy error'
+# markers must stay on the lines mypy reports.
+extend-exclude = ["src/faultline_runner/challenges/starter_*.py", "tests/typing_examples/*.py"]
 
 [tool.ruff.lint]
 # S = flake8-bandit: flags exec/eval/subprocess so the API never runs learner code.

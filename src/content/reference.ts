@@ -569,43 +569,48 @@ def owner(self, key):
     section: "architecture",
     title: "Lamport clocks for causal order",
     summary:
-      "Wall clocks drift. A logical clock orders an event after anything it could have seen.",
+      "Wall clocks drift. A logical clock orders an event after anything it could have seen. A smaller time does not prove causality: concurrent events still get ordered numbers, and only vector clocks can say concurrent.",
     language: "python",
     code: `class LamportClock:
     def __init__(self):
         self.time = 0
 
-    def tick(self):
+    def local(self):  # sending is a local event too
         self.time += 1
         return self.time
 
-    def receive(self, remote_time):
-        self.time = max(self.time, remote_time) + 1
+    def receive(self, message_time):
+        self.time = max(self.time, message_time) + 1
         return self.time`,
     testingTip:
       "Skew the wall clocks between nodes and assert that a reply still orders after its request.",
-    lessons: ["sagas-and-clock-skew"],
+    lessons: ["clocks-disagree"],
   },
   {
     id: "saga",
     section: "architecture",
     title: "Sagas with compensations",
     summary:
-      "A cross-service workflow cannot roll back. Each step has a compensation, run in reverse on failure and retried until done.",
+      "A cross-service workflow cannot roll back. Compensate completed steps in reverse on a definite failure; treat a lost reply as uncertain and retry the same operation ID; record each step durably after it returns.",
     language: "python",
-    code: `def run_saga(steps):
-    done = []
-    for step in steps:
+    code: `def run_saga(order_id, steps, record):
+    for name, action, compensate in steps:
+        if name in record["done"]:
+            continue  # recorded: don't repeat
         try:
-            step.action()
-            done.append(step)
-        except Exception:
-            for completed in reversed(done):
-                completed.compensate()
+            action(f"{order_id}:{name}")  # stable operation ID
+        except Declined:
+            for done in reversed(record["done"]):
+                undo = next(c for n, _, c in steps if n == done)
+                if undo:
+                    undo(f"{order_id}:{done}:undo")
             return "compensated"
+        except Uncertain:
+            return "uncertain"  # may have happened: retry the same ID later
+        record["done"].append(name)  # written after the call returns
     return "completed"`,
     testingTip:
-      "Parametrize the failing step over every position and assert the exact compensation log for each.",
+      "Inject a decline at every step and assert the exact compensation log; inject a lost reply and assert nothing is compensated and the retry uses the same ID.",
     lessons: ["sagas-and-clock-skew", "last-item"],
   },
   {
@@ -732,7 +737,7 @@ def traced(fn: Callable[P, R]) -> Callable[P, R]:
     return wrapper`,
     testingTip:
       "Assert that `inspect.signature` of the decorated function matches the original.",
-    lessons: ["sagas-and-clock-skew", "snapshot-smuggler", "configured-callables-and-errors"],
+    lessons: ["preserve-the-contract", "snapshot-smuggler", "configured-callables-and-errors"],
   },
   {
     id: "singledispatch",
@@ -866,19 +871,26 @@ async def managed_connection(pool):
     section: "testing",
     title: "Property-based tests with Hypothesis",
     summary:
-      "Generate many inputs and assert invariants, instead of picking a few examples. Hypothesis shrinks a failure to a minimal case.",
+      "Generate many inputs and compare each step with a simple reference model, instead of picking a few examples. Hypothesis shrinks a failure to a minimal case.",
     language: "python",
-    code: `@given(capacity=st.integers(1, 50),
-       ops=st.lists(st.floats(0, 5)))
-def test_bucket_never_exceeds_capacity(capacity, ops):
-    bucket = TokenBucket(capacity, refill_per_second=1.0)
-    for seconds in ops:
-        bucket.advance(seconds)
-        bucket.try_take()
-        assert 0 <= bucket.tokens <= capacity`,
+    code: `ops = st.lists(st.one_of(st.just(("take", 0)),
+    st.tuples(st.just("advance"), st.integers(0, 10))))
+
+@given(capacity=st.integers(1, 5), rate=st.integers(0, 3), ops=ops)
+def test_bucket_matches_model(capacity, rate, ops):
+    bucket, tokens = TokenBucket(capacity, rate), capacity
+    for op, seconds in ops:
+        if op == "take":
+            granted = tokens >= 1
+            tokens -= granted
+            assert bucket.try_take() == granted
+        else:
+            tokens = min(capacity, tokens + seconds * rate)
+            bucket.advance(seconds)
+        assert bucket.tokens == tokens`,
     testingTip:
-      "Choose invariants that must hold for every input, not just the expected output.",
-    lessons: ["sagas-and-clock-skew", "retries-and-shutdown"],
+      "Check each property against a deliberately broken implementation: bounds like 0 <= tokens <= capacity pass for buckets that never spend or always refill.",
+    lessons: ["find-the-counterexample", "retries-and-shutdown"],
   },
   {
     id: "stateful-testing",

@@ -59,7 +59,7 @@ test.describe("atlas journey (gate C)", () => {
       const directory = page.getByRole("main").getByRole("link", { name: /Frontier Directory/ }).first();
       await directory.click();
       await expect(page).toHaveURL(/\/atlas\/directory$/);
-      await expect(page.getByText("Showing all 74 destinations")).toBeVisible();
+      await expect(page.getByText("Showing all 78 destinations")).toBeVisible();
     });
   }
 

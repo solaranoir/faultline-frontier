@@ -46,6 +46,10 @@ import outboxAndReplaySafetyModule from "./modules/outbox-and-replay-safety";
 import errorBudgetsModule from "./modules/error-budgets";
 import queueTracingModule from "./modules/queue-tracing";
 import sagasAndClockSkewModule from "./modules/sagas-and-clock-skew";
+import clocksDisagreeModule from "./modules/clocks-disagree";
+import findTheCounterexampleModule from "./modules/find-the-counterexample";
+import preserveTheContractModule from "./modules/preserve-the-contract";
+import dispatchManifestModule from "./modules/dispatch-manifest";
 import replicationAndQuorumsModule from "./modules/replication-and-quorums";
 import dataDistributionAndRepairModule from "./modules/data-distribution-and-repair";
 import testingAssumptionsModule from "./modules/testing-assumptions";
@@ -127,6 +131,10 @@ export const learningPath: readonly LearningModule[] = [
   missingDispatchModule,
   yesterdaysOrdersModule,
   outOfOrderModule,
+  clocksDisagreeModule,
+  findTheCounterexampleModule,
+  preserveTheContractModule,
+  dispatchManifestModule,
   sagasAndClockSkewModule,
   replicationAndQuorumsModule,
   dataDistributionAndRepairModule,
