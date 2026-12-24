@@ -255,6 +255,49 @@
     ],
     "timeLimitSeconds": 5
   },
+  "challenge-clocks-disagree": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import time\nfrom collections.abc import Callable\n\n\nclass LamportClock:\n    \"\"\"One counter for one process. Every method returns the new time.\"\"\"\n\n    def __init__(self) -> None:\n        self.time = 0\n\n    def local(self) -> int:\n        \"\"\"A local event: add one.\"\"\"\n        pass\n\n    def send(self) -> int:\n        \"\"\"Sending is an event: add one; the message carries the result.\"\"\"\n        pass\n\n    def receive(self, message_time: int) -> int:\n        \"\"\"Set the time to max(own, message_time) + 1. Raise ValueError if\n        message_time is not an int of at least 1 (bool is not accepted).\"\"\"\n        pass\n\n\nclass VectorClock:\n    \"\"\"One counter per process name. Stamps are plain dicts of name -> count;\n    return a new dict every time, so changing a stamp never changes the clock.\"\"\"\n\n    def __init__(self, name: str) -> None:\n        self.name = name\n\n    def local(self) -> dict[str, int]:\n        pass\n\n    def send(self) -> dict[str, int]:\n        pass\n\n    def receive(self, stamp: dict[str, int]) -> dict[str, int]:\n        \"\"\"Take the element-wise maximum with stamp, then count the receipt.\"\"\"\n        pass\n\n\ndef compare(x: dict[str, int], y: dict[str, int]) -> str:\n    \"\"\"Return \"before\", \"after\", \"equal\" or \"concurrent\". A missing name counts as 0.\"\"\"\n    pass\n\n\nclass Deadline:\n    \"\"\"A local deadline measured on monotonic(); started_at_wall records wall()\n    at creation, for logs only. Moving the wall clock never changes expired().\"\"\"\n\n    def __init__(\n        self,\n        seconds: float,\n        monotonic: Callable[[], float] = time.monotonic,\n        wall: Callable[[], float] = time.time,\n    ) -> None:\n        pass\n\n    def remaining(self) -> float:\n        \"\"\"Seconds left, never below 0.0.\"\"\"\n        pass\n\n    def expired(self) -> bool:\n        \"\"\"True once at least `seconds` have passed on the monotonic clock.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "cd_lamport_rules",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "cd_lamport_is_not_causality",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cd_vector_clocks",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cd_compare",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cd_deadline_ignores_wall_jumps",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "cd_deadline_boundary",
+        "visibility": "hidden"
+      },
+      {
+        "points": 20,
+        "testId": "cd_randomized_causality",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-concurrency-limits": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -470,6 +513,49 @@
     ],
     "timeLimitSeconds": 5
   },
+  "challenge-dispatch-manifest": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from typing import Any, NotRequired, TypedDict\n\n\nclass ManifestEntry(TypedDict):\n    manifest_id: str  # required, non-empty\n    crates: int  # required, an int of at least 0 (bool is not an int here)\n    carrier: str | None  # required key; None means \"not yet assigned\"\n    eta_minutes: NotRequired[int]  # may be absent; when present, an int of at least 0\n\n\nclass InvalidEntry(ValueError):\n    \"\"\"Raised for bad input. `field` names the offending key, or None when the\n    input isn't an object at all.\"\"\"\n\n    def __init__(self, field: str | None, message: str) -> None:\n        super().__init__(message)\n        self.field = field\n\n\ndef parse_entry(raw: Any) -> ManifestEntry:\n    \"\"\"Check raw, which came from JSON, and return a new ManifestEntry.\n\n    - raw must be a dict, else InvalidEntry(None, ...).\n    - An unknown key raises InvalidEntry(that key, ...); a missing required key\n      raises InvalidEntry(that key, ...).\n    - A wrong type or value raises InvalidEntry(that key, ...). eta_minutes\n      present with the value None is an error: absent and null differ.\n    - Return a new dict: changing it must not change raw. Leave eta_minutes\n      out of the result when it was absent from raw.\n    \"\"\"\n    pass\n\n\ndef total_eta(entries: list[ManifestEntry]) -> int | None:\n    \"\"\"The sum of eta_minutes over entries that have one, or None if none do.\"\"\"\n    pass\n\n\ndef unassigned(entries: list[ManifestEntry]) -> list[str]:\n    \"\"\"manifest_id of every entry whose carrier is None, in order.\"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "dm_valid",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "dm_absent_stays_absent",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "dm_missing_and_unknown",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "dm_null_is_not_absent",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "dm_types",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "dm_copy",
+        "visibility": "hidden"
+      },
+      {
+        "points": 20,
+        "testId": "dm_summaries",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-distributed-tracing": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -679,6 +765,54 @@
       }
     ],
     "timeLimitSeconds": 10
+  },
+  "challenge-find-the-counterexample": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import random\n\nOp = tuple[str, int]  # (\"take\", 0) or (\"advance\", seconds), seconds an int from 0 to 10\n\n\ndef generate_ops(rng: random.Random, max_len: int) -> list[Op]:\n    \"\"\"Return between 0 and max_len operations, drawing every choice from rng\n    (never from the random module directly), so a seed reproduces a run.\"\"\"\n    pass\n\n\ndef model(capacity: int, rate: int, ops: list[Op]) -> list[tuple[bool | None, int]]:\n    \"\"\"The reference: a bucket that starts full with `capacity` whole tokens.\n    For each operation return (granted, tokens after): a take is granted and\n    spends one token if at least one is left; an advance of s seconds adds\n    s * rate tokens, up to capacity, and its granted value is None.\"\"\"\n    pass\n\n\ndef first_mismatch(make_bucket, capacity: int, rate: int, ops: list[Op]) -> int | None:\n    \"\"\"Build make_bucket(capacity, rate), apply ops in order, and return the\n    index of the first operation where its try_take() result (for a take) or\n    its .tokens afterwards differs from the model. None if it never differs.\"\"\"\n    pass\n\n\ndef shrink(ops: list[Op], still_fails) -> list[Op]:\n    \"\"\"Starting from a failing list, keep taking any smaller candidate that\n    still fails: one operation removed, or one advance's seconds lowered by 1.\n    Stop when no such candidate fails. Never call still_fails on a list that\n    is not one of these candidates. Return the result; don't change ops.\"\"\"\n    pass\n\n\ndef find_counterexample(make_bucket, capacity, rate, seed, runs=200, max_len=30):\n    \"\"\"Generate up to `runs` operation lists from random.Random(seed). Return the\n    first failing one, shrunk, or None if none fails.\"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "fc_model",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "fc_first_mismatch",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "fc_generate_ops",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "fc_shrink",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "fc_correct_bucket_passes",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "fc_impostors_found",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "fc_counterexamples_minimal",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "fc_reproducible",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 15
   },
   "challenge-fractured-watch": {
     "memoryLimitMb": 128,
@@ -1191,6 +1325,74 @@
     ],
     "timeLimitSeconds": 15
   },
+  "challenge-order-saga": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from typing import Any\n\n\nclass ServiceError(Exception):\n    \"\"\"A service answered with a failure, or didn't answer.\"\"\"\n\n\nclass Declined(ServiceError):\n    \"\"\"A definite failure: the operation did not happen.\"\"\"\n\n\nclass Uncertain(ServiceError):\n    \"\"\"No usable answer (a timeout, a dropped connection): it may have happened.\"\"\"\n\n\nCOMPENSATION_ATTEMPTS = 3\n\n\nclass OrderSaga:\n    \"\"\"Reserve stock, charge payment, create a shipment; undo on a definite failure.\n\n    Services: inventory.reserve / inventory.release, payments.charge /\n    payments.refund, shipping.create (no undo: the last step). Each is called\n    as method(operation_id, order_id). Operation IDs are stable, so a retry\n    can't apply twice: f\"{order_id}:{step}\" forward and f\"{order_id}:{step}:undo\"\n    for a compensation, with step one of \"reserve\", \"charge\", \"ship\".\n\n    The store is the only memory that survives a crash: keep all progress in\n    store[order_id] as JSON-safe data (dicts, lists, strings), written as you\n    go, never in attributes of this object. A status is one of \"running\",\n    \"uncertain\", \"compensating\", \"stuck\", \"completed\", \"compensated\".\n\n    - Declined: undo the steps already completed, newest first, then\n      \"compensated\".\n    - Uncertain: stop and return \"uncertain\". Don't compensate: it may have\n      happened. recover() retries the same operation ID.\n    - A compensation that raises a ServiceError is retried, up to\n      COMPENSATION_ATTEMPTS attempts in all; after that return \"stuck\" and stop\n      (don't skip ahead to the next undo). recover() resumes from that undo.\n    - Any other exception propagates unchanged and leaves the store as it is,\n      so recover() can continue after a crash.\n    \"\"\"\n\n    def __init__(self, store: dict[str, Any], inventory: Any, payments: Any, shipping: Any) -> None:\n        pass\n\n    def run(self, order_id: str) -> str:\n        \"\"\"Start the order and return its status. If the order is already in the\n        store, behave exactly like recover(order_id).\"\"\"\n        pass\n\n    def recover(self, order_id: str) -> str:\n        \"\"\"Continue an order from the store and return its status. Finished\n        orders (\"completed\", \"compensated\") call no service. KeyError if the\n        order is unknown.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 5,
+        "testId": "os_success",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "os_declined_compensates",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "os_uncertain_is_not_failure",
+        "visibility": "public"
+      },
+      {
+        "points": 5,
+        "testId": "os_uncertain_then_declined",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "os_compensation_failure",
+        "visibility": "public"
+      },
+      {
+        "points": 5,
+        "testId": "os_compensation_retries",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "os_crash_recovery",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "os_crash_during_compensation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 5,
+        "testId": "os_run_is_idempotent",
+        "visibility": "hidden"
+      },
+      {
+        "points": 5,
+        "testId": "os_unknown_order",
+        "visibility": "hidden"
+      },
+      {
+        "points": 5,
+        "testId": "os_other_errors_propagate",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "os_randomized_recovery",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 15
+  },
   "challenge-out-of-order": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -1300,6 +1502,54 @@
       {
         "points": 20,
         "testId": "phantom_commit_concurrent_retries",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-preserve-the-contract": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from collections.abc import Callable\nfrom functools import wraps  # noqa: F401 (you will need it)\nfrom typing import Any, ParamSpec, TypeVar\n\nP = ParamSpec(\"P\")\nR = TypeVar(\"R\")\n\n\ndef retry(\n    times: int, on: tuple[type[BaseException], ...]\n) -> Callable[[Callable[P, R]], Callable[P, R]]:\n    \"\"\"A decorator factory. The decorated function is called up to `times`\n    attempts in total. An exception that is an instance of one of `on` causes\n    another attempt; after the last attempt it is raised. Any other exception\n    is raised at once, without another attempt. The arguments reach the\n    function unchanged, and its result is returned unchanged.\n\n    Raise ValueError at once (when retry(...) is called) if times is not an\n    int of at least 1 (bool is not accepted) or `on` is empty. The wrapper\n    keeps the function's __name__, __doc__, __wrapped__ and inspect.signature.\n    \"\"\"\n    pass\n\n\ndef audited(\n    log: list[tuple[str, tuple[Any, ...], dict[str, Any]]],\n) -> Callable[[Callable[P, R]], Callable[P, R]]:\n    \"\"\"A decorator factory. Before each call, append (function name, args,\n    kwargs) to log, with args as a tuple and kwargs as a dict. Then call the\n    function and return its result; exceptions propagate. Keep metadata as retry\n    does.\"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "ptc_metadata",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "ptc_arguments_and_result",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "ptc_bad_calls_still_fail",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ptc_retries",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ptc_gives_up",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "ptc_other_errors_not_retried",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ptc_validation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ptc_audit_copies",
         "visibility": "hidden"
       }
     ],
