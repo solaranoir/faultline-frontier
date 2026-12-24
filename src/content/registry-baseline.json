@@ -459,6 +459,14 @@
         "id": "test-double",
         "type": "single-choice",
         "answer": "a"
+      },
+      {
+        "id": "fake-contract",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
       }
     ],
     "passingScore": 75,
@@ -1827,6 +1835,148 @@
     "labId": "silent-outpost"
   },
   {
+    "slug": "missing-dispatch",
+    "lessonId": "lesson-missing-dispatch",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-missing-dispatch",
+    "simulationSteps": 5,
+    "quizId": "quiz-missing-dispatch",
+    "questions": [
+      {
+        "id": "needs-order",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "heap",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "late-copy",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "conflict",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "gap",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "c"
+        ]
+      },
+      {
+        "id": "checkpoint",
+        "type": "single-choice",
+        "answer": "c"
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-missing-dispatch",
+    "labId": null
+  },
+  {
+    "slug": "yesterdays-orders",
+    "lessonId": "lesson-yesterdays-orders",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-yesterdays-orders",
+    "simulationSteps": 5,
+    "quizId": "quiz-yesterdays-orders",
+    "questions": [
+      {
+        "id": "cache",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "versioned-mutation",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "discovery",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "scope",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "d"
+        ]
+      },
+      {
+        "id": "async",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "test-isolation",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 75,
+    "challengeId": "challenge-yesterdays-orders",
+    "labId": null
+  },
+  {
+    "slug": "out-of-order",
+    "lessonId": "lesson-out-of-order-01",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-out-of-order-01",
+    "simulationSteps": 5,
+    "quizId": "quiz-out-of-order-01",
+    "questions": [
+      {
+        "id": "guard",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "atomic",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "crash",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "poison",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "id": "equal",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "stale-recorded",
+        "type": "true-false",
+        "answer": false
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-out-of-order",
+    "labId": null
+  },
+  {
     "slug": "sagas-and-clock-skew",
     "lessonId": "lesson-sagas-and-clock-skew-01",
     "category": "distributed-systems",
@@ -2770,53 +2920,6 @@
     ],
     "passingScore": 80,
     "challengeId": "challenge-phantom-commit",
-    "labId": null
-  },
-  {
-    "slug": "out-of-order",
-    "lessonId": "lesson-out-of-order-01",
-    "category": "distributed-systems",
-    "difficulty": "intermediate",
-    "simulationId": "sim-out-of-order-01",
-    "simulationSteps": 5,
-    "quizId": "quiz-out-of-order-01",
-    "questions": [
-      {
-        "id": "guard",
-        "type": "single-choice",
-        "answer": "b"
-      },
-      {
-        "id": "atomic",
-        "type": "true-false",
-        "answer": false
-      },
-      {
-        "id": "crash",
-        "type": "single-choice",
-        "answer": "c"
-      },
-      {
-        "id": "poison",
-        "type": "multiple-choice",
-        "answer": [
-          "a",
-          "b"
-        ]
-      },
-      {
-        "id": "heap",
-        "type": "single-choice",
-        "answer": "b"
-      },
-      {
-        "id": "cache",
-        "type": "single-choice",
-        "answer": "a"
-      }
-    ],
-    "passingScore": 80,
-    "challengeId": "challenge-out-of-order",
     "labId": null
   },
   {

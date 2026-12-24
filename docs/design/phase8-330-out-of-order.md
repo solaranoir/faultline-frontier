@@ -4,6 +4,8 @@ Brief: `refactors/outoforder.md` in the main checkout (not in the repository).
 
 ## Decisions (confirmed by the owner, 2026-12-23)
 
+Later the same day the owner also approved regenerating the registry baseline and golden bounty schedule, raising the budgets to 1,000 KB and 5,300 rows, keeping the grader gap as a strict xfail, and adding the art to issue 407.
+
 - **Structure: two new lessons plus one extension.** The Missing Dispatch (reorder buffers and sequence gaps) and Yesterday's Orders (version-aware caching) are new lessons. The event-store contract material ("A Fake That Tells the Truth") becomes section 5 of A Badge Without a Bloodline. `out-of-order` keeps its slug, IDs and Projection challenge.
 - **Placement: the same pattern as issues 287 to 326.** The new lessons are trail positions 40 and 41, out-of-order moves to 42, and `READY_LESSON_COUNT` goes from 39 to 42. Out-of-order no longer requires A Controlled Outcome for Every Message (issue 333, position 44, not ready). It now teaches the quarantine rules its challenge grades, and points forward to that lesson.
 - **Challenge: grading unchanged.** `Projection.handle()`/`state()`, the six tests, their points and verdicts are as they were. Only the runner's own checks of the grader are stronger. The new lessons get required graded challenges, standard library only.
@@ -75,7 +77,7 @@ All seven problems above. Every code block is quoted from a file that was run: `
 - `challenge-out-of-order`: the starter, tests, points, visibility and reference are unchanged. New `tests/test_out_of_order_controls.py`:
   - nine flawed variants, one edit each from the reference, each rejected by the test that targets it: no version guard, equal version applied, stale not recorded, autocommit statements, deferred transaction, changes logged for stale events, quarantine keeps the reason instead of the body, string versions coerced, poison not deduplicated;
   - the reference run on a temporary database file from four threads with independent connections, over 12 seeds, against a model sharing no code with it. It checks state, processed and dead-letter IDs, duplicate, quarantine and applied counts, and that the changes log never goes backwards.
-- **Known grader gap**, kept by the "grading unchanged" decision: a solution that writes IDs to `processed` but checks duplicates against an in-memory set is accepted, because no test redelivers through a new `Projection`. It is recorded as a strict xfail, so tightening the grading will flip it. A one-line fix is available if the owner wants it: redeliver through `projection(path)` in `test_out_of_order_duplicate_delivery`. Correct solutions would be unaffected.
+- **Known grader gap**, kept by the "grading unchanged" decision and confirmed by the owner: a solution that writes IDs to `processed` but checks duplicates against an in-memory set is accepted, because no test redelivers through a new `Projection`. It is recorded as a strict xfail, so tightening the grading will flip it. A one-line fix is available if the owner wants it: redeliver through `projection(path)` in `test_out_of_order_duplicate_delivery`. Correct solutions would be unaffected.
 - `challenge-missing-dispatch`: `SequenceBuffer`, 9 tests (5 public, 4 hidden), 100 points. Ten flawed variants were each rejected during development: late copies stored, conflict overwrites, capacity refuses the next entry, a full buffer stores anyway, gap clock restarts, strict timeout, recover skips, skip accepts any number, bool accepted, checkpoint off by one.
 - `challenge-yesterdays-orders`: `freeze_policy`, `PolicyCache`, `AsyncPolicyLoader`, 9 tests (4 public, 5 hidden), 100 points. Ten flawed variants were each rejected: regions left as a list, bool accepted, regions unchecked, inclusive TTL, version never re-asked, cache by name, FIFO eviction, invalidate clears policies, no single flight, failures cached.
 - `contract/challenges.json` was regenerated.
@@ -83,10 +85,7 @@ All seven problems above. Every code block is quoted from a file that was run: `
 ### 6. Tests executed and results
 
 - Runner: 414 passed, 57 skipped (sandbox images not built locally), 1 xfailed (the gap above). Ruff check and format are clean.
-- Vitest: 3,222 passed. Six checks fail pending owner approval:
-  - the registry baseline (3);
-  - the golden bounty schedule (1);
-  - the progress and sync budgets (2): the worst-case progress record is 990,323 bytes against 972,800, and a heavy first sync is 5,127 rows against 5,000.
+- Vitest: 3,230 of 3,230 passed after the approved regenerations and budget changes.
 - `tsc -b` and eslint are clean.
 - Playwright (2 workers): `atlas-journey` and `diagrams` specs, 282 passed (264 skipped by project rules), including both new diagrams at every width and theme.
 - Visual baselines: Docker is down locally; CI's visual job will report the changed pages.
@@ -101,9 +100,11 @@ Badge 25 → 35 minutes, Missing Dispatch 35, Yesterday's Orders 30, out-of-orde
 - Badge keeps its IDs and is now version 2.
 - Saved answers for out-of-order's `heap` and `cache` questions no longer match a question there. Passport evidence for them is renamed in the curated assessed lists to the new quizzes' keys.
 - Concept map and competency evidence were re-derived. C-SB-03, C-XT-02, C-FG-02 and C-FG-03 now introduce through the new lessons.
-- Bounties: catalog version 12, with out-of-order requiring `missing-dispatch` instead of issue 333's lesson.
+- Bounties: catalog version 12, with out-of-order requiring `missing-dispatch` instead of issue 333's lesson. The golden 30-day schedule was regenerated with the owner's approval; the first-code guarantee now picks a challenge on day 1.
+- Budgets (ADR 0004 §8, raised with the owner's approval): progress from 950 KB to 1,000 KB (a worst-case year measured 990,323 bytes, 967.1 KB), and rows from 5,000 to 5,300 (a heavy year's first sync measured 5,127).
+- The registry baseline was regenerated with the owner's approval.
 - Atlas: `missing-dispatch` is in Signal Basin and `yesterdays-orders` in The Forge, 74 destinations. Cartography was regenerated.
-- Art is pending: both entries are `pending-original-art`, with concept and composition notes ready for an art request.
+- Art is pending: both entries are `pending-original-art`, and both requests were added to issue 407 (Batch A, Forge, and Batch C, Signal Basin).
 - Reference guide: new `reorder-buffer` and `frozen-cache` entries. The `protocol` entry is now synchronous and links Badge.
 
 ### 9. Remaining limitations
