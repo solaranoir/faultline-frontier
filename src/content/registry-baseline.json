@@ -1184,6 +1184,11 @@
         "id": "autospec",
         "type": "single-choice",
         "answer": "b"
+      },
+      {
+        "id": "patch-where",
+        "type": "single-choice",
+        "answer": "b"
       }
     ],
     "passingScore": 75,
@@ -1977,6 +1982,182 @@
     "labId": null
   },
   {
+    "slug": "clocks-disagree",
+    "lessonId": "lesson-clocks-disagree",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-clocks-disagree",
+    "simulationSteps": 5,
+    "quizId": "quiz-clocks-disagree",
+    "questions": [
+      {
+        "id": "monotonic",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "causality",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "lamport-converse",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "vector",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "cross-machine",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "c"
+        ]
+      },
+      {
+        "id": "deadline-test",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-clocks-disagree",
+    "labId": null
+  },
+  {
+    "slug": "find-the-counterexample",
+    "lessonId": "lesson-find-the-counterexample",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-find-the-counterexample",
+    "simulationSteps": 5,
+    "quizId": "quiz-find-the-counterexample",
+    "questions": [
+      {
+        "id": "property",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "model",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "shrink",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "reproduce",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "c",
+          "d"
+        ]
+      },
+      {
+        "id": "examples",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "dependency",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-find-the-counterexample",
+    "labId": null
+  },
+  {
+    "slug": "preserve-the-contract",
+    "lessonId": "lesson-preserve-the-contract",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-preserve-the-contract",
+    "simulationSteps": 5,
+    "quizId": "quiz-preserve-the-contract",
+    "questions": [
+      {
+        "id": "lost",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "parts",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "wraps",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "id": "keyword-only",
+        "type": "true-false",
+        "answer": true
+      },
+      {
+        "id": "static-files",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-preserve-the-contract",
+    "labId": null
+  },
+  {
+    "slug": "dispatch-manifest",
+    "lessonId": "lesson-dispatch-manifest",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-dispatch-manifest",
+    "simulationSteps": 4,
+    "quizId": "quiz-dispatch-manifest",
+    "questions": [
+      {
+        "id": "absent-null",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "total-false",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "mypy-index",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "typing",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "boundary",
+        "type": "single-choice",
+        "answer": "c"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-dispatch-manifest",
+    "labId": null
+  },
+  {
     "slug": "sagas-and-clock-skew",
     "lessonId": "lesson-sagas-and-clock-skew-01",
     "category": "distributed-systems",
@@ -1996,22 +2177,17 @@
         "answer": false
       },
       {
-        "id": "monotonic",
+        "id": "uncertain",
         "type": "single-choice",
         "answer": "b"
       },
       {
-        "id": "causality",
+        "id": "record-when",
         "type": "single-choice",
         "answer": "b"
       },
       {
-        "id": "property",
-        "type": "single-choice",
-        "answer": "b"
-      },
-      {
-        "id": "typing",
+        "id": "stuck",
         "type": "multiple-choice",
         "answer": [
           "a",
@@ -2019,13 +2195,13 @@
         ]
       },
       {
-        "id": "patch-where",
-        "type": "single-choice",
-        "answer": "b"
+        "id": "memory",
+        "type": "true-false",
+        "answer": false
       }
     ],
     "passingScore": 80,
-    "challengeId": null,
+    "challengeId": "challenge-order-saga",
     "labId": null
   },
   {

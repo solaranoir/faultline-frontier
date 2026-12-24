@@ -481,40 +481,40 @@ describe("rank progression", () => {
 });
 
 /**
- * Learner seed 20261205, simulated from 2027-01-01, catalog version 12 (the
- * first-code guarantee picks a challenge on day 1). If this changes, the
+ * Learner seed 20261205, simulated from 2027-01-01, catalog version 13 (the
+ * first-code guarantee picks a challenge on day 3). If this changes, the
  * selection algorithm changed: that silently reshuffles every learner's
  * future days, so bump the algorithm or catalog version deliberately.
  */
 const GOLDEN: string[] = [
-  "2027-01-01 bounty.challenge.duplicate-writes",
-  "2027-01-02 bounty.quiz.taskgroup",
-  "2027-01-03 bounty.quiz.yesterdays-weather",
+  "2027-01-01 bounty.quiz.request-deadlines",
+  "2027-01-02 bounty.quiz.missing-supply-crate",
+  "2027-01-03 bounty.challenge.duplicate-writes",
   "2027-01-04 bounty.challenge.circuit-breaker-recovery",
-  "2027-01-05 bounty.quiz.duplicate-writes",
+  "2027-01-05 bounty.quiz.yesterdays-weather",
   "2027-01-06 bounty.challenge.to-thread",
   "2027-01-07 bounty.challenge.context-vars",
-  "2027-01-08 bounty.lab.taskgroup",
-  "2027-01-09 bounty.lab.duplicate-writes",
-  "2027-01-10 bounty.quiz.stale-marshal",
-  "2027-01-11 bounty.quiz.shipment-arrived-twice",
-  "2027-01-12 bounty.quiz.service-contracts",
-  "2027-01-13 bounty.quiz.distributed-systems-failure-recovery-01",
-  "2027-01-14 bounty.quiz.silent-relay",
-  "2027-01-15 bounty.quiz.fault-injection",
-  "2027-01-16 bounty.quiz.error-budgets",
-  "2027-01-17 bounty.quiz.concurrency-limits",
-  "2027-01-18 bounty.challenge.yesterdays-weather",
-  "2027-01-19 bounty.challenge.distributed-systems-failure-recovery-01",
-  "2027-01-20 bounty.quiz.backpressure-and-queues",
-  "2027-01-21 bounty.quiz.missing-supply-crate",
-  "2027-01-22 bounty.challenge.request-deadlines",
-  "2027-01-23 bounty.lab.taskgroup",
-  "2027-01-24 bounty.lab.duplicate-writes",
-  "2027-01-25 bounty.quiz.isolation-and-invariants",
-  "2027-01-26 bounty.challenge.exception-groups",
-  "2027-01-27 bounty.challenge.async-iterators",
-  "2027-01-28 bounty.quiz.context-vars",
-  "2027-01-29 bounty.quiz.cancellation-and-rollback",
+  "2027-01-08 bounty.lab.duplicate-writes",
+  "2027-01-09 bounty.lab.taskgroup",
+  "2027-01-10 bounty.quiz.to-thread",
+  "2027-01-11 bounty.quiz.distributed-tracing",
+  "2027-01-12 bounty.challenge.badge-without-bloodline",
+  "2027-01-13 bounty.quiz.exception-groups",
+  "2027-01-14 bounty.challenge.shipment-arrived-twice",
+  "2027-01-15 bounty.quiz.fractured-watch",
+  "2027-01-16 bounty.quiz.service-contracts",
+  "2027-01-17 bounty.challenge.silent-relay",
+  "2027-01-18 bounty.quiz.context-vars",
+  "2027-01-19 bounty.challenge.request-deadlines",
+  "2027-01-20 bounty.quiz.circuit-breaker-recovery",
+  "2027-01-21 bounty.quiz.shipment-arrived-twice",
+  "2027-01-22 bounty.quiz.concurrency-limits",
+  "2027-01-23 bounty.lab.duplicate-writes",
+  "2027-01-24 bounty.lab.taskgroup",
+  "2027-01-25 bounty.challenge.fault-injection",
+  "2027-01-26 bounty.quiz.badge-without-bloodline",
+  "2027-01-27 bounty.quiz.silent-relay",
+  "2027-01-28 bounty.challenge.backpressure-and-failures",
+  "2027-01-29 bounty.quiz.deadlines-and-concurrency",
   "2027-01-30 bounty.challenge.service-boundaries",
 ];
