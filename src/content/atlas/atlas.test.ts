@@ -36,10 +36,10 @@ describe("territories", () => {
     expect(counts).toEqual({
       "breaker-ridge": 12,
       "signal-basin": 11,
-      "deadlock-canyon": 6,
-      "phantom-flats": 15,
-      "the-forge": 16,
-      "the-last-outpost": 7,
+      "deadlock-canyon": 7,
+      "phantom-flats": 17,
+      "the-forge": 17,
+      "the-last-outpost": 8,
     });
   });
 });
@@ -108,6 +108,7 @@ describe("curriculum graph", () => {
       "mission:error-budgets",
       "mission:queue-tracing",
       "mission:green-dashboard",
+      "mission:one-contract",
       "mission:testing-assumptions",
       "lab:silent-outpost",
     ]);

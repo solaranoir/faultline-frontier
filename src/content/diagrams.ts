@@ -962,6 +962,136 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
       ],
     },
   },
+  "lag-reorder": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "late-dispatch (issue 334): section 1 (a lag model you can drive; apply strictly in LSN order), sim.py and test_ex1_four_kinds_of_lag.py test_out_of_order_delivery_overwrites_a_newer_value (delays 0, 90 and 30 ms)",
+      "sim-late-dispatch: step order",
+    ],
+    spec: {
+      title: "A correction overtakes its revision",
+      description:
+        "The primary commits three values for obs-17 at time 0: kp 4.3 (LSN 1), kp 5.0 (LSN 2) and the correction kp 5.2 (LSN 3). LSN 1 arrives at once, LSN 3 after 30 ms and LSN 2 after 90 ms. The careful replica applies strictly in LSN order: at 30 ms it holds LSN 3 back, at 50 ms a read gets the stale kp 4.3, and at 90 ms it applies LSN 2 and then LSN 3, ending on kp 5.2. The careless replica applies whatever arrives: it shows kp 5.2 at 30 ms, then lets the late LSN 2 overwrite it at 90 ms, and stays on kp 5.0 for good.",
+      lanes: [
+        { id: "primary", label: "Primary" },
+        { id: "careful", label: "Careful replica" },
+        { id: "naive", label: "Careless replica" },
+      ],
+      moments: ["0 ms", "30 ms", "50 ms", "90 ms"],
+      marks: [
+        { lane: "primary", at: 0, label: "Commits LSN 1, 2, 3:\n4.3, 5.0, 5.2", kind: "event" },
+        { lane: "careful", at: 0, label: "Applies LSN 1:\nkp 4.3", kind: "event" },
+        { lane: "naive", at: 0, label: "Applies LSN 1:\nkp 4.3", kind: "event" },
+        { lane: "careful", at: 1, label: "LSN 3 arrives:\nheld back", kind: "event" },
+        { lane: "naive", at: 1, label: "LSN 3 arrives:\nshows kp 5.2", kind: "event" },
+        { lane: "careful", at: 2, label: "Read: kp 4.3\n(stale)", kind: "observation" },
+        { lane: "naive", at: 2, label: "Read: kp 5.2", kind: "observation" },
+        { lane: "careful", at: 3, label: "LSN 2 arrives:\napplies 2, 3: kp 5.2", kind: "event" },
+        { lane: "naive", at: 3, label: "LSN 2 arrives:\nkp 5.0, wrong for good", kind: "event" },
+      ],
+    },
+  },
+  "history-inversion": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "one-truth-many-copies (issue 334): section 1 (intervals, precedence, linearization points) and test_ex1_histories.py test_new_old_inversion_is_not_linearizable (write 0 to 10, reads 1 to 2 and 3 to 4)",
+      "sim-one-truth-many-copies: step inversion",
+    ],
+    spec: {
+      title: "A new-old inversion: each read is legal alone, not together",
+      description:
+        "The register starts at 10. Client A writes 20 from t = 0 to t = 10. Client B reads from t = 1 to t = 2 and gets 20, so the write must take effect before t = 2. Client C reads from t = 3 to t = 4, after B has finished, and gets 10, so the write must take effect after t = 3. No single instant satisfies both, so the history is not linearizable, although B's read with the write, or C's read with the write, would each be legal on its own.",
+      lanes: [
+        { id: "a", label: "A: write(20)" },
+        { id: "b", label: "B: read" },
+        { id: "c", label: "C: read" },
+      ],
+      moments: ["t = 0", "t = 1 to 2", "t = 3 to 4", "t = 10"],
+      marks: [
+        { lane: "a", at: 0, label: "Invokes write(20)", kind: "event" },
+        { lane: "b", at: 1, label: "Reads from 1 to 2:\nreturns 20", kind: "event" },
+        { lane: "a", at: 1, label: "So the write takes\neffect before t = 2", kind: "observation" },
+        { lane: "c", at: 2, label: "Reads from 3 to 4:\nreturns 10", kind: "event" },
+        { lane: "a", at: 2, label: "...and after t = 3:\nimpossible", kind: "observation" },
+        { lane: "a", at: 3, label: "Write responds", kind: "event" },
+      ],
+    },
+  },
+  "condition-recheck": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "wait-for-the-signal (issue 334): section 1 (wait releases the lock, sleeps, reacquires; a wakeup means only that the state may have changed) and health.py",
+      "sim-wait-for-the-signal: steps spurious and quorum",
+    ],
+    spec: {
+      title: "A wakeup is a reason to look again",
+      description:
+        "A waiter needs two healthy replicas; a reporter updates the health board. In order: 1. The waiter checks under the lock: no replica is healthy, so it calls wait(), which releases the lock. 2. The reporter marks r1 healthy and calls notify_all. 3. The waiter wakes and reacquires the lock. 4. It checks again: one healthy replica is fewer than two, so it waits again. 5. The reporter marks r2 healthy and notifies. 6. The waiter wakes, checks, finds two, and returns a snapshot of the healthy set.",
+      participants: [
+        { id: "waiter", label: "Waiter", kind: "worker" },
+        { id: "board", label: "Health board", kind: "state" },
+        { id: "reporter", label: "Reporter", kind: "service" },
+      ],
+      messages: [
+        { from: "waiter", to: "board", label: "check: 0 < 2, wait()", kind: "inactive" },
+        { from: "reporter", to: "board", label: "r1 healthy; notify_all", kind: "normal" },
+        { from: "board", to: "waiter", label: "wake; reacquire lock", kind: "normal" },
+        { from: "waiter", to: "board", label: "check: 1 < 2, wait again", kind: "inactive" },
+        { from: "reporter", to: "board", label: "r2 healthy; notify_all", kind: "normal" },
+        { from: "board", to: "waiter", label: "check: 2 >= 2, snapshot", kind: "normal" },
+      ],
+    },
+  },
+  "weak-registry": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "ghosts-in-the-registry (issue 334): sections 1 to 3 (owners first; weak references; reclamation is not cleanup), test_ex1_ownership.py and test_ex3_cleanup.py",
+      "sim-ghosts-in-the-registry: steps weak, not-closed and explicit",
+    ],
+    spec: {
+      title: "The owner closes; the weak registry only forgets",
+      description:
+        "A request owns a connection; a weak-value registry indexes it by name. In order: 1. The request opens the connection and holds the only strong reference. 2. It registers the connection; the registry holds a weak reference, which keeps nothing alive. 3. While the request holds it, the registry finds it by name. 4. The request closes the connection explicitly when its work is done. 5. It drops its last reference. 6. Once the connection is collected, the registry's entry vanishes. Forgetting never closed anything: step 4 did.",
+      participants: [
+        { id: "request", label: "Request (owner)", kind: "client" },
+        { id: "connection", label: "Connection", kind: "service" },
+        { id: "registry", label: "Weak registry", kind: "state" },
+      ],
+      messages: [
+        { from: "request", to: "connection", label: "open: strong reference", kind: "normal" },
+        { from: "request", to: "registry", label: "register: weak reference", kind: "normal" },
+        { from: "registry", to: "connection", label: "found by name while owned", kind: "normal" },
+        { from: "request", to: "connection", label: "close() explicitly", kind: "normal" },
+        { from: "request", to: "request", label: "drop the last reference", kind: "normal" },
+        { from: "registry", to: "registry", label: "entry vanishes on collection", kind: "inactive" },
+      ],
+    },
+  },
+  "contract-suite": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "one-contract (issue 334): sections 2 and 3 (one parametrized suite; catching the fake), conftest.py and test_contract.py: 20 runs per implementation, 58 of 60 pass with the tidy fake, failing for '' and '  padded  '",
+      "sim-one-contract: step contract",
+    ],
+    spec: {
+      title: "One contract suite, three implementations",
+      description:
+        "A parametrized fixture runs the same 20 contract runs against each repository. In order: 1. MemoryRepository passes all 20. 2. SqliteRepository passes all 20. 3. TidyMemoryRepository, the fake that trims values and treats empty as missing, fails 2: the empty string comes back as None and the padded string comes back trimmed. The contract decides that the fake is wrong.",
+      participants: [
+        { id: "suite", label: "Contract suite", kind: "worker" },
+        { id: "memory", label: "Memory", kind: "database" },
+        { id: "sqlite", label: "SQLite", kind: "database" },
+        { id: "tidy", label: "Tidy fake", kind: "database" },
+      ],
+      messages: [
+        { from: "suite", to: "memory", label: "20 runs: pass", kind: "normal" },
+        { from: "suite", to: "sqlite", label: "20 runs: pass", kind: "normal" },
+        { from: "suite", to: "tidy", label: "20 runs: 2 fail", kind: "failure" },
+        { from: "tidy", to: "suite", label: "'' became None", kind: "failure" },
+        { from: "tidy", to: "suite", label: "padded value trimmed", kind: "failure" },
+      ],
+    },
+  },
   "saga-compensation": {
     kind: "schematic",
     reviewedAgainst: [
@@ -1065,8 +1195,8 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
   "quorum-overlap": {
     kind: "schematic",
     reviewedAgainst: [
-      "replication-and-quorums: section 1 (with R + W > N every read group shares a replica with every write group) and the warning that overlap alone is not linearizability",
-      "its simulation, steps 1 and 2: N = 3, W = 2, R = 2; A and B acknowledge kp = 4.3 (v2) while C is 300 ms behind at 3.0 (v1); the reader asks B and C and returns the higher version",
+      "replication-and-quorums v2 (issue 334): section 1 (with R + W > N every read group shares a replica with every write group, by counting; the lesson's own example is N = 5 and this diagram shows the smallest case, N = 3) and section 3 (versions decide, never payloads)",
+      "sim-replication-and-quorums-01 v2: step overlap (a write acknowledged by a quorum is found by every read quorum)",
     ],
     spec: {
       title: "Quorums overlap: N = 3, W = 2, R = 2",

@@ -51,6 +51,11 @@ import findTheCounterexampleModule from "./modules/find-the-counterexample";
 import preserveTheContractModule from "./modules/preserve-the-contract";
 import dispatchManifestModule from "./modules/dispatch-manifest";
 import replicationAndQuorumsModule from "./modules/replication-and-quorums";
+import lateDispatchModule from "./modules/late-dispatch";
+import oneTruthManyCopiesModule from "./modules/one-truth-many-copies";
+import waitForTheSignalModule from "./modules/wait-for-the-signal";
+import ghostsInTheRegistryModule from "./modules/ghosts-in-the-registry";
+import oneContractModule from "./modules/one-contract";
 import dataDistributionAndRepairModule from "./modules/data-distribution-and-repair";
 import testingAssumptionsModule from "./modules/testing-assumptions";
 import poisonMessagesAndSheddingModule from "./modules/poison-messages-and-shedding";
@@ -137,6 +142,11 @@ export const learningPath: readonly LearningModule[] = [
   dispatchManifestModule,
   sagasAndClockSkewModule,
   replicationAndQuorumsModule,
+  lateDispatchModule,
+  oneTruthManyCopiesModule,
+  waitForTheSignalModule,
+  ghostsInTheRegistryModule,
+  oneContractModule,
   dataDistributionAndRepairModule,
   testingAssumptionsModule,
   poisonMessagesAndSheddingModule,

@@ -2229,31 +2229,233 @@
         "answer": false
       },
       {
+        "id": "partial-write",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "version-tie",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "write-write",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-establish-the-quorum",
+    "labId": null
+  },
+  {
+    "slug": "late-dispatch",
+    "lessonId": "lesson-late-dispatch",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-late-dispatch",
+    "simulationSteps": 5,
+    "quizId": "quiz-late-dispatch",
+    "questions": [
+      {
         "id": "lag",
         "type": "single-choice",
         "answer": "b"
       },
+      {
+        "id": "monotonic",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "barrier",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "fixed-window",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "freshness",
+        "type": "multiple-choice",
+        "answer": [
+          "b",
+          "c"
+        ]
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-missing-update",
+    "labId": null
+  },
+  {
+    "slug": "one-truth-many-copies",
+    "lessonId": "lesson-one-truth-many-copies",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-one-truth-many-copies",
+    "simulationSteps": 5,
+    "quizId": "quiz-one-truth-many-copies",
+    "questions": [
       {
         "id": "linearizable-history",
         "type": "single-choice",
         "answer": "a"
       },
       {
+        "id": "inversion",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "complexity",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "models",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "knossos-elle",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "evidence",
+        "type": "true-false",
+        "answer": false
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-audit-the-register",
+    "labId": null
+  },
+  {
+    "slug": "wait-for-the-signal",
+    "lessonId": "lesson-wait-for-the-signal",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-wait-for-the-signal",
+    "simulationSteps": 5,
+    "quizId": "quiz-wait-for-the-signal",
+    "questions": [
+      {
         "id": "condition",
         "type": "single-choice",
         "answer": "b"
       },
       {
-        "id": "fixtures-weakref",
+        "id": "identity",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "sync",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "cancel",
+        "type": "true-false",
+        "answer": true
+      },
+      {
+        "id": "reserve",
+        "type": "true-false",
+        "answer": false
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-wait-for-the-signal",
+    "labId": null
+  },
+  {
+    "slug": "ghosts-in-the-registry",
+    "lessonId": "lesson-ghosts-in-the-registry",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-ghosts-in-the-registry",
+    "simulationSteps": 5,
+    "quizId": "quiz-ghosts-in-the-registry",
+    "questions": [
+      {
+        "id": "owner",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "weakref",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "deref",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "eligibility",
         "type": "multiple-choice",
         "answer": [
           "a",
           "d"
         ]
+      },
+      {
+        "id": "cache",
+        "type": "true-false",
+        "answer": false
       }
     ],
     "passingScore": 80,
-    "challengeId": null,
+    "challengeId": "challenge-ghosts-in-the-registry",
+    "labId": null
+  },
+  {
+    "slug": "one-contract",
+    "lessonId": "lesson-one-contract",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-one-contract",
+    "simulationSteps": 5,
+    "quizId": "quiz-one-contract",
+    "questions": [
+      {
+        "id": "contract-suite",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "d"
+        ]
+      },
+      {
+        "id": "teardown",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "scope",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "defective-fake",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "finite",
+        "type": "true-false",
+        "answer": false
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-one-contract",
     "labId": null
   },
   {

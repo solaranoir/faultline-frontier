@@ -822,5 +822,45 @@
     "status": "pending-original-art",
     "concept": "absent is not empty",
     "composition": "Freight depot shelf of labelled pigeonholes for a dispatch manifest: most hold rolled papers, one pigeonhole is simply bare, and another holds a deliberately blank card tied with string, a clerk's lantern lighting the difference between the two"
+  },
+  "late-dispatch": {
+    "family": "phantom-flats",
+    "fallback": "families/phantom-flats.svg",
+    "missionTarget": "lessons/late-dispatch.webp",
+    "status": "pending-original-art",
+    "concept": "the rider still on the road",
+    "composition": "A relay station on the salt flats at dusk, its notice board still showing one old pinned sheet with only plain lines, while a dispatch rider is still far off on the road toward it, a small silhouette in the haze"
+  },
+  "one-truth-many-copies": {
+    "family": "phantom-flats",
+    "fallback": "families/phantom-flats.svg",
+    "missionTarget": "lessons/one-truth-many-copies.webp",
+    "status": "pending-original-art",
+    "concept": "the timeline on trial",
+    "composition": "A long table on the salt flat where a blank strip of paper is pinned flat with stones, three plain bars of different lengths drawn across it, three closed pocket watches without numerals above them, and a rust-red thread stretched between two bars that cannot both be true"
+  },
+  "wait-for-the-signal": {
+    "family": "deadlock-canyon",
+    "fallback": "families/deadlock-canyon.svg",
+    "missionTarget": "lessons/wait-for-the-signal.webp",
+    "status": "pending-original-art",
+    "concept": "waiting for enough fires",
+    "composition": "Canyon rim at night with five signal-fire cairns, two lit and three dark, three riders waiting by their horses at the trailhead below, each watching the rim, a single bell on a post between them"
+  },
+  "ghosts-in-the-registry": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/ghosts-in-the-registry.webp",
+    "status": "pending-original-art",
+    "concept": "names without owners",
+    "composition": "Forge tool wall of blank brass tags on hooks, some tied by thin thread to tools still on the bench below, others hanging from threads that end in nothing where a tool has gone"
+  },
+  "one-contract": {
+    "family": "last-outpost",
+    "fallback": "families/last-outpost.svg",
+    "missionTarget": "lessons/one-contract.webp",
+    "status": "pending-original-art",
+    "concept": "one gauge, every scale",
+    "composition": "Outpost assay office where a single brass test gauge sits on the counter beside two very different scales, an old balance and a newer spring scale, each weighing an identical set of plain sample weights, and a third cheap scale pushed aside with a blank cloth tag on it"
   }
 }

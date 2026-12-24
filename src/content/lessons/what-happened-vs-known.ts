@@ -20,7 +20,7 @@ export const whatHappenedLesson = LessonSchema.parse({
   ],
   prerequisites: [
     "The Dispatch That Never Left: Transactional Outboxes",
-    "Copies Have Obligations: Quorums, Replication Lag, and Linearizability",
+    "The Late Dispatch: Replication Lag and Read Consistency",
     "The Expiring Claim: Leases, Clocks, Deadlocks, and Transaction Retries",
   ],
   content: [
@@ -158,7 +158,7 @@ def test_the_coordinator_ignores_worker_clocks():
     {
       type: "text",
       content:
-        "3. Read-your-writes with a consistency token. Out of Time tested read-after-write with bounded polling, and Copies Have Obligations reproduced replication lag. A production pattern: the write returns the primary's commit position as a token. The client sends it with later reads, and the router uses a replica only if that replica has applied at least that position, otherwise the primary. The writer always sees its own write; other clients may still read slightly stale data, which is often acceptable.",
+        "3. Read-your-writes with a consistency token. Out of Time tested read-after-write with bounded polling, and The Late Dispatch reproduced replication lag. A production pattern: the write returns the primary's commit position as a token. The client sends it with later reads, and the router uses a replica only if that replica has applied at least that position, otherwise the primary. The writer always sees its own write; other clients may still read slightly stale data, which is often acceptable.",
     },
     {
       type: "code",
@@ -210,7 +210,7 @@ def test_the_writer_sees_its_write_while_others_may_read_stale():
     {
       type: "text",
       content:
-        "4. asyncio.Condition: wake-ups are hints. Copies Have Obligations introduced Condition and wait_for(). The reason wait_for() exists: being woken only means the state may have changed. With notify_all() and one new item, every waiter wakes, and all but the first find the queue empty again.",
+        "4. asyncio.Condition: wake-ups are hints. Wait for the Signal introduced Condition and wait_for(). The reason wait_for() exists: being woken only means the state may have changed. With notify_all() and one new item, every waiter wakes, and all but the first find the queue empty again.",
     },
     {
       type: "code",
@@ -254,7 +254,7 @@ def test_wait_for_sends_the_second_consumer_back_to_sleep():
     {
       type: "text",
       content:
-        "5. Object lifetime vs resource lifetime. Copies Have Obligations used WeakValueDictionary for registries that should not keep objects alive. The opposite mistake is relying on garbage collection to release resources. weakref.finalize is a useful safety net, but it runs when the object dies, and one forgotten reference keeps it alive indefinitely. Sockets and database connections need an explicit close().",
+        "5. Object lifetime vs resource lifetime. Ghosts in the Registry used WeakValueDictionary for registries that should not keep objects alive. The opposite mistake is relying on garbage collection to release resources. weakref.finalize is a useful safety net, but it runs when the object dies, and one forgotten reference keeps it alive indefinitely. Sockets and database connections need an explicit close().",
     },
     {
       type: "code",

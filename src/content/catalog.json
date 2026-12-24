@@ -6544,61 +6544,58 @@
     "lesson": {
       "id": "lesson-replication-and-quorums-01",
       "slug": "replication-and-quorums",
-      "title": "Copies Have Obligations: Quorums, Replication Lag, and Linearizability",
-      "summary": "October 23 engineering lab: quorum reads and writes, replication lag, checking histories for linearizability, asyncio.Condition, weakref, and parametrized contract fixtures.",
+      "title": "Copies Have Obligations: Quorum Reads and Writes",
+      "summary": "With N replicas, writes that wait for W acknowledgments and reads that ask R replicas meet whenever R + W > N. Prove it by enumeration, then see what overlap doesn't buy: failed writes that appear later, version ties decided by payloads, and a newer read followed by an older one.",
       "category": "distributed-systems",
       "difficulty": "advanced",
-      "estimatedMinutes": 60,
+      "estimatedMinutes": 35,
       "learningObjectives": [
-        "Explain why R + W > N makes read and write quorums overlap, and what overlap does not guarantee",
-        "Reproduce replication lag with a controlled delay and decide how stale reads are handled",
-        "Check a recorded concurrent history for linearizability using real-time order",
-        "Coordinate tasks on shared state with asyncio.Condition and wait_for predicates",
-        "Build registries that do not keep objects alive with weakref",
-        "Run one contract suite against every implementation with parametrized fixtures"
+        "Explain why R + W > N makes every read quorum meet every write quorum, and which assumptions that rests on.",
+        "Predict read and write availability for given N, W and R, and what a failed write leaves behind.",
+        "Choose the newest copy by version, and treat equal versions with different values as a conflict.",
+        "Show a new-old inversion between two reads despite overlapping quorums, and how read repair closes it."
       ],
       "prerequisites": [
-        "Out of Time: Deadlines, Consistency, and Concurrency Limits",
+        "Word Travels Slow: Read-After-Write Consistency",
         "Two Clerks, One Ledger: Optimistic Concurrency Control"
       ],
       "simulationId": "sim-replication-and-quorums-01",
       "quizId": "quiz-replication-and-quorums-01",
+      "codingChallengeId": "challenge-establish-the-quorum",
       "tags": [
         "replication",
         "quorums",
-        "linearizability",
-        "consistency-models",
-        "asyncio",
-        "weakref",
-        "pytest-fixtures"
+        "versioning",
+        "partial-failure",
+        "distributed-systems"
       ],
       "published": true,
-      "version": 1
+      "version": 2
     },
     "simulation": {
       "id": "sim-replication-and-quorums-01",
-      "title": "Three Copies, Three Answers",
+      "title": "Five Copies, One Question",
       "steps": [
         {
-          "id": "quorum-write"
+          "id": "overlap"
         },
         {
-          "id": "quorum-read"
+          "id": "partial"
         },
         {
-          "id": "replica-down"
+          "id": "tie"
         },
         {
-          "id": "replica-read"
+          "id": "inversion"
         },
         {
-          "id": "not-linearizable"
+          "id": "repair"
         }
       ]
     },
     "quiz": {
       "id": "quiz-replication-and-quorums-01",
-      "title": "Replication and Quorums Knowledge Check",
+      "title": "Quorum Reads and Writes Knowledge Check",
       "passingScore": 80,
       "questions": [
         {
@@ -6614,20 +6611,791 @@
           "prompt": "If R + W > N, the system is linearizable."
         },
         {
+          "id": "partial-write",
+          "prompt": "A write reaches 2 of the 3 replicas it needed and the client gets QuorumError. What can a later read return?"
+        },
+        {
+          "id": "version-tie",
+          "prompt": "Two replicas answer (3, \"kp 4.3\") and (3, \"kp 10.0\"). What should the read do?"
+        },
+        {
+          "id": "write-write",
+          "prompt": "Why does W > N/2 matter even when R + W > N already holds?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-establish-the-quorum",
+      "title": "Establish the Quorum: Stage 1 of the Replicated Store",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "validation",
+          "testId": "eq_validation",
+          "name": "Quorum sizes",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "acks",
+          "testId": "eq_write_acknowledgments",
+          "name": "Acknowledgments",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "partial",
+          "testId": "eq_partial_failure",
+          "name": "Partial failure",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "overlap",
+          "testId": "eq_every_read_quorum_sees_the_write",
+          "name": "Every read quorum",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "read-rules",
+          "testId": "eq_read_quorum_rules",
+          "name": "Read quorum rules",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "versions",
+          "testId": "eq_versions_not_payloads",
+          "name": "Versions, not payloads",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "randomized",
+          "testId": "eq_randomized",
+          "name": "Two hundred clusters",
+          "points": 15,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-late-dispatch",
+      "slug": "late-dispatch",
+      "title": "The Late Dispatch: Replication Lag and Read Consistency",
+      "summary": "A replica that is 80 ms behind can serve an old value, miss a new one, or apply updates in the wrong order. Model lag deterministically, keep a client's reads monotonic with a session position, wait behind a version barrier with a bound, and write freshness policies that fail loudly.",
+      "category": "distributed-systems",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 35,
+      "learningObjectives": [
+        "Reproduce stale values, missing values, delayed application and out-of-order delivery with a deterministic lag model.",
+        "Keep a client's reads monotonic with a session position and a version barrier.",
+        "Bound a barrier wait and choose a fallback when it expires.",
+        "Explain why fixed-duration primary routing is a mitigation, and define a freshness policy that refuses data that is too old."
+      ],
+      "prerequisites": [
+        "Copies Have Obligations: Quorum Reads and Writes",
+        "Word Travels Slow: Read-After-Write Consistency",
+        "The Missing Dispatch: Reorder Buffers and Sequence Gaps"
+      ],
+      "simulationId": "sim-late-dispatch",
+      "quizId": "quiz-late-dispatch",
+      "codingChallengeId": "challenge-missing-update",
+      "tags": [
+        "replication-lag",
+        "read-consistency",
+        "monotonic-reads",
+        "version-barriers",
+        "distributed-systems"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-late-dispatch",
+      "title": "Eighty Milliseconds Behind",
+      "steps": [
+        {
+          "id": "stale"
+        },
+        {
+          "id": "missing"
+        },
+        {
+          "id": "order"
+        },
+        {
+          "id": "monotonic"
+        },
+        {
+          "id": "barrier"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-late-dispatch",
+      "title": "The Late Dispatch Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
           "id": "lag",
           "prompt": "A user submits an observation and is redirected to a page that reads from a replica. The page sometimes shows nothing. What is the most direct fix?"
         },
+        {
+          "id": "monotonic",
+          "prompt": "A dashboard shows kp 5.2, then kp 4.3 on the next refresh, though nobody wrote kp 4.3 again. Which guarantee broke?"
+        },
+        {
+          "id": "barrier",
+          "prompt": "What does a version barrier compare before a replica may answer?"
+        },
+        {
+          "id": "fixed-window",
+          "prompt": "Routing a user's reads to the primary for five seconds after each write guarantees read-your-writes."
+        },
+        {
+          "id": "freshness",
+          "prompt": "A dashboard accepts data up to 2 seconds old, and the only replica is 3 seconds behind. Which responses fit a stated freshness policy?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-missing-update",
+      "title": "Deliver the Missing Update: Stage 2 of the Replicated Store",
+      "difficulty": "advanced",
+      "optional": false,
+      "tests": [
+        {
+          "id": "stale",
+          "testId": "me_stale_then_applied",
+          "name": "Stale, then applied",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "missing",
+          "testId": "me_missing_new_value",
+          "name": "Missing new value",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "order",
+          "testId": "me_out_of_order",
+          "name": "Out-of-order delivery",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "independent",
+          "testId": "me_replicas_are_independent",
+          "name": "Independent replicas",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "barrier",
+          "testId": "me_barrier_waits_only_as_long_as_needed",
+          "name": "Version barrier",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "timeout",
+          "testId": "me_barrier_timeout",
+          "name": "Bounded waiting",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "validation",
+          "testId": "me_validation",
+          "name": "Refused requests",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "randomized",
+          "testId": "me_randomized",
+          "name": "A hundred and fifty schedules",
+          "points": 15,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-one-truth-many-copies",
+      "slug": "one-truth-many-copies",
+      "title": "One Truth, Many Copies: Testing Linearizability",
+      "summary": "A history is linearizable if every operation can be placed at one instant inside its own interval, in an order a single register would allow. Check small histories by search, find the new-old inversion that quorum overlap allows, and say exactly what a passing check does and doesn't prove.",
+      "category": "distributed-systems",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 35,
+      "learningObjectives": [
+        "Decide whether a short register history is linearizable from invocation and response intervals.",
+        "Recognise a new-old inversion and explain why each read alone is legal.",
+        "State the scope and cost of a brute-force checker: completed operations, one register, factorial time.",
+        "Distinguish linearizability from sequential consistency, eventual consistency and serializability, and Knossos from Elle."
+      ],
+      "prerequisites": [
+        "Copies Have Obligations: Quorum Reads and Writes",
+        "The Late Dispatch: Replication Lag and Read Consistency",
+        "When Clocks Disagree: Wall, Monotonic, and Logical Time"
+      ],
+      "simulationId": "sim-one-truth-many-copies",
+      "quizId": "quiz-one-truth-many-copies",
+      "codingChallengeId": "challenge-audit-the-register",
+      "tags": [
+        "linearizability",
+        "consistency-models",
+        "history-checking",
+        "testing",
+        "distributed-systems"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-one-truth-many-copies",
+      "title": "The History on Trial",
+      "steps": [
+        {
+          "id": "overlap"
+        },
+        {
+          "id": "stale"
+        },
+        {
+          "id": "inversion"
+        },
+        {
+          "id": "sequential"
+        },
+        {
+          "id": "scope"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-one-truth-many-copies",
+      "title": "One Truth, Many Copies Knowledge Check",
+      "passingScore": 80,
+      "questions": [
         {
           "id": "linearizable-history",
           "prompt": "A register holds 10. write(20) runs from t = 0 to t = 1. A read runs from t = 2 to t = 3. Which results are linearizable?"
         },
         {
+          "id": "inversion",
+          "prompt": "A slow write of 20 spans t = 0 to 10 over an initial 10. One read returns 20 from t = 1 to 2; a later read returns 10 from t = 3 to 4. Is the history linearizable?"
+        },
+        {
+          "id": "complexity",
+          "prompt": "How does a brute-force checker's work grow with the number of operations n?"
+        },
+        {
+          "id": "models",
+          "prompt": "Which model is about multi-object transactions rather than single operations?"
+        },
+        {
+          "id": "knossos-elle",
+          "prompt": "Which pairing is right?"
+        },
+        {
+          "id": "evidence",
+          "prompt": "If a checker accepts every history recorded from a store, the store is linearizable."
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-audit-the-register",
+      "title": "Audit the Register: Stage 3 of the Replicated Store",
+      "difficulty": "advanced",
+      "optional": false,
+      "tests": [
+        {
+          "id": "intervals",
+          "testId": "ar_recorder_intervals",
+          "name": "Recorded intervals",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "rules",
+          "testId": "ar_recorder_rules",
+          "name": "Recorder rules",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "legal",
+          "testId": "ar_overlapping_histories_are_legal",
+          "name": "Legal overlaps",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "illegal",
+          "testId": "ar_stale_read_is_illegal",
+          "name": "Stale reads",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "inversion",
+          "testId": "ar_audit_new_old_inversion",
+          "name": "New-old inversion",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "validation",
+          "testId": "ar_validation",
+          "name": "Malformed histories",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "randomized",
+          "testId": "ar_randomized",
+          "name": "Three hundred histories",
+          "points": 25,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-wait-for-the-signal",
+      "slug": "wait-for-the-signal",
+      "title": "Wait for the Signal: Coordinating Tasks with asyncio.Condition",
+      "summary": "A Condition pairs a lock around shared state with a way to sleep until that state satisfies a predicate. Track replica health by identity, wait with a bound, survive cancellation, and test waiters without a single sleep(0), using a second condition on the same lock.",
+      "category": "python",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 30,
+      "learningObjectives": [
+        "Describe how wait() releases the lock, sleeps, and reacquires it before returning, and why wait_for re-checks its predicate.",
+        "Track state by identity so repeated reports can't satisfy a predicate.",
+        "Bound a wait with asyncio.timeout and keep shared counters correct through timeouts and cancellation.",
+        "Test waiting tasks with explicit synchronization instead of repeated asyncio.sleep(0)."
+      ],
+      "prerequisites": [
+        "Hold Your Horses: Concurrency Limits",
+        "No Taking It Back: Cancellation, Commit, and Rollback",
+        "Copies Have Obligations: Quorum Reads and Writes"
+      ],
+      "simulationId": "sim-wait-for-the-signal",
+      "quizId": "quiz-wait-for-the-signal",
+      "codingChallengeId": "challenge-wait-for-the-signal",
+      "tags": [
+        "asyncio",
+        "condition-variables",
+        "synchronization",
+        "cancellation",
+        "python"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-wait-for-the-signal",
+      "title": "Quorum at the Signal Fire",
+      "steps": [
+        {
+          "id": "duplicate"
+        },
+        {
+          "id": "spurious"
+        },
+        {
+          "id": "cancel"
+        },
+        {
+          "id": "quorum"
+        },
+        {
+          "id": "no-reservation"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-wait-for-the-signal",
+      "title": "Wait for the Signal Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
           "id": "condition",
           "prompt": "Why should code use condition.wait_for(predicate) rather than a bare condition.wait()?"
         },
         {
-          "id": "fixtures-weakref",
+          "id": "identity",
+          "prompt": "A health board increments a counter on every healthy report. What goes wrong?"
+        },
+        {
+          "id": "sync",
+          "prompt": "How should a test confirm that waiters are blocked before it notifies them?"
+        },
+        {
+          "id": "cancel",
+          "prompt": "When a task waiting in condition.wait() is cancelled, its finally block runs with the lock held."
+        },
+        {
+          "id": "reserve",
+          "prompt": "When wait_for_quorum returns, the replicas it reported are guaranteed to stay healthy until the caller uses them."
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-wait-for-the-signal",
+      "title": "Wait for the Signal: A Health Board on asyncio.Condition",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "identity",
+          "testId": "ws_identity",
+          "name": "Identity, not reports",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "satisfied",
+          "testId": "ws_initially_satisfied",
+          "name": "Already satisfied",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "unsatisfied",
+          "testId": "ws_unsatisfying_notification",
+          "name": "Wakeups that change nothing",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "multiple",
+          "testId": "ws_multiple_waiters",
+          "name": "Many waiters",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "unhealthy",
+          "testId": "ws_unhealthy",
+          "name": "Losing health",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "timeout",
+          "testId": "ws_timeout",
+          "name": "Bounded waiting",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "cancel",
+          "testId": "ws_cancellation",
+          "name": "Cancellation",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "snapshot",
+          "testId": "ws_snapshot",
+          "name": "Snapshots",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "validation",
+          "testId": "ws_validation",
+          "name": "Arguments",
+          "points": 10,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-ghosts-in-the-registry",
+      "slug": "ghosts-in-the-registry",
+      "title": "Ghosts in the Registry: Weak References and Object Ownership",
+      "summary": "An ordinary dict owns what it holds. A weak-value registry finds objects without keeping them alive, and forgets them when their owners let go. Learn who owns what, dereference safely, know which objects can be weakly referenced, and close resources explicitly instead of waiting for the collector.",
+      "category": "python",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 25,
+      "learningObjectives": [
+        "Explain which references keep an object alive, and why an ordinary dict registry is an owner.",
+        "Use weakref.ref and WeakValueDictionary, dereferencing once and checking for None.",
+        "Say which objects can be weakly referenced, and why collection timing differs between runtimes and with cycles.",
+        "Separate object reclamation from resource cleanup, and weak registries from TTL or LRU caches."
+      ],
+      "prerequisites": [
+        "Leave No Trace: pytest Fixtures and Resource Lifecycle",
+        "Wait for the Signal: Coordinating Tasks with asyncio.Condition"
+      ],
+      "simulationId": "sim-ghosts-in-the-registry",
+      "quizId": "quiz-ghosts-in-the-registry",
+      "codingChallengeId": "challenge-ghosts-in-the-registry",
+      "tags": [
+        "weak-references",
+        "object-lifetime",
+        "resource-cleanup",
+        "garbage-collection",
+        "python"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-ghosts-in-the-registry",
+      "title": "The Registry That Wouldn't Let Go",
+      "steps": [
+        {
+          "id": "owner"
+        },
+        {
+          "id": "weak"
+        },
+        {
+          "id": "cycle"
+        },
+        {
+          "id": "not-closed"
+        },
+        {
+          "id": "explicit"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-ghosts-in-the-registry",
+      "title": "Ghosts in the Registry Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
+          "id": "owner",
+          "prompt": "A registry stores connections in an ordinary dict. The code that opened a connection drops its last reference. What happens?"
+        },
+        {
+          "id": "weakref",
+          "prompt": "Which statement about WeakValueDictionary is true?"
+        },
+        {
+          "id": "deref",
+          "prompt": "What is the safe way to use a weakref.ref r?"
+        },
+        {
+          "id": "eligibility",
+          "prompt": "Which can be weakly referenced?"
+        },
+        {
+          "id": "cache",
+          "prompt": "A WeakValueDictionary of computed results is a good substitute for an LRU cache."
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-ghosts-in-the-registry",
+      "title": "Ghosts in the Registry: Find Connections Without Owning Them",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "positive",
+          "testId": "gr_positive_ownership",
+          "name": "Alive while owned",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "negative",
+          "testId": "gr_negative_ownership",
+          "name": "Gone when released",
+          "points": 20,
+          "visibility": "public"
+        },
+        {
+          "id": "get",
+          "testId": "gr_get_is_safe",
+          "name": "Safe lookups",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "names",
+          "testId": "gr_names_skip_the_dead",
+          "name": "Live names",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "replace",
+          "testId": "gr_replace",
+          "name": "Replacement",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "close",
+          "testId": "gr_close_all",
+          "name": "Explicit cleanup",
+          "points": 20,
+          "visibility": "hidden"
+        },
+        {
+          "id": "eligibility",
+          "testId": "gr_eligibility",
+          "name": "Eligibility",
+          "points": 10,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-one-contract",
+      "slug": "one-contract",
+      "title": "One Contract, Many Implementations: Parametrized Fixtures",
+      "summary": "Write the contract first, then run one suite against every implementation with a parametrized fixture: the in-memory fake and the SQLite adapter. Readable IDs, function scope, reliable teardown, and an edge-case table catch the fake that trims your strings; implementation-specific tests cover the rest.",
+      "category": "python",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 30,
+      "learningObjectives": [
+        "State a repository's behavioural contract before writing implementations or tests.",
+        "Run one contract suite against several implementations with fixture params, request.param and readable IDs.",
+        "Give each test a fresh instance with yield-fixture teardown, and explain what a wider fixture scope would share.",
+        "Expose a defective fake with edge cases, and keep persistence and transaction tests implementation-specific."
+      ],
+      "prerequisites": [
+        "Leave No Trace: pytest Fixtures and Resource Lifecycle",
+        "Terms of the Treaty: Service Contracts and Compatibility"
+      ],
+      "simulationId": "sim-one-contract",
+      "quizId": "quiz-one-contract",
+      "codingChallengeId": "challenge-one-contract",
+      "tags": [
+        "pytest",
+        "fixtures",
+        "contract-testing",
+        "test-doubles",
+        "testing"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-one-contract",
+      "title": "The Fake That Tidied Up",
+      "steps": [
+        {
+          "id": "green"
+        },
+        {
+          "id": "contract"
+        },
+        {
+          "id": "scope"
+        },
+        {
+          "id": "teardown"
+        },
+        {
+          "id": "specific"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-one-contract",
+      "title": "One Contract Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
+          "id": "contract-suite",
           "prompt": "Which statements are true?"
+        },
+        {
+          "id": "teardown",
+          "prompt": "Where does a yield fixture's teardown go, and when does it run?"
+        },
+        {
+          "id": "scope",
+          "prompt": "A repository fixture is changed from function scope to module scope. What risk appears?"
+        },
+        {
+          "id": "defective-fake",
+          "prompt": "A fake passes every test with ordinary values. Which addition is most likely to expose a fake that 'cleans up' input?"
+        },
+        {
+          "id": "finite",
+          "prompt": "If the in-memory fake passes the same contract suite as the SQLite adapter, the two are equivalent."
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-one-contract",
+      "title": "One Contract: Catch the Fake That Lies",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "correct",
+          "testId": "oc_correct_repositories_pass",
+          "name": "Real implementations pass",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "values",
+          "testId": "oc_value_defects",
+          "name": "Value defects",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "keys",
+          "testId": "oc_key_defects",
+          "name": "Key defects",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "exceptions",
+          "testId": "oc_exceptions_are_failures",
+          "name": "Exceptions and empty answers",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "fresh",
+          "testId": "oc_fresh_instances",
+          "name": "Fresh instances",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "teardown",
+          "testId": "oc_teardown",
+          "name": "Teardown",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "close-fails",
+          "testId": "oc_close_failures",
+          "name": "Failing teardown",
+          "points": 10,
+          "visibility": "hidden"
         }
       ]
     }
@@ -6650,7 +7418,7 @@
         "Verify that async dependencies were awaited, not just called"
       ],
       "prerequisites": [
-        "Copies Have Obligations: Quorums, Replication Lag, and Linearizability",
+        "Copies Have Obligations: Quorum Reads and Writes",
         "Fail Closed or Degrade Gracefully?"
       ],
       "simulationId": "sim-data-distribution-and-repair-01",
@@ -7649,7 +8417,7 @@
       ],
       "prerequisites": [
         "The Dispatch That Never Left: Transactional Outboxes",
-        "Copies Have Obligations: Quorums, Replication Lag, and Linearizability",
+        "The Late Dispatch: Replication Lag and Read Consistency",
         "The Expiring Claim: Leases, Clocks, Deadlocks, and Transaction Retries"
       ],
       "simulationId": "sim-what-happened-vs-known-01",

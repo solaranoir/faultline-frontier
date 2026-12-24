@@ -61,12 +61,14 @@ describe("Faultline Frontier", () => {
       "Both Sides of the Boundary: The Radio Observation Relay",
       "When Clocks Disagree: Wall, Monotonic, and Logical Time",
       "Recovery Is the Normal Path: Sagas and Compensating Transactions",
+      "Copies Have Obligations: Quorum Reads and Writes",
+      "One Contract, Many Implementations: Parametrized Fixtures",
     ]) {
       expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
     }
     // Held back until their refactors land (src/content/release.ts).
     for (const title of [
-      "Copies Have Obligations: Quorums, Replication Lag, and Linearizability",
+      "Redundancy Is Not Resilience: Hash Rings, Anti-Entropy, and Partial Failures",
     ]) {
       expect(screen.getByRole("article", { name: `${title}, not ready yet` })).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: title })).not.toBeInTheDocument();

@@ -612,7 +612,7 @@ def test_the_enum_alone_does_not_stop_a_bad_transition():
       type: "callout",
       variant: "tip",
       content:
-        "Waiting on an asyncio.Condition (Copies Have Obligations) is also a cancellation point. A task cancelled inside condition.wait_for() re-acquires the lock before CancelledError propagates, so the async with block still releases it cleanly. Include a cancelled waiter in your coordination tests.",
+        "Waiting on an asyncio.Condition (Wait for the Signal) is also a cancellation point. A task cancelled inside condition.wait_for() re-acquires the lock before CancelledError propagates, so the async with block still releases it cleanly. Include a cancelled waiter in your coordination tests.",
     },
 
     // Lab

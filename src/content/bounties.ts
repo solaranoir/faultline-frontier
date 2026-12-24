@@ -44,9 +44,14 @@ import {
  * decomposed from Atomicity Has Boundaries, gives its radio observation relay
  * lab a challenge, and moves later lessons' requirements the same way
  * (issue 329); 11, adds the two lessons split from The Green Dashboard
- * Incident and moves its requirements to them (issue 326).
+ * Incident and moves its requirements to them (issue 326); 12, adds The
+ * Missing Dispatch and Yesterday's Orders (issue 330); 13, adds the four
+ * lessons split from Sagas and Clock Skew and gives sagas a challenge (issue
+ * 337); 14, adds the five lessons split from Copies Have Obligations, gives
+ * it the first replicated-store challenge, and moves its requirement from
+ * the retired Out of Time title to Word Travels Slow (issue 334).
  */
-export const BOUNTY_CATALOG_VERSION = 13;
+export const BOUNTY_CATALOG_VERSION = 14;
 
 const quiz = (
   ref: string,
@@ -399,11 +404,54 @@ export const bountyInputs: readonly BountyInput[] = [
     "distributed-systems-failure-recovery-01",
     "transactional-outbox",
   ]),
-  // Copies Have Obligations
+  // Copies Have Obligations. Issue 334
   quiz("replication-and-quorums", "deputy", "Quorum Counter", [
-    "deadlines-and-concurrency",
+    "read-after-write-consistency",
     "optimistic-concurrency",
   ]),
+  challenge("replication-and-quorums", "deputy", "Quorum Keeper", [
+    "read-after-write-consistency",
+    "optimistic-concurrency",
+  ]),
+  // The Late Dispatch. Issue 334
+  quiz("late-dispatch", "greenhorn", "Lag Reader", [
+    "replication-and-quorums",
+    "read-after-write-consistency",
+    "missing-dispatch",
+  ]),
+  challenge("late-dispatch", "marshal", "Barrier Marshal", [
+    "replication-and-quorums",
+    "read-after-write-consistency",
+    "missing-dispatch",
+  ]),
+  // One Truth, Many Copies. Issue 334
+  quiz("one-truth-many-copies", "greenhorn", "History Reader", [
+    "replication-and-quorums",
+    "late-dispatch",
+    "clocks-disagree",
+  ]),
+  challenge("one-truth-many-copies", "marshal", "Register Auditor", [
+    "replication-and-quorums",
+    "late-dispatch",
+    "clocks-disagree",
+  ]),
+  // Wait for the Signal. Issue 334
+  quiz("wait-for-the-signal", "greenhorn", "Signal Watcher", [
+    "concurrency-limits",
+    "cancellation-and-rollback",
+    "replication-and-quorums",
+  ]),
+  challenge("wait-for-the-signal", "deputy", "Signal Keeper", [
+    "concurrency-limits",
+    "cancellation-and-rollback",
+    "replication-and-quorums",
+  ]),
+  // Ghosts in the Registry. Issue 334
+  quiz("ghosts-in-the-registry", "greenhorn", "Ghost Spotter", ["pytest-fixtures", "wait-for-the-signal"]),
+  challenge("ghosts-in-the-registry", "deputy", "Registry Warden", ["pytest-fixtures", "wait-for-the-signal"]),
+  // One Contract, Many Implementations. Issue 334
+  quiz("one-contract", "greenhorn", "Contract Reader", ["pytest-fixtures", "service-contracts"]),
+  challenge("one-contract", "deputy", "Fake Finder", ["pytest-fixtures", "service-contracts"]),
   // Redundancy Is Not Resilience
   quiz("data-distribution-and-repair", "deputy", "Ring Mender", [
     "replication-and-quorums",

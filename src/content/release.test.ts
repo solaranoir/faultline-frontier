@@ -59,6 +59,12 @@ describe("ready lessons (temporary)", () => {
       "preserve-the-contract",
       "dispatch-manifest",
       "sagas-and-clock-skew",
+      "replication-and-quorums",
+      "late-dispatch",
+      "one-truth-many-copies",
+      "wait-for-the-signal",
+      "ghosts-in-the-registry",
+      "one-contract",
     ]);
   });
 });
