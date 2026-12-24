@@ -75,6 +75,49 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-audit-the-register": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Audit the Register: stage 3 of the replicated store (issue 334).\n\nScope: completed, successful operations on one read-write register, with every\ntimestamp from the one injected clock. Pending operations are recorded but left\nout of history(); an unfinished write might or might not have taken effect, which\nthis checker does not model. Passing histories are evidence, not proof.\n\"\"\"\nfrom collections.abc import Callable\nfrom typing import NamedTuple\n\n\nclass Op(NamedTuple):\n    client: str\n    kind: str          # \"write\" or \"read\"\n    value: int         # the value written, or the value the read returned\n    start: float       # invocation time\n    end: float         # response time\n\n\ndef validate(history: list[Op]) -> None:\n    # TODO: ValueError for an unknown kind or an operation that ends before it starts.\n    raise NotImplementedError\n\n\nclass Recorder:\n    def __init__(self, clock: Callable[[], float]) -> None:\n        self.clock = clock\n\n    def invoke(self, client: str, kind: str, value: int | None = None) -> int:\n        raise NotImplementedError\n\n    def complete(self, op_id: int, value: int | None = None) -> None:\n        raise NotImplementedError\n\n    def pending(self) -> list[int]:\n        raise NotImplementedError\n\n    def history(self) -> list[Op]:\n        raise NotImplementedError\n\n\ndef linearization(history: list[Op], initial: int) -> list[Op] | None:\n    # TODO: one order of the operations that respects real time and the register\n    # specification (each read returns the latest preceding write, or initial), or None.\n    raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "ar_recorder_intervals",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "ar_recorder_rules",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ar_overlapping_histories_are_legal",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ar_stale_read_is_illegal",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ar_audit_new_old_inversion",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ar_validation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 25,
+        "testId": "ar_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 15
+  },
   "challenge-backpressure-and-queues": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -652,6 +695,49 @@
     ],
     "timeLimitSeconds": 5
   },
+  "challenge-establish-the-quorum": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Establish the Quorum: stage 1 of the replicated store (issue 334).\n\nSimulator assumptions: one coordinator assigns versions; the replica list and its\norder are fixed; a replica that is up applies a write immediately and keeps it;\na replica that is down neither applies writes nor answers reads. Nothing here is\ndurable or linearizable: stage 3 shows why.\n\"\"\"\nfrom dataclasses import dataclass, field\n\n\nclass QuorumError(Exception):\n    \"\"\"Fewer replicas answered than the quorum requires.\"\"\"\n\n\nclass ConflictError(Exception):\n    \"\"\"Replicas hold different values under the same version.\"\"\"\n\n\n@dataclass(frozen=True)\nclass Stamped:\n    version: int\n    value: str\n\n\n@dataclass\nclass Replica:\n    name: str\n    up: bool = True\n    data: dict[str, Stamped] = field(default_factory=dict)\n\n\nclass QuorumStore:\n    \"\"\"A single coordinator over independent replicas: a teaching model, not a database.\"\"\"\n\n    def __init__(self, replicas: list[Replica], w: int, r: int) -> None:\n        # TODO: validate (see the instructions), then keep the replicas, w and r.\n        raise NotImplementedError\n\n    def put(self, key: str, value: str) -> tuple[int, int]:\n        # TODO: take the key's next version (even if this write fails), apply it to\n        # every replica that is up, and return (version, acks), or raise QuorumError.\n        raise NotImplementedError\n\n    def get(self, key: str) -> str | None:\n        # TODO: ask the first r replicas that are up; compare versions, never values.\n        raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "eq_validation",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "eq_write_acknowledgments",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "eq_partial_failure",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "eq_every_read_quorum_sees_the_write",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "eq_read_quorum_rules",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "eq_versions_not_payloads",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "eq_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-exception-groups": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -846,6 +932,49 @@
       }
     ],
     "timeLimitSeconds": 5
+  },
+  "challenge-ghosts-in-the-registry": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Ghosts in the Registry: a connection registry that owns nothing (issue 334).\"\"\"\nimport weakref\n\n\nclass ConnectionRegistry:\n    \"\"\"Finds live connections by name without keeping any of them alive.\"\"\"\n\n    def __init__(self) -> None:\n        # TODO: hold connections without owning them.\n        pass\n\n    def register(self, name: str, connection: object) -> None:\n        raise NotImplementedError\n\n    def get(self, name: str) -> object | None:\n        raise NotImplementedError\n\n    def names(self) -> list[str]:\n        raise NotImplementedError\n\n    def __len__(self) -> int:\n        raise NotImplementedError\n\n    def close_all(self) -> int:\n        raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "gr_positive_ownership",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "gr_negative_ownership",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "gr_get_is_safe",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "gr_names_skip_the_dead",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "gr_replace",
+        "visibility": "hidden"
+      },
+      {
+        "points": 20,
+        "testId": "gr_close_all",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "gr_eligibility",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
   },
   "challenge-green-dashboard": {
     "memoryLimitMb": 128,
@@ -1143,6 +1272,54 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-missing-update": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Deliver the Missing Update: stage 2 of the replicated store (issue 334).\n\nSimulator assumptions: one primary commits writes in LSN order and is never behind;\neach replica receives every entry exactly once, after the delay the test chooses,\npossibly out of order; nothing is lost and nothing fails. Time moves only through\nthe supplied Scheduler. This models replication lag; it is not a database.\n\"\"\"\nimport heapq\nfrom collections.abc import Callable\n\n\nclass StaleReadError(Exception):\n    \"\"\"The replica did not reach the required LSN within the wait budget.\"\"\"\n\n\nclass Scheduler:\n    \"\"\"Supplied: a deterministic clock with a queue of timed actions. Don't change it.\"\"\"\n\n    def __init__(self) -> None:\n        self.now = 0.0\n        self._queue: list[tuple[float, int, Callable[[], None]]] = []\n        self._seq = 0\n\n    def call_at(self, when: float, action: Callable[[], None]) -> None:\n        if when < self.now:\n            raise ValueError(\"cannot schedule in the past\")\n        heapq.heappush(self._queue, (when, self._seq, action))\n        self._seq += 1\n\n    def next_event(self) -> float | None:\n        return self._queue[0][0] if self._queue else None\n\n    def run_until(self, when: float) -> None:\n        \"\"\"Run every action due at or before `when`, in time order, then set now = when.\"\"\"\n        while self._queue and self._queue[0][0] <= when:\n            at, _, action = heapq.heappop(self._queue)\n            self.now = at\n            action()\n        self.now = max(self.now, when)\n\n\nclass LaggingStore:\n    def __init__(self, scheduler: Scheduler, replica_names: list[str],\n                 delay: Callable[[str, int], float]) -> None:\n        # TODO: one primary and one independent copy per replica name.\n        raise NotImplementedError\n\n    def write(self, key: str, value: str) -> int:\n        # TODO: commit on the primary, schedule delivery to every replica, return the LSN.\n        raise NotImplementedError\n\n    def applied(self, name: str) -> int:\n        raise NotImplementedError\n\n    def primary_value(self, key: str) -> str | None:\n        raise NotImplementedError\n\n    def replica_value(self, name: str, key: str) -> str | None:\n        raise NotImplementedError\n\n    def read(self, name: str, key: str, min_lsn: int = 0, timeout: float = 0.0) -> str | None:\n        # TODO: a version barrier with bounded waiting. Never return data from behind min_lsn.\n        raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "me_stale_then_applied",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "me_missing_new_value",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "me_out_of_order",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "me_replicas_are_independent",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "me_barrier_waits_only_as_long_as_needed",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "me_barrier_timeout",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "me_validation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "me_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-noisy-neighbor": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -1286,6 +1463,49 @@
       }
     ],
     "timeLimitSeconds": 15
+  },
+  "challenge-one-contract": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"One Contract, Many Implementations: a contract checker for repositories (issue 334).\n\nThe contract: put(key, value) stores a string under a string key, replacing any\nearlier value; get(key) returns exactly the string stored last, or None if the\nkey was never stored. Keys are independent, and so are repositories. Empty\nstrings, whitespace, Unicode and punctuation are ordinary data. close() releases\nresources. Passing every check is evidence of equivalence, not proof.\n\"\"\"\nfrom collections.abc import Callable\n\nCHECKS = [\n    \"round_trip\",\n    \"missing_key\",\n    \"overwrite\",\n    \"independent_keys\",\n    \"empty_string\",\n    \"whitespace\",\n    \"unicode\",\n    \"special_characters\",\n    \"fresh_instance\",\n]\n\n\ndef check_contract(factory: Callable[[], object]) -> list[str]:\n    \"\"\"Run every check in CHECKS on fresh repositories from factory(); return the\n    names of the checks that failed, in CHECKS order. Close every repository.\"\"\"\n    raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "oc_correct_repositories_pass",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "oc_value_defects",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "oc_key_defects",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "oc_exceptions_are_failures",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "oc_fresh_instances",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "oc_teardown",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "oc_close_failures",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
   },
   "challenge-optimistic-concurrency": {
     "memoryLimitMb": 128,
@@ -2240,6 +2460,59 @@
       }
     ],
     "timeLimitSeconds": 10
+  },
+  "challenge-wait-for-the-signal": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Wait for the Signal: a replica health board on asyncio.Condition (issue 334).\"\"\"\nimport asyncio\n\n\nclass HealthBoard:\n    def __init__(self) -> None:\n        lock = asyncio.Lock()\n        self.changed = asyncio.Condition(lock)   # health changed: wakes waiters\n        self.checked = asyncio.Condition(lock)   # a waiter checked its predicate: wakes observers\n        self.checks = 0\n        self.waiting = 0\n        # TODO: track healthy replicas by name.\n\n    @property\n    def healthy(self) -> frozenset[str]:\n        raise NotImplementedError\n\n    async def mark_healthy(self, name: str) -> None:\n        raise NotImplementedError\n\n    async def mark_unhealthy(self, name: str) -> None:\n        raise NotImplementedError\n\n    async def wait_for_quorum(self, needed: int, timeout: float) -> frozenset[str]:\n        raise NotImplementedError\n\n    async def wait_until_healthy(self, name: str, timeout: float) -> frozenset[str]:\n        raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "ws_identity",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "ws_initially_satisfied",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ws_unsatisfying_notification",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ws_multiple_waiters",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ws_unhealthy",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ws_timeout",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ws_cancellation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ws_snapshot",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ws_validation",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 15
   },
   "challenge-warmup-dedupe": {
     "memoryLimitMb": 128,
