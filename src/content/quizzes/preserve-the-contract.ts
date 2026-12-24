@@ -1,6 +1,6 @@
 import { QuizSchema } from "../../schemas/quiz";
 
-/** Preserve the Contract: ParamSpec and Typed Decorators (issue 337). */
+/** Preserve the Contract: ParamSpec Decorators (issue 337). */
 export const preserveTheContractQuiz = QuizSchema.parse({
   id: "quiz-preserve-the-contract",
   title: "Preserve the Contract Knowledge Check",

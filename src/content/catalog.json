@@ -6086,7 +6086,7 @@
     "lesson": {
       "id": "lesson-preserve-the-contract",
       "slug": "preserve-the-contract",
-      "title": "Preserve the Contract: ParamSpec and Typed Decorators",
+      "title": "Preserve the Contract: ParamSpec Decorators",
       "summary": "A decorator typed with Callable[..., Any] erases the wrapped function's signature: wrong calls type-check and the return type becomes Any. ParamSpec and TypeVar carry both through. Learn what that preserves statically, what functools.wraps preserves at runtime, and what neither checks.",
       "category": "python",
       "difficulty": "intermediate",
@@ -6231,7 +6231,7 @@
     "lesson": {
       "id": "lesson-dispatch-manifest",
       "slug": "dispatch-manifest",
-      "title": "The Dispatch Manifest: TypedDict and Boundary Validation",
+      "title": "The Dispatch Manifest: TypedDict at the Boundary",
       "summary": "A missing key and a key set to None are different facts, and TypedDict can say which one a field allows. Learn total=False, Required, NotRequired and nullable values, where mypy's checks stop, and why a TypedDict still needs validating where JSON enters.",
       "category": "python",
       "difficulty": "intermediate",
@@ -6242,7 +6242,7 @@
         "Explain why TypedDict checks nothing at runtime, and validate untrusted dictionaries at the boundary."
       ],
       "prerequisites": [
-        "Preserve the Contract: ParamSpec and Typed Decorators",
+        "Preserve the Contract: ParamSpec Decorators",
         "Terms of the Treaty: Service Contracts and Compatibility"
       ],
       "simulationId": "sim-dispatch-manifest",
@@ -6380,7 +6380,7 @@
         "When Everything Works Until It Doesn't",
         "The Dispatch That Never Left: Transactional Outboxes",
         "When Clocks Disagree: Wall, Monotonic, and Logical Time",
-        "The Dispatch Manifest: TypedDict and Boundary Validation"
+        "The Dispatch Manifest: TypedDict at the Boundary"
       ],
       "simulationId": "sim-sagas-and-clock-skew-01",
       "quizId": "quiz-sagas-and-clock-skew-01",

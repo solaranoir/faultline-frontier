@@ -4,7 +4,7 @@ import { LessonSchema } from "../../schemas/lesson";
 export const dispatchManifestLesson = LessonSchema.parse({
   id: "lesson-dispatch-manifest",
   slug: "dispatch-manifest",
-  title: "The Dispatch Manifest: TypedDict and Boundary Validation",
+  title: "The Dispatch Manifest: TypedDict at the Boundary",
   summary:
     "A missing key and a key set to None are different facts, and TypedDict can say which one a field allows. Learn total=False, Required, NotRequired and nullable values, where mypy's checks stop, and why a TypedDict still needs validating where JSON enters.",
   category: "python",
@@ -17,7 +17,7 @@ export const dispatchManifestLesson = LessonSchema.parse({
     "Explain why TypedDict checks nothing at runtime, and validate untrusted dictionaries at the boundary.",
   ],
   prerequisites: [
-    "Preserve the Contract: ParamSpec and Typed Decorators",
+    "Preserve the Contract: ParamSpec Decorators",
     "Terms of the Treaty: Service Contracts and Compatibility",
   ],
   content: [

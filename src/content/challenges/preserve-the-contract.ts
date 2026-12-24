@@ -1,6 +1,6 @@
 import { CodingChallengeSchema } from "../../schemas";
 
-/** The Proving Grounds for Preserve the Contract: ParamSpec and Typed Decorators (issue 337): retry and audit decorators that keep the wrapped function's signature and metadata. */
+/** The Proving Grounds for Preserve the Contract: ParamSpec Decorators (issue 337): retry and audit decorators that keep the wrapped function's signature and metadata. */
 export const preserveTheContractChallenge = CodingChallengeSchema.parse({
   "id": "challenge-preserve-the-contract",
   "title": "Preserve the Contract: Decorators That Keep Their Promises",

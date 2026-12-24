@@ -1,6 +1,6 @@
 import { QuizSchema } from "../../schemas/quiz";
 
-/** The Dispatch Manifest: TypedDict and Boundary Validation (issue 337). */
+/** The Dispatch Manifest: TypedDict at the Boundary (issue 337). */
 export const dispatchManifestQuiz = QuizSchema.parse({
   id: "quiz-dispatch-manifest",
   title: "The Dispatch Manifest Knowledge Check",

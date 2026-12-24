@@ -1,6 +1,6 @@
 import { SimulationSchema } from "../../schemas/simulation";
 
-/** The Dispatch Manifest: TypedDict and Boundary Validation (issue 337). */
+/** The Dispatch Manifest: TypedDict at the Boundary (issue 337). */
 export const dispatchManifestSimulation = SimulationSchema.parse({
   id: "sim-dispatch-manifest",
   title: "The Report That Hit a Missing Key",

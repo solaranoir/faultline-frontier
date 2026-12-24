@@ -21,7 +21,7 @@ export const sagasAndClockSkewLesson = LessonSchema.parse({
     "When Everything Works Until It Doesn't",
     "The Dispatch That Never Left: Transactional Outboxes",
     "When Clocks Disagree: Wall, Monotonic, and Logical Time",
-    "The Dispatch Manifest: TypedDict and Boundary Validation",
+    "The Dispatch Manifest: TypedDict at the Boundary",
   ],
   content: [
     {

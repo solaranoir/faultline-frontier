@@ -1,6 +1,6 @@
 import { CodingChallengeSchema } from "../../schemas";
 
-/** The Proving Grounds for The Dispatch Manifest: TypedDict and Boundary Validation (issue 337): absent keys, null values and runtime checks where JSON enters. */
+/** The Proving Grounds for The Dispatch Manifest: TypedDict at the Boundary (issue 337): absent keys, null values and runtime checks where JSON enters. */
 export const dispatchManifestChallenge = CodingChallengeSchema.parse({
   "id": "challenge-dispatch-manifest",
   "title": "The Dispatch Manifest: Absent Is Not Null",

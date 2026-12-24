@@ -4,7 +4,7 @@ import { LessonSchema } from "../../schemas/lesson";
 export const preserveTheContractLesson = LessonSchema.parse({
   id: "lesson-preserve-the-contract",
   slug: "preserve-the-contract",
-  title: "Preserve the Contract: ParamSpec and Typed Decorators",
+  title: "Preserve the Contract: ParamSpec Decorators",
   summary:
     "A decorator typed with Callable[..., Any] erases the wrapped function's signature: wrong calls type-check and the return type becomes Any. ParamSpec and TypeVar carry both through. Learn what that preserves statically, what functools.wraps preserves at runtime, and what neither checks.",
   category: "python",

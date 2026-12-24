@@ -1,6 +1,6 @@
 import { SimulationSchema } from "../../schemas/simulation";
 
-/** Preserve the Contract: ParamSpec and Typed Decorators (issue 337). */
+/** Preserve the Contract: ParamSpec Decorators (issue 337). */
 export const preserveTheContractSimulation = SimulationSchema.parse({
   id: "sim-preserve-the-contract",
   title: "The Decorator That Hid the Bug",

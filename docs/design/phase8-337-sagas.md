@@ -40,8 +40,8 @@ It also had a TODO-style lab and a seven-question quiz.
 | --- | --- | --- | --- | --- |
 | 43 | `clocks-disagree` | When Clocks Disagree: Wall, Monotonic, and Logical Time | `challenge-clocks-disagree` | 30 |
 | 44 | `find-the-counterexample` | Find the Counterexample: Property-Based Testing | `challenge-find-the-counterexample` | 35 |
-| 45 | `preserve-the-contract` | Preserve the Contract: ParamSpec and Typed Decorators | `challenge-preserve-the-contract` | 25 |
-| 46 | `dispatch-manifest` | The Dispatch Manifest: TypedDict and Boundary Validation | `challenge-dispatch-manifest` | 25 |
+| 45 | `preserve-the-contract` | Preserve the Contract: ParamSpec Decorators | `challenge-preserve-the-contract` | 25 |
+| 46 | `dispatch-manifest` | The Dispatch Manifest: TypedDict at the Boundary | `challenge-dispatch-manifest` | 25 |
 | 47 | `sagas-and-clock-skew` (v2) | Recovery Is the Normal Path: Sagas and Compensating Transactions | `challenge-order-saga` | 40 |
 | — | `service-contracts` (v2) | Terms of the Treaty, plus section 10, "Patching without lying" | unchanged | 47 → 57 |
 
