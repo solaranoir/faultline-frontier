@@ -46,7 +46,7 @@ import {
  * (issue 329); 11, adds the two lessons split from The Green Dashboard
  * Incident and moves its requirements to them (issue 326).
  */
-export const BOUNTY_CATALOG_VERSION = 12;
+export const BOUNTY_CATALOG_VERSION = 13;
 
 const quiz = (
   ref: string,
@@ -378,8 +378,24 @@ export const bountyInputs: readonly BountyInput[] = [
   // Yesterday's Orders: Version-Aware Caching. Issue 330
   quiz("yesterdays-orders", "greenhorn", "Order Clerk", ["dataclasses-and-value-objects"]),
   challenge("yesterdays-orders", "deputy", "Seal Keeper", ["dataclasses-and-value-objects"]),
+  // When Clocks Disagree. Issue 337
+  quiz("clocks-disagree", "greenhorn", "Clock Reader", ["out-of-order", "missing-dispatch"]),
+  challenge("clocks-disagree", "deputy", "Timekeeper", ["out-of-order", "missing-dispatch"]),
+  // Find the Counterexample. Issue 337
+  quiz("find-the-counterexample", "greenhorn", "Bucket Prober", ["pytest-fixtures"]),
+  challenge("find-the-counterexample", "deputy", "Counterexample Scout", ["pytest-fixtures"]),
+  // Preserve the Contract. Issue 337
+  quiz("preserve-the-contract", "greenhorn", "Signature Clerk", ["configured-callables-and-errors"]),
+  challenge("preserve-the-contract", "deputy", "Contract Keeper", ["configured-callables-and-errors"]),
+  // The Dispatch Manifest. Issue 337
+  quiz("dispatch-manifest", "greenhorn", "Manifest Checker", ["service-contracts"]),
+  challenge("dispatch-manifest", "deputy", "Manifest Warden", ["service-contracts"]),
   // Recovery Is the Normal Path
   quiz("sagas-and-clock-skew", "greenhorn", "Saga Teller", [
+    "distributed-systems-failure-recovery-01",
+    "transactional-outbox",
+  ]),
+  challenge("sagas-and-clock-skew", "marshal", "Saga Marshal", [
     "distributed-systems-failure-recovery-01",
     "transactional-outbox",
   ]),

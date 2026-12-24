@@ -790,5 +790,37 @@
     "status": "pending-original-art",
     "concept": "orders carved, not pencilled",
     "composition": "Order desk where a wax-sealed order card rests in a small glass case, while a loose copy of the same card lying beside it has been scribbled over and smudged"
+  },
+  "clocks-disagree": {
+    "family": "signal-basin",
+    "fallback": "families/signal-basin.svg",
+    "missionTarget": "lessons/clocks-disagree.webp",
+    "status": "pending-original-art",
+    "concept": "two stations, two clocks, one message",
+    "composition": "Two telegraph stations on opposite mesas at dusk, each with a wall clock whose hands point to visibly different hours, a single wire strung between them carrying a glowing spark from one station to the other"
+  },
+  "find-the-counterexample": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/find-the-counterexample.webp",
+    "status": "pending-original-art",
+    "concept": "testing the bucket until it breaks",
+    "composition": "Assayer's bench where a brass rain bucket with a spout is being tested: a row of identical pebbles is fed into it from a chute while a simpler wooden twin bucket beside it receives the same pebbles, and a magnifying glass rests on the single pebble where the two buckets disagree"
+  },
+  "preserve-the-contract": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/preserve-the-contract.webp",
+    "status": "pending-original-art",
+    "concept": "a wrapper that hides nothing",
+    "composition": "Saddlemaker's bench where a leather sleeve is being fitted over a stamped brass plate, the sleeve cut with open windows so every engraved mark on the plate still shows through, a discarded opaque sleeve lying crumpled beside it"
+  },
+  "dispatch-manifest": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/dispatch-manifest.webp",
+    "status": "pending-original-art",
+    "concept": "absent is not empty",
+    "composition": "Freight depot shelf of labelled pigeonholes for a dispatch manifest: most hold rolled papers, one pigeonhole is simply bare, and another holds a deliberately blank card tied with string, a clerk's lantern lighting the difference between the two"
   }
 }

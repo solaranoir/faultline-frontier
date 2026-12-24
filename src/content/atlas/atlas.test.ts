@@ -35,10 +35,10 @@ describe("territories", () => {
     }
     expect(counts).toEqual({
       "breaker-ridge": 12,
-      "signal-basin": 10,
+      "signal-basin": 11,
       "deadlock-canyon": 6,
       "phantom-flats": 15,
-      "the-forge": 13,
+      "the-forge": 16,
       "the-last-outpost": 7,
     });
   });

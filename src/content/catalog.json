@@ -3254,14 +3254,14 @@
       "summary": "The solar data provider renamed kp_index to kp, and the forecast desk's contract test stayed green while production broke, because it checked a response recorded in September. Decide how strictly to read what a provider sends, tell additive changes from breaking ones, and pick the verification that actually sees the provider's next release.",
       "category": "distributed-systems",
       "difficulty": "intermediate",
-      "estimatedMinutes": 47,
+      "estimatedMinutes": 57,
       "learningObjectives": [
         "Describe a service contract as fields, types, units, meaning and error behavior, not only a schema",
         "Validate provider responses at the boundary, and choose strict or tolerant reader policies and explicit coercion rules",
         "Classify schema changes as additive or breaking, including semantic and unit changes that keep the same shape",
         "Distinguish runtime validation, recorded fixture tests, sandbox verification, consumer-driven contracts and end-to-end tests by what each can detect",
         "Write parametrized compatibility tests with complete fixtures, and explain provider verification and Pact conceptually",
-        "Use spec, spec_set and autospec so mocks reject calls the real dependency would reject, and know what they still cannot check"
+        "Use autospec, patch targets and side_effect so mocks reject calls the real dependency would reject, fail the way it fails, and replace only the dependency, and know when a fake or an integration test proves more"
       ],
       "prerequisites": [
         "A Badge Without a Bloodline"
@@ -3277,7 +3277,7 @@
         "validation"
       ],
       "published": true,
-      "version": 1
+      "version": 2
     },
     "simulation": {
       "id": "sim-service-contracts",
@@ -3332,6 +3332,10 @@
         {
           "id": "autospec",
           "prompt": "Code calls gateway.charge(\"acct-123\") but the real method needs an amount. With patch.object(..., autospec=True), the test:"
+        },
+        {
+          "id": "patch-where",
+          "prompt": "service.py does from external_api import fetch_data. Which patch target makes get_observations() use the mock?"
         }
       ]
     },
@@ -5789,37 +5793,607 @@
   },
   {
     "lesson": {
-      "id": "lesson-sagas-and-clock-skew-01",
-      "slug": "sagas-and-clock-skew",
-      "title": "Recovery Is the Normal Path: Sagas, Clock Skew, and Type Safety",
-      "summary": "October 21 engineering lab: sagas with compensating actions, clock skew and causal order, property-based testing with Hypothesis, ParamSpec, TypedDict, and mock.patch.",
+      "id": "lesson-clocks-disagree",
+      "slug": "clocks-disagree",
+      "title": "When Clocks Disagree: Wall, Monotonic, and Logical Time",
+      "summary": "Three clocks answer three questions: when something happened, how long it took, and what could have caused what. Use each for its own job, order events with Lamport clocks, detect concurrency with vector clocks, and test deadlines by moving each clock on its own.",
       "category": "distributed-systems",
       "difficulty": "intermediate",
-      "estimatedMinutes": 55,
+      "estimatedMinutes": 30,
       "learningObjectives": [
-        "Coordinate a multi-service workflow as a saga and test a failure at every step",
-        "Explain why compensation is not the same as reversal",
-        "Use time.monotonic() for durations and a logical clock, not wall time, for causal order",
-        "Find edge cases with property-based tests that check invariants over generated inputs",
-        "Keep decorator and dictionary contracts visible to type checkers with ParamSpec and TypedDict",
-        "Patch dependencies where they are looked up, and simulate failures with side_effect and AsyncMock"
+        "Choose wall-clock, monotonic or logical time for timestamps, durations and event order.",
+        "Apply Lamport's rules to local, send and receive events, and say what a smaller Lamport time does and doesn't prove.",
+        "Tell causally ordered events from concurrent ones with vector clocks.",
+        "Test a deadline by moving the wall clock and the monotonic clock independently."
       ],
       "prerequisites": [
-        "When Everything Works Until It Doesn't",
-        "The Dispatch That Never Left: Transactional Outboxes"
+        "The Out-of-Order Outpost: Version Guards, Redelivery, and Quarantine",
+        "The Missing Dispatch: Reorder Buffers and Sequence Gaps"
       ],
-      "simulationId": "sim-sagas-and-clock-skew-01",
-      "quizId": "quiz-sagas-and-clock-skew-01",
+      "simulationId": "sim-clocks-disagree",
+      "quizId": "quiz-clocks-disagree",
+      "codingChallengeId": "challenge-clocks-disagree",
       "tags": [
-        "sagas",
-        "compensation",
+        "clocks",
         "clock-skew",
-        "property-based-testing",
-        "typing",
-        "mocking"
+        "lamport-clocks",
+        "vector-clocks",
+        "monotonic-time"
       ],
       "published": true,
       "version": 1
+    },
+    "simulation": {
+      "id": "sim-clocks-disagree",
+      "title": "The Reply Before the Request",
+      "steps": [
+        {
+          "id": "wall"
+        },
+        {
+          "id": "lamport"
+        },
+        {
+          "id": "concurrent"
+        },
+        {
+          "id": "vector"
+        },
+        {
+          "id": "deadline"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-clocks-disagree",
+      "title": "When Clocks Disagree Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
+          "id": "monotonic",
+          "prompt": "Which clock should a request handler use to enforce a 2-second local deadline?"
+        },
+        {
+          "id": "causality",
+          "prompt": "Service B's response is stamped 50 ms earlier than service A's request. What is the most likely explanation?"
+        },
+        {
+          "id": "lamport-converse",
+          "prompt": "If event x has a smaller Lamport time than event y, then x happened before y."
+        },
+        {
+          "id": "vector",
+          "prompt": "Stamps {A: 2, B: 0} and {A: 1, B: 1}. How are the events related?"
+        },
+        {
+          "id": "cross-machine",
+          "prompt": "Which comparisons are sound?"
+        },
+        {
+          "id": "deadline-test",
+          "prompt": "Which test can tell a monotonic deadline from one computed with the wall clock?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-clocks-disagree",
+      "title": "When Clocks Disagree: Keep Three Kinds of Time",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "lamport",
+          "testId": "cd_lamport_rules",
+          "name": "Lamport rules",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "not-causality",
+          "testId": "cd_lamport_is_not_causality",
+          "name": "Smaller isn't earlier",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "vector",
+          "testId": "cd_vector_clocks",
+          "name": "Vector clocks",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "compare",
+          "testId": "cd_compare",
+          "name": "Compare stamps",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "wall-jumps",
+          "testId": "cd_deadline_ignores_wall_jumps",
+          "name": "Wall jumps ignored",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "boundary",
+          "testId": "cd_deadline_boundary",
+          "name": "Exact boundary",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "randomized",
+          "testId": "cd_randomized_causality",
+          "name": "Generated histories",
+          "points": 20,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-find-the-counterexample",
+      "slug": "find-the-counterexample",
+      "title": "Find the Counterexample: Property-Based Testing",
+      "summary": "Example tests check the cases you thought of. Property tests generate the ones you didn't, compare each step against a simple model, and shrink a failure to its smallest form. Learn where weak properties let broken code through, and build the same loop with the standard library.",
+      "category": "python",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 35,
+      "learningObjectives": [
+        "Contrast example tests with property tests, and write strategies for generated operation sequences.",
+        "Show that bounds-only invariants accept broken implementations, and replace them with transition properties and a reference model.",
+        "Read a shrunk counterexample, and reproduce a failure from a seed.",
+        "Build a seeded generator, a model comparison and a shrinker without Hypothesis."
+      ],
+      "prerequisites": [
+        "When Clocks Disagree: Wall, Monotonic, and Logical Time",
+        "Leave No Trace: pytest Fixtures and Resource Lifecycle"
+      ],
+      "simulationId": "sim-find-the-counterexample",
+      "quizId": "quiz-find-the-counterexample",
+      "codingChallengeId": "challenge-find-the-counterexample",
+      "tags": [
+        "property-based-testing",
+        "hypothesis",
+        "shrinking",
+        "token-bucket",
+        "testing"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-find-the-counterexample",
+      "title": "The Bucket That Passed",
+      "steps": [
+        {
+          "id": "weak"
+        },
+        {
+          "id": "model"
+        },
+        {
+          "id": "noisy"
+        },
+        {
+          "id": "shrink"
+        },
+        {
+          "id": "reproduce"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-find-the-counterexample",
+      "title": "Find the Counterexample Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
+          "id": "property",
+          "prompt": "A token bucket's tests check that tokens stay between 0 and capacity after every operation. Which broken bucket do they catch?"
+        },
+        {
+          "id": "model",
+          "prompt": "What makes a good reference model for a property test?"
+        },
+        {
+          "id": "shrink",
+          "prompt": "Shrinking changes the bug being reported to a simpler one."
+        },
+        {
+          "id": "reproduce",
+          "prompt": "Which make a property-test failure reproducible?"
+        },
+        {
+          "id": "examples",
+          "prompt": "Should property tests replace example tests?"
+        },
+        {
+          "id": "dependency",
+          "prompt": "The grading sandbox has only pytest installed. What should a graded property-testing exercise do?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-find-the-counterexample",
+      "title": "Find the Counterexample: Generate, Compare, Shrink",
+      "difficulty": "advanced",
+      "optional": false,
+      "tests": [
+        {
+          "id": "model",
+          "testId": "fc_model",
+          "name": "Reference model",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "mismatch",
+          "testId": "fc_first_mismatch",
+          "name": "First mismatch",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "generate",
+          "testId": "fc_generate_ops",
+          "name": "Generated sequences",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "shrink",
+          "testId": "fc_shrink",
+          "name": "Shrinking",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "correct",
+          "testId": "fc_correct_bucket_passes",
+          "name": "Correct bucket passes",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "impostors",
+          "testId": "fc_impostors_found",
+          "name": "Impostors found",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "minimal",
+          "testId": "fc_counterexamples_minimal",
+          "name": "Minimal counterexamples",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "reproducible",
+          "testId": "fc_reproducible",
+          "name": "Reproducible",
+          "points": 10,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-preserve-the-contract",
+      "slug": "preserve-the-contract",
+      "title": "Preserve the Contract: ParamSpec and Typed Decorators",
+      "summary": "A decorator typed with Callable[..., Any] erases the wrapped function's signature: wrong calls type-check and the return type becomes Any. ParamSpec and TypeVar carry both through. Learn what that preserves statically, what functools.wraps preserves at runtime, and what neither checks.",
+      "category": "python",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 25,
+      "learningObjectives": [
+        "Show how Callable[..., Any] hides a decorated function's parameters and return type from a type checker.",
+        "Type a decorator with Callable[P, R], P.args, P.kwargs and TypeVar so positional, keyword and return types survive.",
+        "Distinguish static signature preservation from runtime metadata copied by functools.wraps.",
+        "Keep runnable examples separate from deliberately invalid static ones, and check the static ones with mypy."
+      ],
+      "prerequisites": [
+        "Find the Counterexample: Property-Based Testing",
+        "Tools of the Trade: Configured Callables and Exception Translation"
+      ],
+      "simulationId": "sim-preserve-the-contract",
+      "quizId": "quiz-preserve-the-contract",
+      "codingChallengeId": "challenge-preserve-the-contract",
+      "tags": [
+        "typing",
+        "paramspec",
+        "decorators",
+        "mypy",
+        "functools"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-preserve-the-contract",
+      "title": "The Decorator That Hid the Bug",
+      "steps": [
+        {
+          "id": "untyped"
+        },
+        {
+          "id": "paramspec"
+        },
+        {
+          "id": "metadata"
+        },
+        {
+          "id": "wraps"
+        },
+        {
+          "id": "runtime"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-preserve-the-contract",
+      "title": "Preserve the Contract Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
+          "id": "lost",
+          "prompt": "A decorator is typed Callable[..., Any] -> Callable[..., Any]. What does mypy report for a decorated call with a wrong argument type?"
+        },
+        {
+          "id": "parts",
+          "prompt": "In def logged(func: Callable[P, R]) -> Callable[P, R], what does R preserve?"
+        },
+        {
+          "id": "wraps",
+          "prompt": "Which does functools.wraps do?"
+        },
+        {
+          "id": "keyword-only",
+          "prompt": "With ParamSpec, mypy reports a keyword-only parameter passed positionally to a decorated function."
+        },
+        {
+          "id": "static-files",
+          "prompt": "How should a lesson keep deliberately invalid static examples honest?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-preserve-the-contract",
+      "title": "Preserve the Contract: Decorators That Keep Their Promises",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "metadata",
+          "testId": "ptc_metadata",
+          "name": "Metadata kept",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "pass-through",
+          "testId": "ptc_arguments_and_result",
+          "name": "Arguments and result",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "bad-calls",
+          "testId": "ptc_bad_calls_still_fail",
+          "name": "Bad calls still fail",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "retries",
+          "testId": "ptc_retries",
+          "name": "Retries",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "gives-up",
+          "testId": "ptc_gives_up",
+          "name": "Gives up",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "other-errors",
+          "testId": "ptc_other_errors_not_retried",
+          "name": "Other errors",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "validation",
+          "testId": "ptc_validation",
+          "name": "Validation",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "audit",
+          "testId": "ptc_audit_copies",
+          "name": "Audit log",
+          "points": 10,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-dispatch-manifest",
+      "slug": "dispatch-manifest",
+      "title": "The Dispatch Manifest: TypedDict and Boundary Validation",
+      "summary": "A missing key and a key set to None are different facts, and TypedDict can say which one a field allows. Learn total=False, Required, NotRequired and nullable values, where mypy's checks stop, and why a TypedDict still needs validating where JSON enters.",
+      "category": "python",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 25,
+      "learningObjectives": [
+        "Declare required, possibly absent and nullable fields with TypedDict, total=False, Required and NotRequired.",
+        "Read possibly absent keys and nullable values safely, and name an access mypy accepts that can still raise KeyError.",
+        "Explain why TypedDict checks nothing at runtime, and validate untrusted dictionaries at the boundary."
+      ],
+      "prerequisites": [
+        "Preserve the Contract: ParamSpec and Typed Decorators",
+        "Terms of the Treaty: Service Contracts and Compatibility"
+      ],
+      "simulationId": "sim-dispatch-manifest",
+      "quizId": "quiz-dispatch-manifest",
+      "codingChallengeId": "challenge-dispatch-manifest",
+      "tags": [
+        "typing",
+        "typeddict",
+        "validation",
+        "json",
+        "mypy"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-dispatch-manifest",
+      "title": "The Report That Hit a Missing Key",
+      "steps": [
+        {
+          "id": "crash"
+        },
+        {
+          "id": "null"
+        },
+        {
+          "id": "erased"
+        },
+        {
+          "id": "validate"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-dispatch-manifest",
+      "title": "The Dispatch Manifest Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
+          "id": "absent-null",
+          "prompt": "signal_db: NotRequired[float] and operator_note: str | None. Which statement is right?"
+        },
+        {
+          "id": "total-false",
+          "prompt": "class Draft(TypedDict, total=False) with callsign: Required[str]. Which dict is valid?"
+        },
+        {
+          "id": "mypy-index",
+          "prompt": "mypy --strict reports obs['signal_db'] when signal_db is NotRequired."
+        },
+        {
+          "id": "typing",
+          "prompt": "Which statement about TypedDict is true?"
+        },
+        {
+          "id": "boundary",
+          "prompt": "A validated observation arrives without signal_db. What should the validator return?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-dispatch-manifest",
+      "title": "The Dispatch Manifest: Absent Is Not Null",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "valid",
+          "testId": "dm_valid",
+          "name": "Valid entries",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "absent",
+          "testId": "dm_absent_stays_absent",
+          "name": "Absent stays absent",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "keys",
+          "testId": "dm_missing_and_unknown",
+          "name": "Missing and unknown keys",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "null",
+          "testId": "dm_null_is_not_absent",
+          "name": "Null is not absent",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "types",
+          "testId": "dm_types",
+          "name": "Types",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "copy",
+          "testId": "dm_copy",
+          "name": "A new dict",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "summaries",
+          "testId": "dm_summaries",
+          "name": "Summaries",
+          "points": 20,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-sagas-and-clock-skew-01",
+      "slug": "sagas-and-clock-skew",
+      "title": "Recovery Is the Normal Path: Sagas and Compensating Transactions",
+      "summary": "An order spans inventory, payment and shipping, each with its own database. Coordinate it as a saga: compensate definite failures, wait out uncertain ones, keep progress durable, and plan for the compensation that fails too.",
+      "category": "distributed-systems",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 40,
+      "learningObjectives": [
+        "Explain why a business operation across services needs compensation instead of a shared rollback, and what a compensation does and doesn't restore.",
+        "Tell a definite failure from an uncertain outcome, and respond to each without assuming a failed call means a failed operation.",
+        "Keep saga progress in durable state with stable operation IDs, so recovery after a crash neither skips nor repeats a business effect.",
+        "Plan for failed compensation with retries, a stuck state, reconciliation and a recovery policy."
+      ],
+      "prerequisites": [
+        "When Everything Works Until It Doesn't",
+        "The Dispatch That Never Left: Transactional Outboxes",
+        "When Clocks Disagree: Wall, Monotonic, and Logical Time",
+        "The Dispatch Manifest: TypedDict and Boundary Validation"
+      ],
+      "simulationId": "sim-sagas-and-clock-skew-01",
+      "quizId": "quiz-sagas-and-clock-skew-01",
+      "codingChallengeId": "challenge-order-saga",
+      "tags": [
+        "sagas",
+        "compensation",
+        "idempotency",
+        "recovery",
+        "distributed-systems"
+      ],
+      "published": true,
+      "version": 2
     },
     "simulation": {
       "id": "sim-sagas-and-clock-skew-01",
@@ -5829,22 +6403,22 @@
           "id": "forward"
         },
         {
-          "id": "shipping-fails"
+          "id": "declined"
         },
         {
-          "id": "compensate"
+          "id": "lost-reply"
         },
         {
-          "id": "redelivered"
+          "id": "stuck"
         },
         {
-          "id": "skew"
+          "id": "crash"
         }
       ]
     },
     "quiz": {
       "id": "quiz-sagas-and-clock-skew-01",
-      "title": "Sagas and Clock Skew Knowledge Check",
+      "title": "Sagas and Compensation Knowledge Check",
       "passingScore": 80,
       "questions": [
         {
@@ -5856,24 +6430,112 @@
           "prompt": "A compensating action restores the system to exactly the state before the saga started."
         },
         {
-          "id": "monotonic",
-          "prompt": "Which clock should a request handler use to enforce a 2-second local deadline?"
+          "id": "uncertain",
+          "prompt": "The charge request times out. What should the saga do?"
         },
         {
-          "id": "causality",
-          "prompt": "Service B's response is stamped 50 ms earlier than service A's request. What is the most likely explanation?"
+          "id": "record-when",
+          "prompt": "When should the orchestrator record a step as completed?"
         },
         {
-          "id": "property",
-          "prompt": "Which is a good property for a token-bucket rate limiter?"
+          "id": "stuck",
+          "prompt": "A refund has failed three times. Which responses are sound?"
         },
         {
-          "id": "typing",
-          "prompt": "Which statements are true?"
+          "id": "memory",
+          "prompt": "If the orchestrator keeps its progress in memory, idempotent services make recovery after a crash just as safe."
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-order-saga",
+      "title": "Recovery Is the Normal Path: The Order Saga",
+      "difficulty": "advanced",
+      "optional": false,
+      "tests": [
+        {
+          "id": "success",
+          "testId": "os_success",
+          "name": "Happy path",
+          "points": 5,
+          "visibility": "public"
         },
         {
-          "id": "patch-where",
-          "prompt": "service.py does from external_api import fetch_data. Which patch target makes get_observations() use the mock?"
+          "id": "declined",
+          "testId": "os_declined_compensates",
+          "name": "Definite failures",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "uncertain",
+          "testId": "os_uncertain_is_not_failure",
+          "name": "Uncertain is not failure",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "uncertain-declined",
+          "testId": "os_uncertain_then_declined",
+          "name": "Uncertain, then declined",
+          "points": 5,
+          "visibility": "public"
+        },
+        {
+          "id": "stuck",
+          "testId": "os_compensation_failure",
+          "name": "Compensation fails",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "comp-retry",
+          "testId": "os_compensation_retries",
+          "name": "Compensation retries",
+          "points": 5,
+          "visibility": "hidden"
+        },
+        {
+          "id": "crash",
+          "testId": "os_crash_recovery",
+          "name": "Crash recovery",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "crash-compensating",
+          "testId": "os_crash_during_compensation",
+          "name": "Crash while compensating",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "idempotent-run",
+          "testId": "os_run_is_idempotent",
+          "name": "Repeated runs",
+          "points": 5,
+          "visibility": "hidden"
+        },
+        {
+          "id": "unknown",
+          "testId": "os_unknown_order",
+          "name": "Unknown order",
+          "points": 5,
+          "visibility": "hidden"
+        },
+        {
+          "id": "propagate",
+          "testId": "os_other_errors_propagate",
+          "name": "Other errors",
+          "points": 5,
+          "visibility": "hidden"
+        },
+        {
+          "id": "randomized",
+          "testId": "os_randomized_recovery",
+          "name": "Generated recovery sequences",
+          "points": 15,
+          "visibility": "hidden"
         }
       ]
     }

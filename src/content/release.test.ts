@@ -54,6 +54,11 @@ describe("ready lessons (temporary)", () => {
       "missing-dispatch",
       "yesterdays-orders",
       "out-of-order",
+      "clocks-disagree",
+      "find-the-counterexample",
+      "preserve-the-contract",
+      "dispatch-manifest",
+      "sagas-and-clock-skew",
     ]);
   });
 });
