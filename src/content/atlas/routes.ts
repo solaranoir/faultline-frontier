@@ -38,6 +38,8 @@ export const routes: readonly AtlasRoute[] = [
     required: [
       { lessonSlug: "duplicate-writes", rationale: "A timeout can hide a commit; idempotency keys and constraints stop the second write." },
       { lessonSlug: "outbox-and-replay-safety", rationale: "Publish only what committed, and make replayed messages harmless." },
+      { lessonSlug: "missing-dispatch", rationale: "Apply a strictly ordered stream once and in order, even when copies arrive late and the process restarts." },
+      { lessonSlug: "yesterdays-orders", rationale: "Keep a cached answer the answer that was stored: no caller can change it for everyone else." },
       { lessonSlug: "retries-and-shutdown", rationale: "Idempotency keys that expire, and retries that arrive during shutdown." },
       { lessonSlug: "phantom-commit", rationale: "Treat a timeout as an unknown outcome and find out what really happened." },
       { lessonSlug: "testing-assumptions", rationale: "Test the assumptions the earlier fixes depend on." },
