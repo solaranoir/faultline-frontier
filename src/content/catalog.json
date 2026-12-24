@@ -7418,7 +7418,7 @@
         "Verify that async dependencies were awaited, not just called"
       ],
       "prerequisites": [
-        "Copies Have Obligations: Quorums, Replication Lag, and Linearizability",
+        "Copies Have Obligations: Quorum Reads and Writes",
         "Fail Closed or Degrade Gracefully?"
       ],
       "simulationId": "sim-data-distribution-and-repair-01",
@@ -8417,7 +8417,7 @@
       ],
       "prerequisites": [
         "The Dispatch That Never Left: Transactional Outboxes",
-        "Copies Have Obligations: Quorums, Replication Lag, and Linearizability",
+        "The Late Dispatch: Replication Lag and Read Consistency",
         "The Expiring Claim: Leases, Clocks, Deadlocks, and Transaction Retries"
       ],
       "simulationId": "sim-what-happened-vs-known-01",

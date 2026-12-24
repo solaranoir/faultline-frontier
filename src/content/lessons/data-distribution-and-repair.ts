@@ -19,7 +19,7 @@ export const dataDistributionAndRepairLesson = LessonSchema.parse({
     "Verify that async dependencies were awaited, not just called",
   ],
   prerequisites: [
-    "Copies Have Obligations: Quorums, Replication Lag, and Linearizability",
+    "Copies Have Obligations: Quorum Reads and Writes",
     "Fail Closed or Degrade Gracefully?",
   ],
   content: [
