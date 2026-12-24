@@ -131,8 +131,23 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   "cache-creek": {
     diagrams: [{ diagram: "cache-creek-bounds", blockIndex: 0, blockStart: "MISSION: The solar-data provider" }],
   },
+  "fifth-outpost": {
+    diagrams: [{ diagram: "hash-ring-join", blockIndex: 4, blockStart: "2. The movement experiment." }],
+  },
+  "missing-dispatches": {
+    diagrams: [{ diagram: "digest-exchange", blockIndex: 1, blockStart: "1. Divergence, and finding it cheaply." }],
+  },
+  "incomplete-signal": {
+    diagrams: [{ diagram: "completeness-report", blockIndex: 1, blockStart: "1. Expected sources come from the contract." }],
+  },
+  "close-every-gate": {
+    diagrams: [{ diagram: "exit-stack-unwind", blockIndex: 1, blockStart: "1. One stack, many resources." }],
+  },
+  "yesterdays-coordinates": {
+    diagrams: [{ diagram: "stale-cached-value", blockIndex: 4, blockStart: "2. Invalidation, and inputs you don't control." }],
+  },
   "data-distribution-and-repair": {
-    diagrams: [{ diagram: "hash-ring-join", blockIndex: 1, blockStart: "1. Consistent hashing." }],
+    diagrams: [{ diagram: "recovery-cycle", blockIndex: 5, blockStart: "2. The recovery contract." }],
   },
   "stale-marshal": {
     diagrams: [{ diagram: "fenced-write", blockIndex: 5, blockStart: "3. Fencing tokens." }],

@@ -7402,42 +7402,40 @@
   },
   {
     "lesson": {
-      "id": "lesson-data-distribution-and-repair-01",
-      "slug": "data-distribution-and-repair",
-      "title": "Redundancy Is Not Resilience: Hash Rings, Anti-Entropy, and Partial Failures",
-      "summary": "October 24 engineering lab: consistent hashing, anti-entropy repair, partial results with completeness metadata, AsyncExitStack, cached_property, and AsyncMock.",
+      "id": "lesson-fifth-outpost",
+      "slug": "fifth-outpost",
+      "title": "The Fifth Outpost: Consistent Hashing and Data Placement",
+      "summary": "The Radio Atlas grows from four storage nodes to five. Place keys on a consistent-hash ring with exact rules for matches, wraparound and collisions, reproduce the 10,000-key movement experiment, and prove placement with invariants instead of examples.",
       "category": "distributed-systems",
       "difficulty": "advanced",
-      "estimatedMinutes": 55,
+      "estimatedMinutes": 30,
       "learningObjectives": [
-        "Partition keys with a consistent-hash ring and measure how many move when a node joins",
-        "Detect and repair divergent replicas cheaply, and define a policy for conflicting versions",
-        "Return partial results that consumers can recognize as incomplete",
-        "Clean up a dynamic set of async resources even when initialization fails halfway",
-        "Cache derived values with cached_property and know when the cache goes stale",
-        "Verify that async dependencies were awaited, not just called"
+        "Distinguish partitioning from replication, and explain why modulo placement moves most keys when the node count changes.",
+        "Define ring ownership exactly: deterministic positions, the first point at or after a key, wraparound, and one owner for a collision.",
+        "Measure key movement and balance with and without virtual nodes, and reproduce the 10,000-key experiment.",
+        "Separate a change of logical ownership from physical data migration and from a node that is only temporarily down.",
+        "Test placement with invariants: determinism, keys move only to a newcomer, only away from a departed node, and bounded imbalance."
       ],
       "prerequisites": [
         "Copies Have Obligations: Quorum Reads and Writes",
-        "Fail Closed or Degrade Gracefully?"
+        "Find the Counterexample: Property-Based Testing"
       ],
-      "simulationId": "sim-data-distribution-and-repair-01",
-      "quizId": "quiz-data-distribution-and-repair-01",
+      "simulationId": "sim-fifth-outpost",
+      "quizId": "quiz-fifth-outpost",
+      "codingChallengeId": "challenge-place-the-keys",
       "tags": [
         "partitioning",
         "consistent-hashing",
-        "anti-entropy",
-        "partial-failure",
-        "asyncio",
-        "functools",
-        "mocking"
+        "virtual-nodes",
+        "invariants",
+        "distributed-systems"
       ],
       "published": true,
       "version": 1
     },
     "simulation": {
-      "id": "sim-data-distribution-and-repair-01",
-      "title": "The Fifth Node and the Missing Updates",
+      "id": "sim-fifth-outpost",
+      "title": "The Fifth Node",
       "steps": [
         {
           "id": "modulo"
@@ -7446,19 +7444,19 @@
           "id": "ring"
         },
         {
+          "id": "edges"
+        },
+        {
+          "id": "balance"
+        },
+        {
           "id": "outage"
-        },
-        {
-          "id": "anti-entropy"
-        },
-        {
-          "id": "partial"
         }
       ]
     },
     "quiz": {
-      "id": "quiz-data-distribution-and-repair-01",
-      "title": "Data Distribution and Repair Knowledge Check",
+      "id": "quiz-fifth-outpost",
+      "title": "Consistent Hashing Knowledge Check",
       "passingScore": 80,
       "questions": [
         {
@@ -7474,20 +7472,839 @@
           "prompt": "Basic consistent hashing with one point per node guarantees evenly sized partitions."
         },
         {
+          "id": "exact-match",
+          "prompt": "A key's position equals one of n2's points exactly. With bisect_left over the sorted points, who owns it?"
+        },
+        {
+          "id": "invariant",
+          "prompt": "Which test best checks a ring's movement guarantee?"
+        },
+        {
+          "id": "outage",
+          "prompt": "One node stops answering for two minutes. What should happen to the ring?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-place-the-keys",
+      "title": "Place the Keys: A Consistent-Hash Ring",
+      "difficulty": "advanced",
+      "optional": false,
+      "tests": [
+        {
+          "id": "validation",
+          "testId": "pk_validation",
+          "name": "Configuration",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "edges",
+          "testId": "pk_exact_match_and_wraparound",
+          "name": "Exact match and wraparound",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "deterministic",
+          "testId": "pk_deterministic",
+          "name": "Same configuration, same placement",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "adding",
+          "testId": "pk_adding_moves_only_to_newcomer",
+          "name": "Adding a node",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "collisions",
+          "testId": "pk_collisions",
+          "name": "Collisions",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "removing",
+          "testId": "pk_removing_moves_only_from_departed",
+          "name": "Removing a node",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "balance",
+          "testId": "pk_balance",
+          "name": "Balance",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "preference",
+          "testId": "pk_preference_list",
+          "name": "Preference lists",
+          "points": 15,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-missing-dispatches",
+      "slug": "missing-dispatches",
+      "title": "The Missing Dispatches: Anti-Entropy, Replica Divergence, and Repair",
+      "summary": "Replica B was offline while observations changed, and nobody will write those records again. Find the divergence with bucket digests, repair missing and stale records with a stated version policy, report conflicts instead of guessing, and keep deletions from coming back.",
+      "category": "distributed-systems",
+      "difficulty": "advanced",
+      "estimatedMinutes": 35,
+      "learningObjectives": [
+        "Explain why replicas diverge and why new writes alone never repair records nobody writes again.",
+        "Compare replicas with bucket digests over a deterministic, unambiguous serialization, and say what they cost locally and on the network.",
+        "Repair missing and stale records under a stated version order, count repairs, and report same-version conflicts for a policy.",
+        "Use tombstones so deletions spread like writes, and show how purging them too early resurrects data.",
+        "Test detection, repair, idempotence, conflicts and convergence."
+      ],
+      "prerequisites": [
+        "Copies Have Obligations: Quorum Reads and Writes",
+        "The Late Dispatch: Replication Lag and Read Consistency",
+        "The Fifth Outpost: Consistent Hashing and Data Placement"
+      ],
+      "simulationId": "sim-missing-dispatches",
+      "quizId": "quiz-missing-dispatches",
+      "codingChallengeId": "challenge-repair-the-dispatches",
+      "tags": [
+        "anti-entropy",
+        "replica-repair",
+        "tombstones",
+        "conflicts",
+        "distributed-systems"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-missing-dispatches",
+      "title": "The Replica That Missed an Hour",
+      "steps": [
+        {
+          "id": "outage"
+        },
+        {
+          "id": "anti-entropy"
+        },
+        {
+          "id": "conflict"
+        },
+        {
+          "id": "resurrect"
+        },
+        {
+          "id": "purge"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-missing-dispatches",
+      "title": "Anti-Entropy Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
           "id": "anti-entropy",
           "prompt": "Which should a test of an anti-entropy process check?"
         },
+        {
+          "id": "digests",
+          "prompt": "What do bucket digests save?"
+        },
+        {
+          "id": "serialization",
+          "prompt": "A digest hashes f\"{key}={value}\" for each record. What can go wrong?"
+        },
+        {
+          "id": "tombstone",
+          "prompt": "Replica A deletes obs-7 by removing the key while B is offline. What does repair do when B returns?"
+        },
+        {
+          "id": "purge",
+          "prompt": "A tombstone can be purged as soon as the replicas that are up have it."
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-repair-the-dispatches",
+      "title": "Repair the Dispatches: Digests, Tombstones and Repair",
+      "difficulty": "advanced",
+      "optional": false,
+      "tests": [
+        {
+          "id": "serialization",
+          "testId": "rd_serialization",
+          "name": "Unambiguous encoding",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "digests",
+          "testId": "rd_digests",
+          "name": "Digests",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "repair",
+          "testId": "rd_missing_and_stale",
+          "name": "Missing and stale",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "tombstones",
+          "testId": "rd_tombstones",
+          "name": "Tombstones",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "conflicts",
+          "testId": "rd_conflicts",
+          "name": "Conflicts",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "idempotent",
+          "testId": "rd_idempotent",
+          "name": "Idempotence",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "cost",
+          "testId": "rd_scans_only_suspect_buckets",
+          "name": "Only suspect buckets",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "randomized",
+          "testId": "rd_randomized",
+          "name": "A hundred and fifty divergences",
+          "points": 15,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-incomplete-signal",
+      "slug": "incomplete-signal",
+      "title": "An Incomplete Signal: Partial Results and Completeness Contracts",
+      "summary": "A forecast combines three providers and one doesn't answer. Write the contract first: which sources are expected, what counts as fresh and valid, and why each missing one is missing. Then keep bugs and cancellation out of the 'missing' column, and decide what happens when nothing answers.",
+      "category": "distributed-systems",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 30,
+      "learningObjectives": [
+        "Define expected sources in the contract, independently of which providers are configured or happen to respond.",
+        "Report every expected source as present or missing with a reason: not configured, timed out, failed, invalid or stale.",
+        "Handle expected failures without swallowing cancellation or programming errors, and explain asyncio.gather's exception behaviour.",
+        "Apply per-provider timeouts under an overall deadline, and define the all-providers-failed policy.",
+        "Assert on awaits with AsyncMock alongside the response itself."
+      ],
+      "prerequisites": [
+        "Fail Closed or Degrade Gracefully?",
+        "Last Dispatch: Building a Resilient Async Client",
+        "Terms of the Treaty: Service Contracts and Compatibility"
+      ],
+      "simulationId": "sim-incomplete-signal",
+      "quizId": "quiz-incomplete-signal",
+      "codingChallengeId": "challenge-report-whats-missing",
+      "tags": [
+        "partial-results",
+        "completeness",
+        "asyncio",
+        "mocking",
+        "graceful-degradation"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-incomplete-signal",
+      "title": "Three Sources, One Forecast",
+      "steps": [
+        {
+          "id": "partial"
+        },
+        {
+          "id": "unconfigured"
+        },
+        {
+          "id": "stale"
+        },
+        {
+          "id": "bug"
+        },
+        {
+          "id": "none"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-incomplete-signal",
+      "title": "Completeness Contracts Knowledge Check",
+      "passingScore": 80,
+      "questions": [
         {
           "id": "partial",
           "prompt": "One of three providers times out and the API returns the other two results. What makes this graceful degradation rather than a silent bug?"
         },
         {
-          "id": "exit-stack",
-          "prompt": "Inside an AsyncExitStack, connections db1 and db2 open and db3 raises during __aenter__. What happens?"
+          "id": "expected-sources",
+          "prompt": "A forecast reports missing sources by checking which configured providers failed. A deployment forgets to configure one. What does the response say?"
+        },
+        {
+          "id": "gather",
+          "prompt": "asyncio.gather(a(), b(), c()) is awaited without options and b() raises KeyError. What happens to a() and c()?"
+        },
+        {
+          "id": "bug",
+          "prompt": "Which exception should a provider call catch and report as 'missing'?"
         },
         {
           "id": "awaited",
           "prompt": "Code calls client.get(42) on an AsyncMock but forgets to await it. Which assertion fails?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-report-whats-missing",
+      "title": "Report What's Missing: A Completeness Contract",
+      "difficulty": "advanced",
+      "optional": false,
+      "tests": [
+        {
+          "id": "complete",
+          "testId": "rw_complete",
+          "name": "Everything answers",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "expected",
+          "testId": "rw_expected_not_configured",
+          "name": "Expected, not configured",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "failures",
+          "testId": "rw_timeout_and_errors",
+          "name": "Timeouts and errors",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "all-failed",
+          "testId": "rw_all_failed",
+          "name": "Nothing answers",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "freshness",
+          "testId": "rw_stale_and_invalid",
+          "name": "Stale and invalid",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "deadline",
+          "testId": "rw_deadline",
+          "name": "Overall deadline",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "bugs",
+          "testId": "rw_bugs_propagate",
+          "name": "Bugs propagate",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "cancellation",
+          "testId": "rw_cancellation",
+          "name": "Cancellation",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "validation",
+          "testId": "rw_validation",
+          "name": "Refused arguments",
+          "points": 10,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-close-every-gate",
+      "slug": "close-every-gate",
+      "title": "Close Every Gate: Dynamic Async Resource Management with AsyncExitStack",
+      "summary": "The repair job opens one connection per shard, and how many shards there are is only known at runtime. Use AsyncExitStack to own them: reverse-order cleanup, a failed open that closes only what opened, work that fails or is cancelled, a close that fails, and handing ownership to the caller.",
+      "category": "python",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 30,
+      "learningObjectives": [
+        "Enter a runtime-determined number of async context managers and register cleanup callbacks on one AsyncExitStack.",
+        "Predict cleanup order, and distinguish a resource that failed to open from the resources opened before it.",
+        "Show that work failure, cancellation and a failing close all still close everything, and which exception the caller sees.",
+        "Transfer ownership of open resources to a caller with pop_all() only after every one has opened.",
+        "Test lifecycles with controlled fakes and AsyncMock await assertions."
+      ],
+      "prerequisites": [
+        "TaskGroup: The Posse Stays Together",
+        "Leave No Trace: pytest Fixtures and Resource Lifecycle",
+        "No Taking It Back: Cancellation, Commit, and Rollback"
+      ],
+      "simulationId": "sim-close-every-gate",
+      "quizId": "quiz-close-every-gate",
+      "codingChallengeId": "challenge-close-every-gate",
+      "tags": [
+        "asyncio",
+        "context-managers",
+        "resource-ownership",
+        "cancellation",
+        "python"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-close-every-gate",
+      "title": "Three Shards, Every Way Out",
+      "steps": [
+        {
+          "id": "success"
+        },
+        {
+          "id": "refused"
+        },
+        {
+          "id": "work-fails"
+        },
+        {
+          "id": "cancelled"
+        },
+        {
+          "id": "close-fails"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-close-every-gate",
+      "title": "AsyncExitStack Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
+          "id": "exit-stack",
+          "prompt": "Inside an AsyncExitStack, connections db1 and db2 open and db3 raises during __aenter__. What happens?"
+        },
+        {
+          "id": "callback-order",
+          "prompt": "A metrics flush is registered with push_async_callback before three connections are entered. When does it run?"
+        },
+        {
+          "id": "cleanup-failure",
+          "prompt": "The work raises ValueError and then one connection's __aexit__ raises OSError. What does the caller see?"
+        },
+        {
+          "id": "cancellation",
+          "prompt": "If the task running an AsyncExitStack block is cancelled, its resources stay open until the event loop closes."
+        },
+        {
+          "id": "pop-all",
+          "prompt": "Why call stack.pop_all() as the last statement inside async with AsyncExitStack() as stack?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-close-every-gate",
+      "title": "Close Every Gate: Owning a Runtime Set of Resources",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "order",
+          "testId": "cg_reverse_order",
+          "name": "Newest first",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "acquisition",
+          "testId": "cg_failed_acquisition",
+          "name": "A gate that won't open",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "work",
+          "testId": "cg_work_failure",
+          "name": "Work that fails",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "dynamic",
+          "testId": "cg_dynamic_and_mocks",
+          "name": "Any number of gates",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "cancellation",
+          "testId": "cg_cancellation",
+          "name": "Cancellation",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "cleanup",
+          "testId": "cg_cleanup_failure",
+          "name": "A close that fails",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "ownership",
+          "testId": "cg_ownership_transfer",
+          "name": "Ownership transfer",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "validation",
+          "testId": "cg_validation",
+          "name": "Names first",
+          "points": 10,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-yesterdays-coordinates",
+      "slug": "yesterdays-coordinates",
+      "title": "Yesterday's Coordinates: Cached Properties, Derived State, and Invalidation",
+      "summary": "A route's distance is cached the first time it's read, and stays the same after a waypoint is added. Learn exactly what cached_property stores and where, invalidate derived state when inputs change, protect it from mutable inputs, and handle the cases it can't: slots, threads and failed calculations.",
+      "category": "python",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 25,
+      "learningObjectives": [
+        "Explain how cached_property computes lazily and stores the result in the instance __dict__, and why that needs an instance dictionary.",
+        "Invalidate derived values whenever an input changes, and protect them from mutable inputs changed behind the object's back.",
+        "Show that a failed calculation isn't cached and that instances cache independently.",
+        "Explain why cached_property has no lock since Python 3.12, and protect a computation that must run once.",
+        "Compare cached_property with property, lru_cache and an external cache."
+      ],
+      "prerequisites": [
+        "Carved in Stone: Dataclasses and Value Objects",
+        "The Gatekeeper: Reusable Attribute Validation with Python Descriptors",
+        "Yesterday's Orders: Version-Aware Caching"
+      ],
+      "simulationId": "sim-yesterdays-coordinates",
+      "quizId": "quiz-yesterdays-coordinates",
+      "codingChallengeId": "challenge-yesterdays-coordinates",
+      "tags": [
+        "functools",
+        "caching",
+        "invalidation",
+        "descriptors",
+        "python"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-yesterdays-coordinates",
+      "title": "The Route That Didn't Grow",
+      "steps": [
+        {
+          "id": "cached"
+        },
+        {
+          "id": "stale"
+        },
+        {
+          "id": "shared-list"
+        },
+        {
+          "id": "failed"
+        },
+        {
+          "id": "threads"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-yesterdays-coordinates",
+      "title": "Cached Properties Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
+          "id": "storage",
+          "prompt": "Where does functools.cached_property store a computed value?"
+        },
+        {
+          "id": "invalidation",
+          "prompt": "A cached total depends on self.items. What keeps it correct when items change?"
+        },
+        {
+          "id": "mutable-input",
+          "prompt": "A constructor stores the caller's list and a cached property counts its items. The caller appends to the list. What happens?"
+        },
+        {
+          "id": "failed-calculation",
+          "prompt": "If a cached_property method raises, the exception is cached and raised again on every later access."
+        },
+        {
+          "id": "threads",
+          "prompt": "Two threads read a cached_property for the first time at the same moment on Python 3.12. What can happen?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-yesterdays-coordinates",
+      "title": "Yesterday's Coordinates: Derived State That Stays True",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "once",
+          "testId": "yc_computed_once",
+          "name": "Computed once",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "invalidation",
+          "testId": "yc_invalidation",
+          "name": "Invalidation",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "mutable",
+          "testId": "yc_mutable_input",
+          "name": "Mutable input",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "failure",
+          "testId": "yc_failed_calculation",
+          "name": "A failed calculation",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "independent",
+          "testId": "yc_independent_instances",
+          "name": "Independent instances",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "threads",
+          "testId": "yc_thread_safe_profile",
+          "name": "Eight threads",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "only-cached",
+          "testId": "yc_invalidate_only_cached",
+          "name": "Only the cache",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "validation",
+          "testId": "yc_validation",
+          "name": "Rejected changes",
+          "points": 15,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-data-distribution-and-repair-01",
+      "slug": "data-distribution-and-repair",
+      "title": "Redundancy Is Not Resilience: Proving Replica Recovery",
+      "summary": "The original lab replicated three copies and passed its three tests. Finish it the obvious way and watch what those tests miss: writes nobody stored, deletes that come back, conflicts settled by string order, and 'converged' with a replica down. Then specify a recovery contract and prove it.",
+      "category": "distributed-systems",
+      "difficulty": "advanced",
+      "estimatedMinutes": 35,
+      "learningObjectives": [
+        "Specify a replication recovery contract: availability, write acceptance, version allocation, repair counts, conflicts and convergence.",
+        "Explain why a replication demo that passes its tests doesn't prove recovery, and name the failures it misses.",
+        "Test healthy replication, outages, refused writes, reconnection, stale and missing repair, repeated cycles, conflicts, tombstones and idempotence.",
+        "Extend repair to survive interruption and a membership change, and say which assumptions that depends on."
+      ],
+      "prerequisites": [
+        "The Missing Dispatches: Anti-Entropy, Replica Divergence, and Repair",
+        "Copies Have Obligations: Quorum Reads and Writes",
+        "The Fifth Outpost: Consistent Hashing and Data Placement"
+      ],
+      "simulationId": "sim-data-distribution-and-repair-01",
+      "quizId": "quiz-data-distribution-and-repair-01",
+      "codingChallengeId": "challenge-recover-the-replicas",
+      "tags": [
+        "replication",
+        "recovery",
+        "anti-entropy",
+        "tombstones",
+        "distributed-systems"
+      ],
+      "published": true,
+      "version": 2
+    },
+    "simulation": {
+      "id": "sim-data-distribution-and-repair-01",
+      "title": "Three Replicas, One Bad Night",
+      "steps": [
+        {
+          "id": "outage"
+        },
+        {
+          "id": "refused"
+        },
+        {
+          "id": "recover"
+        },
+        {
+          "id": "conflict"
+        },
+        {
+          "id": "converged"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-data-distribution-and-repair-01",
+      "title": "Replica Recovery Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
+          "id": "demo-vs-proof",
+          "prompt": "A replication lab passes three tests: healthy writes converge, an outage doesn't stop writes, and repair fixes a stale record. What does that prove?"
+        },
+        {
+          "id": "acceptance",
+          "prompt": "W = 2 and only one of three replicas is up. What should a write do in this lesson's contract?"
+        },
+        {
+          "id": "repair-count",
+          "prompt": "c was down while obs-17 changed and obs-19 was created. How should repair count the work on c?"
+        },
+        {
+          "id": "tombstones",
+          "prompt": "obs-7 is deleted while c is down. After c recovers and repair runs, what should c hold for obs-7?"
+        },
+        {
+          "id": "convergence",
+          "prompt": "If every replica that is up holds identical data, the cluster has converged."
+        },
+        {
+          "id": "idempotence",
+          "prompt": "Why run anti-entropy a second time in a recovery test?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-recover-the-replicas",
+      "title": "Recover the Replicas: Prove the Cluster Recovered",
+      "difficulty": "advanced",
+      "optional": false,
+      "tests": [
+        {
+          "id": "healthy",
+          "testId": "rr_healthy",
+          "name": "Healthy replication",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "outage",
+          "testId": "rr_outage",
+          "name": "Temporary outage",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "insufficient",
+          "testId": "rr_insufficient_replicas",
+          "name": "Too few replicas",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "reconnect",
+          "testId": "rr_reconnect_and_repair",
+          "name": "Reconnect and repair",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "cycles",
+          "testId": "rr_repeated_cycles",
+          "name": "Repeated cycles",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "conflicts",
+          "testId": "rr_conflicts",
+          "name": "Conflicts",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "tombstones",
+          "testId": "rr_tombstones",
+          "name": "Tombstones",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "down",
+          "testId": "rr_down_replicas_untouched",
+          "name": "Down replicas",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "validation",
+          "testId": "rr_validation",
+          "name": "Configuration",
+          "points": 5,
+          "visibility": "hidden"
+        },
+        {
+          "id": "randomized",
+          "testId": "rr_randomized",
+          "name": "A hundred and fifty histories",
+          "points": 15,
+          "visibility": "hidden"
         }
       ]
     }
@@ -7510,7 +8327,8 @@
         "Use mutation testing to check whether a test suite actually detects bugs"
       ],
       "prerequisites": [
-        "Redundancy Is Not Resilience: Hash Rings, Anti-Entropy, and Partial Failures",
+        "The Fifth Outpost: Consistent Hashing and Data Placement",
+        "The Missing Dispatches: Anti-Entropy, Replica Divergence, and Repair",
         "TaskGroup: The Posse Stays Together"
       ],
       "simulationId": "sim-testing-assumptions-01",

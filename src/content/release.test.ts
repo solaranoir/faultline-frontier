@@ -65,6 +65,12 @@ describe("ready lessons (temporary)", () => {
       "wait-for-the-signal",
       "ghosts-in-the-registry",
       "one-contract",
+      "fifth-outpost",
+      "missing-dispatches",
+      "incomplete-signal",
+      "close-every-gate",
+      "yesterdays-coordinates",
+      "data-distribution-and-repair",
     ]);
   });
 });

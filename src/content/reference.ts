@@ -215,6 +215,24 @@ async def handle(identifier):
     lessons: ["graceful-degradation", "last-item"],
   },
   {
+    id: "completeness-contract",
+    section: "resilience",
+    title: "Say what a partial answer left out",
+    summary:
+      "Take the expected sources from the contract, not from whoever answered, and give every missing one a reason. Bugs and cancellation propagate; an answer with no data is an error.",
+    language: "python",
+    code: `EXPECTED = ("solar", "geomagnetic", "propagation")
+
+missing = {name: "not-configured" for name in EXPECTED if name not in providers}
+# ...call the configured ones, catching only TimeoutError, ProviderError, ConnectionError
+if not data:
+    raise NoSources(missing)
+return Forecast(data=data, missing=missing)   # complete = not missing`,
+    testingTip:
+      "Leave a provider out of the configuration and assert that the report lists it as missing, not that it looks complete. Assert awaits on the provider mocks, not just calls.",
+    lessons: ["incomplete-signal", "graceful-degradation"],
+  },
+  {
     id: "bulkhead",
     section: "resilience",
     title: "Bulkheads per dependency",
@@ -556,17 +574,18 @@ ALTER TABLE accounts DROP COLUMN name;`,
     section: "architecture",
     title: "Consistent hashing",
     summary:
-      "Adding a node moves only about 1/N of the keys. Use a stable hash, not Python's per-process `hash()`.",
+      "Adding a node moves only about 1/N of the keys. Use a stable hash, not Python's per-process `hash()`; a key on a point belongs to it, and keys past the top wrap around.",
     language: "python",
-    code: `def stable_hash(value):
-    return int.from_bytes(hashlib.sha256(value.encode()).digest()[:8])
+    code: `def position(label):
+    return int.from_bytes(hashlib.sha256(label.encode()).digest()[:8], "big")
 
 def owner(self, key):
-    index = bisect.bisect(self.points, stable_hash(key)) % len(self.points)
-    return self.nodes[self.points[index]]`,
+    # first point at or after the key (bisect_left), wrapping past the top
+    index = bisect.bisect_left(self.points, position(key)) % len(self.points)
+    return self.ring[index][1]`,
     testingTip:
-      "Add a node and assert that only a small fraction of keys move, and that the same configuration always gives the same assignment.",
-    lessons: ["data-distribution-and-repair", "testing-assumptions"],
+      "Assert invariants over thousands of keys: after a join every key stays or moves to the newcomer, and the same configuration always gives the same owner. Inject positions to test an exact match and the wraparound.",
+    lessons: ["fifth-outpost", "testing-assumptions"],
   },
   {
     id: "lamport-clock",
@@ -675,7 +694,7 @@ def status(self, worker):
     section: "architecture",
     title: "Anti-entropy repair with digests",
     summary:
-      "Compare bucket hashes to find the keys that diverged after a partition, then repair only those. A true conflict needs an explicit policy.",
+      "Compare bucket hashes over an unambiguous encoding to find the keys that diverged, then repair only those. Deletes are tombstones, kept until every replica has them; a same-version conflict needs an explicit policy.",
     language: "python",
     code: `def diverged_keys(a, b, buckets=16):
     keys = []
@@ -686,7 +705,7 @@ def status(self, worker):
     return sorted(keys)`,
     testingTip:
       "Reconnect a stale replica and assert that only the diverged keys are repaired. Assert that a concurrent conflict raises instead of picking a winner silently.",
-    lessons: ["data-distribution-and-repair", "testing-assumptions", "recovery-stampede"],
+    lessons: ["missing-dispatches", "testing-assumptions", "recovery-stampede"],
   },
 
   // ── Python Language ────────────────────────────────────────────────
@@ -708,6 +727,35 @@ def send(name: str, payload: bytes) -> bool:
     testingTip:
       "Test both sides: alive while its owner holds it, gone after the owner lets go and gc.collect() runs. Either test alone passes for a registry that owns everything.",
     lessons: ["ghosts-in-the-registry"],
+  },
+  {
+    id: "exit-stack",
+    section: "python",
+    title: "Own a runtime set of resources with AsyncExitStack",
+    summary:
+      "Enter each resource on one stack: only the ones that opened are closed, newest first, on success, failure, cancellation or a failing close. pop_all() hands them to a caller only once all opened.",
+    language: "python",
+    code: `async def open_all(names, opener):
+    async with AsyncExitStack() as stack:
+        opened = [await stack.enter_async_context(opener(n)) for n in names]
+        return opened, stack.pop_all()   # ownership moves only on success`,
+    testingTip:
+      "Use fakes that log opens and closes, make the third one refuse, and assert the exact log: the first two closed in reverse, the third never closed.",
+    lessons: ["close-every-gate", "vanishing-checkpoint"],
+  },
+  {
+    id: "cached-property",
+    section: "python",
+    title: "cached_property needs invalidation",
+    summary:
+      "The first access stores the value in the instance __dict__ and it never looks at its inputs again. Invalidate on every input change, copy mutable inputs, and add a lock if it must run once under threads.",
+    language: "python",
+    code: `def add_waypoint(self, point):
+    self._waypoints = (*self._waypoints, point)
+    self.__dict__.pop("distance_km", None)   # forget what depended on the input`,
+    testingTip:
+      "Read the value, change an input, read it again: assert the new value and the count of calculations. Also assert that a failed calculation is retried.",
+    lessons: ["yesterdays-coordinates"],
   },
   {
     id: "frozen-dataclass",
@@ -987,7 +1035,7 @@ def test_values_round_trip_exactly(repository, value):
     gateway.charge.assert_awaited_once_with("acct-1", amount=500)`,
     testingTip:
       "Assert `assert_awaited_once_with`, not `assert_called_once_with`: a called coroutine that is never awaited never ran.",
-    lessons: ["service-contracts", "data-distribution-and-repair"],
+    lessons: ["service-contracts", "incomplete-signal"],
   },
   {
     id: "boundary-tests",

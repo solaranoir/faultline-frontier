@@ -479,7 +479,7 @@ def test_queue_shutdown_on_313():
     {
       type: "text",
       content:
-        "8. AsyncExitStack for partial acquisition (a recap). Redundancy Is Not Resilience introduced AsyncExitStack with this exact failure: the third of three connections is refused, and the first two must still be closed even though the operation never got started. The brief repeats it because a consumer that opens several sources at startup is the usual place it goes wrong, so here it is as a short test.",
+        "8. AsyncExitStack for partial acquisition (a recap). Close Every Gate introduced AsyncExitStack with this exact failure: the third of three connections is refused, and the first two must still be closed even though the operation never got started. The brief repeats it because a consumer that opens several sources at startup is the usual place it goes wrong, so here it is as a short test.",
     },
     {
       type: "code",

@@ -63,12 +63,14 @@ describe("Faultline Frontier", () => {
       "Recovery Is the Normal Path: Sagas and Compensating Transactions",
       "Copies Have Obligations: Quorum Reads and Writes",
       "One Contract, Many Implementations: Parametrized Fixtures",
+      "The Fifth Outpost: Consistent Hashing and Data Placement",
+      "Redundancy Is Not Resilience: Proving Replica Recovery",
     ]) {
       expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
     }
     // Held back until their refactors land (src/content/release.ts).
     for (const title of [
-      "Redundancy Is Not Resilience: Hash Rings, Anti-Entropy, and Partial Failures",
+      "Test the Assumptions: Hot Partitions, Safe Migrations, and Mutation Testing",
     ]) {
       expect(screen.getByRole("article", { name: `${title}, not ready yet` })).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: title })).not.toBeInTheDocument();
