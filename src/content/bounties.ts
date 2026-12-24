@@ -46,7 +46,7 @@ import {
  * (issue 329); 11, adds the two lessons split from The Green Dashboard
  * Incident and moves its requirements to them (issue 326).
  */
-export const BOUNTY_CATALOG_VERSION = 11;
+export const BOUNTY_CATALOG_VERSION = 12;
 
 const quiz = (
   ref: string,
@@ -372,6 +372,12 @@ export const bountyInputs: readonly BountyInput[] = [
     "error-budgets",
     "queue-tracing",
   ]),
+  // The Missing Dispatch: Reorder Buffers and Sequence Gaps. Issue 330
+  quiz("missing-dispatch", "greenhorn", "Slip Counter", ["replay-safe-consumers"]),
+  challenge("missing-dispatch", "deputy", "Gap Keeper", ["replay-safe-consumers"]),
+  // Yesterday's Orders: Version-Aware Caching. Issue 330
+  quiz("yesterdays-orders", "greenhorn", "Order Clerk", ["dataclasses-and-value-objects"]),
+  challenge("yesterdays-orders", "deputy", "Seal Keeper", ["dataclasses-and-value-objects"]),
   // Recovery Is the Normal Path
   quiz("sagas-and-clock-skew", "greenhorn", "Saga Teller", [
     "distributed-systems-failure-recovery-01",
@@ -564,11 +570,11 @@ export const bountyInputs: readonly BountyInput[] = [
   // The Out-of-Order Outpost
   quiz("out-of-order", "greenhorn", "Mail Sorter", [
     "replay-safe-consumers",
-    "poison-messages-and-shedding",
+    "missing-dispatch",
   ]),
   challenge("out-of-order", "deputy", "Order Restorer", [
     "replay-safe-consumers",
-    "poison-messages-and-shedding",
+    "missing-dispatch",
   ]),
   // The Snapshot Smuggler
   quiz("snapshot-smuggler", "greenhorn", "Snapshot Inspector", [

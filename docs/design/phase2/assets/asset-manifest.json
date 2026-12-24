@@ -774,5 +774,21 @@
     "status": "pending-original-art",
     "concept": "a camp left as it was found",
     "composition": "Campsite at the foot of the lookout at dawn: fire doused, tools hung back on their pegs, ground swept clean"
+  },
+  "missing-dispatch": {
+    "family": "signal-basin",
+    "fallback": "families/signal-basin.svg",
+    "missionTarget": "lessons/missing-dispatch.webp",
+    "status": "pending-original-art",
+    "concept": "a ledger waiting for its missing page",
+    "composition": "Telegraph office counter where dispatch slips hang in a row of hooks on a brass rail, one hook near the start conspicuously empty, the slips behind it waiting, a clerk's pocket watch open beside them"
+  },
+  "yesterdays-orders": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/yesterdays-orders.webp",
+    "status": "pending-original-art",
+    "concept": "orders carved, not pencilled",
+    "composition": "Order desk where a wax-sealed order card rests in a small glass case, while a loose copy of the same card lying beside it has been scribbled over and smudged"
   }
 }

@@ -66,6 +66,8 @@ import phantomCommitModule from "./modules/phantom-commit";
 import outOfOrderModule from "./modules/out-of-order";
 import snapshotSmugglerModule from "./modules/snapshot-smuggler";
 import greenDashboardModule from "./modules/green-dashboard";
+import missingDispatchModule from "./modules/missing-dispatch";
+import yesterdaysOrdersModule from "./modules/yesterdays-orders";
 import twoVersionFrontierModule from "./modules/two-version-frontier";
 import staleMarshalModule from "./modules/stale-marshal";
 
@@ -78,7 +80,7 @@ export { getLessonPath, getModuleActivities, type LearningModule } from "./modul
  * lessons decomposed from Out of Time and its Last Dispatch lab (issue 325),
  * then the four lessons decomposed from Accepting Work Isn't Finishing It and
  * its Signal Processing Pipeline lab (issue 322), then the later splits
- * (issues 338, 329 and 326) with their labs, then the remaining Daily
+ * (issues 338, 329, 326 and 330) with their labs, then the remaining Daily
  * Engineering Brief labs in edition order, then the
  * Stale Marshal capstone.
  */
@@ -122,6 +124,9 @@ export const learningPath: readonly LearningModule[] = [
   errorBudgetsModule,
   queueTracingModule,
   greenDashboardModule,
+  missingDispatchModule,
+  yesterdaysOrdersModule,
+  outOfOrderModule,
   sagasAndClockSkewModule,
   replicationAndQuorumsModule,
   dataDistributionAndRepairModule,
@@ -140,7 +145,6 @@ export const learningPath: readonly LearningModule[] = [
   noisyNeighborModule,
   adaptiveLimitsModule,
   phantomCommitModule,
-  outOfOrderModule,
   snapshotSmugglerModule,
   twoVersionFrontierModule,
   staleMarshalModule,

@@ -758,7 +758,7 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
   "version-guard": {
     kind: "sequence",
     reviewedAgainst: [
-      "out-of-order: the mission (A on the wire as v3, v1, v2) and section 1 (naive_apply vs guarded_apply, WHERE excluded.version > entities.version)",
+      "out-of-order v2 (issue 330): the mission (A on the wire as v3, v1, v2), section 1 (replacement state needs only the newest version) and section 2 (the upsert's WHERE excluded.version > accounts.version)",
       "sim-out-of-order: steps 1 and 2",
     ],
     spec: {
@@ -779,6 +779,62 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
         { from: "broker", to: "guarded", label: "A v1 pending: 1 is not newer than 3, skipped", kind: "inactive" },
         { from: "broker", to: "guarded", label: "A v2 approved: 2 is not newer than 3, skipped", kind: "inactive" },
         { from: "guarded", to: "guarded", label: "Stays at v3 active", kind: "normal" },
+      ],
+    },
+  },
+
+  "reorder-buffer": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "missing-dispatch (issue 330): section 2 and test_ex1_broken_heap.py (a late copy of 1 stays at heap[0]) and section 3 (classify before storing)",
+      "sim-missing-dispatch: steps 1 and 2",
+    ],
+    spec: {
+      title: "A late copy: the naive heap stops, the guarded buffer drops it",
+      description:
+        "Both buffers receive ledger entries 1, then a redelivered copy of 1, then 3, then 2. Naive heap, in order: 1. Entry 1 is released. 2. The copy of 1 is pushed and sits at the top of the heap, smaller than everything. 3. Entry 3 is pushed behind it. 4. Entry 2 arrives, but the top is the stale 1, not 2, so nothing is released, now or ever. Guarded buffer, in order: 5. Entry 1 is released. 6. The copy of 1 is below the next expected number, so it is dropped. 7. Entry 3 is buffered behind the gap at 2. 8. Entry 2 arrives and releases 2 and 3.",
+      participants: [
+        { id: "heap", label: "Naive heap", kind: "worker" },
+        { id: "broker", label: "Broker", kind: "queue" },
+        { id: "guarded", label: "Guarded buffer", kind: "worker" },
+      ],
+      messages: [
+        { from: "broker", to: "heap", label: "1: released", kind: "normal" },
+        { from: "broker", to: "heap", label: "1 again: pushed, stuck at the top", kind: "failure" },
+        { from: "broker", to: "heap", label: "3: pushed behind it", kind: "inactive" },
+        { from: "broker", to: "heap", label: "2: top is 1, nothing released", kind: "failure" },
+        { from: "broker", to: "guarded", label: "1: released", kind: "normal" },
+        { from: "broker", to: "guarded", label: "1 again: already released, dropped", kind: "inactive" },
+        { from: "broker", to: "guarded", label: "3: buffered behind 2", kind: "normal" },
+        { from: "broker", to: "guarded", label: "2: releases 2 and 3", kind: "normal" },
+      ],
+    },
+  },
+
+  "shared-cached-value": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "yesterdays-orders (issue 330): the mission and section 2 (test_ex2_mutation.py: a caller's change lands in the cached dict; a frozen Policy refuses it)",
+      "sim-yesterdays-orders: steps 1 and 2",
+    ],
+    spec: {
+      title: "One cached object, every caller: a dict versus a frozen value",
+      description:
+        "With a cached dict, in order: 1. Request A asks for policy version 3; the cache misses, loads it and stores the dict. 2. The cache returns that same dict to A. 3. A sets max_retries to 0 for its own call, changing the cached dict. 4. Request B asks for version 3 and gets a hit: the same dict, now with max_retries 0. With a frozen value: 5. The cache returns a frozen Policy to A. 6. A's assignment raises FrozenInstanceError. 7. Request B asks for version 3. 8. B gets max_retries 3, unchanged.",
+      participants: [
+        { id: "a", label: "Request A", kind: "client" },
+        { id: "cache", label: "lru_cache", kind: "service" },
+        { id: "b", label: "Request B", kind: "client" },
+      ],
+      messages: [
+        { from: "a", to: "cache", label: "policy(3): miss, loads a dict", kind: "normal" },
+        { from: "cache", to: "a", label: "returns the cached dict itself", kind: "normal" },
+        { from: "a", to: "a", label: "max_retries = 0: changes the cache", kind: "failure" },
+        { from: "cache", to: "b", label: "hit: same dict, max_retries 0", kind: "failure" },
+        { from: "cache", to: "a", label: "returns a frozen Policy", kind: "normal" },
+        { from: "a", to: "a", label: "assignment raises FrozenInstanceError", kind: "inactive" },
+        { from: "b", to: "cache", label: "policy(3): hit", kind: "normal" },
+        { from: "cache", to: "b", label: "max_retries 3, unchanged", kind: "normal" },
       ],
     },
   },

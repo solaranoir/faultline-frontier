@@ -5,17 +5,18 @@ export const badgeWithoutBloodlineLesson = LessonSchema.parse({
   slug: "badge-without-bloodline",
   title: "A Badge Without a Bloodline",
   summary:
-    "The watch only accepts checkers descended from its base class, so a vendor's perfectly good client is turned away. Describe dependencies by shape with typing.Protocol, and know what a type checker proves and what runtime checks don't.",
+    "The watch only accepts checkers descended from its base class, so a vendor's perfectly good client is turned away. Describe dependencies by shape with typing.Protocol, know what a type checker proves and what runtime checks don't, and hold every fake to the same behavioural contract as the real thing.",
   category: "python",
   difficulty: "intermediate",
   codingChallengeId: "challenge-badge-without-bloodline",
-  estimatedMinutes: 25,
+  estimatedMinutes: 35,
   learningObjectives: [
     "Recognize coupling to a base class that a dependency doesn't need",
     "Distinguish nominal typing, duck typing and structural typing",
     "Define a typing.Protocol and satisfy it without inheritance",
     "Explain what a static type checker guarantees and what @runtime_checkable isinstance checks",
     "Substitute a simple test double for a real dependency through the same protocol",
+    "Hold fakes and real implementations to one behavioural contract, with deliberately wrong fakes as negative controls",
   ],
   prerequisites: ["Python classes and methods", "async/await fundamentals", "Basic pytest usage"],
   content: [
@@ -194,7 +195,201 @@ def test_all_healthy():
     {
       type: "text",
       content:
-        "5. Debrief. Depend on what you use. A typing.Protocol states the shape a dependency must have, so the vendor's client, your own checkers and your test fakes all fit without a shared ancestor. A static type checker verifies that shape at every call site it analyzes; at runtime, @runtime_checkable isinstance checks only that the names exist. Use each for what it can actually prove, and use tests for behaviour.",
+        "5. A fake that tells the truth. A fake satisfies a protocol's shape, but nothing checks that it behaves like the real thing. The earlier version of this material showed the risk without meaning to: its in-memory event store kept whole payloads, while its SQLite store saved only the status field, so extra fields came back missing and a payload without a status raised. Tests against the fake passed; production lost data. Write the behaviour down as a contract: what a payload may contain (a JSON object, nested values included), what happens to a duplicate ID (it raises, and the first payload stays), and who owns returned values (the caller, so a store returns a copy, and changing it can't change stored history). Prefer a plain synchronous interface when the implementation is synchronous: an async def that calls sqlite3 still blocks the event loop while it runs, and only looks non-blocking. Make ownership explicit, too: here the caller owns the connection and each append is its own transaction. Catch the specific error you expect: INSERT OR IGNORE silently skips more than duplicates (a NOT NULL or CHECK violation too), so insert normally and translate only a uniqueness IntegrityError into DuplicateEvent.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `"""One protocol, two implementations, one written-down contract."""
+
+import copy
+import json
+import sqlite3
+from typing import Protocol
+
+
+class DuplicateEvent(Exception):
+    """An event with this ID is already stored."""
+
+
+class EventStore(Protocol):
+    def append(self, event_id: str, payload: dict) -> None:
+        """Store a copy of payload, a JSON object. Raise DuplicateEvent if
+        event_id exists; the stored payload is never replaced."""
+
+    def get(self, event_id: str) -> dict | None:
+        """Return a copy the caller may change freely, or None."""
+
+
+class InMemoryStore:
+    def __init__(self) -> None:
+        self._events: dict[str, dict] = {}
+
+    def append(self, event_id: str, payload: dict) -> None:
+        if event_id in self._events:
+            raise DuplicateEvent(event_id)
+        self._events[event_id] = copy.deepcopy(payload)  # nested lists too
+
+    def get(self, event_id: str) -> dict | None:
+        found = self._events.get(event_id)
+        return copy.deepcopy(found) if found is not None else None
+
+
+class SqliteStore:
+    """The caller owns the connection; each append is its own transaction."""
+
+    def __init__(self, db: sqlite3.Connection) -> None:
+        self.db = db
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS events "
+            "(event_id TEXT PRIMARY KEY, payload TEXT NOT NULL)"
+        )
+
+    def append(self, event_id: str, payload: dict) -> None:
+        try:
+            with self.db:  # commits on success, rolls back on error
+                self.db.execute(
+                    "INSERT INTO events VALUES (?, ?)", (event_id, json.dumps(payload))
+                )  # the whole payload, not just the fields one test looked at
+        except sqlite3.IntegrityError as error:
+            if "UNIQUE" not in str(error) and "PRIMARY KEY" not in str(error):
+                raise  # some other constraint: not ours to reinterpret
+            raise DuplicateEvent(event_id) from error
+
+    def get(self, event_id: str) -> dict | None:
+        row = self.db.execute(
+            "SELECT payload FROM events WHERE event_id = ?", (event_id,)
+        ).fetchone()
+        return json.loads(row[0]) if row else None  # a fresh object on every call`,
+      explanation:
+        "The docstrings on EventStore are the contract. InMemoryStore deep-copies on the way in and out, so nested lists are protected too; SqliteStore stores the whole payload as JSON, and a fresh object comes back from every get. with self.db commits on success and rolls back on an error.",
+    },
+    {
+      type: "text",
+      content:
+        "Then run the contract against every implementation. A parametrized fixture, or parametrizing the test as below, runs each contract check once per store, so adding a store adds its tests automatically. Keep behaviour that only one implementation has, such as SQLite's rollback, in its own tests rather than the shared contract. And prove the contract can fail: include deliberately wrong fakes, an overwriting one, one that keeps only the status, one that hands out its own dict, and assert that each fails at least one check. A contract that passes a broken fake proves nothing.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `"""The contract runs against every implementation, including deliberately wrong ones."""
+
+import copy
+import sqlite3
+
+import pytest
+
+from stores import DuplicateEvent, InMemoryStore, SqliteStore
+
+
+class OverwritingFake(InMemoryStore):
+    """Drift: the last write wins."""
+
+    def append(self, event_id, payload):
+        self._events[event_id] = copy.deepcopy(payload)
+
+
+class StatusOnlyFake(InMemoryStore):
+    """Drift: keeps only the field the first tests happened to check."""
+
+    def append(self, event_id, payload):
+        if event_id in self._events:
+            raise DuplicateEvent(event_id)
+        self._events[event_id] = {"status": payload["status"]}
+
+
+class SharingFake(InMemoryStore):
+    """Drift: hands out its own dict, so callers can change stored history."""
+
+    def get(self, event_id):
+        return self._events.get(event_id)
+
+
+def sqlite_store():
+    return SqliteStore(sqlite3.connect(":memory:"))
+
+
+REAL = {"memory": InMemoryStore, "sqlite": sqlite_store}
+DRIFTED = {
+    "overwriting": OverwritingFake,
+    "status-only": StatusOnlyFake,
+    "sharing": SharingFake,
+}
+PAYLOAD = {"status": "shipped", "items": [{"sku": "rope", "qty": 2}], "note": None}
+
+
+def stores_round_trip_the_whole_payload(store):
+    store.append("e1", PAYLOAD)
+    assert store.get("e1") == PAYLOAD
+    assert store.get("missing") is None
+
+
+def first_write_wins(store):
+    store.append("e1", PAYLOAD)
+    with pytest.raises(DuplicateEvent):
+        store.append("e1", {"status": "lost"})
+    assert store.get("e1") == PAYLOAD
+
+
+def returned_values_are_the_callers_own(store):
+    sent = copy.deepcopy(PAYLOAD)
+    store.append("e1", sent)
+    sent["items"].append({"sku": "lamp", "qty": 1})  # changing the input afterwards
+    got = store.get("e1")
+    got["items"][0]["qty"] = 99  # changing the output
+    assert store.get("e1") == PAYLOAD
+
+
+CONTRACT = [
+    stores_round_trip_the_whole_payload,
+    first_write_wins,
+    returned_values_are_the_callers_own,
+]
+
+
+@pytest.mark.parametrize("make", REAL.values(), ids=REAL.keys())
+@pytest.mark.parametrize("check", CONTRACT, ids=lambda c: c.__name__)
+def test_real_stores_meet_the_contract(make, check):
+    check(make())
+
+
+@pytest.mark.parametrize("make", DRIFTED.values(), ids=DRIFTED.keys())
+def test_the_contract_catches_every_drifted_fake(make):
+    failures = 0
+    for check in CONTRACT:
+        try:
+            check(make())
+        except (AssertionError, KeyError, pytest.fail.Exception):
+            failures += 1
+    assert failures >= 1  # a contract that passes a wrong fake proves nothing
+
+
+def test_sqlite_rolls_back_a_failed_append():
+    # SQLite-specific: belongs here, not in the shared contract.
+    db = sqlite3.connect(":memory:")
+    store = SqliteStore(db)
+    with pytest.raises(TypeError):
+        store.append(
+            "e1", {"when": object()}
+        )  # not JSON: json.dumps fails before INSERT
+    assert store.get("e1") is None and not db.in_transaction
+
+
+def test_sqlite_does_not_hide_other_integrity_errors():
+    db = sqlite3.connect(":memory:")
+    db.execute(
+        "CREATE TABLE events (event_id TEXT PRIMARY KEY, "
+        "payload TEXT NOT NULL CHECK (length(payload) < 20))"
+    )
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+        SqliteStore(db).append("e1", PAYLOAD)`,
+      explanation:
+        "Executable with pytest, with stores.py beside it. Two real stores run all three checks; three drifted fakes are negative controls, each caught by a different check. The SQLite-specific tests show a failed append leaving no transaction open, and a CHECK violation that is not misreported as a duplicate.",
+    },
+    {
+      type: "text",
+      content:
+        "6. Debrief. Depend on what you use. A typing.Protocol states the shape a dependency must have, so the vendor's client, your own checkers and your test fakes all fit without a shared ancestor. A static type checker verifies that shape at every call site it analyzes; at runtime, @runtime_checkable isinstance checks only that the names exist. Use each for what it can actually prove, and use tests for behaviour: one contract, run against every implementation and against fakes that are wrong on purpose.",
     },
     {
       type: "callout",
@@ -207,5 +402,5 @@ def test_all_healthy():
   quizId: "quiz-badge-without-bloodline",
   tags: ["typing", "protocol", "structural-typing", "dependency-injection", "test-doubles", "pytest"],
   published: true,
-  version: 1,
+  version: 2,
 });
