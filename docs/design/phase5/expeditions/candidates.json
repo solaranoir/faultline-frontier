@@ -20,6 +20,8 @@
       "lesson-retries-and-shutdown-01",
       "lesson-duplicate-writes",
       "lesson-outbox-and-replay-safety-01",
+      "lesson-missing-dispatch",
+      "lesson-yesterdays-orders",
       "lesson-phantom-commit-01",
       "lesson-testing-assumptions-01"
     ],
