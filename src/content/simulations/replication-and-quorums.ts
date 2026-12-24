@@ -1,70 +1,71 @@
 import { SimulationSchema } from "../../schemas/simulation";
 
+/** Copies Have Obligations: Quorum Reads and Writes (issue 334 keeps this module's IDs). */
 export const replicationAndQuorumsSimulation = SimulationSchema.parse({
   id: "sim-replication-and-quorums-01",
-  title: "Three Copies, Three Answers",
+  title: "Five Copies, One Question",
   description:
-    "Follow a three-replica key-value store with W = 2 and R = 2 through replica failures, replication lag, and a read that breaks linearizability.",
+    "Write a solar observation to five replicas with W = 3 and R = 3, then lose replicas, fail a write, tie two versions and catch two reads disagreeing about order.",
   category: "database",
   initialState:
-    "Replicas A, B, and C each hold kp = 3.0 at version 1. N = 3, W = 2, R = 2, so R + W = 4 > 3.",
+    "Five replicas, r0 to r4, each holding obs-17 = kp 4.3 at version 1. Writes wait for three acknowledgments; reads ask three replicas and keep the highest version.",
   learningObjective:
-    "See what quorum overlap guarantees, what it does not, and how a recorded history exposes the difference.",
+    "See what quorum overlap guarantees, what a failed write leaves behind, why versions must decide, and why overlap is not linearizability.",
   steps: [
     {
-      id: "quorum-write",
-      title: "Quorum write with one replica slow",
+      id: "overlap",
+      title: "A quorum write with two replicas down",
       description:
-        "A client writes kp = 4.3 (version 2). A and B apply it immediately; C is 300 ms behind. Two acknowledgments arrive and the write is reported successful.",
+        "r3 and r4 are down. The coordinator writes kp 5.0 at version 2; r0, r1 and r2 acknowledge.",
       systemState:
-        "COMMITTED: A = 4.3 (v2), B = 4.3 (v2), C = 3.0 (v1, catching up).",
-      metrics: { acks: 2, required: 2, stale_replicas: 1 },
+        "OK: 3 of 3 acknowledgments. When r3 and r4 return, all 10 possible read quorums include at least one replica with version 2.",
+      metrics: { acks: 3, read_quorums_checked: 10, quorums_missing_the_write: 0 },
       explanation:
-        "The write needed two acknowledgments, not three. The slow replica does not block it.",
+        "R + W = 6 > 5: any three replicas share at least one with any other three.",
     },
     {
-      id: "quorum-read",
-      title: "Quorum read includes the stale replica",
+      id: "partial",
+      title: "Three replicas down",
       description:
-        "A reader asks B and C. B answers 4.3 (v2); C answers 3.0 (v1). The reader returns the higher version.",
+        "r2, r3 and r4 are down. The coordinator writes kp 6.1 at version 3; only r0 and r1 apply it.",
       systemState:
-        "CORRECT: the read returns 4.3, because any two replicas include at least one that took the write.",
-      metrics: { responses: 2, versions_seen: 2, returned_version: 2 },
+        "FAILED: 2 of 3 acknowledgments, and the client is told so. r0 and r1 keep version 3.",
+      metrics: { acks: 2, replicas_holding_failed_write: 2, rolled_back: 0 },
       explanation:
-        "R + W > N guarantees overlap: there is always one replica in common between a read group and a write group.",
+        "A failed quorum write is not undone. When the replicas recover, a read quorum that includes r0 returns kp 6.1.",
     },
     {
-      id: "replica-down",
-      title: "One replica down, then two",
+      id: "tie",
+      title: "Two writers, one version",
       description:
-        "C crashes. A write of kp = 5.0 reaches A and B and succeeds. Then B crashes too, and the next write reaches only A.",
+        "With W lowered to 2, writer A puts kp 4.3 on r0 and r1 at version 4 while writer B puts kp 10.0 on r3 and r4, also at version 4.",
       systemState:
-        "DEGRADED: the second write is rejected with 1 of 2 acknowledgments, but A has already stored it.",
-      metrics: { replicas_up: 1, acks: 1, required: 2, partially_applied: 1 },
+        "CONFLICT: a read of r0, r2 and r4 finds two values under version 4. max() on (version, value) tuples would have picked kp 4.3 because '4' sorts after '1'.",
+      metrics: { writes_succeeded: 2, values_at_version_4: 2, conflicts_reported: 1 },
       explanation:
-        "Quorums trade availability for consistency, and a write reported as failed may still be partly applied.",
+        "Versions decide; payloads never do. Equal versions with different values are a conflict to resolve on purpose.",
     },
     {
-      id: "replica-read",
-      title: "Analytics reads a lagging replica",
+      id: "inversion",
+      title: "Two reads, wrong order",
       description:
-        "All replicas are back. The analytics dashboard reads only from C, which is 80 ms behind, 50 ms after a new commit.",
+        "A write of kp 7.0 at version 5 has reached only r0. Reader A asks r0, r1, r2 and finishes; reader B then asks r2, r3, r4.",
       systemState:
-        "STALE: the dashboard shows the previous value for 30 ms more; the quorum read path is unaffected.",
-      metrics: { lag_ms: 80, read_at_ms: 50, stale_for_ms: 30 },
+        "INVERSION: A reads kp 7.0, then B reads kp 6.1. Both quorums overlapped; the history still runs newer, then older.",
+      metrics: { reads: 2, newer_then_older: 1, linearizable: 0 },
       explanation:
-        "A single-replica read skips the quorum, so it can be stale. That is acceptable only if the endpoint documents it.",
+        "Overlap promises that a read meets every completed write's quorum, not that reads agree on order while a write is in flight.",
     },
     {
-      id: "not-linearizable",
-      title: "History check: a read after a completed write",
+      id: "repair",
+      title: "Read repair",
       description:
-        "The recorded history shows client X's write of 6.0 completing at t = 1.0 s. Client Y's read starts at t = 2.0 s, reaches only replicas that have not applied it yet, and returns 5.0.",
+        "The same history, but reader A writes kp 7.0 back to r1 and r2 before answering.",
       systemState:
-        "VIOLATION: no sequential order respects real time, so the history is not linearizable.",
-      metrics: { write_end_s: 1, read_start_s: 2, legal_orders: 0 },
+        "CONSISTENT: B's quorum includes r2 and reads kp 7.0.",
+      metrics: { replicas_repaired: 2, newer_then_older: 0 },
       explanation:
-        "Individually, each response looked plausible. Only checking the whole concurrent history reveals the violation.",
+        "Writing back before answering closes this inversion for a single writer. Several writers also need a version-discovery phase; richer operations need consensus.",
     },
   ],
 });

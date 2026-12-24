@@ -76,5 +76,10 @@
   {"nodeId": "mission:find-the-counterexample", "mapId": "the-forge", "x": 0.7, "y": 0.14, "labelAnchor": "left", "minDetailLevel": "territory"},
   {"nodeId": "mission:preserve-the-contract", "mapId": "the-forge", "x": 0.1, "y": 0.18, "labelAnchor": "right", "minDetailLevel": "territory"},
   {"nodeId": "mission:dispatch-manifest", "mapId": "the-forge", "x": 0.54, "y": 0.18, "labelAnchor": "left", "minDetailLevel": "territory"},
-  {"nodeId": "mission:pytest-fixtures", "mapId": "the-last-outpost", "x": 0.42, "y": 0.62, "labelAnchor": "right", "minDetailLevel": "territory"}
+  {"nodeId": "mission:pytest-fixtures", "mapId": "the-last-outpost", "x": 0.42, "y": 0.62, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:late-dispatch", "mapId": "phantom-flats", "x": 0.62, "y": 0.38, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:one-truth-many-copies", "mapId": "phantom-flats", "x": 0.74, "y": 0.54, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:wait-for-the-signal", "mapId": "deadlock-canyon", "x": 0.14, "y": 0.18, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:ghosts-in-the-registry", "mapId": "the-forge", "x": 0.78, "y": 0.18, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:one-contract", "mapId": "the-last-outpost", "x": 0.7, "y": 0.1, "labelAnchor": "left", "minDetailLevel": "territory"}
 ]

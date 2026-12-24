@@ -117,7 +117,7 @@ async def handle(identifier):
         return items.pop()`,
     testingTip:
       "Wake two consumers for one item and assert that one of them goes back to waiting instead of crashing on an empty list.",
-    lessons: ["what-happened-vs-known", "replication-and-quorums"],
+    lessons: ["wait-for-the-signal", "what-happened-vs-known"],
   },
 
   // ── Resilience ─────────────────────────────────────────────────────
@@ -533,18 +533,22 @@ ALTER TABLE accounts DROP COLUMN name;`,
     section: "architecture",
     title: "Quorums overlap when R + W > N",
     summary:
-      "With N replicas, writing to W and reading from R guarantees that some read replica has the latest write when R + W > N.",
+      "With N replicas, writing to W and reading from R means every read quorum meets every write quorum when R + W > N. Choose the newest copy by version alone; overlap is not linearizability.",
     language: "python",
-    code: `def quorum_write(replicas, key, value, version, w):
-    acks = 0
-    for replica in replicas:
-        if replica.up:
-            replica.data[key] = (version, value)
-            acks += 1
-    if acks < w:
-        raise QuorumError(f"{acks} of {w} acknowledgements")`,
+    code: `def quorum_read(group, key, r):
+    answering = [rep for rep in group if rep.up][:r]
+    if len(answering) < r:
+        raise QuorumError(f"{len(answering)} of {r} answered")
+    found = [rep.data[key] for rep in answering if key in rep.data]
+    if not found:
+        return None
+    newest = max(s.version for s in found)       # never compare payloads
+    values = {s.value for s in found if s.version == newest}
+    if len(values) > 1:
+        raise ConflictError(f"version {newest}: {sorted(values)}")
+    return values.pop()`,
     testingTip:
-      "Enumerate every read set and write set of the chosen sizes and assert that they always overlap.",
+      "Enumerate every read set and write set of the chosen sizes and assert that they always overlap; then record a history with a write in flight and check that two reads can still disagree on order.",
     lessons: ["replication-and-quorums"],
   },
   {
@@ -686,6 +690,25 @@ def status(self, worker):
   },
 
   // ── Python Language ────────────────────────────────────────────────
+  {
+    id: "weak-registry",
+    section: "python",
+    title: "Index what others own with weak references",
+    summary:
+      "A WeakValueDictionary finds objects without keeping them alive. Dereference once and check for None; close resources explicitly, because collection only frees memory.",
+    language: "python",
+    code: `registry: weakref.WeakValueDictionary[str, Connection] = weakref.WeakValueDictionary()
+
+def send(name: str, payload: bytes) -> bool:
+    conn = registry.get(name)    # one lookup: a strong reference, or None
+    if conn is None:
+        return False
+    conn.send(payload)
+    return True`,
+    testingTip:
+      "Test both sides: alive while its owner holds it, gone after the owner lets go and gc.collect() runs. Either test alone passes for a registry that owns everything.",
+    lessons: ["ghosts-in-the-registry"],
+  },
   {
     id: "frozen-dataclass",
     section: "python",
@@ -935,18 +958,21 @@ def test_bucket_matches_model(capacity, rate, ops):
     section: "testing",
     title: "One contract test, every implementation",
     summary:
-      "Parametrize a fixture over the real and in-memory implementations, so the fake cannot drift from the real one.",
+      "Parametrize a fixture over the real and in-memory implementations, so the fake cannot drift from the real one. A fresh instance per test, and teardown after the yield.",
     language: "python",
-    code: `@pytest.fixture(params=[MemoryRepository, SqliteRepository])
+    code: `@pytest.fixture(params=[MemoryRepository, SqliteRepository], ids=lambda c: c.__name__)
 def repository(request):
-    return request.param()
+    repo = request.param()
+    yield repo
+    repo.close()       # runs even when the test fails
 
-def test_get_returns_what_put_stored(repository):
-    repository.put("k", "v")
-    assert repository.get("k") == "v"`,
+@pytest.mark.parametrize("value", ["", "  padded  ", "\u65e5\u672c", "'; --"])
+def test_values_round_trip_exactly(repository, value):
+    repository.put("k", value)
+    assert repository.get("k") == value`,
     testingTip:
-      "Add a deliberately broken fake and assert that the contract catches it.",
-    lessons: ["replication-and-quorums", "badge-without-bloodline"],
+      "Add a deliberately broken fake and assert that the contract catches it; keep persistence and transaction tests next to the one implementation that has them.",
+    lessons: ["badge-without-bloodline", "one-contract"],
   },
   {
     id: "autospec",

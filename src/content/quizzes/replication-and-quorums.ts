@@ -1,16 +1,18 @@
 import { QuizSchema } from "../../schemas/quiz";
 
+/** Copies Have Obligations: Quorum Reads and Writes (issue 334 keeps this module's IDs). */
 export const replicationAndQuorumsQuiz = QuizSchema.parse({
   id: "quiz-replication-and-quorums-01",
-  title: "Replication and Quorums Knowledge Check",
+  title: "Quorum Reads and Writes Knowledge Check",
   description:
-    "Seven questions on quorums, replication lag, linearizability, asyncio.Condition, weakref, and parametrized fixtures.",
+    "Six questions on quorum overlap, availability, failed writes, version conflicts, write quorums and what overlap does not guarantee.",
   passingScore: 80,
   questions: [
     {
       id: "overlap",
       type: "single-choice",
-      prompt: "Which configuration guarantees that every read quorum overlaps every write quorum?",
+      prompt:
+        "Which configuration guarantees that every read quorum overlaps every write quorum?",
       options: [
         { id: "a", text: "N = 5, W = 2, R = 3" },
         { id: "b", text: "N = 5, W = 3, R = 3" },
@@ -23,77 +25,67 @@ export const replicationAndQuorumsQuiz = QuizSchema.parse({
     {
       id: "availability",
       type: "single-choice",
-      prompt: "With N = 5 and W = 3, how many replicas can be unavailable while writes still succeed?",
+      prompt:
+        "With N = 5 and W = 3, how many replicas can be unavailable while writes still succeed?",
       options: [
         { id: "a", text: "1" },
         { id: "b", text: "2" },
         { id: "c", text: "3" },
       ],
       correctAnswer: "b",
-      explanation: "Three of five must acknowledge, so up to two can be down.",
+      explanation:
+        "Three of five must acknowledge, so up to two can be down.",
     },
     {
       id: "overlap-not-linear",
       type: "true-false",
-      prompt: "If R + W > N, the system is linearizable.",
+      prompt:
+        "If R + W > N, the system is linearizable.",
       correctAnswer: false,
       explanation:
-        "Overlap is necessary but not sufficient: concurrent writes, partially applied failed writes, and in-flight writes can still produce non-linearizable histories.",
+        "Overlap alone isn't enough: in-flight writes, failed writes that were partly applied, and writers that pick the same version can all produce histories no single order explains.",
     },
     {
-      id: "lag",
+      id: "partial-write",
       type: "single-choice",
       prompt:
-        "A user submits an observation and is redirected to a page that reads from a replica. The page sometimes shows nothing. What is the most direct fix?",
+        "A write reaches 2 of the 3 replicas it needed and the client gets QuorumError. What can a later read return?",
       options: [
-        { id: "a", text: "Retry the write" },
-        { id: "b", text: "Read the writer's own data from the primary, or wait for the replica to apply the write" },
-        { id: "c", text: "Add more replicas" },
+        { id: "a", text: "Never the failed value: a failed write is rolled back" },
+        { id: "b", text: "The failed value, if its read quorum includes a replica that applied it" },
+        { id: "c", text: "An error until the write is retried" },
       ],
       correctAnswer: "b",
       explanation:
-        "This is replication lag on a read-after-write path. More replicas do not shorten the lag.",
+        "Nothing undid the write on the replicas that applied it. Readers must tolerate it, and a retry should reuse its version or an idempotency key.",
     },
     {
-      id: "linearizable-history",
+      id: "version-tie",
       type: "single-choice",
       prompt:
-        "A register holds 10. write(20) runs from t = 0 to t = 1. A read runs from t = 2 to t = 3. Which results are linearizable?",
+        "Two replicas answer (3, \"kp 4.3\") and (3, \"kp 10.0\"). What should the read do?",
       options: [
-        { id: "a", text: "Only 20" },
-        { id: "b", text: "10 or 20" },
-        { id: "c", text: "Only 10" },
+        { id: "a", text: "Return max() of the tuples" },
+        { id: "b", text: "Return the first answer" },
+        { id: "c", text: "Report a conflict, or apply a tie-breaker that is part of the version" },
       ],
-      correctAnswer: "a",
+      correctAnswer: "c",
       explanation:
-        "The read began after the write completed, so it must see 20. If they overlapped, either value would be allowed.",
+        "max() would let the string order of the payloads pick the winner. Equal versions with different values are a conflict.",
     },
     {
-      id: "condition",
+      id: "write-write",
       type: "single-choice",
-      prompt: "Why should code use condition.wait_for(predicate) rather than a bare condition.wait()?",
+      prompt:
+        "Why does W > N/2 matter even when R + W > N already holds?",
       options: [
-        { id: "a", text: "wait() does not release the lock" },
-        { id: "b", text: "A wakeup only means the state changed; the predicate may still be false" },
-        { id: "c", text: "wait_for() is faster" },
+        { id: "a", text: "It makes reads faster" },
+        { id: "b", text: "Any two write quorums share a replica, which can refuse a version it already holds" },
+        { id: "c", text: "It makes the store linearizable" },
       ],
       correctAnswer: "b",
       explanation:
-        "notify_all() wakes every waiter. Each must re-check whether the state it needs is actually true.",
-    },
-    {
-      id: "fixtures-weakref",
-      type: "multiple-choice",
-      prompt: "Which statements are true?",
-      options: [
-        { id: "a", text: "A fixture with params=[A, B] runs each test that uses it twice" },
-        { id: "b", text: "A WeakValueDictionary keeps its values alive until they are removed" },
-        { id: "c", text: "Weak references suit objects that must stay open until explicitly closed" },
-        { id: "d", text: "A shared contract suite can catch a fake that behaves differently from the real adapter" },
-      ],
-      correctAnswers: ["a", "d"],
-      explanation:
-        "Weak references never keep objects alive, so they are wrong for resources something must own.",
+        "With W = 2 of 5, two writers can succeed on disjoint replicas with the same version. Write-write intersection gives a replica the chance to stop the second, if it checks versions.",
     },
   ],
 });

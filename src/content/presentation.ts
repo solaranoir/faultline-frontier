@@ -187,6 +187,21 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   "replication-and-quorums": {
     diagrams: [{ diagram: "quorum-overlap", blockIndex: 1, blockStart: "1. Quorum reads and writes." }],
   },
+  "late-dispatch": {
+    diagrams: [{ diagram: "lag-reorder", blockIndex: 1, blockStart: "1. A lag model you can drive." }],
+  },
+  "one-truth-many-copies": {
+    diagrams: [{ diagram: "history-inversion", blockIndex: 1, blockStart: "1. Intervals and precedence." }],
+  },
+  "wait-for-the-signal": {
+    diagrams: [{ diagram: "condition-recheck", blockIndex: 1, blockStart: "1. What a Condition does." }],
+  },
+  "ghosts-in-the-registry": {
+    diagrams: [{ diagram: "weak-registry", blockIndex: 3, blockStart: "2. weakref.ref and WeakValueDictionary." }],
+  },
+  "one-contract": {
+    diagrams: [{ diagram: "contract-suite", blockIndex: 6, blockStart: "3. Catching the fake." }],
+  },
   "poison-messages-and-shedding": {
     diagrams: [{ diagram: "message-outcomes", blockIndex: 0, blockStart: "MISSION: Work gets interrupted" }],
   },
