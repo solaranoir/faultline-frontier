@@ -586,6 +586,68 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
     },
   },
 
+  "hot-partition": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "crowded-claim (issue 343): section 1 (keys, partitions and workers; worker p % workers owns partition p; the drain model at 1,000 events per second), workload.py and test_ex1_ceiling.py",
+      "sim-crowded-claim: steps hot and more-workers (partition 6 holds 47,985 events; 47.985 s with 8 or 16 workers; 8 workers idle)",
+    ],
+    spec: {
+      title: "One hot key sets the ceiling",
+      description:
+        "100,000 observations, partitioned by callsign into 8 partitions. One callsign, KK7QEA, sends 40,260 of them, and every one lands in partition 6, which also holds a share of other callsigns: 47,985 events in all. The other 59,740 events, from about 2,000 callsigns, spread over the remaining seven partitions, between 6,624 and 8,407 each. Each partition is consumed by one worker. In the drain model, at 1,000 events per second, the worker on partition 6 needs 47.985 seconds, while the other seven need 8.407 seconds at most. With 16 workers, the extra 8 have no partition to consume and sit idle, so the drain time stays at 47.985 seconds.",
+      width: 760,
+      height: 320,
+      nodes: [
+        { id: "hot", label: "KK7QEA\n40,260 events", kind: "client", x: 110, y: 80, width: 160 },
+        { id: "rest", label: "~2,000 other callsigns\n59,740 events", kind: "client", x: 110, y: 210, width: 180 },
+        { id: "p6", label: "Partition 6\n47,985 events", kind: "queue", x: 380, y: 80, width: 190 },
+        { id: "others", label: "7 other partitions\n6,624 to 8,407 each", kind: "queue", x: 380, y: 210, width: 190 },
+        { id: "w6", label: "1 worker\n47.985 s", kind: "worker", x: 650, y: 80, width: 150 },
+        { id: "w-rest", label: "7 workers\n8.407 s at most", kind: "worker", x: 650, y: 210, width: 150 },
+        { id: "idle", label: "Workers 9 to 16\nidle", kind: "outcome", x: 650, y: 285, width: 150 },
+      ],
+      edges: [
+        { from: "hot", to: "p6", label: "Every event", kind: "normal" },
+        { from: "rest", to: "others", label: "Most events", kind: "normal" },
+        { from: "rest", to: "p6", label: "Some", kind: "normal", labelAt: [245, 150] },
+        { from: "p6", to: "w6", label: "One owner", kind: "normal" },
+        { from: "others", to: "w-rest", label: "One owner each", kind: "normal" },
+      ],
+    },
+  },
+
+  "expand-contract-phases": {
+    kind: "schematic",
+    reviewedAgainst: [
+      "rebuilding-the-bridge (issue 343): sections 2 (one authoritative column per phase; compatible versions) and 3 (gates and rollback), migration.py and test_ex2_matrix.py",
+      "sim-rebuilding-the-bridge: steps expand, gate, write-cutover and contract",
+    ],
+    spec: {
+      title: "Renaming signal_db: six phases and their gates",
+      description:
+        "Six phases, each listing the application versions that may run and the authoritative column. 1. Original: v1 only; signal_db is authoritative. Adding the new column leads to 2. Expanded: v1 and v2; still signal_db. Retiring v1 and running a comparing backfill leads to 3. Reconciled: v2 and v3; still signal_db. Once the columns have zero mismatches, reads move: 4. Reads cut over: v2 and v3; signal_strength_db is authoritative, and both columns stay equal because every running version writes both. Retiring v2 leads to 5. Writes cut over: v3 and v4; signal_strength_db, and signal_db starts to go stale. Retiring v3 and dropping signal_db leads to 6. Contracted: v4 only. Rolling back from writes cut over first copies signal_strength_db back into signal_db. From contracted there is no rollback, only a restore from backup.",
+      width: 840,
+      height: 345,
+      nodes: [
+        { id: "original", label: "1. Original\nv1; truth: old column", kind: "state", x: 130, y: 80, width: 200 },
+        { id: "expanded", label: "2. Expanded\nv1, v2; truth: old", kind: "state", x: 420, y: 80, width: 200 },
+        { id: "reconciled", label: "3. Reconciled\nv2, v3; truth: old", kind: "state", x: 710, y: 80, width: 200 },
+        { id: "reads", label: "4. Reads cut over\nv2, v3; truth: new", kind: "state", x: 710, y: 250, width: 200 },
+        { id: "writes", label: "5. Writes cut over\nv3, v4; truth: new", kind: "state", x: 420, y: 250, width: 200 },
+        { id: "contracted", label: "6. Contracted\nv4; old column dropped", kind: "outcome", x: 130, y: 250, width: 200 },
+      ],
+      edges: [
+        { from: "original", to: "expanded", label: "Add column", kind: "normal", labelAt: [275, 50] },
+        { from: "expanded", to: "reconciled", label: "v1 gone, backfill", kind: "normal", labelAt: [565, 50] },
+        { from: "reconciled", to: "reads", label: "0 mismatches", kind: "normal", labelAt: [770, 165] },
+        { from: "reads", to: "writes", label: "v2 gone", kind: "normal", labelAt: [565, 220] },
+        { from: "writes", to: "contracted", label: "v3 gone, drop", kind: "normal", labelAt: [275, 220] },
+        { from: "writes", to: "reads", label: "Rollback: copy new to old", kind: "retry", via: [[420, 310], [710, 310]], labelAt: [565, 330] },
+      ],
+    },
+  },
+
   "fenced-write": {
     kind: "sequence",
     reviewedAgainst: [

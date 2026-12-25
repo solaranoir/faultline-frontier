@@ -54,7 +54,7 @@ import {
  * recovery challenge, and moves Test the Assumptions' requirement to the
  * hashing and repair lessons (issue 324).
  */
-export const BOUNTY_CATALOG_VERSION = 15;
+export const BOUNTY_CATALOG_VERSION = 16;
 
 const quiz = (
   ref: string,
@@ -505,11 +505,40 @@ export const bountyInputs: readonly BountyInput[] = [
     "replication-and-quorums",
     "fifth-outpost",
   ]),
-  // Test the Assumptions
+  // The Crowded Claim (issue 343)
+  quiz("crowded-claim", "greenhorn", "Claim Counter", ["fifth-outpost", "find-the-counterexample"]),
+  challenge("crowded-claim", "deputy", "Claim Splitter", ["fifth-outpost", "find-the-counterexample"]),
+  // Rebuilding the Bridge (issue 343)
+  quiz("rebuilding-the-bridge", "greenhorn", "Bridge Inspector", [
+    "service-contracts",
+    "optimistic-concurrency",
+    "pytest-fixtures",
+  ]),
+  challenge("rebuilding-the-bridge", "deputy", "Bridge Builder", [
+    "service-contracts",
+    "optimistic-concurrency",
+    "pytest-fixtures",
+  ]),
+  // Terms of Entry (issue 343)
+  quiz("terms-of-entry", "greenhorn", "Gate Clerk", ["service-contracts", "descriptors", "dispatch-manifest"]),
+  challenge("terms-of-entry", "deputy", "Papers Examiner", [
+    "service-contracts",
+    "descriptors",
+    "dispatch-manifest",
+  ]),
+  // The Mutant in the Machine (issue 343)
+  quiz("mutant-in-the-machine", "greenhorn", "Mutant Spotter", ["find-the-counterexample", "one-contract"]),
+  challenge("mutant-in-the-machine", "deputy", "Mutant Hunter", ["find-the-counterexample", "one-contract"]),
+  // Test the Assumptions: the token-bucket lab since issue 343
   quiz("testing-assumptions", "deputy", "Assumption Tester", [
-    "fifth-outpost",
-    "missing-dispatches",
-    "taskgroup",
+    "mutant-in-the-machine",
+    "find-the-counterexample",
+    "clocks-disagree",
+  ]),
+  challenge("testing-assumptions", "marshal", "Bucket Prover", [
+    "mutant-in-the-machine",
+    "find-the-counterexample",
+    "clocks-disagree",
   ]),
   // A Controlled Outcome for Every Message
   quiz("poison-messages-and-shedding", "greenhorn", "Poison Taster", [
@@ -700,11 +729,11 @@ export const bountyInputs: readonly BountyInput[] = [
   ]),
   // The Two-Version Frontier
   quiz("two-version-frontier", "greenhorn", "Migration Guide", [
-    "testing-assumptions",
+    "rebuilding-the-bridge",
     "service-contracts",
   ]),
   challenge("two-version-frontier", "deputy", "Rollback Ranger", [
-    "testing-assumptions",
+    "rebuilding-the-bridge",
     "service-contracts",
   ]),
   // The Stale Marshal

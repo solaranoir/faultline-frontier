@@ -30,12 +30,13 @@ export const sealDefinitions: readonly SealDefinition[] = [
   {
     id: "seal-integrity-trail",
     // Version 2 (issue 330): The Missing Dispatch and Yesterday's Orders
-    // joined the route.
-    version: 2,
+    // joined the route. Version 3 (issue 343): Test the Assumptions left it,
+    // since it is now the token-bucket testing lab.
+    version: 3,
     status: "draft",
     title: "The Integrity Trail",
     route: "integrity-trail",
-    requirement: route("seal-integrity-trail", ["duplicate-writes", "outbox-and-replay-safety", "missing-dispatch", "yesterdays-orders", "retries-and-shutdown", "phantom-commit", "testing-assumptions"]),
+    requirement: route("seal-integrity-trail", ["duplicate-writes", "outbox-and-replay-safety", "missing-dispatch", "yesterdays-orders", "retries-and-shutdown", "phantom-commit"]),
     draftReasons: [REASON],
   },
   {
@@ -61,11 +62,13 @@ export const sealDefinitions: readonly SealDefinition[] = [
   },
   {
     id: "seal-reliability-engineers-trail",
-    version: 1,
+    // Version 2 (issue 343): The Crowded Claim and The Mutant in the Machine
+    // joined the route, before the token-bucket lab.
+    version: 2,
     status: "draft",
     title: "The Reliability Engineer’s Trail",
     route: "reliability-engineers-trail",
-    requirement: route("seal-reliability-engineers-trail", ["duplicate-writes", "testing-assumptions", "controlling-downstream-work", "recovery-stampede", "green-dashboard"]),
+    requirement: route("seal-reliability-engineers-trail", ["duplicate-writes", "crowded-claim", "mutant-in-the-machine", "testing-assumptions", "controlling-downstream-work", "recovery-stampede", "green-dashboard"]),
     draftReasons: [REASON],
   },
 ];

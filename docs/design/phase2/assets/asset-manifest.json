@@ -902,5 +902,37 @@
     "status": "pending-original-art",
     "concept": "a route drawn in yesterday's ink",
     "composition": "A forge workbench by the window at night where a brass route plate etched with a two-stop line lies beside a fresh map pinned with three stops, the third pin missing from the plate's line, a cooling stamp and a file resting between them"
+  },
+  "crowded-claim": {
+    "family": "signal-basin",
+    "fallback": "families/signal-basin.svg",
+    "missionTarget": "lessons/crowded-claim.webp",
+    "status": "pending-original-art",
+    "concept": "one claim, all the prospectors",
+    "composition": "A row of eight claim stakes along a creek at dawn, a crowd of prospectors and mules jammed around a single stake while the other seven stand nearly empty, with a few riders splitting off toward the quiet stakes"
+  },
+  "rebuilding-the-bridge": {
+    "family": "phantom-flats",
+    "fallback": "families/phantom-flats.svg",
+    "missionTarget": "lessons/rebuilding-the-bridge.webp",
+    "status": "pending-original-art",
+    "concept": "a new span beside the old",
+    "composition": "An old wooden trestle bridge over a dry canyon cut into the salt flat, with a new iron span being built alongside it, a wagon still crossing the old planks and both spans meeting the same far bank"
+  },
+  "terms-of-entry": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/terms-of-entry.webp",
+    "status": "pending-original-art",
+    "concept": "papers checked at the gate",
+    "composition": "The forge yard's gatehouse at dusk, where a guard's hand holds a notched brass gauge against a traveller's crate, one crate that fits loaded onto a cart and a taller one set aside by the lowered barrier"
+  },
+  "mutant-in-the-machine": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/mutant-in-the-machine.webp",
+    "status": "pending-original-art",
+    "concept": "one gear filed wrong",
+    "composition": "A forge workbench where a clockwork mechanism lies open beside a row of near-identical brass gears, one gear with a single tooth filed differently held up to a lantern by a pair of tongs"
   }
 }

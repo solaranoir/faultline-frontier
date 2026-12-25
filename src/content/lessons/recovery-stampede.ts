@@ -510,7 +510,7 @@ def test_stop_finishes_every_owned_task():
 def test_an_untracked_task_is_detected():
     assert asyncio.run(still_running_after_stop(ConnectionMonitor(leaky=True))) == 1`,
       explanation:
-        "Track the tasks you created, not asyncio.all_tasks(), which also includes the test's own tasks and anything other libraries started. The leaky variant forgets to track one task, and the test reports exactly one still running after stop(). For TaskGroup-based code, the group already gives you this guarantee: it does not exit until every child has finished (Test the Assumptions covered what happens when a child refuses to).",
+        "Track the tasks you created, not asyncio.all_tasks(), which also includes the test's own tasks and anything other libraries started. The leaky variant forgets to track one task, and the test reports exactly one still running after stop(). For TaskGroup-based code, the group already gives you this guarantee: it does not exit until every child has finished (TaskGroup: The Posse Stays Together covers what happens when a child refuses to).",
     },
 
     // 8. AsyncMock sequences

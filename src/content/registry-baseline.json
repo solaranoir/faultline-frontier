@@ -151,6 +151,11 @@
           "a",
           "b"
         ]
+      },
+      {
+        "id": "swallow",
+        "type": "true-false",
+        "answer": false
       }
     ],
     "passingScore": 75,
@@ -2539,6 +2544,11 @@
         "id": "purge",
         "type": "true-false",
         "answer": false
+      },
+      {
+        "id": "repair",
+        "type": "single-choice",
+        "answer": "b"
       }
     ],
     "passingScore": 80,
@@ -2707,13 +2717,13 @@
     "labId": null
   },
   {
-    "slug": "testing-assumptions",
-    "lessonId": "lesson-testing-assumptions-01",
+    "slug": "crowded-claim",
+    "lessonId": "lesson-crowded-claim",
     "category": "distributed-systems",
     "difficulty": "advanced",
-    "simulationId": "sim-testing-assumptions-01",
+    "simulationId": "sim-crowded-claim",
     "simulationSteps": 5,
-    "quizId": "quiz-testing-assumptions-01",
+    "quizId": "quiz-crowded-claim",
     "questions": [
       {
         "id": "hot-workers",
@@ -2726,33 +2736,189 @@
         "answer": "b"
       },
       {
-        "id": "repair",
+        "id": "salt-source",
         "type": "single-choice",
         "answer": "b"
       },
+      {
+        "id": "collisions",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "model",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "partitions",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-split-the-claim",
+    "labId": null
+  },
+  {
+    "slug": "rebuilding-the-bridge",
+    "lessonId": "lesson-rebuilding-the-bridge",
+    "category": "distributed-systems",
+    "difficulty": "advanced",
+    "simulationId": "sim-rebuilding-the-bridge",
+    "simulationSteps": 5,
+    "quizId": "quiz-rebuilding-the-bridge",
+    "questions": [
       {
         "id": "migration",
         "type": "single-choice",
         "answer": "c"
       },
       {
-        "id": "swallow",
+        "id": "legacy-update",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "authoritative",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "rollback",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "sqlite",
         "type": "true-false",
         "answer": false
-      },
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-cross-the-bridge",
+    "labId": null
+  },
+  {
+    "slug": "terms-of-entry",
+    "lessonId": "lesson-terms-of-entry",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-terms-of-entry",
+    "simulationSteps": 5,
+    "quizId": "quiz-terms-of-entry",
+    "questions": [
       {
         "id": "annotated",
         "type": "single-choice",
         "answer": "b"
       },
       {
-        "id": "mutation",
+        "id": "runtime",
         "type": "single-choice",
-        "answer": "a"
+        "answer": "c"
+      },
+      {
+        "id": "extras",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "boundary-tests",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ]
+      },
+      {
+        "id": "status-only",
+        "type": "true-false",
+        "answer": false
       }
     ],
     "passingScore": 80,
-    "challengeId": null,
+    "challengeId": "challenge-check-the-papers",
+    "labId": null
+  },
+  {
+    "slug": "mutant-in-the-machine",
+    "lessonId": "lesson-mutant-in-the-machine",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-mutant-in-the-machine",
+    "simulationSteps": 5,
+    "quizId": "quiz-mutant-in-the-machine",
+    "questions": [
+      {
+        "id": "mutation",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "killed",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "equivalent",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "score",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "coverage",
+        "type": "true-false",
+        "answer": false
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-kill-the-mutants",
+    "labId": null
+  },
+  {
+    "slug": "testing-assumptions",
+    "lessonId": "lesson-testing-assumptions-01",
+    "category": "distributed-systems",
+    "difficulty": "advanced",
+    "simulationId": "sim-testing-assumptions-01",
+    "simulationSteps": 5,
+    "quizId": "quiz-testing-assumptions-01",
+    "questions": [
+      {
+        "id": "empty-test",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "exact-boundary",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "fake-clock",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "peeking",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "proof",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-test-the-bucket",
     "labId": null
   },
   {

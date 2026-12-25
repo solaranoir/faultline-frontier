@@ -146,6 +146,12 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   "yesterdays-coordinates": {
     diagrams: [{ diagram: "stale-cached-value", blockIndex: 4, blockStart: "2. Invalidation, and inputs you don't control." }],
   },
+  "crowded-claim": {
+    diagrams: [{ diagram: "hot-partition", blockIndex: 1, blockStart: "1. Keys, partitions, workers." }],
+  },
+  "rebuilding-the-bridge": {
+    diagrams: [{ diagram: "expand-contract-phases", blockIndex: 4, blockStart: "2. One authoritative column per phase." }],
+  },
   "data-distribution-and-repair": {
     diagrams: [{ diagram: "recovery-cycle", blockIndex: 5, blockStart: "2. The recovery contract." }],
   },

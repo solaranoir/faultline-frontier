@@ -21,7 +21,7 @@ export const referenceEntries: ReferenceEntry[] = [
     return weather.result(), alerts.result()`,
     testingTip:
       "Make one child fail and assert that the other was cancelled and its cleanup ran. Catch the failure with `except*`.",
-    lessons: ["taskgroup", "exception-groups", "testing-assumptions"],
+    lessons: ["taskgroup", "exception-groups"],
   },
   {
     id: "to-thread",
@@ -542,7 +542,7 @@ UPDATE accounts SET display_name = name WHERE display_name IS NULL;
 ALTER TABLE accounts DROP COLUMN name;`,
     testingTip:
       "Run both app versions against the expanded schema. Assert that the backfill is idempotent and that contracting early breaks the old version.",
-    lessons: ["two-version-frontier", "testing-assumptions"],
+    lessons: ["rebuilding-the-bridge", "two-version-frontier"],
   },
 
   // ── Distributed Architecture ───────────────────────────────────────
@@ -585,7 +585,7 @@ def owner(self, key):
     return self.ring[index][1]`,
     testingTip:
       "Assert invariants over thousands of keys: after a join every key stays or moves to the newcomer, and the same configuration always gives the same owner. Inject positions to test an exact match and the wraparound.",
-    lessons: ["fifth-outpost", "testing-assumptions"],
+    lessons: ["fifth-outpost", "crowded-claim"],
   },
   {
     id: "lamport-clock",
@@ -705,7 +705,7 @@ def status(self, worker):
     return sorted(keys)`,
     testingTip:
       "Reconnect a stale replica and assert that only the diverged keys are repaired. Assert that a concurrent conflict raises instead of picking a winner silently.",
-    lessons: ["missing-dispatches", "testing-assumptions", "recovery-stampede"],
+    lessons: ["missing-dispatches", "recovery-stampede"],
   },
 
   // ── Python Language ────────────────────────────────────────────────
@@ -1052,7 +1052,7 @@ def test_limit_boundaries(client, limit, ok):
     assert (response.status_code == 200) == ok`,
     testingTip:
       "Flip one comparison in the code under test and confirm that at least one test fails.",
-    lessons: ["testing-assumptions", "expiring-claim"],
+    lessons: ["terms-of-entry", "mutant-in-the-machine", "testing-assumptions", "expiring-claim"],
   },
   {
     id: "factory-fixture",

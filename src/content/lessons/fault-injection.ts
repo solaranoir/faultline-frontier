@@ -204,7 +204,7 @@ def test_cache_outage_baseline_degraded_recovered():
     {
       type: "text",
       content:
-        "7. Debrief. You don't know how a service handles a failure until you have caused one. Inject faults deterministically through fakes, state the hypothesis and the invariants first, and check the baseline, the degraded behaviour and the recovery in every experiment. Keep optional dependencies optional with timeouts and degradation, and never paper over a failure of the source of truth. Test the Assumptions, later on the trail, applies the same habit of checking what you believe to hot partitions, migrations and mutation testing.",
+        "7. Debrief. You don't know how a service handles a failure until you have caused one. Inject faults deterministically through fakes, state the hypothesis and the invariants first, and check the baseline, the degraded behaviour and the recovery in every experiment. Keep optional dependencies optional with timeouts and degradation, and never paper over a failure of the source of truth. The Crowded Claim, Rebuilding the Bridge and The Mutant in the Machine, later on the trail, apply the same habit of checking what you believe to hot partitions, migrations and mutation testing.",
     },
     {
       type: "callout",

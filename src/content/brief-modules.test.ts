@@ -11,7 +11,7 @@ const briefModules = [
   { source: "Edition 6", slug: "sagas-and-clock-skew", steps: 5, questions: 6 }, // order saga lab since issue 337
   { source: "Edition 8", slug: "replication-and-quorums", steps: 5, questions: 6 },
   { source: "Edition 9", slug: "data-distribution-and-repair", steps: 5, questions: 6 },
-  { source: "Edition 10", slug: "testing-assumptions", steps: 5, questions: 7 },
+  { source: "Edition 10", slug: "testing-assumptions", steps: 5, questions: 5 }, // token-bucket lab since issue 343
   { source: "Edition 11", slug: "poison-messages-and-shedding", steps: 5, questions: 7 },
   { source: "Edition 12", slug: "retries-and-shutdown", steps: 5, questions: 7 },
   { source: "Edition 13", slug: "tail-latency-and-isolation", steps: 5, questions: 7 },

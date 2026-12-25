@@ -1,11 +1,11 @@
 import { QuizSchema } from "../../schemas/quiz";
 
-/** The Missing Dispatches: Anti-Entropy, Replica Divergence, and Repair (issue 324). */
+/** The Missing Dispatches: Anti-Entropy, Replica Divergence, and Repair (issue 324; read repair added in issue 343). */
 export const missingDispatchesQuiz = QuizSchema.parse({
   id: "quiz-missing-dispatches",
   title: "Anti-Entropy Knowledge Check",
   description:
-    "Five questions on testing repair, digests, serialization, conflicts and tombstones.",
+    "Six questions on digests, serialization, repair policy, tombstones and read repair.",
   passingScore: 80,
   questions: [
     {
@@ -73,6 +73,20 @@ export const missingDispatchesQuiz = QuizSchema.parse({
       correctAnswer: false,
       explanation:
         "A replica that is offline still holds the old value. Purge only after a grace period longer than any replica can be away.",
+    },
+    {
+      id: "repair",
+      type: "single-choice",
+      prompt:
+        "A stale record is never read. Which mechanism will eventually repair it?",
+      options: [
+        { id: "a", text: "Read repair" },
+        { id: "b", text: "Background anti-entropy" },
+        { id: "c", text: "Neither" },
+      ],
+      correctAnswer: "b",
+      explanation:
+        "Read repair only fixes what reads touch, on the replicas that answered. The background sweep reaches everything else.",
     },
   ],
 });

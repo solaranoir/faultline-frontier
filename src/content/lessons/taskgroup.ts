@@ -8,12 +8,14 @@ export const taskGroupLesson = LessonSchema.parse({
     "Structured concurrency with asyncio.TaskGroup: related tasks start together, fail together, and clean up together.",
   category: "python",
   difficulty: "intermediate",
-  estimatedMinutes: 35,
+  estimatedMinutes: 45,
+  version: 2,
   learningObjectives: [
     "Launch related coroutines with asyncio.TaskGroup",
     "Predict what happens to siblings when one child raises",
     "Handle failures with except* and ExceptionGroup",
     "Choose between TaskGroup and gather for partial-success workflows",
+    "Test cancellation edge cases: external cancellation, children that never start, side effects that stay done, unowned tasks and swallowed cancellation",
   ],
   prerequisites: ["Python 3.11+", "async/await fundamentals"],
   content: [
@@ -57,7 +59,7 @@ async def run(fetch_forecast, fetch_telemetry):
       type: "callout",
       variant: "warning",
       content:
-        "If you catch CancelledError to clean up, re-raise it; better, put the cleanup in a finally block. Suppressing it is correct only in narrow cases, such as when your own code cancelled a task and is awaiting its end. Test the Assumptions: Hot Partitions, Safe Migrations, and Mutation Testing returns to those edge cases later on the trail.",
+        "If you catch CancelledError to clean up, re-raise it; better, put the cleanup in a finally block. Suppressing it is correct only in narrow cases, such as when your own code cancelled a task and is awaiting its end. Section 7 tests those edge cases.",
     },
     {
       type: "code",
@@ -262,7 +264,177 @@ def test_unexpected_error_is_not_degraded():
     {
       type: "text",
       content:
-        "7. Debrief. A TaskGroup owns the tasks created through it, cancels unfinished siblings when one fails, waits for their cleanup, and reports failures as an ExceptionGroup that except* can take apart. Cancellation is a request delivered at the next await, and cleanup must be written and tested to finish, not just to begin. Two earlier lessons connect here. Partial success is graceful degradation (Fail Closed or Degrade Gracefully?): decide which failures a caller can work around and label what is missing. And because the group does not roll back a cancelled sibling's completed work, any write that might be retried should be idempotent (Duplicate Writes: The Phantom POST).",
+        "7. Cancellation edge cases. Five behaviours catch people out, and each has a deterministic test. Cancelling the code that owns the group cancels every child and re-raises CancelledError, not an ExceptionGroup, because nobody failed. A child cancelled before its first step never runs at all, so its finally block never runs either: a resource opened before create_task and handed to the child must be closed by whoever opened it, not by the child's finally. Cancellation stops future work but doesn't undo work already done: a write that completed before the cancel stays written, which is why retried writes must be idempotent. A task created with asyncio.create_task inside a child isn't owned by the group and keeps running after the group exits. And a child that catches CancelledError and keeps working holds the whole group open, then performs its side effects after the failure everyone else already saw.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `import asyncio
+
+import pytest
+
+
+async def child(name, log, started, release):
+    try:
+        started.set()
+        await release.wait()
+        log.append(f"{name}: finished")
+    except asyncio.CancelledError:
+        log.append(f"{name}: cancelled")
+        raise
+    finally:
+        log.append(f"{name}: cleanup")
+
+
+def test_external_cancellation_cancels_every_child():
+    async def main():
+        log, release = [], asyncio.Event()
+        a_started, b_started = asyncio.Event(), asyncio.Event()
+
+        async def run_group():
+            async with asyncio.TaskGroup() as group:
+                group.create_task(child("A", log, a_started, release))
+                group.create_task(child("B", log, b_started, release))
+
+        outer = asyncio.create_task(run_group())
+        await a_started.wait()
+        await b_started.wait()
+        outer.cancel()  # cancelled from outside: nobody failed
+        with pytest.raises(asyncio.CancelledError):  # not an ExceptionGroup
+            await outer
+        return log
+
+    assert sorted(asyncio.run(main())) == [
+        "A: cancelled",
+        "A: cleanup",
+        "B: cancelled",
+        "B: cleanup",
+    ]
+
+
+def test_a_child_cancelled_before_its_first_step_never_runs():
+    async def main():
+        log = []
+
+        async def never_started():
+            try:
+                log.append("telemetry: started")
+                await asyncio.sleep(10)
+            finally:
+                log.append("telemetry: cleanup")
+
+        with pytest.raises(ExceptionGroup) as info:
+            async with asyncio.TaskGroup() as group:
+                group.create_task(never_started())
+                raise ConnectionError(
+                    "config invalid"
+                )  # fails before the child's first step
+        assert info.group_contains(ConnectionError)
+        return log
+
+    assert (
+        asyncio.run(main()) == []
+    )  # no body ran, so no finally ran either
+
+
+def test_cancellation_does_not_undo_side_effects():
+    async def main():
+        ledger, wrote = [], asyncio.Event()
+
+        async def writer():
+            ledger.append(
+                "reading 42 stored"
+            )  # the side effect has happened
+            wrote.set()
+            await asyncio.Event().wait()
+
+        async def failer():
+            await wrote.wait()
+            raise ConnectionError("upstream gone")
+
+        with pytest.raises(ExceptionGroup):
+            async with asyncio.TaskGroup() as group:
+                group.create_task(writer())
+                group.create_task(failer())
+        return ledger
+
+    assert asyncio.run(main()) == [
+        "reading 42 stored"
+    ]  # cancelled, not rolled back
+
+
+def test_a_task_the_group_does_not_own_outlives_it():
+    async def main():
+        stray_running, stop = asyncio.Event(), asyncio.Event()
+        strays = []
+
+        async def stray():
+            stray_running.set()
+            await stop.wait()
+
+        async def spawner():
+            strays.append(
+                asyncio.create_task(stray())
+            )  # not group.create_task
+            await stray_running.wait()
+            raise ConnectionError("spawner failed")
+
+        with pytest.raises(ExceptionGroup):
+            async with asyncio.TaskGroup() as group:
+                group.create_task(spawner())
+        alive = not strays[0].done()
+        strays[0].cancel()
+        await asyncio.gather(strays[0], return_exceptions=True)
+        return alive
+
+    assert asyncio.run(main()) is True
+
+
+def test_swallowed_cancellation_holds_the_group_and_writes_late():
+    async def main():
+        log, cancelled_seen, finish = [], asyncio.Event(), asyncio.Event()
+
+        async def stubborn():
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                cancelled_seen.set()
+                await (
+                    finish.wait()
+                )  # swallows the request and keeps working
+                log.append("stubborn: wrote after cancel")
+
+        async def failer():
+            raise ConnectionError("API failed")
+
+        async def release_later():
+            await cancelled_seen.wait()
+            log.append("group still waiting")
+            finish.set()
+
+        helper = asyncio.create_task(release_later())
+        with pytest.raises(ExceptionGroup) as info:
+            async with asyncio.TaskGroup() as group:
+                group.create_task(stubborn())
+                await asyncio.sleep(
+                    0
+                )  # let stubborn reach its await before the failure
+                group.create_task(failer())
+        await helper
+        assert info.group_contains(ConnectionError)
+        return log
+
+    assert asyncio.run(main()) == [
+        "group still waiting",
+        "stubborn: wrote after cancel",
+    ]`,
+      explanation:
+        "Every ordering comes from an asyncio.Event, never a sleep, so each test gives the same result on every run. The never-started test raises in the group body right after create_task, before the child gets its first step. The swallowed-cancellation test records that the group was still waiting when the stubborn child wrote, which is exactly the delay the quiz asks about.",
+    },
+    {
+      type: "text",
+      content:
+        "8. Debrief. A TaskGroup owns the tasks created through it, cancels unfinished siblings when one fails, waits for their cleanup, and reports failures as an ExceptionGroup that except* can take apart. Cancellation is a request delivered at the next await, and cleanup must be written and tested to finish, not just to begin. Two earlier lessons connect here. Partial success is graceful degradation (Fail Closed or Degrade Gracefully?): decide which failures a caller can work around and label what is missing. And because the group does not roll back a cancelled sibling's completed work, any write that might be retried should be idempotent (Duplicate Writes: The Phantom POST).",
     },
     {
       type: "callout",
