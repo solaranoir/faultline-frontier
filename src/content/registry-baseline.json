@@ -1184,6 +1184,11 @@
         "id": "autospec",
         "type": "single-choice",
         "answer": "b"
+      },
+      {
+        "id": "patch-where",
+        "type": "single-choice",
+        "answer": "b"
       }
     ],
     "passingScore": 75,
@@ -1977,6 +1982,182 @@
     "labId": null
   },
   {
+    "slug": "clocks-disagree",
+    "lessonId": "lesson-clocks-disagree",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-clocks-disagree",
+    "simulationSteps": 5,
+    "quizId": "quiz-clocks-disagree",
+    "questions": [
+      {
+        "id": "monotonic",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "causality",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "lamport-converse",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "vector",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "cross-machine",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "c"
+        ]
+      },
+      {
+        "id": "deadline-test",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-clocks-disagree",
+    "labId": null
+  },
+  {
+    "slug": "find-the-counterexample",
+    "lessonId": "lesson-find-the-counterexample",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-find-the-counterexample",
+    "simulationSteps": 5,
+    "quizId": "quiz-find-the-counterexample",
+    "questions": [
+      {
+        "id": "property",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "model",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "shrink",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "reproduce",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "c",
+          "d"
+        ]
+      },
+      {
+        "id": "examples",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "dependency",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-find-the-counterexample",
+    "labId": null
+  },
+  {
+    "slug": "preserve-the-contract",
+    "lessonId": "lesson-preserve-the-contract",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-preserve-the-contract",
+    "simulationSteps": 5,
+    "quizId": "quiz-preserve-the-contract",
+    "questions": [
+      {
+        "id": "lost",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "parts",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "wraps",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "id": "keyword-only",
+        "type": "true-false",
+        "answer": true
+      },
+      {
+        "id": "static-files",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-preserve-the-contract",
+    "labId": null
+  },
+  {
+    "slug": "dispatch-manifest",
+    "lessonId": "lesson-dispatch-manifest",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-dispatch-manifest",
+    "simulationSteps": 4,
+    "quizId": "quiz-dispatch-manifest",
+    "questions": [
+      {
+        "id": "absent-null",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "total-false",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "mypy-index",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "typing",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "boundary",
+        "type": "single-choice",
+        "answer": "c"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-dispatch-manifest",
+    "labId": null
+  },
+  {
     "slug": "sagas-and-clock-skew",
     "lessonId": "lesson-sagas-and-clock-skew-01",
     "category": "distributed-systems",
@@ -1996,22 +2177,17 @@
         "answer": false
       },
       {
-        "id": "monotonic",
+        "id": "uncertain",
         "type": "single-choice",
         "answer": "b"
       },
       {
-        "id": "causality",
+        "id": "record-when",
         "type": "single-choice",
         "answer": "b"
       },
       {
-        "id": "property",
-        "type": "single-choice",
-        "answer": "b"
-      },
-      {
-        "id": "typing",
+        "id": "stuck",
         "type": "multiple-choice",
         "answer": [
           "a",
@@ -2019,13 +2195,13 @@
         ]
       },
       {
-        "id": "patch-where",
-        "type": "single-choice",
-        "answer": "b"
+        "id": "memory",
+        "type": "true-false",
+        "answer": false
       }
     ],
     "passingScore": 80,
-    "challengeId": null,
+    "challengeId": "challenge-order-saga",
     "labId": null
   },
   {
@@ -2053,41 +2229,243 @@
         "answer": false
       },
       {
+        "id": "partial-write",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "version-tie",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "write-write",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-establish-the-quorum",
+    "labId": null
+  },
+  {
+    "slug": "late-dispatch",
+    "lessonId": "lesson-late-dispatch",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-late-dispatch",
+    "simulationSteps": 5,
+    "quizId": "quiz-late-dispatch",
+    "questions": [
+      {
         "id": "lag",
         "type": "single-choice",
         "answer": "b"
       },
+      {
+        "id": "monotonic",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "barrier",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "fixed-window",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "freshness",
+        "type": "multiple-choice",
+        "answer": [
+          "b",
+          "c"
+        ]
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-missing-update",
+    "labId": null
+  },
+  {
+    "slug": "one-truth-many-copies",
+    "lessonId": "lesson-one-truth-many-copies",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-one-truth-many-copies",
+    "simulationSteps": 5,
+    "quizId": "quiz-one-truth-many-copies",
+    "questions": [
       {
         "id": "linearizable-history",
         "type": "single-choice",
         "answer": "a"
       },
       {
+        "id": "inversion",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "complexity",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "models",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "knossos-elle",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "evidence",
+        "type": "true-false",
+        "answer": false
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-audit-the-register",
+    "labId": null
+  },
+  {
+    "slug": "wait-for-the-signal",
+    "lessonId": "lesson-wait-for-the-signal",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-wait-for-the-signal",
+    "simulationSteps": 5,
+    "quizId": "quiz-wait-for-the-signal",
+    "questions": [
+      {
         "id": "condition",
         "type": "single-choice",
         "answer": "b"
       },
       {
-        "id": "fixtures-weakref",
+        "id": "identity",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "sync",
+        "type": "single-choice",
+        "answer": "c"
+      },
+      {
+        "id": "cancel",
+        "type": "true-false",
+        "answer": true
+      },
+      {
+        "id": "reserve",
+        "type": "true-false",
+        "answer": false
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-wait-for-the-signal",
+    "labId": null
+  },
+  {
+    "slug": "ghosts-in-the-registry",
+    "lessonId": "lesson-ghosts-in-the-registry",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-ghosts-in-the-registry",
+    "simulationSteps": 5,
+    "quizId": "quiz-ghosts-in-the-registry",
+    "questions": [
+      {
+        "id": "owner",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "weakref",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "deref",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "eligibility",
         "type": "multiple-choice",
         "answer": [
           "a",
           "d"
         ]
+      },
+      {
+        "id": "cache",
+        "type": "true-false",
+        "answer": false
       }
     ],
     "passingScore": 80,
-    "challengeId": null,
+    "challengeId": "challenge-ghosts-in-the-registry",
     "labId": null
   },
   {
-    "slug": "data-distribution-and-repair",
-    "lessonId": "lesson-data-distribution-and-repair-01",
+    "slug": "one-contract",
+    "lessonId": "lesson-one-contract",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-one-contract",
+    "simulationSteps": 5,
+    "quizId": "quiz-one-contract",
+    "questions": [
+      {
+        "id": "contract-suite",
+        "type": "multiple-choice",
+        "answer": [
+          "a",
+          "b",
+          "d"
+        ]
+      },
+      {
+        "id": "teardown",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "scope",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "defective-fake",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "finite",
+        "type": "true-false",
+        "answer": false
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-one-contract",
+    "labId": null
+  },
+  {
+    "slug": "fifth-outpost",
+    "lessonId": "lesson-fifth-outpost",
     "category": "distributed-systems",
     "difficulty": "advanced",
-    "simulationId": "sim-data-distribution-and-repair-01",
+    "simulationId": "sim-fifth-outpost",
     "simulationSteps": 5,
-    "quizId": "quiz-data-distribution-and-repair-01",
+    "quizId": "quiz-fifth-outpost",
     "questions": [
       {
         "id": "ring-moves",
@@ -2105,6 +2483,35 @@
         "answer": false
       },
       {
+        "id": "exact-match",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "invariant",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "outage",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-place-the-keys",
+    "labId": null
+  },
+  {
+    "slug": "missing-dispatches",
+    "lessonId": "lesson-missing-dispatches",
+    "category": "distributed-systems",
+    "difficulty": "advanced",
+    "simulationId": "sim-missing-dispatches",
+    "simulationSteps": 5,
+    "quizId": "quiz-missing-dispatches",
+    "questions": [
+      {
         "id": "anti-entropy",
         "type": "multiple-choice",
         "answer": [
@@ -2114,12 +2521,56 @@
         ]
       },
       {
+        "id": "digests",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "serialization",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "tombstone",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "purge",
+        "type": "true-false",
+        "answer": false
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-repair-the-dispatches",
+    "labId": null
+  },
+  {
+    "slug": "incomplete-signal",
+    "lessonId": "lesson-incomplete-signal",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-incomplete-signal",
+    "simulationSteps": 5,
+    "quizId": "quiz-incomplete-signal",
+    "questions": [
+      {
         "id": "partial",
         "type": "single-choice",
         "answer": "b"
       },
       {
-        "id": "exit-stack",
+        "id": "expected-sources",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "gather",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "bug",
         "type": "single-choice",
         "answer": "b"
       },
@@ -2130,7 +2581,129 @@
       }
     ],
     "passingScore": 80,
-    "challengeId": null,
+    "challengeId": "challenge-report-whats-missing",
+    "labId": null
+  },
+  {
+    "slug": "close-every-gate",
+    "lessonId": "lesson-close-every-gate",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-close-every-gate",
+    "simulationSteps": 5,
+    "quizId": "quiz-close-every-gate",
+    "questions": [
+      {
+        "id": "exit-stack",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "callback-order",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "cleanup-failure",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "cancellation",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "pop-all",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-close-every-gate",
+    "labId": null
+  },
+  {
+    "slug": "yesterdays-coordinates",
+    "lessonId": "lesson-yesterdays-coordinates",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-yesterdays-coordinates",
+    "simulationSteps": 5,
+    "quizId": "quiz-yesterdays-coordinates",
+    "questions": [
+      {
+        "id": "storage",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "invalidation",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "mutable-input",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "failed-calculation",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "threads",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-yesterdays-coordinates",
+    "labId": null
+  },
+  {
+    "slug": "data-distribution-and-repair",
+    "lessonId": "lesson-data-distribution-and-repair-01",
+    "category": "distributed-systems",
+    "difficulty": "advanced",
+    "simulationId": "sim-data-distribution-and-repair-01",
+    "simulationSteps": 5,
+    "quizId": "quiz-data-distribution-and-repair-01",
+    "questions": [
+      {
+        "id": "demo-vs-proof",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "acceptance",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "repair-count",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "tombstones",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "convergence",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "idempotence",
+        "type": "single-choice",
+        "answer": "a"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-recover-the-replicas",
     "labId": null
   },
   {

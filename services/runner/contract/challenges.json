@@ -75,6 +75,49 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-audit-the-register": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Audit the Register: stage 3 of the replicated store (issue 334).\n\nScope: completed, successful operations on one read-write register, with every\ntimestamp from the one injected clock. Pending operations are recorded but left\nout of history(); an unfinished write might or might not have taken effect, which\nthis checker does not model. Passing histories are evidence, not proof.\n\"\"\"\nfrom collections.abc import Callable\nfrom typing import NamedTuple\n\n\nclass Op(NamedTuple):\n    client: str\n    kind: str          # \"write\" or \"read\"\n    value: int         # the value written, or the value the read returned\n    start: float       # invocation time\n    end: float         # response time\n\n\ndef validate(history: list[Op]) -> None:\n    # TODO: ValueError for an unknown kind or an operation that ends before it starts.\n    raise NotImplementedError\n\n\nclass Recorder:\n    def __init__(self, clock: Callable[[], float]) -> None:\n        self.clock = clock\n\n    def invoke(self, client: str, kind: str, value: int | None = None) -> int:\n        raise NotImplementedError\n\n    def complete(self, op_id: int, value: int | None = None) -> None:\n        raise NotImplementedError\n\n    def pending(self) -> list[int]:\n        raise NotImplementedError\n\n    def history(self) -> list[Op]:\n        raise NotImplementedError\n\n\ndef linearization(history: list[Op], initial: int) -> list[Op] | None:\n    # TODO: one order of the operations that respects real time and the register\n    # specification (each read returns the latest preceding write, or initial), or None.\n    raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "ar_recorder_intervals",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "ar_recorder_rules",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ar_overlapping_histories_are_legal",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ar_stale_read_is_illegal",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ar_audit_new_old_inversion",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ar_validation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 25,
+        "testId": "ar_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 15
+  },
   "challenge-backpressure-and-queues": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -254,6 +297,97 @@
       }
     ],
     "timeLimitSeconds": 5
+  },
+  "challenge-clocks-disagree": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import time\nfrom collections.abc import Callable\n\n\nclass LamportClock:\n    \"\"\"One counter for one process. Every method returns the new time.\"\"\"\n\n    def __init__(self) -> None:\n        self.time = 0\n\n    def local(self) -> int:\n        \"\"\"A local event: add one.\"\"\"\n        pass\n\n    def send(self) -> int:\n        \"\"\"Sending is an event: add one; the message carries the result.\"\"\"\n        pass\n\n    def receive(self, message_time: int) -> int:\n        \"\"\"Set the time to max(own, message_time) + 1. Raise ValueError if\n        message_time is not an int of at least 1 (bool is not accepted).\"\"\"\n        pass\n\n\nclass VectorClock:\n    \"\"\"One counter per process name. Stamps are plain dicts of name -> count;\n    return a new dict every time, so changing a stamp never changes the clock.\"\"\"\n\n    def __init__(self, name: str) -> None:\n        self.name = name\n\n    def local(self) -> dict[str, int]:\n        pass\n\n    def send(self) -> dict[str, int]:\n        pass\n\n    def receive(self, stamp: dict[str, int]) -> dict[str, int]:\n        \"\"\"Take the element-wise maximum with stamp, then count the receipt.\"\"\"\n        pass\n\n\ndef compare(x: dict[str, int], y: dict[str, int]) -> str:\n    \"\"\"Return \"before\", \"after\", \"equal\" or \"concurrent\". A missing name counts as 0.\"\"\"\n    pass\n\n\nclass Deadline:\n    \"\"\"A local deadline measured on monotonic(); started_at_wall records wall()\n    at creation, for logs only. Moving the wall clock never changes expired().\"\"\"\n\n    def __init__(\n        self,\n        seconds: float,\n        monotonic: Callable[[], float] = time.monotonic,\n        wall: Callable[[], float] = time.time,\n    ) -> None:\n        pass\n\n    def remaining(self) -> float:\n        \"\"\"Seconds left, never below 0.0.\"\"\"\n        pass\n\n    def expired(self) -> bool:\n        \"\"\"True once at least `seconds` have passed on the monotonic clock.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "cd_lamport_rules",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "cd_lamport_is_not_causality",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cd_vector_clocks",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cd_compare",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cd_deadline_ignores_wall_jumps",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "cd_deadline_boundary",
+        "visibility": "hidden"
+      },
+      {
+        "points": 20,
+        "testId": "cd_randomized_causality",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-close-every-gate": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Close Every Gate: dynamic async resources with AsyncExitStack (issue 324).\n\nopener(name) returns an async context manager for one gate; entering it opens\nthe gate. Which gates, and how many, is only known at runtime.\n\"\"\"\n\nfrom collections.abc import Awaitable, Callable, Sequence\nfrom contextlib import AbstractAsyncContextManager, AsyncExitStack\nfrom typing import Any\n\nOpener = Callable[[str], AbstractAsyncContextManager[Any]]\n\n\ndef _check(names: Sequence[str]) -> list[str]:\n    names = list(names)\n    if any(not isinstance(name, str) or not name for name in names):\n        raise ValueError(\"gate names must be non-empty strings\")\n    if len(set(names)) != len(names):\n        raise ValueError(\"gate names must be unique\")\n    return names\n\n\nasync def open_gates(names: Sequence[str], opener: Opener) -> tuple[dict[str, Any], AsyncExitStack]:\n    \"\"\"Open every gate, in order, and hand the caller a stack that now owns them.\n\n    If one fails to open, the gates already open are closed (newest first) and the\n    error propagates; the caller never receives a half-open set.\n    \"\"\"\n    # TODO: validate with _check, then enter each gate on an AsyncExitStack and transfer\n    # ownership to the caller with pop_all() only once every gate is open.\n    raise NotImplementedError\n\n\nasync def patrol(names: Sequence[str], opener: Opener,\n                 work: Callable[[dict[str, Any]], Awaitable[Any]],\n                 audit: Callable[[], Awaitable[None]]) -> Any:\n    \"\"\"Open the gates, run work(gates), close everything, then await audit() last.\n\n    Every exit path closes every gate that opened, newest first: success, a gate that\n    fails to open, work that raises, cancellation, and a gate whose close raises.\n    \"\"\"\n    # TODO: validate with _check; register audit so it runs after every gate has closed;\n    # open the gates on the same stack; return the result of work(gates).\n    raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "cg_reverse_order",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cg_failed_acquisition",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "cg_work_failure",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "cg_dynamic_and_mocks",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "cg_cancellation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "cg_cleanup_failure",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "cg_ownership_transfer",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "cg_validation",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
   },
   "challenge-concurrency-limits": {
     "memoryLimitMb": 128,
@@ -470,6 +604,49 @@
     ],
     "timeLimitSeconds": 5
   },
+  "challenge-dispatch-manifest": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from typing import Any, NotRequired, TypedDict\n\n\nclass ManifestEntry(TypedDict):\n    manifest_id: str  # required, non-empty\n    crates: int  # required, an int of at least 0 (bool is not an int here)\n    carrier: str | None  # required key; None means \"not yet assigned\"\n    eta_minutes: NotRequired[int]  # may be absent; when present, an int of at least 0\n\n\nclass InvalidEntry(ValueError):\n    \"\"\"Raised for bad input. `field` names the offending key, or None when the\n    input isn't an object at all.\"\"\"\n\n    def __init__(self, field: str | None, message: str) -> None:\n        super().__init__(message)\n        self.field = field\n\n\ndef parse_entry(raw: Any) -> ManifestEntry:\n    \"\"\"Check raw, which came from JSON, and return a new ManifestEntry.\n\n    - raw must be a dict, else InvalidEntry(None, ...).\n    - An unknown key raises InvalidEntry(that key, ...); a missing required key\n      raises InvalidEntry(that key, ...).\n    - A wrong type or value raises InvalidEntry(that key, ...). eta_minutes\n      present with the value None is an error: absent and null differ.\n    - Return a new dict: changing it must not change raw. Leave eta_minutes\n      out of the result when it was absent from raw.\n    \"\"\"\n    pass\n\n\ndef total_eta(entries: list[ManifestEntry]) -> int | None:\n    \"\"\"The sum of eta_minutes over entries that have one, or None if none do.\"\"\"\n    pass\n\n\ndef unassigned(entries: list[ManifestEntry]) -> list[str]:\n    \"\"\"manifest_id of every entry whose carrier is None, in order.\"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "dm_valid",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "dm_absent_stays_absent",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "dm_missing_and_unknown",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "dm_null_is_not_absent",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "dm_types",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "dm_copy",
+        "visibility": "hidden"
+      },
+      {
+        "points": 20,
+        "testId": "dm_summaries",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-distributed-tracing": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -565,6 +742,49 @@
       }
     ],
     "timeLimitSeconds": 5
+  },
+  "challenge-establish-the-quorum": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Establish the Quorum: stage 1 of the replicated store (issue 334).\n\nSimulator assumptions: one coordinator assigns versions; the replica list and its\norder are fixed; a replica that is up applies a write immediately and keeps it;\na replica that is down neither applies writes nor answers reads. Nothing here is\ndurable or linearizable: stage 3 shows why.\n\"\"\"\nfrom dataclasses import dataclass, field\n\n\nclass QuorumError(Exception):\n    \"\"\"Fewer replicas answered than the quorum requires.\"\"\"\n\n\nclass ConflictError(Exception):\n    \"\"\"Replicas hold different values under the same version.\"\"\"\n\n\n@dataclass(frozen=True)\nclass Stamped:\n    version: int\n    value: str\n\n\n@dataclass\nclass Replica:\n    name: str\n    up: bool = True\n    data: dict[str, Stamped] = field(default_factory=dict)\n\n\nclass QuorumStore:\n    \"\"\"A single coordinator over independent replicas: a teaching model, not a database.\"\"\"\n\n    def __init__(self, replicas: list[Replica], w: int, r: int) -> None:\n        # TODO: validate (see the instructions), then keep the replicas, w and r.\n        raise NotImplementedError\n\n    def put(self, key: str, value: str) -> tuple[int, int]:\n        # TODO: take the key's next version (even if this write fails), apply it to\n        # every replica that is up, and return (version, acks), or raise QuorumError.\n        raise NotImplementedError\n\n    def get(self, key: str) -> str | None:\n        # TODO: ask the first r replicas that are up; compare versions, never values.\n        raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "eq_validation",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "eq_write_acknowledgments",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "eq_partial_failure",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "eq_every_read_quorum_sees_the_write",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "eq_read_quorum_rules",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "eq_versions_not_payloads",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "eq_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
   },
   "challenge-exception-groups": {
     "memoryLimitMb": 128,
@@ -680,6 +900,54 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-find-the-counterexample": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "import random\n\nOp = tuple[str, int]  # (\"take\", 0) or (\"advance\", seconds), seconds an int from 0 to 10\n\n\ndef generate_ops(rng: random.Random, max_len: int) -> list[Op]:\n    \"\"\"Return between 0 and max_len operations, drawing every choice from rng\n    (never from the random module directly), so a seed reproduces a run.\"\"\"\n    pass\n\n\ndef model(capacity: int, rate: int, ops: list[Op]) -> list[tuple[bool | None, int]]:\n    \"\"\"The reference: a bucket that starts full with `capacity` whole tokens.\n    For each operation return (granted, tokens after): a take is granted and\n    spends one token if at least one is left; an advance of s seconds adds\n    s * rate tokens, up to capacity, and its granted value is None.\"\"\"\n    pass\n\n\ndef first_mismatch(make_bucket, capacity: int, rate: int, ops: list[Op]) -> int | None:\n    \"\"\"Build make_bucket(capacity, rate), apply ops in order, and return the\n    index of the first operation where its try_take() result (for a take) or\n    its .tokens afterwards differs from the model. None if it never differs.\"\"\"\n    pass\n\n\ndef shrink(ops: list[Op], still_fails) -> list[Op]:\n    \"\"\"Starting from a failing list, keep taking any smaller candidate that\n    still fails: one operation removed, or one advance's seconds lowered by 1.\n    Stop when no such candidate fails. Never call still_fails on a list that\n    is not one of these candidates. Return the result; don't change ops.\"\"\"\n    pass\n\n\ndef find_counterexample(make_bucket, capacity, rate, seed, runs=200, max_len=30):\n    \"\"\"Generate up to `runs` operation lists from random.Random(seed). Return the\n    first failing one, shrunk, or None if none fails.\"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "fc_model",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "fc_first_mismatch",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "fc_generate_ops",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "fc_shrink",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "fc_correct_bucket_passes",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "fc_impostors_found",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "fc_counterexamples_minimal",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "fc_reproducible",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 15
+  },
   "challenge-fractured-watch": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -712,6 +980,49 @@
       }
     ],
     "timeLimitSeconds": 5
+  },
+  "challenge-ghosts-in-the-registry": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Ghosts in the Registry: a connection registry that owns nothing (issue 334).\"\"\"\nimport weakref\n\n\nclass ConnectionRegistry:\n    \"\"\"Finds live connections by name without keeping any of them alive.\"\"\"\n\n    def __init__(self) -> None:\n        # TODO: hold connections without owning them.\n        pass\n\n    def register(self, name: str, connection: object) -> None:\n        raise NotImplementedError\n\n    def get(self, name: str) -> object | None:\n        raise NotImplementedError\n\n    def names(self) -> list[str]:\n        raise NotImplementedError\n\n    def __len__(self) -> int:\n        raise NotImplementedError\n\n    def close_all(self) -> int:\n        raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "gr_positive_ownership",
+        "visibility": "public"
+      },
+      {
+        "points": 20,
+        "testId": "gr_negative_ownership",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "gr_get_is_safe",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "gr_names_skip_the_dead",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "gr_replace",
+        "visibility": "hidden"
+      },
+      {
+        "points": 20,
+        "testId": "gr_close_all",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "gr_eligibility",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
   },
   "challenge-green-dashboard": {
     "memoryLimitMb": 128,
@@ -1009,6 +1320,54 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-missing-update": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Deliver the Missing Update: stage 2 of the replicated store (issue 334).\n\nSimulator assumptions: one primary commits writes in LSN order and is never behind;\neach replica receives every entry exactly once, after the delay the test chooses,\npossibly out of order; nothing is lost and nothing fails. Time moves only through\nthe supplied Scheduler. This models replication lag; it is not a database.\n\"\"\"\nimport heapq\nfrom collections.abc import Callable\n\n\nclass StaleReadError(Exception):\n    \"\"\"The replica did not reach the required LSN within the wait budget.\"\"\"\n\n\nclass Scheduler:\n    \"\"\"Supplied: a deterministic clock with a queue of timed actions. Don't change it.\"\"\"\n\n    def __init__(self) -> None:\n        self.now = 0.0\n        self._queue: list[tuple[float, int, Callable[[], None]]] = []\n        self._seq = 0\n\n    def call_at(self, when: float, action: Callable[[], None]) -> None:\n        if when < self.now:\n            raise ValueError(\"cannot schedule in the past\")\n        heapq.heappush(self._queue, (when, self._seq, action))\n        self._seq += 1\n\n    def next_event(self) -> float | None:\n        return self._queue[0][0] if self._queue else None\n\n    def run_until(self, when: float) -> None:\n        \"\"\"Run every action due at or before `when`, in time order, then set now = when.\"\"\"\n        while self._queue and self._queue[0][0] <= when:\n            at, _, action = heapq.heappop(self._queue)\n            self.now = at\n            action()\n        self.now = max(self.now, when)\n\n\nclass LaggingStore:\n    def __init__(self, scheduler: Scheduler, replica_names: list[str],\n                 delay: Callable[[str, int], float]) -> None:\n        # TODO: one primary and one independent copy per replica name.\n        raise NotImplementedError\n\n    def write(self, key: str, value: str) -> int:\n        # TODO: commit on the primary, schedule delivery to every replica, return the LSN.\n        raise NotImplementedError\n\n    def applied(self, name: str) -> int:\n        raise NotImplementedError\n\n    def primary_value(self, key: str) -> str | None:\n        raise NotImplementedError\n\n    def replica_value(self, name: str, key: str) -> str | None:\n        raise NotImplementedError\n\n    def read(self, name: str, key: str, min_lsn: int = 0, timeout: float = 0.0) -> str | None:\n        # TODO: a version barrier with bounded waiting. Never return data from behind min_lsn.\n        raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "me_stale_then_applied",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "me_missing_new_value",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "me_out_of_order",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "me_replicas_are_independent",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "me_barrier_waits_only_as_long_as_needed",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "me_barrier_timeout",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "me_validation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "me_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-noisy-neighbor": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -1153,6 +1512,49 @@
     ],
     "timeLimitSeconds": 15
   },
+  "challenge-one-contract": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"One Contract, Many Implementations: a contract checker for repositories (issue 334).\n\nThe contract: put(key, value) stores a string under a string key, replacing any\nearlier value; get(key) returns exactly the string stored last, or None if the\nkey was never stored. Keys are independent, and so are repositories. Empty\nstrings, whitespace, Unicode and punctuation are ordinary data. close() releases\nresources. Passing every check is evidence of equivalence, not proof.\n\"\"\"\nfrom collections.abc import Callable\n\nCHECKS = [\n    \"round_trip\",\n    \"missing_key\",\n    \"overwrite\",\n    \"independent_keys\",\n    \"empty_string\",\n    \"whitespace\",\n    \"unicode\",\n    \"special_characters\",\n    \"fresh_instance\",\n]\n\n\ndef check_contract(factory: Callable[[], object]) -> list[str]:\n    \"\"\"Run every check in CHECKS on fresh repositories from factory(); return the\n    names of the checks that failed, in CHECKS order. Close every repository.\"\"\"\n    raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "oc_correct_repositories_pass",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "oc_value_defects",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "oc_key_defects",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "oc_exceptions_are_failures",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "oc_fresh_instances",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "oc_teardown",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "oc_close_failures",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-optimistic-concurrency": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -1186,6 +1588,74 @@
       {
         "points": 15,
         "testId": "occ_busy_database_is_not_a_conflict",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 15
+  },
+  "challenge-order-saga": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from typing import Any\n\n\nclass ServiceError(Exception):\n    \"\"\"A service answered with a failure, or didn't answer.\"\"\"\n\n\nclass Declined(ServiceError):\n    \"\"\"A definite failure: the operation did not happen.\"\"\"\n\n\nclass Uncertain(ServiceError):\n    \"\"\"No usable answer (a timeout, a dropped connection): it may have happened.\"\"\"\n\n\nCOMPENSATION_ATTEMPTS = 3\n\n\nclass OrderSaga:\n    \"\"\"Reserve stock, charge payment, create a shipment; undo on a definite failure.\n\n    Services: inventory.reserve / inventory.release, payments.charge /\n    payments.refund, shipping.create (no undo: the last step). Each is called\n    as method(operation_id, order_id). Operation IDs are stable, so a retry\n    can't apply twice: f\"{order_id}:{step}\" forward and f\"{order_id}:{step}:undo\"\n    for a compensation, with step one of \"reserve\", \"charge\", \"ship\".\n\n    The store is the only memory that survives a crash: keep all progress in\n    store[order_id] as JSON-safe data (dicts, lists, strings), written as you\n    go, never in attributes of this object. A status is one of \"running\",\n    \"uncertain\", \"compensating\", \"stuck\", \"completed\", \"compensated\".\n\n    - Declined: undo the steps already completed, newest first, then\n      \"compensated\".\n    - Uncertain: stop and return \"uncertain\". Don't compensate: it may have\n      happened. recover() retries the same operation ID.\n    - A compensation that raises a ServiceError is retried, up to\n      COMPENSATION_ATTEMPTS attempts in all; after that return \"stuck\" and stop\n      (don't skip ahead to the next undo). recover() resumes from that undo.\n    - Any other exception propagates unchanged and leaves the store as it is,\n      so recover() can continue after a crash.\n    \"\"\"\n\n    def __init__(self, store: dict[str, Any], inventory: Any, payments: Any, shipping: Any) -> None:\n        pass\n\n    def run(self, order_id: str) -> str:\n        \"\"\"Start the order and return its status. If the order is already in the\n        store, behave exactly like recover(order_id).\"\"\"\n        pass\n\n    def recover(self, order_id: str) -> str:\n        \"\"\"Continue an order from the store and return its status. Finished\n        orders (\"completed\", \"compensated\") call no service. KeyError if the\n        order is unknown.\"\"\"\n        pass\n",
+    "tests": [
+      {
+        "points": 5,
+        "testId": "os_success",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "os_declined_compensates",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "os_uncertain_is_not_failure",
+        "visibility": "public"
+      },
+      {
+        "points": 5,
+        "testId": "os_uncertain_then_declined",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "os_compensation_failure",
+        "visibility": "public"
+      },
+      {
+        "points": 5,
+        "testId": "os_compensation_retries",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "os_crash_recovery",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "os_crash_during_compensation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 5,
+        "testId": "os_run_is_idempotent",
+        "visibility": "hidden"
+      },
+      {
+        "points": 5,
+        "testId": "os_unknown_order",
+        "visibility": "hidden"
+      },
+      {
+        "points": 5,
+        "testId": "os_other_errors_propagate",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "os_randomized_recovery",
         "visibility": "hidden"
       }
     ],
@@ -1300,6 +1770,102 @@
       {
         "points": 20,
         "testId": "phantom_commit_concurrent_retries",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-place-the-keys": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Place the Keys: a consistent-hash ring (issue 324).\n\nRing rules: positions are 64-bit integers from point(label); node \"n\" owns the\npoints of labels \"n#0\" .. \"n#<vnodes-1>\". A key belongs to the first point at or\nafter its own position, clockwise (an exact match belongs to that point), and\nwraps to the lowest point past the top. Two points at the same position are\nordered by node name, so the lower name owns the shared position.\n\"\"\"\n\nimport bisect  # noqa: F401  (bisect_left finds the first point at or after a position)\nimport hashlib\nfrom collections.abc import Callable, Iterable\n\n\ndef point(label: str) -> int:\n    \"\"\"Supplied: a stable 64-bit position. Never use hash(): it changes per process.\"\"\"\n    return int.from_bytes(hashlib.sha256(label.encode()).digest()[:8], \"big\")\n\n\nclass HashRing:\n    def __init__(self, nodes: Iterable[str], vnodes: int = 100,\n                 position: Callable[[str], int] = point) -> None:\n        # TODO: validate (ValueError): at least one node; names are non-empty, unique\n        # strings; vnodes is an int >= 1 (not a bool).\n        # TODO: self.nodes = the names, sorted, as a tuple; build the sorted ring of\n        # (position(f\"{name}#{i}\"), name) points.\n        raise NotImplementedError\n\n    def owner(self, key: str) -> str:\n        # TODO: the first point at or after position(key), wrapping past the top.\n        raise NotImplementedError\n\n    def preference_list(self, key: str, n: int) -> list[str]:\n        # TODO: the first n distinct nodes clockwise from the key (ValueError for a bad n).\n        raise NotImplementedError\n\n    def with_node(self, name: str) -> \"HashRing\":\n        # TODO: a new ring with one more node (ValueError if it's already there).\n        raise NotImplementedError\n\n    def without_node(self, name: str) -> \"HashRing\":\n        # TODO: a new ring without the node (ValueError if it isn't there).\n        raise NotImplementedError\n\n\ndef moved_keys(before: HashRing, after: HashRing, keys: Iterable[str]) -> dict[str, tuple[str, str]]:\n    # TODO: {key: (old owner, new owner)} for every key whose owner changed.\n    raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "pk_validation",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "pk_exact_match_and_wraparound",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "pk_deterministic",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "pk_adding_moves_only_to_newcomer",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "pk_collisions",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "pk_removing_moves_only_from_departed",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "pk_balance",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "pk_preference_list",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
+  "challenge-preserve-the-contract": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "from collections.abc import Callable\nfrom functools import wraps  # noqa: F401 (you will need it)\nfrom typing import Any, ParamSpec, TypeVar\n\nP = ParamSpec(\"P\")\nR = TypeVar(\"R\")\n\n\ndef retry(\n    times: int, on: tuple[type[BaseException], ...]\n) -> Callable[[Callable[P, R]], Callable[P, R]]:\n    \"\"\"A decorator factory. The decorated function is called up to `times`\n    attempts in total. An exception that is an instance of one of `on` causes\n    another attempt; after the last attempt it is raised. Any other exception\n    is raised at once, without another attempt. The arguments reach the\n    function unchanged, and its result is returned unchanged.\n\n    Raise ValueError at once (when retry(...) is called) if times is not an\n    int of at least 1 (bool is not accepted) or `on` is empty. The wrapper\n    keeps the function's __name__, __doc__, __wrapped__ and inspect.signature.\n    \"\"\"\n    pass\n\n\ndef audited(\n    log: list[tuple[str, tuple[Any, ...], dict[str, Any]]],\n) -> Callable[[Callable[P, R]], Callable[P, R]]:\n    \"\"\"A decorator factory. Before each call, append (function name, args,\n    kwargs) to log, with args as a tuple and kwargs as a dict. Then call the\n    function and return its result; exceptions propagate. Keep metadata as retry\n    does.\"\"\"\n    pass\n",
+    "tests": [
+      {
+        "points": 15,
+        "testId": "ptc_metadata",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "ptc_arguments_and_result",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "ptc_bad_calls_still_fail",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ptc_retries",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ptc_gives_up",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "ptc_other_errors_not_retried",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ptc_validation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ptc_audit_copies",
         "visibility": "hidden"
       }
     ],
@@ -1449,6 +2015,64 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-recover-the-replicas": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Recover the Replicas: a cumulative replication-recovery exercise (issue 324).\n\nSimulator contract, all in memory:\n- Availability: a replica is up or down. A down replica applies nothing, answers\n  nothing and is left alone by repair; recover() brings it back exactly as it was.\n- Acceptance: the coordinator knows who is up. A write needs at least w replicas\n  up; otherwise it is refused before anything is applied, and uses no version.\n  An accepted write is applied to, and acknowledged by, every replica that is up.\n- Versions: one coordinator numbers each key's writes 1, 2, 3, ... A delete is a\n  write of a tombstone (value None).\n- Repair: anti_entropy() compares the replicas that are up. For each key, the\n  newest version wins. A copy that is absent is \"missing\"; an older one is\n  \"stale\"; each copy written counts once. Two different records under the newest\n  version are a conflict: reported, never settled by looking at values.\n- Convergence: every replica is up and all hold identical data.\n\"\"\"\n\nfrom dataclasses import dataclass, field\n\n\nclass QuorumError(Exception):\n    \"\"\"Fewer replicas are up than the write quorum needs.\"\"\"\n\n\n@dataclass(frozen=True)\nclass Record:\n    version: int\n    value: str | None  # None marks a tombstone\n\n\n@dataclass\nclass Replica:\n    name: str\n    up: bool = True\n    data: dict[str, Record] = field(default_factory=dict)\n\n\n@dataclass\nclass RecoveryReport:\n    missing: int = 0\n    stale: int = 0\n    conflicts: list[str] = field(default_factory=list)  # sorted keys\n\n    @property\n    def repairs(self) -> int:\n        return self.missing + self.stale\n\n\nclass Cluster:\n    def __init__(self, names: list[str], w: int) -> None:\n        # TODO: validate (ValueError): names non-empty, unique, non-empty strings; w an int\n        # from 1 to len(names), not a bool. self.replicas = {name: Replica(name)}.\n        raise NotImplementedError\n\n    def write(self, key: str, value: str) -> tuple[int, int]:\n        # TODO: QuorumError (and nothing applied, no version used) if fewer than w are up;\n        # otherwise the key's next version on every replica that is up. Return (version, acks).\n        raise NotImplementedError\n\n    def delete(self, key: str) -> tuple[int, int]:\n        raise NotImplementedError  # TODO: a write of a tombstone\n\n    def fail(self, name: str) -> None:\n        raise NotImplementedError  # TODO: ValueError for an unknown name\n\n    def recover(self, name: str) -> None:\n        raise NotImplementedError  # TODO: back up, exactly as it was: no repair yet\n\n    def read(self, name: str, key: str) -> str | None:\n        raise NotImplementedError  # TODO: one replica's value; None if absent or deleted; QuorumError if down\n\n    def force(self, name: str, key: str, record: Record) -> None:\n        \"\"\"Supplied for tests: place a record directly, as a partitioned writer might have.\"\"\"\n        self.replicas[name].data[key] = record\n        # TODO: make sure later writes to key get a higher version than record.version.\n\n    def anti_entropy(self) -> RecoveryReport:\n        # TODO: repair the replicas that are up, as the contract above says.\n        raise NotImplementedError\n\n    def converged(self) -> bool:\n        raise NotImplementedError  # TODO\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "rr_healthy",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rr_outage",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rr_insufficient_replicas",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rr_reconnect_and_repair",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rr_repeated_cycles",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rr_conflicts",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rr_tombstones",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rr_down_replicas_untouched",
+        "visibility": "hidden"
+      },
+      {
+        "points": 5,
+        "testId": "rr_validation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "rr_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
+  },
   "challenge-recovery-coordinator": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -1481,6 +2105,54 @@
       }
     ],
     "timeLimitSeconds": 5
+  },
+  "challenge-repair-the-dispatches": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Repair the Dispatches: bucket digests, tombstones and repair (issue 324).\n\nAssumptions: each key's versions come from one writer and only grow; a record\nwith value None is a tombstone (a deletion that must spread like a write). The\ndigest scheme is Merkle-inspired, one level deep: a hash per bucket, not a tree.\n\"\"\"\n\nimport hashlib\nimport json\nfrom dataclasses import dataclass, field\n\n\ndef point(key: str) -> int:\n    \"\"\"Supplied: a stable 64-bit position.\"\"\"\n    return int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], \"big\")\n\n\n@dataclass(frozen=True)\nclass Record:\n    version: int\n    value: str | None  # None marks a tombstone\n\n    @property\n    def deleted(self) -> bool:\n        return self.value is None\n\n\nStore = dict[str, Record]\n\n\n@dataclass\nclass RepairReport:\n    copied: int = 0                                     # records written, on either side\n    compared: int = 0                                   # keys examined in mismatched buckets\n    conflicts: list[str] = field(default_factory=list)  # keys left for a policy, sorted\n\n\ndef _check_buckets(buckets: int) -> None:\n    if type(buckets) is not int or buckets < 1:\n        raise ValueError(\"buckets must be an int of at least 1\")\n\n\ndef serialize(key: str, record: Record) -> bytes:\n    # TODO: a deterministic, unambiguous encoding of (key, version, value).\n    raise NotImplementedError\n\n\ndef digests(store: Store, buckets: int = 16) -> list[str]:\n    # TODO: one SHA-256 hex digest per bucket (bucket = point(key) % buckets), over the\n    # bucket's records in sorted key order. ValueError if buckets isn't an int >= 1.\n    raise NotImplementedError\n\n\ndef mismatched(a: Store, b: Store, buckets: int = 16) -> list[int]:\n    # TODO: the indices of buckets whose digests differ, in order.\n    raise NotImplementedError\n\n\ndef repair(a: Store, b: Store, buckets: int = 16) -> RepairReport:\n    # TODO: examine only keys in mismatched buckets. Copy a missing record, or the higher\n    # version, to the other side; report same-version disagreements as conflicts and\n    # leave both copies alone. Tombstones are records: they spread like writes.\n    raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "rd_serialization",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rd_digests",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "rd_missing_and_stale",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "rd_tombstones",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "rd_conflicts",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rd_idempotent",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rd_scans_only_suspect_buckets",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "rd_randomized",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
   },
   "challenge-replay-safe-consumers": {
     "memoryLimitMb": 128,
@@ -1519,6 +2191,59 @@
       }
     ],
     "timeLimitSeconds": 10
+  },
+  "challenge-report-whats-missing": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Report What's Missing: partial results with a completeness contract (issue 324).\n\nThe expected sources come from the report's contract, not from whichever\nproviders happen to be configured or to answer. Every expected source ends up\nin data or in missing, with a reason.\n\"\"\"\n\nimport asyncio\nfrom collections.abc import Awaitable, Callable, Mapping, Sequence\nfrom dataclasses import dataclass\n\n\nclass ProviderError(Exception):\n    \"\"\"An expected, recoverable failure reported by a provider.\"\"\"\n\n\nclass NoSourcesError(Exception):\n    \"\"\"The all-providers-failed policy: a report with no data is an error, not a result.\"\"\"\n\n    def __init__(self, missing: dict[str, str]) -> None:\n        super().__init__(f\"every expected source is missing: {missing}\")\n        self.missing = missing\n\n\n@dataclass(frozen=True)\nclass Reading:\n    value: object\n    as_of: float  # when the provider measured it, on the injected clock\n\n\n@dataclass\nclass Report:\n    data: dict[str, object]\n    missing: dict[str, str]  # \"not-configured\", \"timeout\", \"error\", \"invalid\", \"stale\" or \"deadline\"\n\n    @property\n    def complete(self) -> bool:\n        return not self.missing\n\n\nProvider = Callable[[], Awaitable[Reading]]\n\n\nasync def assemble(expected: Sequence[str], providers: Mapping[str, Provider], *,\n                   timeout: float, deadline: float, max_age: float,\n                   clock: Callable[[], float]) -> Report:\n    # TODO: validate (ValueError): expected is non-empty and unique; timeout and deadline\n    # are positive numbers; max_age is a number >= 0 (no bools).\n    # TODO: call each expected, configured provider once, concurrently, each under its own\n    # timeout, all under one overall deadline. Never call a provider that isn't expected.\n    # Reasons: \"not-configured\", \"timeout\", \"error\" (ProviderError or ConnectionError),\n    # \"invalid\" (not a Reading), \"stale\" (older than max_age by clock()), \"deadline\".\n    # Any other exception is a bug: let it propagate and cancel the calls still running.\n    # Don't swallow cancellation. If no data at all, raise NoSourcesError(missing).\n    raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "rw_complete",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rw_expected_not_configured",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rw_timeout_and_errors",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "rw_all_failed",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "rw_stale_and_invalid",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "rw_deadline",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rw_bugs_propagate",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rw_cancellation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "rw_validation",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 15
   },
   "challenge-request-deadlines": {
     "memoryLimitMb": 128,
@@ -1991,6 +2716,59 @@
     ],
     "timeLimitSeconds": 10
   },
+  "challenge-wait-for-the-signal": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Wait for the Signal: a replica health board on asyncio.Condition (issue 334).\"\"\"\nimport asyncio\n\n\nclass HealthBoard:\n    def __init__(self) -> None:\n        lock = asyncio.Lock()\n        self.changed = asyncio.Condition(lock)   # health changed: wakes waiters\n        self.checked = asyncio.Condition(lock)   # a waiter checked its predicate: wakes observers\n        self.checks = 0\n        self.waiting = 0\n        # TODO: track healthy replicas by name.\n\n    @property\n    def healthy(self) -> frozenset[str]:\n        raise NotImplementedError\n\n    async def mark_healthy(self, name: str) -> None:\n        raise NotImplementedError\n\n    async def mark_unhealthy(self, name: str) -> None:\n        raise NotImplementedError\n\n    async def wait_for_quorum(self, needed: int, timeout: float) -> frozenset[str]:\n        raise NotImplementedError\n\n    async def wait_until_healthy(self, name: str, timeout: float) -> frozenset[str]:\n        raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "ws_identity",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "ws_initially_satisfied",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ws_unsatisfying_notification",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "ws_multiple_waiters",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ws_unhealthy",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ws_timeout",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ws_cancellation",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ws_snapshot",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "ws_validation",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 15
+  },
   "challenge-warmup-dedupe": {
     "memoryLimitMb": 128,
     "pythonVersion": "3.12",
@@ -2023,6 +2801,54 @@
       }
     ],
     "timeLimitSeconds": 5
+  },
+  "challenge-yesterdays-coordinates": {
+    "memoryLimitMb": 128,
+    "pythonVersion": "3.12",
+    "starterCode": "\"\"\"Yesterday's Coordinates: derived state that knows when it's stale (issue 324).\n\ncached_property stores its result in the instance __dict__ on first access and\nnever looks at the inputs again; correctness comes from invalidating it whenever\nan input changes. Since Python 3.12 it has no lock, so a value that must be\ncomputed once per instance under threads needs its own.\n\"\"\"\n\nimport math\nimport threading\nfrom collections.abc import Callable, Iterable\nfrom functools import cached_property\n\nPoint = tuple[float, float]\n\n\ndef haversine_km(a: Point, b: Point) -> float:\n    \"\"\"Supplied: great-circle distance between two (lat, lon) points in degrees.\"\"\"\n    lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))\n    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2\n    return 2 * 6371.0 * math.asin(math.sqrt(h))\n\n\ndef _number(x: object) -> bool:\n    return isinstance(x, int | float) and not isinstance(x, bool)\n\n\nclass Route:\n    def __init__(self, waypoints: Iterable[Point], lookup: Callable[[tuple[Point, ...]], list[float]]) -> None:\n        # TODO: keep a private, immutable copy of the waypoints (ValueError for anything that\n        # isn't a (lat, lon) pair of numbers in range); keep lookup for elevation_profile.\n        self.calculations = {\"distance_km\": 0, \"bounding_box\": 0, \"elevation_profile\": 0}\n        raise NotImplementedError\n\n    @property\n    def waypoints(self) -> tuple[Point, ...]:\n        raise NotImplementedError  # TODO: read-only\n\n    def add_waypoint(self, point: Point) -> None:\n        raise NotImplementedError  # TODO: change the inputs, and invalidate what depends on them\n\n    def replace_waypoints(self, waypoints: Iterable[Point]) -> None:\n        raise NotImplementedError  # TODO\n\n    def invalidate(self) -> None:\n        raise NotImplementedError  # TODO: drop every cached value; safe before any is computed\n\n    @cached_property\n    def distance_km(self) -> float:\n        self.calculations[\"distance_km\"] += 1\n        raise NotImplementedError  # TODO: sum of haversine_km over consecutive waypoints\n\n    @cached_property\n    def bounding_box(self) -> tuple[float, float, float, float]:\n        self.calculations[\"bounding_box\"] += 1\n        raise NotImplementedError  # TODO: (min lat, min lon, max lat, max lon); ValueError if empty\n\n    @property\n    def elevation_profile(self) -> list[float]:\n        # TODO: self._lookup(waypoints), called once per set of waypoints even when many\n        # threads ask at the same moment. cached_property has no lock since Python 3.12.\n        raise NotImplementedError\n",
+    "tests": [
+      {
+        "points": 10,
+        "testId": "yc_computed_once",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "yc_invalidation",
+        "visibility": "public"
+      },
+      {
+        "points": 15,
+        "testId": "yc_mutable_input",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "yc_failed_calculation",
+        "visibility": "public"
+      },
+      {
+        "points": 10,
+        "testId": "yc_independent_instances",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "yc_thread_safe_profile",
+        "visibility": "hidden"
+      },
+      {
+        "points": 10,
+        "testId": "yc_invalidate_only_cached",
+        "visibility": "hidden"
+      },
+      {
+        "points": 15,
+        "testId": "yc_validation",
+        "visibility": "hidden"
+      }
+    ],
+    "timeLimitSeconds": 10
   },
   "challenge-yesterdays-orders": {
     "memoryLimitMb": 128,

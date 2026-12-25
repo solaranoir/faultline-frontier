@@ -225,12 +225,12 @@ Network: the database sits on an internal network that only the log service join
 
 | Budget | Limit | Measured in |
 |---|---|---|
-| Progress in local storage, worst case: 40 attempts at every quiz and challenge in a year | under 1,000 KB (raised from 400 KB in #165, from 450 KB in #302 when new quiz questions reached 450.1 KB, from 500 KB in #287 when six new lessons reached 586.6 KB, from 650 KB in #322 when four more lessons and a lab challenge reached 713.0 KB, from 750 KB in #338 when five more lessons and a lab challenge reached 796.7 KB, from 900 KB in #329 when six more lessons and a lab challenge reached 902.7 KB, and from 950 KB in #330 when two more lessons and their challenges reached 967.1 KB) | #165, #172, #302, #287, #322, #338, #329, #330 |
+| Progress in local storage, worst case: 40 attempts at every quiz and challenge in a year | under 1,300 KB (raised from 400 KB in #165, from 450 KB in #302 when new quiz questions reached 450.1 KB, from 500 KB in #287 when six new lessons reached 586.6 KB, from 650 KB in #322 when four more lessons and a lab challenge reached 713.0 KB, from 750 KB in #338 when five more lessons and a lab challenge reached 796.7 KB, from 900 KB in #329 when six more lessons and a lab challenge reached 902.7 KB, from 950 KB in #330 when two more lessons and their challenges reached 967.1 KB, from 1,000 KB in #337 when four more lessons and five challenges reached 1,034.3 KB, from 1,100 KB in #334 when five more lessons and six challenges reached 1,113.4 KB, and from 1,200 KB in #324 when five more lessons and six challenges reached 1,194.6 KB) | #165, #172, #302, #287, #322, #338, #329, #330, #337, #334, #324 |
 | Bounty ledger | unchanged: under 120 KB (ADR 0003 §8) | — |
 | Mastery and mistakes derivation, heavy learner | under 5 ms median | #167 |
 | Dashboard first render after load | under 100 ms on the CI desktop project | #172 |
 | Sync push batch | under 256 KB; larger histories split into batches | #169 |
-| Database growth | under 5,300 rows per heavy learner per year (about 2,000 in #169; raised to 3,500 in #287 when six new lessons reached 3,121, to 4,000 in #322 at 3,817, to 4,600 in #338 at 4,267, to 5,000 in #329 at 4,799, and to 5,300 in #330 at 5,127) | #169, #287, #322, #338, #329, #330 |
+| Database growth | under 6,800 rows per heavy learner per year (about 2,000 in #169; raised to 3,500 in #287 when six new lessons reached 3,121, to 4,000 in #322 at 3,817, to 4,600 in #338 at 4,267, to 5,000 in #329 at 4,799, to 5,300 in #330 at 5,127, to 5,700 in #337 at 5,495, to 6,200 in #334 at 5,945, and to 6,800 in #324 at 6,395) | #169, #287, #322, #338, #329, #330, #337, #334, #324 |
 | Bundle | dashboard route lazy-loaded; under +25 KB gzipped to the main bundle | #172 |
 
 ## 9. Privacy *(7.6 + new)*

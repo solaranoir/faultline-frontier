@@ -117,7 +117,7 @@ async def handle(identifier):
         return items.pop()`,
     testingTip:
       "Wake two consumers for one item and assert that one of them goes back to waiting instead of crashing on an empty list.",
-    lessons: ["what-happened-vs-known", "replication-and-quorums"],
+    lessons: ["wait-for-the-signal", "what-happened-vs-known"],
   },
 
   // ── Resilience ─────────────────────────────────────────────────────
@@ -213,6 +213,24 @@ async def handle(identifier):
     testingTip:
       "Parametrize over the infrastructure failures (they degrade) and over KeyError and TypeError (they propagate).",
     lessons: ["graceful-degradation", "last-item"],
+  },
+  {
+    id: "completeness-contract",
+    section: "resilience",
+    title: "Say what a partial answer left out",
+    summary:
+      "Take the expected sources from the contract, not from whoever answered, and give every missing one a reason. Bugs and cancellation propagate; an answer with no data is an error.",
+    language: "python",
+    code: `EXPECTED = ("solar", "geomagnetic", "propagation")
+
+missing = {name: "not-configured" for name in EXPECTED if name not in providers}
+# ...call the configured ones, catching only TimeoutError, ProviderError, ConnectionError
+if not data:
+    raise NoSources(missing)
+return Forecast(data=data, missing=missing)   # complete = not missing`,
+    testingTip:
+      "Leave a provider out of the configuration and assert that the report lists it as missing, not that it looks complete. Assert awaits on the provider mocks, not just calls.",
+    lessons: ["incomplete-signal", "graceful-degradation"],
   },
   {
     id: "bulkhead",
@@ -533,18 +551,22 @@ ALTER TABLE accounts DROP COLUMN name;`,
     section: "architecture",
     title: "Quorums overlap when R + W > N",
     summary:
-      "With N replicas, writing to W and reading from R guarantees that some read replica has the latest write when R + W > N.",
+      "With N replicas, writing to W and reading from R means every read quorum meets every write quorum when R + W > N. Choose the newest copy by version alone; overlap is not linearizability.",
     language: "python",
-    code: `def quorum_write(replicas, key, value, version, w):
-    acks = 0
-    for replica in replicas:
-        if replica.up:
-            replica.data[key] = (version, value)
-            acks += 1
-    if acks < w:
-        raise QuorumError(f"{acks} of {w} acknowledgements")`,
+    code: `def quorum_read(group, key, r):
+    answering = [rep for rep in group if rep.up][:r]
+    if len(answering) < r:
+        raise QuorumError(f"{len(answering)} of {r} answered")
+    found = [rep.data[key] for rep in answering if key in rep.data]
+    if not found:
+        return None
+    newest = max(s.version for s in found)       # never compare payloads
+    values = {s.value for s in found if s.version == newest}
+    if len(values) > 1:
+        raise ConflictError(f"version {newest}: {sorted(values)}")
+    return values.pop()`,
     testingTip:
-      "Enumerate every read set and write set of the chosen sizes and assert that they always overlap.",
+      "Enumerate every read set and write set of the chosen sizes and assert that they always overlap; then record a history with a write in flight and check that two reads can still disagree on order.",
     lessons: ["replication-and-quorums"],
   },
   {
@@ -552,60 +574,66 @@ ALTER TABLE accounts DROP COLUMN name;`,
     section: "architecture",
     title: "Consistent hashing",
     summary:
-      "Adding a node moves only about 1/N of the keys. Use a stable hash, not Python's per-process `hash()`.",
+      "Adding a node moves only about 1/N of the keys. Use a stable hash, not Python's per-process `hash()`; a key on a point belongs to it, and keys past the top wrap around.",
     language: "python",
-    code: `def stable_hash(value):
-    return int.from_bytes(hashlib.sha256(value.encode()).digest()[:8])
+    code: `def position(label):
+    return int.from_bytes(hashlib.sha256(label.encode()).digest()[:8], "big")
 
 def owner(self, key):
-    index = bisect.bisect(self.points, stable_hash(key)) % len(self.points)
-    return self.nodes[self.points[index]]`,
+    # first point at or after the key (bisect_left), wrapping past the top
+    index = bisect.bisect_left(self.points, position(key)) % len(self.points)
+    return self.ring[index][1]`,
     testingTip:
-      "Add a node and assert that only a small fraction of keys move, and that the same configuration always gives the same assignment.",
-    lessons: ["data-distribution-and-repair", "testing-assumptions"],
+      "Assert invariants over thousands of keys: after a join every key stays or moves to the newcomer, and the same configuration always gives the same owner. Inject positions to test an exact match and the wraparound.",
+    lessons: ["fifth-outpost", "testing-assumptions"],
   },
   {
     id: "lamport-clock",
     section: "architecture",
     title: "Lamport clocks for causal order",
     summary:
-      "Wall clocks drift. A logical clock orders an event after anything it could have seen.",
+      "Wall clocks drift. A logical clock orders an event after anything it could have seen. A smaller time does not prove causality: concurrent events still get ordered numbers, and only vector clocks can say concurrent.",
     language: "python",
     code: `class LamportClock:
     def __init__(self):
         self.time = 0
 
-    def tick(self):
+    def local(self):  # sending is a local event too
         self.time += 1
         return self.time
 
-    def receive(self, remote_time):
-        self.time = max(self.time, remote_time) + 1
+    def receive(self, message_time):
+        self.time = max(self.time, message_time) + 1
         return self.time`,
     testingTip:
       "Skew the wall clocks between nodes and assert that a reply still orders after its request.",
-    lessons: ["sagas-and-clock-skew"],
+    lessons: ["clocks-disagree"],
   },
   {
     id: "saga",
     section: "architecture",
     title: "Sagas with compensations",
     summary:
-      "A cross-service workflow cannot roll back. Each step has a compensation, run in reverse on failure and retried until done.",
+      "A cross-service workflow cannot roll back. Compensate completed steps in reverse on a definite failure; treat a lost reply as uncertain and retry the same operation ID; record each step durably after it returns.",
     language: "python",
-    code: `def run_saga(steps):
-    done = []
-    for step in steps:
+    code: `def run_saga(order_id, steps, record):
+    for name, action, compensate in steps:
+        if name in record["done"]:
+            continue  # recorded: don't repeat
         try:
-            step.action()
-            done.append(step)
-        except Exception:
-            for completed in reversed(done):
-                completed.compensate()
+            action(f"{order_id}:{name}")  # stable operation ID
+        except Declined:
+            for done in reversed(record["done"]):
+                undo = next(c for n, _, c in steps if n == done)
+                if undo:
+                    undo(f"{order_id}:{done}:undo")
             return "compensated"
+        except Uncertain:
+            return "uncertain"  # may have happened: retry the same ID later
+        record["done"].append(name)  # written after the call returns
     return "completed"`,
     testingTip:
-      "Parametrize the failing step over every position and assert the exact compensation log for each.",
+      "Inject a decline at every step and assert the exact compensation log; inject a lost reply and assert nothing is compensated and the retry uses the same ID.",
     lessons: ["sagas-and-clock-skew", "last-item"],
   },
   {
@@ -666,7 +694,7 @@ def status(self, worker):
     section: "architecture",
     title: "Anti-entropy repair with digests",
     summary:
-      "Compare bucket hashes to find the keys that diverged after a partition, then repair only those. A true conflict needs an explicit policy.",
+      "Compare bucket hashes over an unambiguous encoding to find the keys that diverged, then repair only those. Deletes are tombstones, kept until every replica has them; a same-version conflict needs an explicit policy.",
     language: "python",
     code: `def diverged_keys(a, b, buckets=16):
     keys = []
@@ -677,10 +705,58 @@ def status(self, worker):
     return sorted(keys)`,
     testingTip:
       "Reconnect a stale replica and assert that only the diverged keys are repaired. Assert that a concurrent conflict raises instead of picking a winner silently.",
-    lessons: ["data-distribution-and-repair", "testing-assumptions", "recovery-stampede"],
+    lessons: ["missing-dispatches", "testing-assumptions", "recovery-stampede"],
   },
 
   // ── Python Language ────────────────────────────────────────────────
+  {
+    id: "weak-registry",
+    section: "python",
+    title: "Index what others own with weak references",
+    summary:
+      "A WeakValueDictionary finds objects without keeping them alive. Dereference once and check for None; close resources explicitly, because collection only frees memory.",
+    language: "python",
+    code: `registry: weakref.WeakValueDictionary[str, Connection] = weakref.WeakValueDictionary()
+
+def send(name: str, payload: bytes) -> bool:
+    conn = registry.get(name)    # one lookup: a strong reference, or None
+    if conn is None:
+        return False
+    conn.send(payload)
+    return True`,
+    testingTip:
+      "Test both sides: alive while its owner holds it, gone after the owner lets go and gc.collect() runs. Either test alone passes for a registry that owns everything.",
+    lessons: ["ghosts-in-the-registry"],
+  },
+  {
+    id: "exit-stack",
+    section: "python",
+    title: "Own a runtime set of resources with AsyncExitStack",
+    summary:
+      "Enter each resource on one stack: only the ones that opened are closed, newest first, on success, failure, cancellation or a failing close. pop_all() hands them to a caller only once all opened.",
+    language: "python",
+    code: `async def open_all(names, opener):
+    async with AsyncExitStack() as stack:
+        opened = [await stack.enter_async_context(opener(n)) for n in names]
+        return opened, stack.pop_all()   # ownership moves only on success`,
+    testingTip:
+      "Use fakes that log opens and closes, make the third one refuse, and assert the exact log: the first two closed in reverse, the third never closed.",
+    lessons: ["close-every-gate", "vanishing-checkpoint"],
+  },
+  {
+    id: "cached-property",
+    section: "python",
+    title: "cached_property needs invalidation",
+    summary:
+      "The first access stores the value in the instance __dict__ and it never looks at its inputs again. Invalidate on every input change, copy mutable inputs, and add a lock if it must run once under threads.",
+    language: "python",
+    code: `def add_waypoint(self, point):
+    self._waypoints = (*self._waypoints, point)
+    self.__dict__.pop("distance_km", None)   # forget what depended on the input`,
+    testingTip:
+      "Read the value, change an input, read it again: assert the new value and the count of calculations. Also assert that a failed calculation is retried.",
+    lessons: ["yesterdays-coordinates"],
+  },
   {
     id: "frozen-dataclass",
     section: "python",
@@ -732,7 +808,7 @@ def traced(fn: Callable[P, R]) -> Callable[P, R]:
     return wrapper`,
     testingTip:
       "Assert that `inspect.signature` of the decorated function matches the original.",
-    lessons: ["sagas-and-clock-skew", "snapshot-smuggler", "configured-callables-and-errors"],
+    lessons: ["preserve-the-contract", "snapshot-smuggler", "configured-callables-and-errors"],
   },
   {
     id: "singledispatch",
@@ -866,19 +942,26 @@ async def managed_connection(pool):
     section: "testing",
     title: "Property-based tests with Hypothesis",
     summary:
-      "Generate many inputs and assert invariants, instead of picking a few examples. Hypothesis shrinks a failure to a minimal case.",
+      "Generate many inputs and compare each step with a simple reference model, instead of picking a few examples. Hypothesis shrinks a failure to a minimal case.",
     language: "python",
-    code: `@given(capacity=st.integers(1, 50),
-       ops=st.lists(st.floats(0, 5)))
-def test_bucket_never_exceeds_capacity(capacity, ops):
-    bucket = TokenBucket(capacity, refill_per_second=1.0)
-    for seconds in ops:
-        bucket.advance(seconds)
-        bucket.try_take()
-        assert 0 <= bucket.tokens <= capacity`,
+    code: `ops = st.lists(st.one_of(st.just(("take", 0)),
+    st.tuples(st.just("advance"), st.integers(0, 10))))
+
+@given(capacity=st.integers(1, 5), rate=st.integers(0, 3), ops=ops)
+def test_bucket_matches_model(capacity, rate, ops):
+    bucket, tokens = TokenBucket(capacity, rate), capacity
+    for op, seconds in ops:
+        if op == "take":
+            granted = tokens >= 1
+            tokens -= granted
+            assert bucket.try_take() == granted
+        else:
+            tokens = min(capacity, tokens + seconds * rate)
+            bucket.advance(seconds)
+        assert bucket.tokens == tokens`,
     testingTip:
-      "Choose invariants that must hold for every input, not just the expected output.",
-    lessons: ["sagas-and-clock-skew", "retries-and-shutdown"],
+      "Check each property against a deliberately broken implementation: bounds like 0 <= tokens <= capacity pass for buckets that never spend or always refill.",
+    lessons: ["find-the-counterexample", "retries-and-shutdown"],
   },
   {
     id: "stateful-testing",
@@ -923,18 +1006,21 @@ def test_bucket_never_exceeds_capacity(capacity, ops):
     section: "testing",
     title: "One contract test, every implementation",
     summary:
-      "Parametrize a fixture over the real and in-memory implementations, so the fake cannot drift from the real one.",
+      "Parametrize a fixture over the real and in-memory implementations, so the fake cannot drift from the real one. A fresh instance per test, and teardown after the yield.",
     language: "python",
-    code: `@pytest.fixture(params=[MemoryRepository, SqliteRepository])
+    code: `@pytest.fixture(params=[MemoryRepository, SqliteRepository], ids=lambda c: c.__name__)
 def repository(request):
-    return request.param()
+    repo = request.param()
+    yield repo
+    repo.close()       # runs even when the test fails
 
-def test_get_returns_what_put_stored(repository):
-    repository.put("k", "v")
-    assert repository.get("k") == "v"`,
+@pytest.mark.parametrize("value", ["", "  padded  ", "\u65e5\u672c", "'; --"])
+def test_values_round_trip_exactly(repository, value):
+    repository.put("k", value)
+    assert repository.get("k") == value`,
     testingTip:
-      "Add a deliberately broken fake and assert that the contract catches it.",
-    lessons: ["replication-and-quorums", "badge-without-bloodline"],
+      "Add a deliberately broken fake and assert that the contract catches it; keep persistence and transaction tests next to the one implementation that has them.",
+    lessons: ["badge-without-bloodline", "one-contract"],
   },
   {
     id: "autospec",
@@ -949,7 +1035,7 @@ def test_get_returns_what_put_stored(repository):
     gateway.charge.assert_awaited_once_with("acct-1", amount=500)`,
     testingTip:
       "Assert `assert_awaited_once_with`, not `assert_called_once_with`: a called coroutine that is never awaited never ran.",
-    lessons: ["service-contracts", "data-distribution-and-repair"],
+    lessons: ["service-contracts", "incomplete-signal"],
   },
   {
     id: "boundary-tests",

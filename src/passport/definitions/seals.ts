@@ -29,11 +29,13 @@ export const sealDefinitions: readonly SealDefinition[] = [
   },
   {
     id: "seal-integrity-trail",
-    version: 1,
+    // Version 2 (issue 330): The Missing Dispatch and Yesterday's Orders
+    // joined the route.
+    version: 2,
     status: "draft",
     title: "The Integrity Trail",
     route: "integrity-trail",
-    requirement: route("seal-integrity-trail", ["duplicate-writes", "outbox-and-replay-safety", "retries-and-shutdown", "phantom-commit", "testing-assumptions"]),
+    requirement: route("seal-integrity-trail", ["duplicate-writes", "outbox-and-replay-safety", "missing-dispatch", "yesterdays-orders", "retries-and-shutdown", "phantom-commit", "testing-assumptions"]),
     draftReasons: [REASON],
   },
   {

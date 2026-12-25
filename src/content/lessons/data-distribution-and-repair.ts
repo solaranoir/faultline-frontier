@@ -1,332 +1,43 @@
 import { LessonSchema } from "../../schemas/lesson";
 
-/** Daily Engineering Brief, Edition 9 (October 24, 2026). Issue #18. */
+/** Redundancy Is Not Resilience (issue 324 keeps this lesson's IDs): the cumulative replication-recovery lesson. */
 export const dataDistributionAndRepairLesson = LessonSchema.parse({
   id: "lesson-data-distribution-and-repair-01",
   slug: "data-distribution-and-repair",
-  title: "Redundancy Is Not Resilience: Hash Rings, Anti-Entropy, and Partial Failures",
+  title: "Redundancy Is Not Resilience: Proving Replica Recovery",
   summary:
-    "October 24 engineering lab: consistent hashing, anti-entropy repair, partial results with completeness metadata, AsyncExitStack, cached_property, and AsyncMock.",
+    "The original lab replicated three copies and passed its three tests. Finish it the obvious way and watch what those tests miss: writes nobody stored, deletes that come back, conflicts settled by string order, and 'converged' with a replica down. Then specify a recovery contract and prove it.",
   category: "distributed-systems",
   difficulty: "advanced",
-  estimatedMinutes: 55,
+  codingChallengeId: "challenge-recover-the-replicas",
+  estimatedMinutes: 35,
   learningObjectives: [
-    "Partition keys with a consistent-hash ring and measure how many move when a node joins",
-    "Detect and repair divergent replicas cheaply, and define a policy for conflicting versions",
-    "Return partial results that consumers can recognize as incomplete",
-    "Clean up a dynamic set of async resources even when initialization fails halfway",
-    "Cache derived values with cached_property and know when the cache goes stale",
-    "Verify that async dependencies were awaited, not just called",
+    "Specify a replication recovery contract: availability, write acceptance, version allocation, repair counts, conflicts and convergence.",
+    "Explain why a replication demo that passes its tests doesn't prove recovery, and name the failures it misses.",
+    "Test healthy replication, outages, refused writes, reconnection, stale and missing repair, repeated cycles, conflicts, tombstones and idempotence.",
+    "Extend repair to survive interruption and a membership change, and say which assumptions that depends on.",
   ],
   prerequisites: [
-    "Copies Have Obligations: Quorums, Replication Lag, and Linearizability",
-    "Fail Closed or Degrade Gracefully?",
+    "The Missing Dispatches: Anti-Entropy, Replica Divergence, and Repair",
+    "Copies Have Obligations: Quorum Reads and Writes",
+    "The Fifth Outpost: Consistent Hashing and Data Placement",
   ],
   content: [
     {
       type: "text",
       content:
-        "MISSION: Yesterday's lab put several copies of the data in place. Today asks what happens next: how keys are spread across nodes as the cluster grows, how a replica that missed updates catches up, and what an API should say when one of its sources is down. Having copies is redundancy. Detecting divergence, repairing it, and proving that recovery works is resilience.",
+        "MISSION: Five lessons covered placement, repair, partial answers, resources and derived state. This one asks the question that made them necessary: after an outage, can the cluster prove it recovered? The original version of this lesson ended with a lab, three replicas and three tests: healthy replication converges, an outage doesn't stop writes, and repair fixes stale records. All three pass on an implementation that loses deletes and picks conflict winners by alphabetical order.",
     },
-
-    // 1. Consistent hashing
     {
       type: "text",
       content:
-        "1. Consistent hashing. A consistent-hash ring places nodes at points on a circle of hash values; each key belongs to the first node clockwise from its own hash. When a node joins, it takes over only the keys between it and its neighbour. With modulo partitioning (hash(key) % nodes), changing the node count reassigns almost every key.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import bisect
-import hashlib
-
-def stable_hash(value: str) -> int:
-    # Not hash(): str hashes are randomized per process (PYTHONHASHSEED).
-    return int.from_bytes(hashlib.sha256(value.encode()).digest()[:8], "big")
-
-class HashRing:
-    def __init__(self, nodes: list[str], vnodes: int = 100):
-        self._ring = sorted(
-            (stable_hash(f"{node}#{i}"), node) for node in nodes for i in range(vnodes)
-        )
-        self._points = [point for point, _ in self._ring]
-
-    def owner(self, key: str) -> str:
-        index = bisect.bisect(self._points, stable_hash(key)) % len(self._ring)
-        return self._ring[index][1]
-
-KEYS = [f"CALL{i:05d}" for i in range(10_000)]
-
-def moved(before, after) -> int:
-    return sum(before(key) != after(key) for key in KEYS)
-
-def test_adding_a_node_moves_few_keys():
-    four = HashRing(["n1", "n2", "n3", "n4"])
-    five = HashRing(["n1", "n2", "n3", "n4", "n5"])
-
-    ring_moves = moved(four.owner, five.owner)
-    modulo_moves = moved(lambda k: f"n{stable_hash(k) % 4 + 1}",
-                         lambda k: f"n{stable_hash(k) % 5 + 1}")
-
-    assert ring_moves < 0.30 * len(KEYS)          # ideal is 1/5 = 20%
-    assert modulo_moves > 0.70 * len(KEYS)        # modulo reshuffles about 80%
-    assert all(five.owner(k) in {four.owner(k), "n5"} for k in KEYS)  # only to the newcomer
-
-def test_same_configuration_same_assignment():
-    a, b = HashRing(["n1", "n2", "n3"]), HashRing(["n1", "n2", "n3"])
-    assert all(a.owner(k) == b.owner(k) for k in KEYS)`,
-      explanation:
-        "Measured with these 10,000 keys: adding a fifth node moves 1,673 keys (16.7%, close to the ideal 1/5) on the ring and 8,061 (80.6%) with modulo. The third assertion checks a stronger property: every key that moves goes to the new node, never between old ones. The hash is SHA-256 because Python's built-in hash() of a string changes between processes, so two servers would disagree about ownership.",
-    },
-    {
-      type: "callout",
-      variant: "tip",
-      content:
-        "Basic consistent hashing does not guarantee balance. With one ring point per node, these keys split 758 / 2,385 / 3,230 / 3,627; with 100 virtual nodes each, 2,394 to 2,632. Virtual nodes (or weights for bigger machines) smooth the distribution. Test balance as well as movement.",
-    },
-
-    // 2. Anti-entropy
-    {
-      type: "text",
-      content:
-        "2. Anti-entropy. Replica B was offline while observation_42 went from version 3 to version 5. New writes will never fix that record, because nobody is writing it any more. An anti-entropy process compares replicas and repairs the differences. Comparing every record is expensive, so real systems compare digests first (Cassandra and Dynamo-style stores use Merkle trees) and only examine the ranges whose digests differ.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import hashlib
-import pytest
-
-def stable_hash(value: str) -> int:
-    return int.from_bytes(hashlib.sha256(value.encode()).digest()[:8], "big")
-
-Store = dict[str, tuple[int, str]]               # key -> (version, value)
-
-def bucket_digests(data: Store, buckets: int = 16) -> list[str]:
-    digests = [hashlib.sha256() for _ in range(buckets)]
-    for key in sorted(data):
-        digests[stable_hash(key) % buckets].update(f"{key}={data[key]}".encode())
-    return [digest.hexdigest() for digest in digests]
-
-def diverged_keys(a: Store, b: Store, buckets: int = 16) -> list[str]:
-    da, db = bucket_digests(a, buckets), bucket_digests(b, buckets)
-    suspect = {i for i in range(buckets) if da[i] != db[i]}   # compare 16 hashes first
-    return sorted(k for k in a.keys() | b.keys()
-                  if stable_hash(k) % buckets in suspect and a.get(k) != b.get(k))
-
-class Conflict(Exception):
-    pass
-
-def repair(a: Store, b: Store) -> int:
-    fixed = 0
-    for key in diverged_keys(a, b):
-        va, vb = a.get(key, (0, "")), b.get(key, (0, ""))
-        if va[0] == vb[0]:
-            raise Conflict(f"{key}: same version {va[0]}, different values")
-        newest = max(va, vb)
-        for replica in (a, b):
-            if replica.get(key) != newest:
-                replica[key] = newest
-                fixed += 1
-    return fixed
-
-def test_reconnected_replica_is_detected_and_repaired():
-    a = {f"observation_{i}": (1, "ok") for i in range(1_000)}
-    b = dict(a)
-    a["observation_42"] = (5, "kp 4.3")            # B was offline for these writes
-    a["observation_77"] = (2, "kp 3.0")
-
-    assert diverged_keys(a, b) == ["observation_42", "observation_77"]
-    assert repair(a, b) == 2
-    assert a == b
-    assert repair(a, b) == 0                       # repeating the repair changes nothing
-
-def test_concurrent_conflict_needs_a_policy():
-    a, b = {"observation_9": (4, "kp 2.0")}, {"observation_9": (4, "kp 6.0")}
-    with pytest.raises(Conflict):
-        repair(a, b)`,
-      explanation:
-        "bucket_digests() is a one-level Merkle tree: 16 hashes summarize 1,000 records, and only keys in mismatched buckets are compared. The tests cover the brief's checklist: divergence detected, missing updates repaired, a second repair changes nothing, and conflicting concurrent updates follow an explicit policy (here: refuse and escalate) rather than silently picking one.",
-    },
-    {
-      type: "callout",
-      variant: "important",
-      content:
-        "Highest-version-wins is a policy, not a law of nature. Two replicas that both accepted version 4 with different values during a partition need a defined rule: last-writer-wins with a tiebreaker, a merge function, keeping both as siblings for the application, or flagging for review. Write a test for whichever rule you choose.",
-    },
-
-    // 3. Partial failures
-    {
-      type: "text",
-      content:
-        "3. Partial failures. A forecast endpoint combines a solar data provider, a geomagnetic provider, and a propagation model. The geomagnetic provider times out; the other two answer. Whether the endpoint should fail or return what it has depends on its documented contract, but if it returns partial results, the response must say so. Fail Closed or Degrade Gracefully? covers when to degrade; this section covers how to make degradation visible.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import asyncio
-from unittest.mock import AsyncMock
-
-async def forecast(providers: dict, timeout: float) -> dict:
-    async def call(name, fetch):
-        try:
-            async with asyncio.timeout(timeout):
-                return name, await fetch(), None
-        except TimeoutError:
-            return name, None, "timeout"
-
-    results = await asyncio.gather(*(call(n, f) for n, f in providers.items()))
-    data = {name: value for name, value, error in results if error is None}
-    missing = {name: error for name, value, error in results if error is not None}
-    return {"data": data, "missing": missing, "complete": not missing}
-
-async def never_answers():
-    await asyncio.sleep(3600)
-
-def test_one_provider_times_out():
-    providers = {
-        "solar": AsyncMock(return_value={"sfi": 142}),
-        "geomagnetic": AsyncMock(side_effect=never_answers),
-        "propagation": AsyncMock(return_value={"muf_mhz": 21.4}),
-    }
-
-    response = asyncio.run(forecast(providers, timeout=0.05))
-
-    assert response["data"] == {"solar": {"sfi": 142}, "propagation": {"muf_mhz": 21.4}}
-    assert response["missing"] == {"geomagnetic": "timeout"}
-    assert response["complete"] is False            # consumers can see it is degraded`,
-      explanation:
-        "Each provider gets its own timeout, so one slow dependency cannot hold the whole response hostage. The response separates data from missing and carries a complete flag; a real API would add freshness (fetched_at) per source. AsyncMock(side_effect=never_answers) turns a mock into a dependency that hangs.",
-    },
-
-    // 4. AsyncExitStack
-    {
-      type: "text",
-      content:
-        "4. AsyncExitStack. async with handles a fixed number of resources. When the number is only known at runtime (one connection per shard, say), AsyncExitStack enters each context manager as you go and guarantees that everything entered so far is closed when the block exits, including when the third connection fails to open.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import asyncio
-from contextlib import AsyncExitStack
-import pytest
-
-class Connection:
-    def __init__(self, name: str, log: list[str], fail: bool = False):
-        self.name, self.log, self.fail = name, log, fail
-
-    async def __aenter__(self):
-        if self.fail:
-            raise ConnectionError(f"{self.name} refused")
-        self.log.append(f"open {self.name}")
-        return self
-
-    async def __aexit__(self, exc_type, exc, tb):
-        self.log.append(f"close {self.name}")
-
-async def open_all(names: list[str], log: list[str], fail_on: str | None = None):
-    async with AsyncExitStack() as stack:
-        connections = [
-            await stack.enter_async_context(Connection(n, log, fail=(n == fail_on)))
-            for n in names
-        ]
-        log.append(f"active {len(connections)}")
-
-def test_failure_on_third_closes_the_first_two():
-    log: list[str] = []
-    with pytest.raises(ConnectionError):
-        asyncio.run(open_all(["db1", "db2", "db3"], log, fail_on="db3"))
-    assert log == ["open db1", "open db2", "close db2", "close db1"]   # reverse order
-
-def test_happy_path_closes_everything():
-    log: list[str] = []
-    asyncio.run(open_all(["db1", "db2"], log))
-    assert log == ["open db1", "open db2", "active 2", "close db2", "close db1"]`,
-      explanation:
-        "The failure test is the one that matters: db3 refuses, and the stack still closes db2 and db1, in reverse order. Without the stack, a list comprehension of manual __aenter__ calls would leak the first two connections.",
-    },
-
-    // 5. cached_property
-    {
-      type: "text",
-      content:
-        "5. functools.cached_property. The first access runs the method and stores the result in the instance __dict__; later accesses read the stored value directly. del removes it, so the next access recomputes.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `from functools import cached_property
-
-class PropagationPath:
-    def __init__(self, distance_km: float):
-        self.distance_km = distance_km
-        self.calculations = 0
-
-    @cached_property
-    def distance_miles(self) -> float:
-        self.calculations += 1
-        return self.distance_km * 0.621371
-
-def test_computed_once_until_deleted():
-    path = PropagationPath(1500)
-    assert path.distance_miles == path.distance_miles
-    assert path.calculations == 1
-
-    del path.distance_miles                         # drop the cached value
-    path.distance_miles
-    assert path.calculations == 2
-
-def test_does_not_notice_changes():
-    path = PropagationPath(1500)
-    before = path.distance_miles
-    path.distance_km = 3000
-    assert path.distance_miles == before            # stale: nothing invalidated it`,
-      explanation:
-        "The second test is the warning: changing distance_km does not invalidate distance_miles. Use cached_property only for values derived from data that does not change, or delete the cached attribute whenever its inputs change.",
-    },
-    {
-      type: "callout",
-      variant: "warning",
-      content:
-        "Since Python 3.12, cached_property has no lock, so two threads that access it at the same time can both run the computation. That is harmless for pure calculations, but not for methods with side effects such as opening a connection.",
-    },
-
-    // 6. AsyncMock
-    {
-      type: "text",
-      content:
-        "6. AsyncMock assertions. Recap from Recovery Is the Normal Path: AsyncMock returns awaitables, and side_effect makes it raise or hang. The distinction worth a test of its own is between calling a coroutine function and awaiting it. A forgotten await means the work never happens, yet assert_called_once_with() still passes.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `from unittest.mock import AsyncMock
-import pytest
-
-def test_called_is_not_the_same_as_awaited():
-    client = AsyncMock()
-    coroutine = client.get(42)                      # called, but never awaited
-
-    client.get.assert_called_once_with(42)          # passes
-    with pytest.raises(AssertionError):
-        client.get.assert_awaited_once_with(42)     # catches the missing await
-    coroutine.close()`,
-      explanation:
-        "Use the awaited assertions (assert_awaited_once_with, await_count) for async dependencies. These examples drive the event loop with asyncio.run(); with the pytest-asyncio plugin installed you can write async def tests marked @pytest.mark.asyncio instead.",
-    },
-
-    // Lab
-    {
-      type: "text",
-      content:
-        "10-MINUTE LAB: Build a replication recovery simulator with three replicas of a key-value store. (1) Accept writes with increasing version numbers. (2) Allow one replica to become unavailable. (3) Keep accepting writes on the others. (4) Reconnect the unavailable replica. (5) Run anti-entropy to synchronize outdated records. (6) Verify that all replicas converge. Tests: healthy replication converges; during a temporary outage the remaining nodes continue; after recovery, anti-entropy repairs the stale records.",
+        "1. A demo is not a proof. Finish the original lab the obvious way. A global version counter, writes to whichever replicas are up, delete by removing the key, repair by taking max() of (version, value) tuples, and converged() comparing the replicas that are up. The original three tests pass.",
     },
     {
       type: "code",
       language: "python",
       code: `from dataclasses import dataclass, field
+
 
 @dataclass
 class Replica:
@@ -334,48 +45,219 @@ class Replica:
     up: bool = True
     data: dict[str, tuple[int, str]] = field(default_factory=dict)
 
-class Cluster:
-    def __init__(self, names: list[str]):
+
+class NaiveCluster:
+    """The original lab, finished the obvious way. It replicates; it doesn't prove recovery."""
+
+    def __init__(self, names):
         self.replicas = [Replica(n) for n in names]
         self.version = 0
 
-    def write(self, key: str, value: str) -> int:
-        ...  # TODO: next version; store on every replica that is up; return acks
+    def write(self, key, value):
+        self.version += 1
+        up = [r for r in self.replicas if r.up]
+        for r in up:
+            r.data[key] = (self.version, value)
+        return len(up)                                # no acceptance policy: 0 acks is "fine"
 
-    def anti_entropy(self) -> int:
-        ...  # TODO: compare replicas, copy the newest version to stale ones; return repairs
+    def delete(self, key):
+        for r in self.replicas:
+            if r.up:
+                r.data.pop(key, None)                 # forgetting, not recording, the delete
 
-def test_healthy_replication_converges(): ...
-def test_outage_does_not_stop_writes(): ...
-def test_recovery_repairs_stale_records(): ...`,
+    def anti_entropy(self):
+        repairs = 0
+        up = [r for r in self.replicas if r.up]
+        for key in {k for r in up for k in r.data}:
+            newest = max(r.data[key] for r in up if key in r.data)   # tuples: the value breaks ties
+            for r in up:
+                if r.data.get(key) != newest:
+                    r.data[key] = newest
+                    repairs += 1
+        return repairs
+
+    def converged(self):
+        up = [r for r in self.replicas if r.up]       # a down replica doesn't count
+        return all(r.data == up[0].data for r in up)`,
       explanation:
-        "Bonus: let two replicas accept different values for the same key at the same version while they are partitioned, then write down an explicit resolution policy and test it. Do not assume that the largest version number always represents the correct value.",
+        "Each shortcut is one line: no acceptance check in write, pop in delete, tuple max in anti_entropy, and only the replicas that are up in converged.",
     },
+    {
+      type: "code",
+      language: "python",
+      code: `from naive import NaiveCluster
 
-    // Interview and principle
+
+def test_healthy_replication_converges():
+    cluster = NaiveCluster(["a", "b", "c"])
+    assert cluster.write("obs-17", "kp 4.3") == 3
+    assert cluster.converged()
+
+
+def test_outage_does_not_stop_writes():
+    cluster = NaiveCluster(["a", "b", "c"])
+    cluster.replicas[2].up = False
+    assert cluster.write("obs-17", "kp 5.0") == 2
+
+
+def test_recovery_repairs_stale_records():
+    cluster = NaiveCluster(["a", "b", "c"])
+    cluster.write("obs-17", "kp 4.3")
+    cluster.replicas[2].up = False
+    cluster.write("obs-17", "kp 5.0")
+    cluster.replicas[2].up = True
+    assert cluster.anti_entropy() == 1
+    assert cluster.converged()`,
+      explanation:
+        "The original lab's three tests, filled in. Every one passes.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `from naive import NaiveCluster
+
+
+def test_a_write_with_every_replica_down_is_accepted():
+    cluster = NaiveCluster(["a", "b", "c"])
+    for r in cluster.replicas:
+        r.up = False
+    assert cluster.write("obs-17", "kp 4.3") == 0     # nobody stored it; nobody objected
+
+
+def test_a_delete_comes_back_after_recovery():
+    cluster = NaiveCluster(["a", "b", "c"])
+    cluster.write("obs-17", "kp 4.3")
+    cluster.replicas[2].up = False
+    cluster.delete("obs-17")
+    cluster.replicas[2].up = True
+    cluster.anti_entropy()
+    assert all(r.data["obs-17"] == (1, "kp 4.3") for r in cluster.replicas)   # resurrected
+
+
+def test_a_conflict_is_settled_by_string_order():
+    cluster = NaiveCluster(["a", "b"])
+    cluster.replicas[0].data["obs-9"] = (4, "kp 10.0")
+    cluster.replicas[1].data["obs-9"] = (4, "kp 2.0")
+    cluster.anti_entropy()
+    assert cluster.replicas[0].data["obs-9"] == (4, "kp 2.0")   # "2" > "1": kp 10.0 is lost
+
+
+def test_converged_while_a_replica_is_down():
+    cluster = NaiveCluster(["a", "b", "c"])
+    cluster.replicas[2].up = False
+    cluster.write("obs-17", "kp 5.0")
+    assert cluster.converged()                        # c holds nothing, and it still says yes`,
+      explanation:
+        "Four failures the demo tests never looked for. A write with every replica down returns 0 acknowledgments and no error. A delete during an outage is undone by repair. A same-version conflict is settled because '2' sorts after '1', losing kp 10.0. And converged() says yes while replica c is down and empty.",
+    },
     {
       type: "text",
       content:
-        "INTERVIEW: What is the difference between replication and partitioning? Partitioning divides a dataset across nodes, so each node owns a subset. Replication keeps multiple copies of the same data for availability, fault tolerance, or read scaling. Production systems usually do both: the dataset is split into partitions, and each partition is replicated. Follow-up: what happens if a partition loses all of its replicas? That slice of the data is unavailable (other partitions keep working) until it is restored from another source such as a durable backup.",
+        "2. The recovery contract. Proving recovery starts with writing down what recovery means, clause by clause. Availability: a replica is up or down, and a down replica applies nothing, answers nothing and is left alone by repair; coming back up repairs nothing by itself. Write acceptance: the coordinator knows who is up, and a write needs at least W of them; otherwise it's refused before anything is applied, so no partial copies exist (unlike Copies Have Obligations, where replicas could fail mid-write). Versions: one coordinator numbers each key's writes, and a refused write uses no version. Deletes: tombstones, from The Missing Dispatches. Repair: among the replicas that are up, the newest version wins, absent copies count as missing and older ones as stale, and two different records under the newest version are a reported conflict. Convergence: every replica up and every replica identical. Each clause becomes at least one test.",
     },
     {
       type: "callout",
       variant: "important",
       content:
-        "PRINCIPLE: Redundancy is not the same as resilience. Multiple copies of data are useful, but resilience also requires detecting divergence, resolving conflicts, recovering from outages, and proving that recovery works.",
+        "Convergence has to include availability. 'All the replicas I can see agree' is true of a cluster with one replica up. A recovery test that only checks the replicas that are up can pass in the middle of an outage.",
+    },
+    {
+      type: "text",
+      content:
+        "25-MINUTE LAB: Recover the Replicas, a required graded challenge in the Proving Grounds. Implement Cluster to the contract above: write and delete with acceptance and per-key versions, fail and recover, read, anti_entropy with a report of missing, stale and conflicting records, and converged. The tests cover healthy replication, temporary outages, too few replicas, reconnection, stale and missing repair, five recovery cycles, conflicts and their resolution by a later write, tombstones, untouched down replicas and 150 random histories checked against a model.",
+    },
+    {
+      type: "text",
+      content:
+        "3. Optional extension: interrupted repair and a new member (ungraded). Two events the contract leaves out. A repair pass can stop halfway, when the process is killed or a time budget runs out, and a new replica can join with nothing. Both are safe under one condition: every copy is whole, so after any prefix of a repair each record is either old or new, never half of each. Then resuming is just running repair again, and a new member is a replica on which every record is missing. Run it locally; it works on plain dictionaries, so it fits beside any cluster design.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `"""Optional extension: repair that can be interrupted, and a replica that joins later.
+
+Replicas are plain dicts of key -> (version, value) here, so this works beside any
+cluster design. Assumes no conflicts (stage 2 of the lab handles those).
+"""
+
+
+def plan(replicas: dict[str, dict]) -> list[tuple[str, str]]:
+    """Every (replica, key) copy that repair would write, in a stable order."""
+    keys = sorted({k for data in replicas.values() for k in data})
+    work = []
+    for key in keys:
+        newest = max(data[key][0] for data in replicas.values() if key in data)
+        for name in sorted(replicas):
+            current = replicas[name].get(key)
+            if current is None or current[0] < newest:
+                work.append((name, key))
+    return work
+
+
+def repair_step(replicas: dict[str, dict], budget: int) -> int:
+    """Write at most budget copies, each one whole; return how many are still to do."""
+    work = plan(replicas)
+    for name, key in work[:budget]:
+        newest = max((data[key] for data in replicas.values() if key in data), key=lambda r: r[0])
+        replicas[name][key] = newest
+    return len(work) - min(budget, len(work))`,
+      explanation:
+        "plan lists every copy repair would write, in a stable order. repair_step writes at most budget of them and returns how many remain. Nothing is remembered between passes: the plan is recomputed from the replicas, so a crash between passes loses nothing.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `from extension import plan, repair_step
+
+
+def cluster():
+    a = {f"obs-{i}": (2, "new") for i in range(10)}
+    return {"a": a, "b": {f"obs-{i}": (1, "old") for i in range(10)}, "c": dict(a)}
+
+
+def test_an_interrupted_repair_resumes_and_finishes():
+    replicas = cluster()
+    remaining = repair_step(replicas, budget=4)        # then the process is stopped
+    assert remaining == 6
+    assert all(v in {(1, "old"), (2, "new")} for v in replicas["b"].values())   # no half-written record
+    passes = 1
+    while remaining:                                   # each pass resumes from the plan
+        remaining = repair_step(replicas, budget=4)
+        passes += 1
+    assert passes == 3 and replicas["a"] == replicas["b"] == replicas["c"]
+    assert plan(replicas) == []                        # resuming after the end does nothing
+
+
+def test_a_new_member_starts_empty_and_is_filled_by_repair():
+    replicas = cluster()
+    repair_step(replicas, budget=100)
+    replicas["d"] = {}                                 # membership change: d joins
+    assert len(plan(replicas)) == 10                   # every record is missing on d
+    assert repair_step(replicas, budget=100) == 0
+    assert replicas["d"] == replicas["a"]`,
+      explanation:
+        "Stopped after 4 of 10 copies, replica b holds only whole records, and two more passes finish the job. A joining replica d needs exactly ten copies, one per record. Membership changes that also move ownership (The Fifth Outpost) need the migration steps from Test the Assumptions on top of this.",
+    },
+    {
+      type: "text",
+      content:
+        "4. Debrief. Redundancy gives you copies. Resilience is a set of behaviours you can state and test: writes accepted only when they can be stored, deletes that stay deleted, conflicts that are reported instead of guessed, repairs that can be counted and repeated, and a definition of converged that a down replica can't satisfy. The tests that prove it are the ones that would have failed on the demo.",
+    },
+    {
+      type: "text",
+      content:
+        "INTERVIEW: How would you test that a replicated store recovers from an outage? Script it. Take a replica down, write and delete while it's away, bring it back, run repair, and assert the exact repair counts and the final state of every replica, including the tombstones. Then repeat the cycle with different replicas, run repair twice to prove idempotence, inject a same-version conflict to prove it's reported rather than settled, and check that 'converged' is false while any replica is down. Follow-up: what does a demo test miss? Everything it didn't script: refused writes, resurrected deletes, conflicts and partial availability.",
+    },
+    {
+      type: "callout",
+      variant: "important",
+      content:
+        "PRINCIPLE: Redundancy is not resilience. Copies are only useful if divergence is detected, conflicts are resolved on purpose, deletes survive outages, and recovery is proven by tests that could fail.",
     },
   ],
   simulationId: "sim-data-distribution-and-repair-01",
   quizId: "quiz-data-distribution-and-repair-01",
-  tags: [
-    "partitioning",
-    "consistent-hashing",
-    "anti-entropy",
-    "partial-failure",
-    "asyncio",
-    "functools",
-    "mocking",
-  ],
+  tags: ["replication", "recovery", "anti-entropy", "tombstones", "distributed-systems"],
   published: true,
-  version: 1,
+  version: 2,
 });

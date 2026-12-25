@@ -5,7 +5,7 @@ export const serviceContractsQuiz = QuizSchema.parse({
   id: "quiz-service-contracts",
   title: "Service Contracts Knowledge Check",
   description:
-    "Seven questions on reader policies, coercion, breaking changes, what each kind of contract test can detect, and honest mocks.",
+    "Eight questions on reader policies, coercion, breaking changes, what each kind of contract test can detect, honest mocks, and patch targets.",
   passingScore: 75,
   questions: [
     {
@@ -99,6 +99,20 @@ export const serviceContractsQuiz = QuizSchema.parse({
       correctAnswer: "b",
       explanation:
         "autospec copies the real signature onto the mock, so a call the real method would reject fails in the test too. It checks the call's shape, not its types or meaning.",
+    },
+    {
+      id: "patch-where",
+      type: "single-choice",
+      prompt:
+        "service.py does from external_api import fetch_data. Which patch target makes get_observations() use the mock?",
+      options: [
+        { id: "a", text: "patch(\"external_api.fetch_data\")" },
+        { id: "b", text: "patch(\"service.fetch_data\")" },
+        { id: "c", text: "Either; they refer to the same function" },
+      ],
+      correctAnswer: "b",
+      explanation:
+        "The import created a separate name in service. Patch the name where the code under test looks it up.",
     },
   ],
 });

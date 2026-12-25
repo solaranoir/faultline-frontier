@@ -1,70 +1,71 @@
 import { SimulationSchema } from "../../schemas/simulation";
 
+/** Redundancy Is Not Resilience: Proving Replica Recovery (issue 324 keeps this module's IDs). */
 export const dataDistributionAndRepairSimulation = SimulationSchema.parse({
   id: "sim-data-distribution-and-repair-01",
-  title: "The Fifth Node and the Missing Updates",
+  title: "Three Replicas, One Bad Night",
   description:
-    "Grow a four-node cluster, take a replica offline, bring it back, and answer a forecast request while one provider is down.",
+    "Take one of three replicas down, keep writing and deleting, refuse a write that can't be stored, bring it back, repair it, meet a conflict, and decide whether the cluster has converged.",
   category: "database",
   initialState:
-    "10,000 observations are spread across nodes n1 to n4 on a consistent-hash ring with 100 virtual nodes each. Every key has three replicas.",
+    "Replicas a, b and c hold the same observations. Writes need W = 2 replicas up. Each key's versions come from one coordinator.",
   learningObjective:
-    "See how partitioning limits data movement, why replicas need active repair, and how to make partial results visible.",
+    "See each clause of a recovery contract in action, and why a demo that replicates doesn't prove recovery.",
   steps: [
     {
-      id: "modulo",
-      title: "Scaling with modulo partitioning",
-      description:
-        "Ownership is hash(key) % nodes. Node n5 joins, so the divisor changes from 4 to 5.",
-      systemState:
-        "CHURN: 8,061 of 10,000 keys change owner and must be copied while traffic continues.",
-      metrics: { nodes: 5, keys_moved: 8061, moved_pct: 80.6 },
-      explanation:
-        "Changing the node count reshuffles almost everything, because nearly every key's remainder changes.",
-    },
-    {
-      id: "ring",
-      title: "Scaling with a hash ring",
-      description:
-        "The same change on the consistent-hash ring: n5's virtual nodes take over the arcs just before them.",
-      systemState:
-        "CALM: 1,673 keys move, all of them to n5; no key moves between old nodes.",
-      metrics: { nodes: 5, keys_moved: 1673, moved_pct: 16.7 },
-      explanation:
-        "Only the keys the new node is responsible for move, which is close to the ideal one fifth.",
-    },
-    {
       id: "outage",
-      title: "Replica B misses two updates",
+      title: "Replica c goes down",
       description:
-        "Replica B is partitioned away while observation_42 is written twice on A and C (versions 4 and 5).",
+        "c stops. obs-17 is revised to kp 5.0, obs-19 is created and obs-7 is deleted.",
       systemState:
-        "DIVERGED: A = v5, B = v3, C = v5. Writes keep succeeding on the healthy replicas.",
-      metrics: { replicas_up: 2, stale_records: 1, stale_versions_behind: 2 },
+        "Each write is accepted with 2 acknowledgments. c still holds the old obs-17 and obs-7, and no obs-19.",
+      metrics: { replicas_up: 2, acks: 2, c_stale: 2, c_missing: 1 },
       explanation:
-        "New writes go to the replicas that are up. Nothing will ever rewrite observation_42 on B by accident.",
+        "A down replica applies nothing. The delete is a tombstone on a and b, so it can be repaired later.",
     },
     {
-      id: "anti-entropy",
-      title: "Anti-entropy repairs B",
+      id: "refused",
+      title: "Too few replicas",
       description:
-        "B reconnects. Anti-entropy compares 16 bucket digests, finds one mismatched bucket, compares only its keys, and copies v5 to B. A second pass finds nothing.",
+        "b also goes down; a client writes obs-17 = kp 6.0.",
       systemState:
-        "CONVERGED: A = B = C = v5; the repeat run repaired 0 records.",
-      metrics: { digests_compared: 16, buckets_mismatched: 1, repaired: 1, repeat_repairs: 0 },
+        "REFUSED: 1 replica up, 2 needed. Nothing is applied and no version is used.",
+      metrics: { replicas_up: 1, applied: 0, versions_used: 0 },
       explanation:
-        "Digests make detection cheap, and an idempotent repair can safely run on a schedule.",
+        "Write acceptance is part of the contract. A demo that returns '0 acknowledgments' without an error has none.",
     },
     {
-      id: "partial",
-      title: "The geomagnetic provider times out",
+      id: "recover",
+      title: "c comes back, then repair",
       description:
-        "A forecast request calls three providers with a per-provider timeout. Solar and propagation answer; geomagnetic does not.",
+        "b and c recover. Recovery alone changes nothing; then anti-entropy runs.",
       systemState:
-        "DEGRADED, VISIBLY: 200 with data from two sources, missing = {geomagnetic: timeout}, complete = false.",
-      metrics: { providers: 3, answered: 2, complete: 0 },
+        "Repair writes 3 copies to c: 2 stale (obs-17 and the obs-7 tombstone) and 1 missing (obs-19). A second pass writes 0.",
+      metrics: { stale: 2, missing: 1, second_pass: 0 },
       explanation:
-        "Partial results are only useful if the consumer can tell they are partial.",
+        "Count repairs exactly and run repair twice: the second pass proves idempotence.",
+    },
+    {
+      id: "conflict",
+      title: "A same-version conflict",
+      description:
+        "A partitioned writer left obs-9 at version 4 with different values on a and b.",
+      systemState:
+        "Repair reports obs-9 as a conflict, leaves both copies and repairs everything else. A new write at version 5 resolves it.",
+      metrics: { conflicts: 1, settled_by_value: 0 },
+      explanation:
+        "The newest version can't win when there are two. Report it; resolve it with a later write or a policy.",
+    },
+    {
+      id: "converged",
+      title: "Converged?",
+      description:
+        "c goes down again just after the cluster agrees.",
+      systemState:
+        "Not converged: the replicas that are up agree, but c is down.",
+      metrics: { replicas_up: 2, converged: 0 },
+      explanation:
+        "Convergence means every replica is up and identical. 'All the replicas I can see agree' is true during an outage.",
     },
   ],
 });

@@ -550,13 +550,13 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
   "hash-ring-join": {
     kind: "ring",
     reviewedAgainst: [
-      "data-distribution-and-repair: section 1 (each key belongs to the first node clockwise; a joining node takes only the keys between it and its neighbour; modulo reassigns almost every key; virtual nodes smooth balance)",
-      "its simulation: modulo 4 to 5 moves 8,061 of 10,000 keys; the ring moves 1,673, all to n5, none between old nodes",
+      "fifth-outpost (issue 324): sections 1 to 3, placed at section 2 (each key belongs to the first point at or after it, clockwise; a joining node takes only the keys between its points and their predecessors; modulo reassigns almost every key; virtual nodes smooth balance) and test_ex3_invariants.py",
+      "sim-fifth-outpost: steps modulo and ring (modulo 4 to 5 moves 8,061 of 10,000 keys; the ring moves 1,673, all to n5, none between old nodes)",
     ],
     spec: {
       title: "A node joins the hash ring",
       description:
-        "Four nodes, n1 to n4, sit at points on a circle of hash values, and each key belongs to the first node clockwise from its own hash. A fifth node, n5, joins between n1 and n2. It takes over only the keys between n1 and itself, which until now belonged to n2. Every other key keeps its owner, and no key moves between the old nodes. In the lesson's simulation, 1,673 of 10,000 keys move, all of them to n5, close to the ideal fifth. With modulo partitioning, hash(key) % nodes, changing from 4 nodes to 5 moves 8,061 of 10,000 keys. The diagram shows one point per node; with virtual nodes, n5 takes many small arcs in the same way, which also evens out how many keys each node owns.",
+        "Four nodes, n1 to n4, sit at points on a circle of hash values, and each key belongs to the first node point at or after its own position, clockwise. A fifth node, n5, joins between n1 and n2. It takes over only the keys between n1 and itself, which until now belonged to n2. Every other key keeps its owner, and no key moves between the old nodes. In the lesson's simulation, 1,673 of 10,000 keys move, all of them to n5, close to the ideal fifth. With modulo partitioning, hash(key) % nodes, changing from 4 nodes to 5 moves 8,061 of 10,000 keys. The diagram shows one point per node; with virtual nodes, n5 takes many small arcs in the same way, which also evens out how many keys each node owns.",
       nodes: [
         { id: "n1", label: "n1", angle: 20 },
         { id: "n5", label: "n5 joins", angle: 65, joining: true },
@@ -839,11 +839,389 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
     },
   },
 
+  "saga-uncertain": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "sagas-and-clock-skew v2 (issue 337): section 3 (definite failure or uncertain outcome) and the warning callout; tests_order_saga.py os_uncertain_is_not_failure",
+      "sim-sagas-and-clock-skew: step lost-reply",
+    ],
+    spec: {
+      title: "A lost reply is uncertain, not failed",
+      description:
+        "The orchestrator and Payments, in order: 1. The orchestrator sends charge with operation ID 7732:charge. 2. Payments applies the charge, but the reply is lost and the orchestrator sees a timeout. 3. The orchestrator does not refund: it records the step as uncertain. 4. It retries the charge with the same operation ID. 5. Payments recognizes the ID and returns the original success without charging again. 6. The orchestrator records the step and moves on to shipping.",
+      participants: [
+        { id: "orchestrator", label: "Orchestrator", kind: "worker" },
+        { id: "payments", label: "Payments", kind: "service" },
+      ],
+      messages: [
+        { from: "orchestrator", to: "payments", label: "charge 7732:charge", kind: "normal" },
+        { from: "payments", to: "orchestrator", label: "applied, reply lost", kind: "failure" },
+        { from: "orchestrator", to: "orchestrator", label: "uncertain: no refund", kind: "inactive" },
+        { from: "orchestrator", to: "payments", label: "retry 7732:charge", kind: "normal" },
+        { from: "payments", to: "orchestrator", label: "same ID: original success", kind: "normal" },
+        { from: "orchestrator", to: "orchestrator", label: "record: charged; continue", kind: "normal" },
+      ],
+    },
+  },
+  "lamport-messages": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "clocks-disagree (issue 337): section 3 (Lamport clocks), lamport.py and test_ex2_lamport.py",
+      "sim-clocks-disagree: steps wall and lamport",
+    ],
+    spec: {
+      title: "A message orders send before receive, whatever the wall clocks say",
+      description:
+        "Server A runs half a second fast and server B half a second slow. In order: 1. A has two local events, Lamport times 1 and 2. 2. B has one local event, time 1. 3. A sends a request at time 3, logged at wall time 10:00:00.500. 4. B receives it and sets max(1, 3) plus 1, time 4. 5. B replies at time 5, logged at wall time 09:59:59.520, earlier than the request on the wall clock. 6. A receives the reply and sets max(3, 5) plus 1, time 6. Lamport times follow the message chain; wall times reverse it.",
+      participants: [
+        { id: "a", label: "Server A (fast)", kind: "service" },
+        { id: "b", label: "Server B (slow)", kind: "service" },
+      ],
+      messages: [
+        { from: "a", to: "a", label: "local events: 1, 2", kind: "inactive" },
+        { from: "b", to: "b", label: "local event: 1", kind: "inactive" },
+        { from: "a", to: "b", label: "send at 3 (wall 10:00:00.500)", kind: "normal" },
+        { from: "b", to: "b", label: "receive: max(1, 3) + 1 = 4", kind: "normal" },
+        { from: "b", to: "a", label: "reply at 5 (wall 09:59:59.520)", kind: "failure" },
+        { from: "a", to: "a", label: "receive: max(3, 5) + 1 = 6", kind: "normal" },
+      ],
+    },
+  },
+  "model-lockstep": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "find-the-counterexample (issue 337): section 3 (transition properties and a reference model), test_ex2_behaviour.py and proptest.py first_mismatch",
+      "sim-find-the-counterexample: step model",
+    ],
+    spec: {
+      title: "A reference model runs in lockstep and catches a wrong refill",
+      description:
+        "A test runner applies the same generated operations to the token bucket and to a simple reference model, both with capacity 3 and one token a second, and compares the answer and the tokens after each one. In order: 1. Take: both grant, both have 2 tokens. 2. Take: both grant, both have 1 token. 3. Advance one second: the model has 2 tokens, but the broken bucket refilled to 3. 4. The runner reports a mismatch at the third operation.",
+      participants: [
+        { id: "bucket", label: "Token bucket", kind: "service" },
+        { id: "runner", label: "Test runner", kind: "client" },
+        { id: "model", label: "Reference model", kind: "worker" },
+      ],
+      messages: [
+        { from: "runner", to: "bucket", label: "take: granted, 2 left", kind: "normal" },
+        { from: "runner", to: "model", label: "take: granted, 2 left", kind: "normal" },
+        { from: "runner", to: "bucket", label: "take: granted, 1 left", kind: "normal" },
+        { from: "runner", to: "model", label: "take: granted, 1 left", kind: "normal" },
+        { from: "runner", to: "bucket", label: "advance 1 s: 3 tokens", kind: "failure" },
+        { from: "runner", to: "model", label: "advance 1 s: 2 tokens", kind: "normal" },
+        { from: "runner", to: "runner", label: "mismatch at operation 3", kind: "failure" },
+      ],
+    },
+  },
+  "paramspec-flow": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "preserve-the-contract (issue 337): sections 1 and 2, paramspec_lost.py and paramspec_kept.py, checked by services/runner/tests/test_typing_examples.py",
+      "sim-preserve-the-contract: steps untyped and paramspec",
+    ],
+    spec: {
+      title: "What the type checker sees through a decorator",
+      description:
+        "A call site calls calculate_total(9.99, '3') through a logging decorator. With the decorator typed Callable[..., Any]: 1. The type checker asks the decorated function's type. 2. It gets any arguments, returning Any. 3. The bad call passes, and fails only at runtime. With the decorator typed Callable[P, R]: 4. The type checker asks again. 5. It gets price: float, quantity: int, returning float. 6. It reports the bad call: argument 2 is a str, expected int.",
+      participants: [
+        { id: "caller", label: "Call site", kind: "client" },
+        { id: "checker", label: "Type checker", kind: "worker" },
+        { id: "decorated", label: "Decorated function", kind: "service" },
+      ],
+      messages: [
+        { from: "checker", to: "decorated", label: "Callable[..., Any]: your type?", kind: "normal" },
+        { from: "decorated", to: "checker", label: "any arguments, returns Any", kind: "inactive" },
+        { from: "checker", to: "caller", label: "calculate_total(9.99, '3'): no error", kind: "failure" },
+        { from: "checker", to: "decorated", label: "Callable[P, R]: your type?", kind: "normal" },
+        { from: "decorated", to: "checker", label: "(price: float, quantity: int) -> float", kind: "normal" },
+        { from: "checker", to: "caller", label: "argument 2: str, expected int", kind: "normal" },
+      ],
+    },
+  },
+  "boundary-validation": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "dispatch-manifest (issue 337): section 2 (erased at runtime), boundary.py and test_ex1_runtime.py",
+      "sim-dispatch-manifest: steps erased and validate",
+    ],
+    spec: {
+      title: "Validate where JSON enters; the TypedDict describes what's been checked",
+      description:
+        "A provider sends observations as JSON to a boundary validator, which passes only checked observations to the report. In order: 1. An observation without signal_db arrives: it is valid, and passed on with signal_db left absent. 2. An observation with frequency_khz as a string arrives: it is rejected with the field named. 3. An observation with signal_db set to null arrives: it is rejected, because the key may be absent but not null. 4. The report reads signal_db with .get() and a default.",
+      participants: [
+        { id: "provider", label: "Provider", kind: "service" },
+        { id: "validator", label: "Boundary validator", kind: "worker" },
+        { id: "report", label: "Report", kind: "client" },
+      ],
+      messages: [
+        { from: "provider", to: "validator", label: "no signal_db: valid", kind: "normal" },
+        { from: "validator", to: "report", label: "Observation, signal_db absent", kind: "normal" },
+        { from: "provider", to: "validator", label: "frequency_khz \"7074\": rejected", kind: "failure" },
+        { from: "provider", to: "validator", label: "signal_db null: rejected", kind: "failure" },
+        { from: "report", to: "report", label: "obs.get(\"signal_db\", default)", kind: "normal" },
+      ],
+    },
+  },
+  "lag-reorder": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "late-dispatch (issue 334): section 1 (a lag model you can drive; apply strictly in LSN order), sim.py and test_ex1_four_kinds_of_lag.py test_out_of_order_delivery_overwrites_a_newer_value (delays 0, 90 and 30 ms)",
+      "sim-late-dispatch: step order",
+    ],
+    spec: {
+      title: "A correction overtakes its revision",
+      description:
+        "The primary commits three values for obs-17 at time 0: kp 4.3 (LSN 1), kp 5.0 (LSN 2) and the correction kp 5.2 (LSN 3). LSN 1 arrives at once, LSN 3 after 30 ms and LSN 2 after 90 ms. The careful replica applies strictly in LSN order: at 30 ms it holds LSN 3 back, at 50 ms a read gets the stale kp 4.3, and at 90 ms it applies LSN 2 and then LSN 3, ending on kp 5.2. The careless replica applies whatever arrives: it shows kp 5.2 at 30 ms, then lets the late LSN 2 overwrite it at 90 ms, and stays on kp 5.0 for good.",
+      lanes: [
+        { id: "primary", label: "Primary" },
+        { id: "careful", label: "Careful replica" },
+        { id: "naive", label: "Careless replica" },
+      ],
+      moments: ["0 ms", "30 ms", "50 ms", "90 ms"],
+      marks: [
+        { lane: "primary", at: 0, label: "Commits LSN 1, 2, 3:\n4.3, 5.0, 5.2", kind: "event" },
+        { lane: "careful", at: 0, label: "Applies LSN 1:\nkp 4.3", kind: "event" },
+        { lane: "naive", at: 0, label: "Applies LSN 1:\nkp 4.3", kind: "event" },
+        { lane: "careful", at: 1, label: "LSN 3 arrives:\nheld back", kind: "event" },
+        { lane: "naive", at: 1, label: "LSN 3 arrives:\nshows kp 5.2", kind: "event" },
+        { lane: "careful", at: 2, label: "Read: kp 4.3\n(stale)", kind: "observation" },
+        { lane: "naive", at: 2, label: "Read: kp 5.2", kind: "observation" },
+        { lane: "careful", at: 3, label: "LSN 2 arrives:\napplies 2, 3: kp 5.2", kind: "event" },
+        { lane: "naive", at: 3, label: "LSN 2 arrives:\nkp 5.0, wrong for good", kind: "event" },
+      ],
+    },
+  },
+  "history-inversion": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "one-truth-many-copies (issue 334): section 1 (intervals, precedence, linearization points) and test_ex1_histories.py test_new_old_inversion_is_not_linearizable (write 0 to 10, reads 1 to 2 and 3 to 4)",
+      "sim-one-truth-many-copies: step inversion",
+    ],
+    spec: {
+      title: "A new-old inversion: each read is legal alone, not together",
+      description:
+        "The register starts at 10. Client A writes 20 from t = 0 to t = 10. Client B reads from t = 1 to t = 2 and gets 20, so the write must take effect before t = 2. Client C reads from t = 3 to t = 4, after B has finished, and gets 10, so the write must take effect after t = 3. No single instant satisfies both, so the history is not linearizable, although B's read with the write, or C's read with the write, would each be legal on its own.",
+      lanes: [
+        { id: "a", label: "A: write(20)" },
+        { id: "b", label: "B: read" },
+        { id: "c", label: "C: read" },
+      ],
+      moments: ["t = 0", "t = 1 to 2", "t = 3 to 4", "t = 10"],
+      marks: [
+        { lane: "a", at: 0, label: "Invokes write(20)", kind: "event" },
+        { lane: "b", at: 1, label: "Reads from 1 to 2:\nreturns 20", kind: "event" },
+        { lane: "a", at: 1, label: "So the write takes\neffect before t = 2", kind: "observation" },
+        { lane: "c", at: 2, label: "Reads from 3 to 4:\nreturns 10", kind: "event" },
+        { lane: "a", at: 2, label: "...and after t = 3:\nimpossible", kind: "observation" },
+        { lane: "a", at: 3, label: "Write responds", kind: "event" },
+      ],
+    },
+  },
+  "condition-recheck": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "wait-for-the-signal (issue 334): section 1 (wait releases the lock, sleeps, reacquires; a wakeup means only that the state may have changed) and health.py",
+      "sim-wait-for-the-signal: steps spurious and quorum",
+    ],
+    spec: {
+      title: "A wakeup is a reason to look again",
+      description:
+        "A waiter needs two healthy replicas; a reporter updates the health board. In order: 1. The waiter checks under the lock: no replica is healthy, so it calls wait(), which releases the lock. 2. The reporter marks r1 healthy and calls notify_all. 3. The waiter wakes and reacquires the lock. 4. It checks again: one healthy replica is fewer than two, so it waits again. 5. The reporter marks r2 healthy and notifies. 6. The waiter wakes, checks, finds two, and returns a snapshot of the healthy set.",
+      participants: [
+        { id: "waiter", label: "Waiter", kind: "worker" },
+        { id: "board", label: "Health board", kind: "state" },
+        { id: "reporter", label: "Reporter", kind: "service" },
+      ],
+      messages: [
+        { from: "waiter", to: "board", label: "check: 0 < 2, wait()", kind: "inactive" },
+        { from: "reporter", to: "board", label: "r1 healthy; notify_all", kind: "normal" },
+        { from: "board", to: "waiter", label: "wake; reacquire lock", kind: "normal" },
+        { from: "waiter", to: "board", label: "check: 1 < 2, wait again", kind: "inactive" },
+        { from: "reporter", to: "board", label: "r2 healthy; notify_all", kind: "normal" },
+        { from: "board", to: "waiter", label: "check: 2 >= 2, snapshot", kind: "normal" },
+      ],
+    },
+  },
+  "weak-registry": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "ghosts-in-the-registry (issue 334): sections 1 to 3 (owners first; weak references; reclamation is not cleanup), test_ex1_ownership.py and test_ex3_cleanup.py",
+      "sim-ghosts-in-the-registry: steps weak, not-closed and explicit",
+    ],
+    spec: {
+      title: "The owner closes; the weak registry only forgets",
+      description:
+        "A request owns a connection; a weak-value registry indexes it by name. In order: 1. The request opens the connection and holds the only strong reference. 2. It registers the connection; the registry holds a weak reference, which keeps nothing alive. 3. While the request holds it, the registry finds it by name. 4. The request closes the connection explicitly when its work is done. 5. It drops its last reference. 6. Once the connection is collected, the registry's entry vanishes. Forgetting never closed anything: step 4 did.",
+      participants: [
+        { id: "request", label: "Request (owner)", kind: "client" },
+        { id: "connection", label: "Connection", kind: "service" },
+        { id: "registry", label: "Weak registry", kind: "state" },
+      ],
+      messages: [
+        { from: "request", to: "connection", label: "open: strong reference", kind: "normal" },
+        { from: "request", to: "registry", label: "register: weak reference", kind: "normal" },
+        { from: "registry", to: "connection", label: "found by name while owned", kind: "normal" },
+        { from: "request", to: "connection", label: "close() explicitly", kind: "normal" },
+        { from: "request", to: "request", label: "drop the last reference", kind: "normal" },
+        { from: "registry", to: "registry", label: "entry vanishes on collection", kind: "inactive" },
+      ],
+    },
+  },
+  "contract-suite": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "one-contract (issue 334): sections 2 and 3 (one parametrized suite; catching the fake), conftest.py and test_contract.py: 20 runs per implementation, 58 of 60 pass with the tidy fake, failing for '' and '  padded  '",
+      "sim-one-contract: step contract",
+    ],
+    spec: {
+      title: "One contract suite, three implementations",
+      description:
+        "A parametrized fixture runs the same 20 contract runs against each repository. In order: 1. MemoryRepository passes all 20. 2. SqliteRepository passes all 20. 3. TidyMemoryRepository, the fake that trims values and treats empty as missing, fails 2: the empty string comes back as None and the padded string comes back trimmed. The contract decides that the fake is wrong.",
+      participants: [
+        { id: "suite", label: "Contract suite", kind: "worker" },
+        { id: "memory", label: "Memory", kind: "database" },
+        { id: "sqlite", label: "SQLite", kind: "database" },
+        { id: "tidy", label: "Tidy fake", kind: "database" },
+      ],
+      messages: [
+        { from: "suite", to: "memory", label: "20 runs: pass", kind: "normal" },
+        { from: "suite", to: "sqlite", label: "20 runs: pass", kind: "normal" },
+        { from: "suite", to: "tidy", label: "20 runs: 2 fail", kind: "failure" },
+        { from: "tidy", to: "suite", label: "'' became None", kind: "failure" },
+        { from: "tidy", to: "suite", label: "padded value trimmed", kind: "failure" },
+      ],
+    },
+  },
+  "digest-exchange": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "missing-dispatches (issue 324): sections 1 and 2 (bucket digests over a canonical encoding; only mismatched buckets are compared; newest version wins and each copy counts), repair.py and test_ex1_digests.py",
+      "sim-missing-dispatches: steps outage and anti-entropy",
+    ],
+    spec: {
+      title: "Sixteen digests, then only the buckets that differ",
+      description:
+        "Replicas A and B each hold 1,000 observations; B missed two updates while offline. In order: 1. A sends B its 16 bucket digests. 2. B compares them with its own: buckets 11 and 12 differ, the other 14 match. 3. B sends the keys and versions in those two buckets. 4. A finds observation_42 newer on A (version 5 against 3) and observation_1001 missing on B. 5. A sends both records, and B stores them: 2 copies. 6. A second pass finds all 16 digests equal and copies nothing.",
+      participants: [
+        { id: "a", label: "Replica A", kind: "database" },
+        { id: "b", label: "Replica B (was offline)", kind: "database" },
+      ],
+      messages: [
+        { from: "a", to: "b", label: "16 bucket digests", kind: "normal" },
+        { from: "b", to: "b", label: "buckets 11, 12 differ", kind: "failure" },
+        { from: "b", to: "a", label: "keys and versions in 11, 12", kind: "normal" },
+        { from: "a", to: "a", label: "obs_42 newer; obs_1001 missing", kind: "normal" },
+        { from: "a", to: "b", label: "2 records: 2 copies", kind: "retry" },
+        { from: "a", to: "b", label: "second pass: digests equal", kind: "inactive" },
+      ],
+    },
+  },
+  "completeness-report": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "incomplete-signal (issue 324): sections 1 and 3 (expected sources from the contract; every missing source has a reason; freshness judged on arrival), forecast.py and test_ex2_contract.py",
+      "sim-incomplete-signal: steps partial, unconfigured and stale",
+    ],
+    spec: {
+      title: "Every expected source is present or missing with a reason",
+      description:
+        "The forecast's contract expects solar, geomagnetic and propagation. In order: 1. The forecast calls the solar provider, which answers with a fresh reading. 2. It calls the geomagnetic provider, which doesn't answer within 50 ms: missing, timeout. 3. The propagation provider isn't configured, so it isn't called: missing, not-configured. 4. The forecast returns data for solar, missing entries for the other two, and complete set to false.",
+      participants: [
+        { id: "forecast", label: "Forecast", kind: "service" },
+        { id: "solar", label: "Solar", kind: "service" },
+        { id: "geo", label: "Geomagnetic", kind: "service" },
+      ],
+      messages: [
+        { from: "forecast", to: "solar", label: "fetch", kind: "normal" },
+        { from: "solar", to: "forecast", label: "reading, 5 s old: data", kind: "normal" },
+        { from: "forecast", to: "geo", label: "fetch, 50 ms timeout", kind: "normal" },
+        { from: "geo", to: "forecast", label: "no answer: timeout", kind: "failure" },
+        { from: "forecast", to: "forecast", label: "propagation: not-configured", kind: "inactive" },
+        { from: "forecast", to: "forecast", label: "complete = false", kind: "normal" },
+      ],
+    },
+  },
+  "exit-stack-unwind": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "close-every-gate (issue 324): section 1 (only successfully entered resources are pushed; exits run newest first; a callback registered first runs last), gates.py and test_ex1_cleanup.py",
+      "sim-close-every-gate: step refused",
+    ],
+    spec: {
+      title: "db3 refuses: the stack closes db2, then db1",
+      description:
+        "A repair job enters three shard connections on one AsyncExitStack, with a metrics flush registered first. In order: 1. db1 opens. 2. db2 opens. 3. db3 raises ConnectionError while opening, so it is never pushed onto the stack. 4. The stack unwinds newest first: db2 closes. 5. db1 closes. 6. The metrics flush runs last, and the ConnectionError reaches the caller. db3 is never closed, because it never opened.",
+      participants: [
+        { id: "job", label: "Repair job", kind: "worker" },
+        { id: "db1", label: "db1", kind: "database" },
+        { id: "db2", label: "db2", kind: "database" },
+        { id: "db3", label: "db3", kind: "database" },
+      ],
+      messages: [
+        { from: "job", to: "db1", label: "open", kind: "normal" },
+        { from: "job", to: "db2", label: "open", kind: "normal" },
+        { from: "db3", to: "job", label: "refused: not pushed", kind: "failure" },
+        { from: "job", to: "db2", label: "close (newest first)", kind: "retry" },
+        { from: "job", to: "db1", label: "close", kind: "retry" },
+        { from: "job", to: "job", label: "flush metrics, then raise", kind: "normal" },
+      ],
+    },
+  },
+  "stale-cached-value": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "yesterdays-coordinates (issue 324): sections 1 and 2 (the value is stored in __dict__; nothing checks inputs; invalidate by popping the name), path.py and test_ex2_invalidation.py",
+      "sim-yesterdays-coordinates: steps cached and stale",
+    ],
+    spec: {
+      title: "A cached distance outlives its waypoints",
+      description:
+        "A route's inputs and its cached distance, in four moments. 1. The desk reads distance_km: the method runs and stores the two-stop distance in the instance __dict__. 2. Gallup is added to the waypoints without invalidating: the inputs now have three stops. 3. The desk reads distance_km again and gets the two-stop value: stale. 4. The change goes through a method that pops distance_km from __dict__, and the next read recomputes the three-stop distance.",
+      lanes: [
+        { id: "inputs", label: "Waypoints" },
+        { id: "cache", label: "Cached distance" },
+      ],
+      moments: ["First read", "Add a stop", "Read again", "Invalidate"],
+      marks: [
+        { lane: "inputs", at: 0, label: "2 stops", kind: "event" },
+        { lane: "cache", at: 0, label: "Computed, stored\nin __dict__", kind: "event" },
+        { lane: "inputs", at: 1, label: "3 stops, no\ninvalidation", kind: "event" },
+        { lane: "cache", at: 2, label: "Still the 2-stop\nvalue: stale", kind: "observation" },
+        { lane: "cache", at: 3, label: "Popped, then\nrecomputed: 3 stops", kind: "event" },
+      ],
+    },
+  },
+  "recovery-cycle": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "data-distribution-and-repair v2 (issue 324): section 2 (the recovery contract: refused writes apply nothing, recovery repairs nothing alone, repair counts stale and missing copies, convergence needs every replica up)",
+      "sim-data-distribution-and-repair-01 v2: steps outage, refused and recover",
+    ],
+    spec: {
+      title: "An outage, a refused write, and a counted repair",
+      description:
+        "Three replicas with W = 2, in four moments. 1. Replica c goes down; a and b accept a revision of obs-17, a new obs-19 and a tombstone for obs-7. 2. b also goes down; a write is refused because only one replica is up, and nothing is applied. 3. b and c come back; c still holds the old obs-17 and obs-7 and no obs-19, because recovery alone repairs nothing. 4. Anti-entropy writes 3 copies to c, 2 stale and 1 missing, and the cluster has converged.",
+      lanes: [
+        { id: "a", label: "Replica a" },
+        { id: "b", label: "Replica b" },
+        { id: "c", label: "Replica c" },
+      ],
+      moments: ["c down", "b down too", "Both recover", "Anti-entropy"],
+      marks: [
+        { lane: "a", at: 0, label: "Accepts 3 writes", kind: "event" },
+        { lane: "c", at: 0, label: "Down: applies\nnothing", kind: "event" },
+        { lane: "a", at: 1, label: "Write refused:\n1 of 2 up", kind: "observation" },
+        { lane: "c", at: 2, label: "Back, still\nstale", kind: "observation" },
+        { lane: "c", at: 3, label: "2 stale, 1 missing\nrepaired", kind: "event" },
+        { lane: "b", at: 3, label: "Converged", kind: "observation" },
+      ],
+    },
+  },
   "saga-compensation": {
     kind: "schematic",
     reviewedAgainst: [
-      "sagas-and-clock-skew: section 1, the saga pattern (run_saga and the failure-at-every-step table) and the 'compensation is not reversal' callout",
-      "sim-sagas-and-clock-skew: forward steps, shipping rejects the address, compensate in reverse, redelivery",
+      "sagas-and-clock-skew v2 (issue 337): sections 1 and 2 (no rollback across services; compensation is not rollback; stable operation IDs) and test_ex1_compensation.py",
+      "sim-sagas-and-clock-skew: steps forward and declined",
     ],
     spec: {
       title: "A saga: forward steps, and compensations in reverse",
@@ -942,8 +1320,8 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
   "quorum-overlap": {
     kind: "schematic",
     reviewedAgainst: [
-      "replication-and-quorums: section 1 (with R + W > N every read group shares a replica with every write group) and the warning that overlap alone is not linearizability",
-      "its simulation, steps 1 and 2: N = 3, W = 2, R = 2; A and B acknowledge kp = 4.3 (v2) while C is 300 ms behind at 3.0 (v1); the reader asks B and C and returns the higher version",
+      "replication-and-quorums v2 (issue 334): section 1 (with R + W > N every read group shares a replica with every write group, by counting; the lesson's own example is N = 5 and this diagram shows the smallest case, N = 3) and section 3 (versions decide, never payloads)",
+      "sim-replication-and-quorums-01 v2: step overlap (a write acknowledged by a quorum is found by every read quorum)",
     ],
     spec: {
       title: "Quorums overlap: N = 3, W = 2, R = 2",

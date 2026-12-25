@@ -131,8 +131,23 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   "cache-creek": {
     diagrams: [{ diagram: "cache-creek-bounds", blockIndex: 0, blockStart: "MISSION: The solar-data provider" }],
   },
+  "fifth-outpost": {
+    diagrams: [{ diagram: "hash-ring-join", blockIndex: 4, blockStart: "2. The movement experiment." }],
+  },
+  "missing-dispatches": {
+    diagrams: [{ diagram: "digest-exchange", blockIndex: 1, blockStart: "1. Divergence, and finding it cheaply." }],
+  },
+  "incomplete-signal": {
+    diagrams: [{ diagram: "completeness-report", blockIndex: 1, blockStart: "1. Expected sources come from the contract." }],
+  },
+  "close-every-gate": {
+    diagrams: [{ diagram: "exit-stack-unwind", blockIndex: 1, blockStart: "1. One stack, many resources." }],
+  },
+  "yesterdays-coordinates": {
+    diagrams: [{ diagram: "stale-cached-value", blockIndex: 4, blockStart: "2. Invalidation, and inputs you don't control." }],
+  },
   "data-distribution-and-repair": {
-    diagrams: [{ diagram: "hash-ring-join", blockIndex: 1, blockStart: "1. Consistent hashing." }],
+    diagrams: [{ diagram: "recovery-cycle", blockIndex: 5, blockStart: "2. The recovery contract." }],
   },
   "stale-marshal": {
     diagrams: [{ diagram: "fenced-write", blockIndex: 5, blockStart: "3. Fencing tokens." }],
@@ -161,14 +176,46 @@ export const presentation: Readonly<Record<string, Presentation>> = {
   "yesterdays-orders": {
     diagrams: [{ diagram: "shared-cached-value", blockIndex: 3, blockStart: "2. A versioned key doesn't freeze the value." }],
   },
+  "clocks-disagree": {
+    diagrams: [{ diagram: "lamport-messages", blockIndex: 5, blockStart: "3. Lamport clocks." }],
+  },
+  "find-the-counterexample": {
+    diagrams: [
+      { diagram: "model-lockstep", blockIndex: 6, blockStart: "3. Transition properties and a reference model." },
+    ],
+  },
+  "preserve-the-contract": {
+    diagrams: [{ diagram: "paramspec-flow", blockIndex: 3, blockStart: "2. ParamSpec and TypeVar." }],
+  },
+  "dispatch-manifest": {
+    diagrams: [{ diagram: "boundary-validation", blockIndex: 4, blockStart: "2. Erased at runtime." }],
+  },
   "sagas-and-clock-skew": {
-    diagrams: [{ diagram: "saga-compensation", blockIndex: 1, blockStart: "1. The saga pattern." }],
+    diagrams: [
+      { diagram: "saga-compensation", blockIndex: 1, blockStart: "1. No rollback across services." },
+      { diagram: "saga-uncertain", blockIndex: 4, blockStart: "3. Definite failure or uncertain outcome." },
+    ],
   },
   "request-deadlines": {
     diagrams: [{ diagram: "deadline-budget", blockIndex: 2, blockStart: "1. Timeouts vs deadlines." }],
   },
   "replication-and-quorums": {
     diagrams: [{ diagram: "quorum-overlap", blockIndex: 1, blockStart: "1. Quorum reads and writes." }],
+  },
+  "late-dispatch": {
+    diagrams: [{ diagram: "lag-reorder", blockIndex: 1, blockStart: "1. A lag model you can drive." }],
+  },
+  "one-truth-many-copies": {
+    diagrams: [{ diagram: "history-inversion", blockIndex: 1, blockStart: "1. Intervals and precedence." }],
+  },
+  "wait-for-the-signal": {
+    diagrams: [{ diagram: "condition-recheck", blockIndex: 1, blockStart: "1. What a Condition does." }],
+  },
+  "ghosts-in-the-registry": {
+    diagrams: [{ diagram: "weak-registry", blockIndex: 3, blockStart: "2. weakref.ref and WeakValueDictionary." }],
+  },
+  "one-contract": {
+    diagrams: [{ diagram: "contract-suite", blockIndex: 6, blockStart: "3. Catching the fake." }],
   },
   "poison-messages-and-shedding": {
     diagrams: [{ diagram: "message-outcomes", blockIndex: 0, blockStart: "MISSION: Work gets interrupted" }],

@@ -44,9 +44,17 @@ import {
  * decomposed from Atomicity Has Boundaries, gives its radio observation relay
  * lab a challenge, and moves later lessons' requirements the same way
  * (issue 329); 11, adds the two lessons split from The Green Dashboard
- * Incident and moves its requirements to them (issue 326).
+ * Incident and moves its requirements to them (issue 326); 12, adds The
+ * Missing Dispatch and Yesterday's Orders (issue 330); 13, adds the four
+ * lessons split from Sagas and Clock Skew and gives sagas a challenge (issue
+ * 337); 14, adds the five lessons split from Copies Have Obligations, gives
+ * it the first replicated-store challenge, and moves its requirement from
+ * the retired Out of Time title to Word Travels Slow (issue 334); 15, adds the
+ * five lessons split from Redundancy Is Not Resilience, gives it the required
+ * recovery challenge, and moves Test the Assumptions' requirement to the
+ * hashing and repair lessons (issue 324).
  */
-export const BOUNTY_CATALOG_VERSION = 12;
+export const BOUNTY_CATALOG_VERSION = 15;
 
 const quiz = (
   ref: string,
@@ -378,24 +386,129 @@ export const bountyInputs: readonly BountyInput[] = [
   // Yesterday's Orders: Version-Aware Caching. Issue 330
   quiz("yesterdays-orders", "greenhorn", "Order Clerk", ["dataclasses-and-value-objects"]),
   challenge("yesterdays-orders", "deputy", "Seal Keeper", ["dataclasses-and-value-objects"]),
+  // When Clocks Disagree. Issue 337
+  quiz("clocks-disagree", "greenhorn", "Clock Reader", ["out-of-order", "missing-dispatch"]),
+  challenge("clocks-disagree", "deputy", "Timekeeper", ["out-of-order", "missing-dispatch"]),
+  // Find the Counterexample. Issue 337
+  quiz("find-the-counterexample", "greenhorn", "Bucket Prober", ["pytest-fixtures"]),
+  challenge("find-the-counterexample", "deputy", "Counterexample Scout", ["pytest-fixtures"]),
+  // Preserve the Contract. Issue 337
+  quiz("preserve-the-contract", "greenhorn", "Signature Clerk", ["configured-callables-and-errors"]),
+  challenge("preserve-the-contract", "deputy", "Contract Keeper", ["configured-callables-and-errors"]),
+  // The Dispatch Manifest. Issue 337
+  quiz("dispatch-manifest", "greenhorn", "Manifest Checker", ["service-contracts"]),
+  challenge("dispatch-manifest", "deputy", "Manifest Warden", ["service-contracts"]),
   // Recovery Is the Normal Path
   quiz("sagas-and-clock-skew", "greenhorn", "Saga Teller", [
     "distributed-systems-failure-recovery-01",
     "transactional-outbox",
   ]),
-  // Copies Have Obligations
+  challenge("sagas-and-clock-skew", "marshal", "Saga Marshal", [
+    "distributed-systems-failure-recovery-01",
+    "transactional-outbox",
+  ]),
+  // Copies Have Obligations. Issue 334
   quiz("replication-and-quorums", "deputy", "Quorum Counter", [
-    "deadlines-and-concurrency",
+    "read-after-write-consistency",
     "optimistic-concurrency",
   ]),
-  // Redundancy Is Not Resilience
-  quiz("data-distribution-and-repair", "deputy", "Ring Mender", [
+  challenge("replication-and-quorums", "deputy", "Quorum Keeper", [
+    "read-after-write-consistency",
+    "optimistic-concurrency",
+  ]),
+  // The Late Dispatch. Issue 334
+  quiz("late-dispatch", "greenhorn", "Lag Reader", [
     "replication-and-quorums",
+    "read-after-write-consistency",
+    "missing-dispatch",
+  ]),
+  challenge("late-dispatch", "marshal", "Barrier Marshal", [
+    "replication-and-quorums",
+    "read-after-write-consistency",
+    "missing-dispatch",
+  ]),
+  // One Truth, Many Copies. Issue 334
+  quiz("one-truth-many-copies", "greenhorn", "History Reader", [
+    "replication-and-quorums",
+    "late-dispatch",
+    "clocks-disagree",
+  ]),
+  challenge("one-truth-many-copies", "marshal", "Register Auditor", [
+    "replication-and-quorums",
+    "late-dispatch",
+    "clocks-disagree",
+  ]),
+  // Wait for the Signal. Issue 334
+  quiz("wait-for-the-signal", "greenhorn", "Signal Watcher", [
+    "concurrency-limits",
+    "cancellation-and-rollback",
+    "replication-and-quorums",
+  ]),
+  challenge("wait-for-the-signal", "deputy", "Signal Keeper", [
+    "concurrency-limits",
+    "cancellation-and-rollback",
+    "replication-and-quorums",
+  ]),
+  // Ghosts in the Registry. Issue 334
+  quiz("ghosts-in-the-registry", "greenhorn", "Ghost Spotter", ["pytest-fixtures", "wait-for-the-signal"]),
+  challenge("ghosts-in-the-registry", "deputy", "Registry Warden", ["pytest-fixtures", "wait-for-the-signal"]),
+  // One Contract, Many Implementations. Issue 334
+  quiz("one-contract", "greenhorn", "Contract Reader", ["pytest-fixtures", "service-contracts"]),
+  challenge("one-contract", "deputy", "Fake Finder", ["pytest-fixtures", "service-contracts"]),
+  // The Fifth Outpost. Issue 324
+  quiz("fifth-outpost", "greenhorn", "Ring Reader", ["replication-and-quorums", "find-the-counterexample"]),
+  challenge("fifth-outpost", "deputy", "Key Placer", ["replication-and-quorums", "find-the-counterexample"]),
+  // The Missing Dispatches. Issue 324
+  quiz("missing-dispatches", "greenhorn", "Digest Reader", [
+    "replication-and-quorums",
+    "late-dispatch",
+    "fifth-outpost",
+  ]),
+  challenge("missing-dispatches", "marshal", "Dispatch Mender", [
+    "replication-and-quorums",
+    "late-dispatch",
+    "fifth-outpost",
+  ]),
+  // An Incomplete Signal. Issue 324
+  quiz("incomplete-signal", "greenhorn", "Gap Spotter", [
     "graceful-degradation",
+    "deadlines-and-concurrency",
+    "service-contracts",
+  ]),
+  challenge("incomplete-signal", "deputy", "Signal Auditor", [
+    "graceful-degradation",
+    "deadlines-and-concurrency",
+    "service-contracts",
+  ]),
+  // Close Every Gate. Issue 324
+  quiz("close-every-gate", "greenhorn", "Stack Watcher", ["taskgroup", "pytest-fixtures", "cancellation-and-rollback"]),
+  challenge("close-every-gate", "deputy", "Gate Closer", ["taskgroup", "pytest-fixtures", "cancellation-and-rollback"]),
+  // Yesterday's Coordinates. Issue 324
+  quiz("yesterdays-coordinates", "greenhorn", "Cache Reader", [
+    "dataclasses-and-value-objects",
+    "descriptors",
+    "yesterdays-orders",
+  ]),
+  challenge("yesterdays-coordinates", "deputy", "Coordinate Keeper", [
+    "dataclasses-and-value-objects",
+    "descriptors",
+    "yesterdays-orders",
+  ]),
+  // Redundancy Is Not Resilience. Issue 324 keeps the quiz reward's name
+  quiz("data-distribution-and-repair", "deputy", "Ring Mender", [
+    "missing-dispatches",
+    "replication-and-quorums",
+    "fifth-outpost",
+  ]),
+  challenge("data-distribution-and-repair", "marshal", "Convergence Marshal", [
+    "missing-dispatches",
+    "replication-and-quorums",
+    "fifth-outpost",
   ]),
   // Test the Assumptions
   quiz("testing-assumptions", "deputy", "Assumption Tester", [
-    "data-distribution-and-repair",
+    "fifth-outpost",
+    "missing-dispatches",
     "taskgroup",
   ]),
   // A Controlled Outcome for Every Message

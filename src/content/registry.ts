@@ -46,7 +46,21 @@ import outboxAndReplaySafetyModule from "./modules/outbox-and-replay-safety";
 import errorBudgetsModule from "./modules/error-budgets";
 import queueTracingModule from "./modules/queue-tracing";
 import sagasAndClockSkewModule from "./modules/sagas-and-clock-skew";
+import clocksDisagreeModule from "./modules/clocks-disagree";
+import findTheCounterexampleModule from "./modules/find-the-counterexample";
+import preserveTheContractModule from "./modules/preserve-the-contract";
+import dispatchManifestModule from "./modules/dispatch-manifest";
 import replicationAndQuorumsModule from "./modules/replication-and-quorums";
+import lateDispatchModule from "./modules/late-dispatch";
+import oneTruthManyCopiesModule from "./modules/one-truth-many-copies";
+import waitForTheSignalModule from "./modules/wait-for-the-signal";
+import ghostsInTheRegistryModule from "./modules/ghosts-in-the-registry";
+import oneContractModule from "./modules/one-contract";
+import fifthOutpostModule from "./modules/fifth-outpost";
+import missingDispatchesModule from "./modules/missing-dispatches";
+import incompleteSignalModule from "./modules/incomplete-signal";
+import closeEveryGateModule from "./modules/close-every-gate";
+import yesterdaysCoordinatesModule from "./modules/yesterdays-coordinates";
 import dataDistributionAndRepairModule from "./modules/data-distribution-and-repair";
 import testingAssumptionsModule from "./modules/testing-assumptions";
 import poisonMessagesAndSheddingModule from "./modules/poison-messages-and-shedding";
@@ -127,8 +141,22 @@ export const learningPath: readonly LearningModule[] = [
   missingDispatchModule,
   yesterdaysOrdersModule,
   outOfOrderModule,
+  clocksDisagreeModule,
+  findTheCounterexampleModule,
+  preserveTheContractModule,
+  dispatchManifestModule,
   sagasAndClockSkewModule,
   replicationAndQuorumsModule,
+  lateDispatchModule,
+  oneTruthManyCopiesModule,
+  waitForTheSignalModule,
+  ghostsInTheRegistryModule,
+  oneContractModule,
+  fifthOutpostModule,
+  missingDispatchesModule,
+  incompleteSignalModule,
+  closeEveryGateModule,
+  yesterdaysCoordinatesModule,
   dataDistributionAndRepairModule,
   testingAssumptionsModule,
   poisonMessagesAndSheddingModule,

@@ -323,7 +323,7 @@ def test_a_slow_link_is_judged_by_its_own_rhythm():
     {
       type: "text",
       content:
-        "4. Reconciliation after a partition. During a partition both sides may keep accepting writes. Reconnecting does not make their data agree. Redundancy Is Not Resilience refused to guess when versions tied. The alternative is a documented, deterministic policy plus an audit trail, so that every node picks the same winner and nobody's update disappears without a record.",
+        "4. Reconciliation after a partition. During a partition both sides may keep accepting writes. Reconnecting does not make their data agree. The Missing Dispatches refused to guess when versions tied. The alternative is a documented, deterministic policy plus an audit trail, so that every node picks the same winner and nobody's update disappears without a record.",
     },
     {
       type: "code",
@@ -612,7 +612,7 @@ def test_the_enum_alone_does_not_stop_a_bad_transition():
       type: "callout",
       variant: "tip",
       content:
-        "Waiting on an asyncio.Condition (Copies Have Obligations) is also a cancellation point. A task cancelled inside condition.wait_for() re-acquires the lock before CancelledError propagates, so the async with block still releases it cleanly. Include a cancelled waiter in your coordination tests.",
+        "Waiting on an asyncio.Condition (Wait for the Signal) is also a cancellation point. A task cancelled inside condition.wait_for() re-acquires the lock before CancelledError propagates, so the async with block still releases it cleanly. Include a cancelled waiter in your coordination tests.",
     },
 
     // Lab

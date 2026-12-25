@@ -1,26 +1,27 @@
 import { LessonSchema } from "../../schemas/lesson";
 
-/** Daily Engineering Brief, Edition 6 (October 21, 2026). Issue #15. */
+/** Recovery Is the Normal Path (issue 337): sagas, compensating transactions, uncertain outcomes, durable workflow state and recovery. */
 export const sagasAndClockSkewLesson = LessonSchema.parse({
   id: "lesson-sagas-and-clock-skew-01",
   slug: "sagas-and-clock-skew",
-  title: "Recovery Is the Normal Path: Sagas, Clock Skew, and Type Safety",
+  title: "Recovery Is the Normal Path: Sagas and Compensating Transactions",
   summary:
-    "October 21 engineering lab: sagas with compensating actions, clock skew and causal order, property-based testing with Hypothesis, ParamSpec, TypedDict, and mock.patch.",
+    "An order spans inventory, payment and shipping, each with its own database. Coordinate it as a saga: compensate definite failures, wait out uncertain ones, keep progress durable, and plan for the compensation that fails too.",
   category: "distributed-systems",
   difficulty: "intermediate",
-  estimatedMinutes: 55,
+  codingChallengeId: "challenge-order-saga",
+  estimatedMinutes: 40,
   learningObjectives: [
-    "Coordinate a multi-service workflow as a saga and test a failure at every step",
-    "Explain why compensation is not the same as reversal",
-    "Use time.monotonic() for durations and a logical clock, not wall time, for causal order",
-    "Find edge cases with property-based tests that check invariants over generated inputs",
-    "Keep decorator and dictionary contracts visible to type checkers with ParamSpec and TypedDict",
-    "Patch dependencies where they are looked up, and simulate failures with side_effect and AsyncMock",
+    "Explain why a business operation across services needs compensation instead of a shared rollback, and what a compensation does and doesn't restore.",
+    "Tell a definite failure from an uncertain outcome, and respond to each without assuming a failed call means a failed operation.",
+    "Keep saga progress in durable state with stable operation IDs, so recovery after a crash neither skips nor repeats a business effect.",
+    "Plan for failed compensation with retries, a stuck state, reconciliation and a recovery policy.",
   ],
   prerequisites: [
     "When Everything Works Until It Doesn't",
     "The Dispatch That Never Left: Transactional Outboxes",
+    "When Clocks Disagree: Wall, Monotonic, and Logical Time",
+    "The Dispatch Manifest: TypedDict at the Boundary",
   ],
   content: [
     {
@@ -28,366 +29,143 @@ export const sagasAndClockSkewLesson = LessonSchema.parse({
       content:
         "MISSION: Yesterday's outbox kept one service's database and its events consistent. Today the business operation spans several services, each with its own database, and no single transaction can protect it. A workflow is not finished when the happy path works; it is finished when you can say what happens after every meaningful failure, including failures during recovery.",
     },
-
-    // 1. Sagas
     {
       type: "text",
       content:
-        "1. The saga pattern. A saga runs a sequence of local transactions, one per service. If a later step fails, the earlier steps are undone by compensating actions, not rollbacks. An order workflow reserves inventory, charges payment, and schedules shipment. If shipping fails, the saga refunds the payment and releases the inventory, in reverse order.",
+        "1. No rollback across services. An order reserves stock in Inventory, charges the customer in Payments and creates a shipment in Shipping. Each service commits its own local transaction; there is no transaction that spans all three. If Shipping refuses the address after the charge committed, nothing can roll the charge back. A saga coordinates the steps instead: run each forward step, and when one fails definitely, run compensating actions for the steps that completed, newest first: refund, then release. Two-phase commit can make some multi-resource transactions atomic, but it needs every participant to support it and holds locks while a coordinator decides; external services such as payment providers rarely offer it.",
+    },
+    {
+      type: "text",
+      content:
+        "2. Compensation is not rollback. A rollback makes it as if the change never happened. A compensation is a new business action that reaches an acceptable state: the refund restores the balance, but the charge and the refund both stay on the customer's statement, a confirmation email may already be out, and a released item may have been sold to someone else meanwhile. Design each compensation as a real operation with its own rules, and make each forward step and compensation idempotent with a stable operation ID, so a retry can't apply it twice.",
     },
     {
       type: "code",
       language: "python",
-      code: `from collections.abc import Callable
-from dataclasses import dataclass
-import pytest
+      code: `"""A compensation is a new business action, not an undo of history."""
 
-@dataclass
-class Step:
-    name: str
-    action: Callable[[], None]
-    compensate: Callable[[], None]
 
-def run_saga(steps: list[Step]) -> str:
-    completed: list[Step] = []
-    for step in steps:
-        try:
-            step.action()
-        except Exception:
-            for done in reversed(completed):   # undo in reverse order
-                done.compensate()
-            return "compensated"
-        completed.append(step)
-    return "completed"
-
-def order_steps(log: list[str], fail_at: str | None) -> list[Step]:
-    def act(name):
-        def run():
-            if name == fail_at:
-                raise RuntimeError(f"{name} failed")
-            log.append(name)
-        return run
-    return [
-        Step("reserve", act("reserve"), lambda: log.append("release")),
-        Step("charge", act("charge"), lambda: log.append("refund")),
-        Step("ship", act("ship"), lambda: log.append("cancel_shipment")),
-    ]
-
-@pytest.mark.parametrize("fail_at, expected_log, outcome", [
-    (None,      ["reserve", "charge", "ship"],                "completed"),
-    ("reserve", [],                                           "compensated"),
-    ("charge",  ["reserve", "release"],                       "compensated"),
-    ("ship",    ["reserve", "charge", "refund", "release"],   "compensated"),
-])
-def test_failure_at_every_step(fail_at, expected_log, outcome):
-    log: list[str] = []
-    assert run_saga(order_steps(log, fail_at)) == outcome
-    assert log == expected_log`,
-      explanation:
-        "Parametrize over every failure point and assert both the terminal state and exactly which compensations ran. A step that failed never completed, so it is not compensated. This in-memory version shows the shape; a real orchestrator also persists which steps completed, so it can resume compensation after a crash.",
-    },
-    {
-      type: "callout",
-      variant: "important",
-      content:
-        "Compensation is not reversal. A refund does not erase the original charge; both appear on the customer's statement. Compensations must also be idempotent (a retried refund must not refund twice), and they can fail too, so the saga needs a documented terminal state such as \"compensation_failed: needs operator\".",
-    },
-
-    // 2. Clock skew
-    {
-      type: "text",
-      content:
-        "2. Clock skew. Every server has its own clock, and NTP keeps them only roughly together. Service A logs a request at 10:00:00.150; service B logs its response at 10:00:00.100. Sorted by timestamp, the response came first. Nothing was processed wrongly; the clocks simply disagree. Wall-clock timestamps say approximately when something happened. They cannot establish cause and effect across machines.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `class LamportClock:
+class Payments:
     def __init__(self) -> None:
-        self.time = 0
+        self.ledger: list[tuple[str, str, int]] = []  # what the customer's statement shows
 
-    def tick(self) -> int:                     # a local event, or sending a message
-        self.time += 1
-        return self.time
+    def charge(self, op_id: str, cents: int) -> None:
+        if not any(entry[0] == op_id for entry in self.ledger):  # idempotent by op_id
+            self.ledger.append((op_id, "charge", cents))
 
-    def receive(self, remote_time: int) -> int:
-        self.time = max(self.time, remote_time) + 1
-        return self.time
+    def refund(self, op_id: str, cents: int) -> None:
+        if not any(entry[0] == op_id for entry in self.ledger):
+            self.ledger.append((op_id, "refund", -cents))
 
-def test_causal_order_survives_clock_skew():
-    service_a, service_b = LamportClock(), LamportClock()
-    a_wall_offset, b_wall_offset = +0.5, -0.5   # A runs 500 ms fast, B 500 ms slow
 
-    request = {"wall": 36000.000 + a_wall_offset, "lamport": service_a.tick()}
-    response = {"wall": 36000.020 + b_wall_offset,          # sent 20 ms later
-                "lamport": service_b.receive(request["lamport"])}
+def test_a_refund_leaves_both_entries_on_the_statement():
+    p = Payments()
+    p.charge("A:charge", 4_500)
+    p.refund("A:charge:undo", 4_500)
+    assert sum(c for _, _, c in p.ledger) == 0  # the balance is restored...
+    assert [kind for _, kind, _ in p.ledger] == ["charge", "refund"]  # ...the history is not
 
-    assert response["wall"] < request["wall"]          # wall clocks say "before"
-    assert response["lamport"] > request["lamport"]    # causality says "after"`,
+
+def test_stable_operation_ids_make_retries_safe():
+    p = Payments()
+    for _ in range(3):  # a retry after every lost reply
+        p.charge("A:charge", 4_500)
+    assert p.ledger == [("A:charge", "charge", 4_500)]`,
       explanation:
-        "The test injects 500 ms of skew in each direction, as the brief suggests. A Lamport clock orders events by causality: anything that happened because of a message gets a larger number than the message. Version numbers and sequence IDs from a single writer serve the same purpose.",
+        "The ledger is restored to a zero balance, and both entries remain. Three retries of one charge with one operation ID make one entry.",
     },
-    {
-      type: "code",
-      language: "python",
-      code: `import time
-from collections.abc import Callable
-
-class Deadline:
-    def __init__(self, seconds: float, clock: Callable[[], float] = time.monotonic):
-        self._clock = clock
-        self._expires_at = clock() + seconds
-
-    def expired(self) -> bool:
-        return self._clock() >= self._expires_at
-
-def test_deadline_ignores_wall_clock_jumps():
-    now = [100.0]
-    deadline = Deadline(2.0, clock=lambda: now[0])
-    now[0] += 1.9
-    assert not deadline.expired()
-    now[0] += 0.1
-    assert deadline.expired()`,
-      explanation:
-        "time.monotonic() never goes backwards, even when NTP adjusts the wall clock, so use it for elapsed time and local deadlines. Use wall-clock time (datetime.now(timezone.utc)) only to record when something happened. Injecting the clock makes the test instant and deterministic.",
-    },
-
-    // 3. Property-based testing
     {
       type: "text",
       content:
-        "3. Property-based testing. An example test checks one scenario. A property-based test states a rule that must hold for all inputs, then lets a library generate hundreds of inputs looking for a counterexample. Hypothesis integrates with pytest. For a token-bucket rate limiter, the properties are: tokens never exceed capacity, tokens never go negative, and advancing time never reduces the token count.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `from hypothesis import given, strategies as st
-
-class TokenBucket:
-    def __init__(self, capacity: int, refill_per_second: float):
-        self.capacity = capacity
-        self.rate = refill_per_second
-        self.tokens = float(capacity)
-
-    def advance(self, seconds: float) -> None:
-        self.tokens = min(self.capacity, self.tokens + seconds * self.rate)
-
-    def try_take(self) -> bool:
-        if self.tokens >= 1:
-            self.tokens -= 1
-            return True
-        return False
-
-operations = st.lists(
-    st.one_of(
-        st.just(("take", 0.0)),
-        st.tuples(st.just("advance"), st.floats(min_value=0, max_value=60)),
-    ),
-    max_size=200,
-)
-
-@given(
-    capacity=st.integers(min_value=1, max_value=100),
-    rate=st.floats(min_value=0.1, max_value=50),
-    ops=operations,
-)
-def test_bucket_invariants(capacity, rate, ops):
-    bucket = TokenBucket(capacity, rate)
-    for op, seconds in ops:
-        before = bucket.tokens
-        if op == "take":
-            bucket.try_take()
-        else:
-            bucket.advance(seconds)
-            assert bucket.tokens >= before          # time never removes tokens
-        assert 0 <= bucket.tokens <= capacity      # never negative, never over capacity`,
-      explanation:
-        "Hypothesis generates random sequences of takes and time advances, and checks the invariants after every operation. Delete the min() in advance() and it fails immediately; it then shrinks the failure to the simplest counterexample it can find, such as a single advance of one second.",
+        "3. Definite failure or uncertain outcome. A service that answers 'declined' has told you the operation didn't happen: compensate the completed steps. A timeout, a dropped connection or a 502 tells you nothing about the operation: the charge may have gone through and only the reply was lost. Treating that as a failure and refunding could refund a charge that never happened, or compensate while the charge lands a moment later. Treat it as uncertain: record that the step is in doubt, retry with the same operation ID (the service returns the original outcome if it already applied it), or ask the service for the operation's status. Only a definite answer moves the saga forward or into compensation.",
     },
     {
       type: "callout",
-      variant: "tip",
+      variant: "warning",
       content:
-        "Example tests ask \"does this scenario work?\" Property tests ask \"what input breaks this rule?\" Good properties are invariants (never negative), round trips (decode(encode(x)) == x), and comparisons with a simple reference implementation.",
+        "A failed remote call is not a failed business operation. Retry with the same operation ID or query the outcome before you compensate.",
     },
-
-    // 4. ParamSpec
     {
       type: "text",
       content:
-        "4. ParamSpec. A decorator typed as Callable[..., Any] erases the signature of whatever it wraps, so the type checker stops catching bad calls. ParamSpec captures the wrapped function's parameters and passes them through.",
+        "4. Durable progress, stable IDs. An orchestrator that keeps the saga's progress in memory forgets everything when it crashes: after a restart it can't tell whether the charge ran. Write the saga's state to a durable store (the order's status, the steps completed, the compensations still to run), and write each step after its call returns. A crash between the call and the write repeats one call on recovery, and the stable operation ID makes that repeat harmless. Writing before the call would be worse: a crash would record a step that never ran, and recovery would skip it.",
     },
     {
       type: "code",
       language: "python",
-      code: `from collections.abc import Callable
-from functools import wraps
-from typing import ParamSpec, TypeVar
+      code: `"""Progress held in memory dies with the process; progress in a store does not."""
 
-P = ParamSpec("P")
-R = TypeVar("R")
+import json
 
-def logged(func: Callable[P, R]) -> Callable[P, R]:
-    @wraps(func)
-    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-        print(f"Calling {func.__name__}")
-        return func(*args, **kwargs)
-    return wrapper
 
-@logged
-def calculate_total(price: float, quantity: int) -> float:
-    return price * quantity
+class Crash(Exception):
+    pass
 
-calculate_total(9.99, 3)        # OK
-calculate_total(9.99, "3")      # type checker error: "str" is not "int"`,
-      explanation:
-        "Testing tip: run mypy --strict in CI. With ParamSpec it reports: Argument 2 to \"calculate_total\" has incompatible type \"str\"; expected \"int\". Without it, the bad call type-checks and fails only at runtime.",
-    },
 
-    // 5. TypedDict
-    {
-      type: "text",
-      content:
-        "5. TypedDict. A TypedDict describes the keys and value types of a plain dictionary. NotRequired marks optional keys. It suits structured dictionaries passed between your own components.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `from typing import NotRequired, TypedDict
+def run(store: dict, order_id: str, steps: dict, crash_after: str | None = None) -> None:
+    record = store.setdefault(order_id, {"completed": []})
+    for name, action in steps.items():
+        if name in record["completed"]:
+            continue  # the store says it's done: don't call it again
+        action(f"{order_id}:{name}")
+        record["completed"].append(name)  # written after the call succeeds
+        if name == crash_after:
+            raise Crash(name)
 
-class Observation(TypedDict):
-    timestamp: str
-    frequency_mhz: float
-    receiver: str
-    signal_db: NotRequired[float]
 
-def process_observation(spot: Observation) -> str:
-    return spot["receiver"]
-
-spot: Observation = {
-    "timestamp": "2026-10-21T12:00:00Z",
-    "frequency_mhz": 14.074,
-    "receiver": "KK7QEA",
-}                                         # OK: signal_db is optional
-
-missing: Observation = {"timestamp": "2026-10-21T12:00:00Z", "frequency_mhz": 14.074}
-# type checker error: missing key "receiver"
-
-wrong: Observation = {"timestamp": "2026-10-21T12:00:00Z", "frequency_mhz": "fast",
-                      "receiver": "KK7QEA"}
-# type checker error: "str" is not "float"
-
-assert type(wrong) is dict                # at runtime it is a plain dict: nothing checked`,
-      explanation:
-        "This file runs without error: TypedDict is static typing only. For untrusted JSON from an external API, validate at runtime with Pydantic (see Terms of the Treaty).",
-    },
-
-    // 6. mock.patch
-    {
-      type: "text",
-      content:
-        "6. unittest.mock.patch. Patching replaces a dependency during a test so you can control it or make it fail. The rule that trips everyone up: patch the name where the code under test looks it up. After from external_api import fetch_data, the service module has its own name fetch_data, so you patch service.fetch_data, not external_api.fetch_data.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `# external_api.py
-def fetch_data():
-    raise RuntimeError("real network call")
-
-# service.py
-from external_api import fetch_data      # service now has its own name "fetch_data"
-
-def get_observations():
+def test_recovery_resumes_from_the_store():
+    calls: list[str] = []
+    steps = {name: calls.append for name in ("reserve", "charge", "ship")}
+    store: dict = {}
     try:
-        return fetch_data()
-    except ConnectionError:
-        return []
+        run(store, "A", steps, crash_after="charge")
+    except Crash:
+        pass
+    store = json.loads(json.dumps(store))  # a restart sees only what was saved
+    run(store, "A", steps)
+    assert calls == ["A:reserve", "A:charge", "A:ship"]
 
-# test_service.py
-from unittest.mock import patch
-from service import get_observations
 
-def test_returns_data():
-    with patch("service.fetch_data") as mock_fetch:   # where it is looked up
-        mock_fetch.return_value = [{"id": 1}]
-        assert get_observations() == [{"id": 1}]
-        mock_fetch.assert_called_once()
+def test_a_crash_between_call_and_record_repeats_one_call():
+    # If the process dies after the service acted but before the record was
+    # written, recovery calls that step again, with the same op_id. Only an
+    # idempotent service makes that repeat harmless.
+    applied: set[str] = set()
+    calls: list[str] = []
 
-def test_connection_error_returns_empty():
-    with patch("service.fetch_data", side_effect=ConnectionError("down")):
-        assert get_observations() == []`,
-      explanation:
-        "Three files in one listing. side_effect makes the mock raise, which is how you simulate an unavailable API, a database exception, or a timeout. Patching external_api.fetch_data instead would leave service.fetch_data pointing at the real function.",
-    },
-    {
-      type: "code",
-      language: "python",
-      code: `import asyncio
-from unittest.mock import AsyncMock
+    def charge(op_id: str) -> None:
+        calls.append(op_id)
+        applied.add(op_id)  # idempotent: a set
 
-async def latest_kp(client) -> float | None:
+    def dies_after_acting(op_id: str) -> None:
+        charge(op_id)
+        raise Crash(op_id)
+
+    store: dict = {}
     try:
-        reading = await client.fetch("kp")
-    except TimeoutError:
-        return None                          # degrade instead of failing the request
-    return reading["kp_index"]
-
-def test_timeout_degrades_to_none():
-    client = AsyncMock()
-    client.fetch.side_effect = TimeoutError
-    assert asyncio.run(latest_kp(client)) is None
-    client.fetch.assert_awaited_once_with("kp")
-
-def test_value_passes_through():
-    client = AsyncMock()
-    client.fetch.return_value = {"kp_index": 4.3}
-    assert asyncio.run(latest_kp(client)) == 4.3`,
+        run(store, "A", {"charge": dies_after_acting})
+    except Crash:
+        pass
+    run(store, "A", {"charge": charge})
+    assert calls == ["A:charge", "A:charge"] and applied == {"A:charge"}`,
       explanation:
-        "AsyncMock returns awaitables, and assert_awaited_once_with checks that the coroutine was actually awaited, not just called. Mock at the dependency boundary and keep the business logic under test real.",
+        "The restart reads only what survives a JSON round trip. Completed steps are skipped; the step that crashed after acting is called once more with the same ID, and the idempotent service applies it once.",
     },
-
-    // Lab
     {
       type: "text",
       content:
-        "10-MINUTE LAB: Test a distributed order workflow. Build a small service that (1) reserves inventory, (2) processes payment, and (3) schedules shipment, with each operation injected so tests can substitute fakes. Write three tests. Happy path: no failure, all operations succeed. Payment failure: the payment service raises, and the inventory reservation is released. Shipping failure: the shipping service raises, the payment is refunded, and the inventory is released.",
+        "5. When compensation fails too. A refund can time out or be refused like any other call. Retry it with its own stable ID, a bounded number of times. If it still fails, don't skip ahead to the next compensation and don't pretend the order is clean: mark the saga stuck, keep the list of compensations still to run, and alert. Recovery is a policy, decided in advance: retry later, reconcile (compare the saga's records with each service's records and repair the difference), or hand the order to a person. In-memory retries can't survive a restart, so every policy starts from the durable record. Wall timestamps from different services can't establish the order of these steps; the saga's own record of each step can.",
     },
     {
-      type: "code",
-      language: "python",
-      code: `from dataclasses import dataclass, field
-
-@dataclass
-class FakePayments:
-    fail: bool = False
-    charged: list[str] = field(default_factory=list)
-    refunded: list[str] = field(default_factory=list)
-
-    def charge(self, order_id: str) -> None:
-        if self.fail:
-            raise ConnectionError("payment provider unavailable")
-        self.charged.append(order_id)
-
-    def refund(self, order_id: str) -> None:
-        if order_id in self.charged and order_id not in self.refunded:
-            self.refunded.append(order_id)    # idempotent: a second refund is a no-op
-
-class OrderWorkflow:
-    def __init__(self, inventory, payments, shipping):
-        self.inventory, self.payments, self.shipping = inventory, payments, shipping
-
-    def place(self, order_id: str) -> str:
-        ...  # TODO: reserve -> charge -> ship; on failure compensate in reverse
-
-def test_happy_path(): ...
-def test_payment_failure_releases_inventory(): ...
-def test_shipping_failure_refunds_and_releases(): ...`,
-      explanation:
-        "Bonus: process the same failure twice and assert that the customer is refunded once and the inventory released once. Advanced bonus: use Hypothesis to pick the failure point (st.sampled_from([None, \"reserve\", \"charge\", \"ship\"])) and assert that place() never reports success unless all three forward operations completed.",
+      type: "text",
+      content:
+        "25-MINUTE LAB: Recovery Is the Normal Path, a graded challenge in the Proving Grounds. Implement OrderSaga with run() and recover() over a durable store and fake services: compensate declines newest first, return 'uncertain' without compensating when a reply is lost, retry compensations and stop as 'stuck', and recover after a crash from a JSON copy of the store without repeating recorded steps. Hidden tests generate three hundred failure scripts and check the business invariants at every step: nothing ships unpaid, a compensated order leaves no effect behind, and no operation applies twice.",
     },
-
-    // Interview and principle
+    {
+      type: "text",
+      content:
+        "6. Debrief. A saga trades atomicity for explicit recovery. Compensate definite failures in reverse; treat lost replies as uncertain and resolve them with the same operation ID; keep progress in durable state written after each step; and decide in advance what happens when a compensation fails. Every forward step and compensation is idempotent, so recovery may repeat a call but never an effect.",
+    },
     {
       type: "text",
       content:
@@ -402,14 +180,7 @@ def test_shipping_failure_refunds_and_releases(): ...`,
   ],
   simulationId: "sim-sagas-and-clock-skew-01",
   quizId: "quiz-sagas-and-clock-skew-01",
-  tags: [
-    "sagas",
-    "compensation",
-    "clock-skew",
-    "property-based-testing",
-    "typing",
-    "mocking",
-  ],
+  tags: ["sagas", "compensation", "idempotency", "recovery", "distributed-systems"],
   published: true,
-  version: 1,
+  version: 2,
 });

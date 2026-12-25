@@ -59,7 +59,7 @@ test.describe("atlas journey (gate C)", () => {
       const directory = page.getByRole("main").getByRole("link", { name: /Frontier Directory/ }).first();
       await directory.click();
       await expect(page).toHaveURL(/\/atlas\/directory$/);
-      await expect(page.getByText("Showing all 74 destinations")).toBeVisible();
+      await expect(page.getByText("Showing all 88 destinations")).toBeVisible();
     });
   }
 
@@ -83,7 +83,7 @@ test.describe("atlas journey (gate C)", () => {
     const lesson = { ...cleared(), quizAttempts: [cleared().quizAttempts[0], cleared().quizAttempts[0]] };
     await page.addInitScript((value) => localStorage.setItem("faultline-frontier:progress:v1", value), JSON.stringify({ version: 1, lessons: { "circuit-breaker-recovery": lesson } }));
     await page.goto("/atlas/territories/breaker-ridge");
-    await expect(page.getByText(/^1 of 12 missions cleared$/)).toBeVisible();
+    await expect(page.getByText(/^1 of 13 missions cleared$/)).toBeVisible();
 
     // A separate context, so the first page's saved progress can't be shared.
     const fresh = await (await browser.newContext()).newPage();

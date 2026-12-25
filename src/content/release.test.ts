@@ -54,6 +54,23 @@ describe("ready lessons (temporary)", () => {
       "missing-dispatch",
       "yesterdays-orders",
       "out-of-order",
+      "clocks-disagree",
+      "find-the-counterexample",
+      "preserve-the-contract",
+      "dispatch-manifest",
+      "sagas-and-clock-skew",
+      "replication-and-quorums",
+      "late-dispatch",
+      "one-truth-many-copies",
+      "wait-for-the-signal",
+      "ghosts-in-the-registry",
+      "one-contract",
+      "fifth-outpost",
+      "missing-dispatches",
+      "incomplete-signal",
+      "close-every-gate",
+      "yesterdays-coordinates",
+      "data-distribution-and-repair",
     ]);
   });
 });

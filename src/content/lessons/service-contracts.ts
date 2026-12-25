@@ -10,14 +10,14 @@ export const serviceContractsLesson = LessonSchema.parse({
   category: "distributed-systems",
   difficulty: "intermediate",
   codingChallengeId: "challenge-service-contracts",
-  estimatedMinutes: 47,
+  estimatedMinutes: 57,
   learningObjectives: [
     "Describe a service contract as fields, types, units, meaning and error behavior, not only a schema",
     "Validate provider responses at the boundary, and choose strict or tolerant reader policies and explicit coercion rules",
     "Classify schema changes as additive or breaking, including semantic and unit changes that keep the same shape",
     "Distinguish runtime validation, recorded fixture tests, sandbox verification, consumer-driven contracts and end-to-end tests by what each can detect",
     "Write parametrized compatibility tests with complete fixtures, and explain provider verification and Pact conceptually",
-    "Use spec, spec_set and autospec so mocks reject calls the real dependency would reject, and know what they still cannot check",
+    "Use autospec, patch targets and side_effect so mocks reject calls the real dependency would reject, fail the way it fails, and replace only the dependency, and know when a fake or an integration test proves more",
   ],
   prerequisites: ["A Badge Without a Bloodline"],
   content: [
@@ -313,7 +313,228 @@ def test_annotations_and_meaning_are_not_checked():
     {
       type: "text",
       content:
-        "10. Debrief. A contract is fields, types, units, meaning and change rules, so write all of them down. Validate responses at the boundary, be tolerant of additions and strict about what you use, and decide coercion explicitly. A semantic or unit change keeps the same shape and slips past schema checks, so name units in fields and test the cases that matter. A recorded fixture cannot see the provider's next release. Sandbox verification sees changes that reach the sandbox, and consumer-driven contracts let the provider catch a break before shipping it. Carved in Stone turns from data crossing the boundary to the objects your own code builds from it. A mock is a contract claim as well: autospec makes it check call shapes, and contract tests check the rest.",
+        "10. Patching without lying. Section 9 made mocks honest about call shapes. The next mistakes are about where a patch lands and what it proves. A patch replaces one name in one namespace, so the target depends on how the code under test imported the dependency. from weather_api import fetch_kp_sync copies a reference into the importing module: patch alerts_from_import.fetch_kp_sync, because patching weather_api.fetch_kp_sync leaves that copy pointing at the real function. import weather_api looks the attribute up on the module at every call: patch weather_api.fetch_kp_sync (or the same object through alerts_module_import.weather_api), and every caller that imported the module sees it.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `"""Imports the function: this module holds its own reference to it."""
+
+from weather_api import fetch_kp_sync
+
+
+def storm_warning(station: str) -> bool:
+    return fetch_kp_sync(station) >= 5.0`,
+      explanation:
+        "from-import: this module holds its own name for the function.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `"""Imports the module: the function is looked up on weather_api at call time."""
+
+import weather_api
+
+
+def storm_warning(station: str) -> bool:
+    return weather_api.fetch_kp_sync(station) >= 5.0`,
+      explanation:
+        "Module import: the function is looked up on weather_api when storm_warning runs.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `"""Patch the name the code under test looks up, which depends on how it imported."""
+
+from unittest import mock
+
+import pytest
+
+import alerts_from_import
+import alerts_module_import
+
+
+def test_from_import_needs_the_importing_module_patched():
+    with mock.patch("weather_api.fetch_kp_sync", return_value=7.0):
+        with pytest.raises(RuntimeError):  # the patch missed: the real call ran
+            alerts_from_import.storm_warning("FAIRBANKS")
+    with mock.patch("alerts_from_import.fetch_kp_sync", return_value=7.0):
+        assert alerts_from_import.storm_warning("FAIRBANKS")
+
+
+def test_module_import_needs_the_defining_module_patched():
+    with mock.patch("alerts_module_import.weather_api.fetch_kp_sync", return_value=7.0):
+        assert alerts_module_import.storm_warning("FAIRBANKS")
+    with mock.patch("weather_api.fetch_kp_sync", return_value=2.0):  # same object
+        assert not alerts_module_import.storm_warning("FAIRBANKS")`,
+      explanation:
+        "The first test proves the miss: with the defining module patched, the from-import still calls the real function, which raises because tests have no network.",
+    },
+    {
+      type: "text",
+      content:
+        "Script failures with side_effect. return_value gives the same answer every time. side_effect given a list returns or raises its items in order, so [ProviderDown(), ProviderDown(), 6.3] is a transient failure that clears on the third try; side_effect given one exception raises it on every call, a persistent failure. Combine either with autospec=True, so the mock keeps the real function's signature and, for an async function, must be awaited, and assert on what was awaited: await_count and assert_awaited_with. Keep the code under test real: here latest_kp's retry policy and deadline run unpatched, and only the network call is replaced.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `"""Business logic with a retry policy and a deadline. This stays real in tests."""
+
+import asyncio
+
+import weather_api
+
+
+async def latest_kp(station: str, attempts: int = 3, timeout: float = 2.0) -> float | None:
+    for attempt in range(1, attempts + 1):
+        try:
+            return await asyncio.wait_for(weather_api.fetch_kp(station), timeout)
+        except weather_api.ProviderDown:
+            if attempt == attempts:
+                return None
+        except TimeoutError:
+            return None  # a slow provider is not retried: the caller's budget is spent
+    return None`,
+      explanation:
+        "The business logic under test: retry ProviderDown up to three attempts; give up at once on a timeout, because the caller's time budget is already spent.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `"""side_effect scripts a sequence: transient failures, then success; or none at all."""
+
+import asyncio
+from unittest import mock
+
+import pytest
+
+import forecaster
+import weather_api
+
+TARGET = "forecaster.weather_api.fetch_kp"  # the name forecaster looks up
+
+
+def test_transient_failure_is_retried():
+    script = [weather_api.ProviderDown(), weather_api.ProviderDown(), 6.3]
+    with mock.patch(TARGET, autospec=True, side_effect=script) as fetch:
+        assert asyncio.run(forecaster.latest_kp("FAIRBANKS")) == 6.3
+    assert fetch.await_count == 3
+    fetch.assert_awaited_with("FAIRBANKS")
+
+
+def test_persistent_failure_gives_up_after_three():
+    with mock.patch(TARGET, autospec=True, side_effect=weather_api.ProviderDown()) as fetch:
+        assert asyncio.run(forecaster.latest_kp("FAIRBANKS")) is None
+    assert fetch.await_count == 3  # an exception instance is raised on every call
+
+
+def test_autospec_rejects_a_call_the_real_function_would_reject():
+    with mock.patch(TARGET, autospec=True, return_value=1.0) as fetch:
+        with pytest.raises(TypeError):
+            asyncio.run(fetch("FAIRBANKS", "extra"))  # fetch_kp takes one argument
+    plain = mock.AsyncMock(return_value=1.0)
+    assert asyncio.run(plain("FAIRBANKS", "extra")) == 1.0  # a plain mock accepts anything`,
+      explanation:
+        "Transient and persistent failures from one patch target. The last test shows why autospec matters for AsyncMock too: a plain AsyncMock accepts a call the real function would reject.",
+    },
+    {
+      type: "text",
+      content:
+        "Exception tests are not timeout tests. A mock that raises TimeoutError checks what your code does when a timeout arrives. It doesn't check that your code enforces a timeout: it would pass even if wait_for were deleted. To test the deadline itself, replace the dependency with a fake that is actually slow, and check that the call returns within the budget.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `"""Raising TimeoutError tests the handler. Only a slow fake tests the deadline."""
+
+import asyncio
+import time
+from unittest import mock
+
+import forecaster
+
+
+def test_handler_for_a_timeout_error():
+    # This checks what latest_kp does when a TimeoutError arrives. It would pass
+    # even if latest_kp had no wait_for at all and the provider raised it itself.
+    with mock.patch(
+        "forecaster.weather_api.fetch_kp", autospec=True, side_effect=TimeoutError
+    ) as fetch:
+        assert asyncio.run(forecaster.latest_kp("FAIRBANKS")) is None
+    assert fetch.await_count == 1  # not retried
+
+
+def test_deadline_is_enforced_against_a_slow_provider():
+    async def hangs(station: str) -> float:
+        await asyncio.sleep(3600)  # never answers in time
+        return 9.0
+
+    with mock.patch("forecaster.weather_api.fetch_kp", new=hangs):
+        start = time.monotonic()
+        assert asyncio.run(forecaster.latest_kp("FAIRBANKS", timeout=0.05)) is None
+        assert time.monotonic() - start < 1.0  # wait_for cancelled it`,
+      explanation:
+        "The first test still passes with asyncio.wait_for removed from latest_kp; the second would hang for an hour. Each test proves a different claim.",
+    },
+    {
+      type: "text",
+      content:
+        "When not to patch. A patch couples the test to an import path and a call sequence. Prefer passing the dependency in (dependency injection) when you own the code: no patch target to get wrong. When the test needs state across calls, a small stateful fake that keeps the real system's rules, such as a unique key, reads better than a mock with a scripted side_effect and catches more. And when the question is whether your code and the real provider agree, no mock can answer it: that's the contract and integration tests from sections 6 to 8.",
+    },
+    {
+      type: "code",
+      language: "python",
+      code: `"""When a test needs state across calls, a small fake reads better than a mock."""
+
+import pytest
+
+
+class Ledger:
+    def __init__(self, store) -> None:
+        self.store = store  # injected: no patching needed
+
+    def charge(self, order_id: str, cents: int) -> str:
+        existing = self.store.find(order_id)
+        if existing is not None:
+            return existing  # a repeated charge returns the first receipt
+        return self.store.save(order_id, cents)
+
+
+class FakeStore:
+    def __init__(self) -> None:
+        self.rows: dict[str, tuple[str, int]] = {}
+
+    def find(self, order_id: str) -> str | None:
+        row = self.rows.get(order_id)
+        return row[0] if row else None
+
+    def save(self, order_id: str, cents: int) -> str:
+        if order_id in self.rows:
+            raise ValueError("duplicate order")  # the real table's unique key
+        receipt = f"r-{len(self.rows) + 1}"
+        self.rows[order_id] = (receipt, cents)
+        return receipt
+
+
+def test_a_repeated_charge_is_idempotent():
+    store = FakeStore()
+    ledger = Ledger(store)
+    assert ledger.charge("A-1", 500) == ledger.charge("A-1", 500) == "r-1"
+    assert store.rows == {"A-1": ("r-1", 500)}  # assert on state, not on calls
+
+
+def test_the_fake_keeps_the_real_constraint():
+    store = FakeStore()
+    store.save("A-1", 1)
+    with pytest.raises(ValueError):
+        store.save("A-1", 1)  # a bug that skips find() fails here, as it would in production`,
+      explanation:
+        "Ledger takes its store as a parameter. The fake keeps the real table's unique constraint, so a bug that skipped the existing-receipt check would fail here as it would in production; the test asserts on the resulting state, not on calls.",
+    },
+    {
+      type: "text",
+      content:
+        "11. Debrief. A contract is fields, types, units, meaning and change rules, so write all of them down. Validate responses at the boundary, be tolerant of additions and strict about what you use, and decide coercion explicitly. A semantic or unit change keeps the same shape and slips past schema checks, so name units in fields and test the cases that matter. A recorded fixture cannot see the provider's next release. Sandbox verification sees changes that reach the sandbox, and consumer-driven contracts let the provider catch a break before shipping it. Carved in Stone turns from data crossing the boundary to the objects your own code builds from it. A mock is a contract claim as well: autospec makes it check call shapes, and contract tests check the rest. Patch the name the code under test looks up, script transient and persistent failures with side_effect, test a deadline with a slow fake rather than a raised TimeoutError, and reach for injection, fakes or integration tests when a patch would prove nothing.",
     },
     {
       type: "callout",
@@ -326,5 +547,5 @@ def test_annotations_and_meaning_are_not_checked():
   quizId: "quiz-service-contracts",
   tags: ["contract-testing", "pydantic", "compatibility", "api-design", "validation"],
   published: true,
-  version: 1,
+  version: 2,
 });
