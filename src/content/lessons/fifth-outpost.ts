@@ -179,7 +179,7 @@ def test_virtual_nodes_balance_the_load():
       type: "callout",
       variant: "important",
       content:
-        "Ownership is not data. The ring says which node should own a key; moving the bytes there is a migration with its own failure modes (copy, verify, switch reads, then delete), covered in Test the Assumptions. A node that is down for a minute still owns its keys: requests go to the next nodes on its preference list until it returns, and the ring doesn't change. Rebuilding the ring for every blip would turn a short outage into two migrations.",
+        "Ownership is not data. The ring says which node should own a key; moving the bytes there is a migration with its own failure modes (copy, verify, switch reads, then delete), covered in Rebuilding the Bridge. A node that is down for a minute still owns its keys: requests go to the next nodes on its preference list until it returns, and the ring doesn't change. Rebuilding the ring for every blip would turn a short outage into two migrations.",
     },
     {
       type: "text",
@@ -194,7 +194,7 @@ def test_virtual_nodes_balance_the_load():
     {
       type: "text",
       content:
-        "INTERVIEW: Why use consistent hashing instead of hash(key) % N? Changing N under modulo reassigns most keys, here 80.6% when going from four nodes to five, so every resize is a near-total reshuffle. On a ring, a new node takes only the keys between its points and their predecessors, about 1/N. Follow-up: does consistent hashing balance load? Not on its own: with one point per node, arcs vary by a factor of four here. Virtual nodes or weights fix balance, and hot keys need different tools entirely (Test the Assumptions).",
+        "INTERVIEW: Why use consistent hashing instead of hash(key) % N? Changing N under modulo reassigns most keys, here 80.6% when going from four nodes to five, so every resize is a near-total reshuffle. On a ring, a new node takes only the keys between its points and their predecessors, about 1/N. Follow-up: does consistent hashing balance load? Not on its own: with one point per node, arcs vary by a factor of four here. Virtual nodes or weights fix balance, and hot keys need different tools entirely (The Crowded Claim).",
     },
     {
       type: "callout",

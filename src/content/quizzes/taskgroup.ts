@@ -55,5 +55,15 @@ export const taskGroupQuiz = QuizSchema.parse({
         "Default TaskGroup behavior is all-or-nothing. Swallowing CancelledError doesn't give partial results: the task ignores the cancellation request and the group still raises the original failure.",
       points: 10,
     },
+    {
+      id: "swallow",
+      type: "true-false",
+      prompt:
+        "If a TaskGroup child catches CancelledError and keeps working, the group still finishes immediately after the first failure.",
+      correctAnswer: false,
+      explanation:
+        "The group waits for every child, so the stubborn task delays it and may perform side effects after the failure.",
+      points: 10,
+    },
   ],
 });

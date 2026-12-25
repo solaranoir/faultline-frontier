@@ -42,7 +42,6 @@ export const routes: readonly AtlasRoute[] = [
       { lessonSlug: "yesterdays-orders", rationale: "Keep a cached answer the answer that was stored: no caller can change it for everyone else." },
       { lessonSlug: "retries-and-shutdown", rationale: "Idempotency keys that expire, and retries that arrive during shutdown." },
       { lessonSlug: "phantom-commit", rationale: "Treat a timeout as an unknown outcome and find out what really happened." },
-      { lessonSlug: "testing-assumptions", rationale: "Test the assumptions the earlier fixes depend on." },
     ],
     supplementaryLabs: [
       { labId: "phantom-post", rationale: "Lose the first response yourself and see which defences stop the duplicate." },
@@ -88,7 +87,9 @@ export const routes: readonly AtlasRoute[] = [
     rationale: "Each stop pairs a failure with a way to measure whether a fix really works.",
     required: [
       { lessonSlug: "duplicate-writes", rationale: "Prove that a retry can't double a write." },
-      { lessonSlug: "testing-assumptions", rationale: "Find the assumptions the tests never checked." },
+      { lessonSlug: "crowded-claim", rationale: "Model the ceiling before adding workers, and measure what salting a hot key really buys." },
+      { lessonSlug: "mutant-in-the-machine", rationale: "Check that the tests would notice a fault, one deliberate mutant at a time." },
+      { lessonSlug: "testing-assumptions", rationale: "Prove a suite against ten defective rate limiters." },
       { lessonSlug: "controlling-downstream-work", rationale: "Compare retry budgets, request coalescing and adaptive limits." },
       { lessonSlug: "recovery-stampede", rationale: "Measure recovery as a workload of its own." },
       { lessonSlug: "green-dashboard", rationale: "Check the result with metrics that don't hide the tail." },

@@ -65,12 +65,14 @@ describe("Faultline Frontier", () => {
       "One Contract, Many Implementations: Parametrized Fixtures",
       "The Fifth Outpost: Consistent Hashing and Data Placement",
       "Redundancy Is Not Resilience: Proving Replica Recovery",
+      "The Mutant in the Machine: Mutation Testing and Assertion Effectiveness",
+      "Test the Assumptions: The Token-Bucket Boundary Testing Lab",
     ]) {
       expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
     }
     // Held back until their refactors land (src/content/release.ts).
     for (const title of [
-      "Test the Assumptions: Hot Partitions, Safe Migrations, and Mutation Testing",
+      "A Controlled Outcome for Every Message: Rebalancing, Poison Messages, and Load Shedding",
     ]) {
       expect(screen.getByRole("article", { name: `${title}, not ready yet` })).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: title })).not.toBeInTheDocument();

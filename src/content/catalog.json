@@ -306,12 +306,13 @@
       "summary": "Structured concurrency with asyncio.TaskGroup: related tasks start together, fail together, and clean up together.",
       "category": "python",
       "difficulty": "intermediate",
-      "estimatedMinutes": 35,
+      "estimatedMinutes": 45,
       "learningObjectives": [
         "Launch related coroutines with asyncio.TaskGroup",
         "Predict what happens to siblings when one child raises",
         "Handle failures with except* and ExceptionGroup",
-        "Choose between TaskGroup and gather for partial-success workflows"
+        "Choose between TaskGroup and gather for partial-success workflows",
+        "Test cancellation edge cases: external cancellation, children that never start, side effects that stay done, unowned tasks and swallowed cancellation"
       ],
       "prerequisites": [
         "Python 3.11+",
@@ -325,7 +326,7 @@
         "cancellation"
       ],
       "published": true,
-      "version": 1
+      "version": 2
     },
     "simulation": {
       "id": "sim-taskgroup",
@@ -371,6 +372,10 @@
         {
           "id": "partial-success",
           "prompt": "You want results from every task that succeeds, even if some fail. Which approaches fit?"
+        },
+        {
+          "id": "swallow",
+          "prompt": "If a TaskGroup child catches CancelledError and keeps working, the group still finishes immediately after the first failure."
         }
       ]
     }
@@ -7555,15 +7560,16 @@
       "id": "lesson-missing-dispatches",
       "slug": "missing-dispatches",
       "title": "The Missing Dispatches: Anti-Entropy, Replica Divergence, and Repair",
-      "summary": "Replica B was offline while observations changed, and nobody will write those records again. Find the divergence with bucket digests, repair missing and stale records with a stated version policy, report conflicts instead of guessing, and keep deletions from coming back.",
+      "summary": "Replica B was offline while observations changed, and nobody will write those records again. Find the divergence with bucket digests, repair missing and stale records with a stated version policy, report conflicts instead of guessing, keep deletions from coming back, and compare repairing on reads with repairing in the background.",
       "category": "distributed-systems",
       "difficulty": "advanced",
-      "estimatedMinutes": 35,
+      "estimatedMinutes": 45,
       "learningObjectives": [
         "Explain why replicas diverge and why new writes alone never repair records nobody writes again.",
         "Compare replicas with bucket digests over a deterministic, unambiguous serialization, and say what they cost locally and on the network.",
         "Repair missing and stale records under a stated version order, count repairs, and report same-version conflicts for a policy.",
         "Use tombstones so deletions spread like writes, and show how purging them too early resurrects data.",
+        "Compare read repair with background anti-entropy under the same version policy, including read coverage, repair counts and what each leaves stale.",
         "Test detection, repair, idempotence, conflicts and convergence."
       ],
       "prerequisites": [
@@ -7582,7 +7588,7 @@
         "distributed-systems"
       ],
       "published": true,
-      "version": 1
+      "version": 2
     },
     "simulation": {
       "id": "sim-missing-dispatches",
@@ -7629,6 +7635,10 @@
         {
           "id": "purge",
           "prompt": "A tombstone can be purged as soon as the replicas that are up have it."
+        },
+        {
+          "id": "repair",
+          "prompt": "A stale record is never read. Which mechanism will eventually repair it?"
         }
       ]
     },
@@ -8311,42 +8321,39 @@
   },
   {
     "lesson": {
-      "id": "lesson-testing-assumptions-01",
-      "slug": "testing-assumptions",
-      "title": "Test the Assumptions: Hot Partitions, Safe Migrations, and Mutation Testing",
-      "summary": "October 25 engineering lab: hot partitions and key salting, read repair vs background repair, expand-contract migrations, TaskGroup cancellation edge cases, Annotated, and mutation testing.",
+      "id": "lesson-crowded-claim",
+      "slug": "crowded-claim",
+      "title": "The Crowded Claim: Hot Partitions, Workload Skew, and Key Salting",
+      "summary": "One transmitter produces 40% of the Radio Atlas's observations, and adding workers stops helping. Separate keys, partitions and workers, reproduce the seeded skew experiment with an analytical drain model, and salt the hot key without breaking retries, reads or ordering by accident.",
       "category": "distributed-systems",
       "difficulty": "advanced",
-      "estimatedMinutes": 55,
+      "estimatedMinutes": 30,
       "learningObjectives": [
-        "Show with a skewed workload why more workers stop helping when one partition is hot",
-        "Contrast read repair with background anti-entropy and test both",
-        "Run old and new application versions against an expand-contract migration",
-        "Predict how TaskGroup cancels siblings, and what goes wrong when a task swallows CancelledError",
-        "Attach validation metadata to parameters with Annotated and test the boundaries",
-        "Use mutation testing to check whether a test suite actually detects bugs"
+        "Distinguish keys, events, partitions, workers and processing capacity, and explain why hashing spreads keys but not traffic.",
+        "Use an analytical drain-time model, say what it leaves out, and reproduce the seeded workload experiment.",
+        "Explain the scaling ceiling: workers beyond the partition count sit idle, and more partitions can't split one key.",
+        "Salt a hot key with stable, event-based routing, and account for salt collisions, read fan-out and lost per-key ordering.",
+        "Test routing with invariants and make skew observable."
       ],
       "prerequisites": [
         "The Fifth Outpost: Consistent Hashing and Data Placement",
-        "The Missing Dispatches: Anti-Entropy, Replica Divergence, and Repair",
-        "TaskGroup: The Posse Stays Together"
+        "Find the Counterexample: Property-Based Testing"
       ],
-      "simulationId": "sim-testing-assumptions-01",
-      "quizId": "quiz-testing-assumptions-01",
+      "simulationId": "sim-crowded-claim",
+      "quizId": "quiz-crowded-claim",
+      "codingChallengeId": "challenge-split-the-claim",
       "tags": [
         "partitioning",
-        "read-repair",
-        "migrations",
-        "taskgroup",
-        "fastapi",
-        "mutation-testing",
-        "rate-limiting"
+        "hot-keys",
+        "workload-skew",
+        "key-salting",
+        "distributed-systems"
       ],
       "published": true,
       "version": 1
     },
     "simulation": {
-      "id": "sim-testing-assumptions-01",
+      "id": "sim-crowded-claim",
       "title": "Everything Passed, Nothing Scaled",
       "steps": [
         {
@@ -8356,19 +8363,19 @@
           "id": "more-workers"
         },
         {
+          "id": "more-partitions"
+        },
+        {
           "id": "salt"
         },
         {
-          "id": "migration"
-        },
-        {
-          "id": "mutant"
+          "id": "retry"
         }
       ]
     },
     "quiz": {
-      "id": "quiz-testing-assumptions-01",
-      "title": "Testing Assumptions Knowledge Check",
+      "id": "quiz-crowded-claim",
+      "title": "Hot Partitions Knowledge Check",
       "passingScore": 80,
       "questions": [
         {
@@ -8380,24 +8387,691 @@
           "prompt": "What do you give up by salting a hot key into KEY#0 to KEY#7?"
         },
         {
-          "id": "repair",
-          "prompt": "A stale record is never read. Which mechanism will eventually repair it?"
+          "id": "salt-source",
+          "prompt": "Why choose the salt from the event's ID rather than its arrival position?"
         },
+        {
+          "id": "collisions",
+          "prompt": "Eight salts cut the drain time from 48 s to 28 s, not to 12.5 s. Why?"
+        },
+        {
+          "id": "model",
+          "prompt": "The drain-time function is a measurement of how long the real consumers will take."
+        },
+        {
+          "id": "partitions",
+          "prompt": "Would 16 partitions fix a single key that carries 40% of traffic?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-split-the-claim",
+      "title": "Split the Claim: Routing a Hot Key",
+      "difficulty": "advanced",
+      "optional": false,
+      "tests": [
+        {
+          "id": "validation",
+          "testId": "sc_validation",
+          "name": "Configuration",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "model",
+          "testId": "sc_model",
+          "name": "The drain model",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "normal",
+          "testId": "sc_normal_keys",
+          "name": "Ordinary keys",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "stable",
+          "testId": "sc_stable_routing",
+          "name": "Stable routing",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "experiment",
+          "testId": "sc_experiment",
+          "name": "The seeded experiment",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "spread",
+          "testId": "sc_salt_spread",
+          "name": "Salt spread",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "fan-out",
+          "testId": "sc_fan_out",
+          "name": "Read fan-out and collisions",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "detection",
+          "testId": "sc_hot_detection",
+          "name": "Hot-key detection",
+          "points": 10,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-rebuilding-the-bridge",
+      "slug": "rebuilding-the-bridge",
+      "title": "Rebuilding the Bridge: Expand-Contract Migrations and Rolling Deployment Compatibility",
+      "summary": "Rename a column while old and new application versions share the database during a rolling deploy. Decide which column is authoritative at every phase, catch the legacy update that silently invalidates a backfill, gate each step on retired writers and reconciliation, and know which rollbacks are still possible.",
+      "category": "distributed-systems",
+      "difficulty": "advanced",
+      "estimatedMinutes": 35,
+      "learningObjectives": [
+        "Explain why a migration is safe only if every application version that can run at the same time keeps working at every step.",
+        "Define the authoritative column and the compatible application versions for each phase of an expand-contract rename.",
+        "Show how a legacy writer invalidates a backfilled column, and reconcile before cutting reads over.",
+        "Gate each phase on retired writers and verified data, and state which rollbacks remain possible.",
+        "Test the supported application and schema combinations, and name what SQLite-based compatibility tests can't show."
+      ],
+      "prerequisites": [
+        "Terms of the Treaty: Service Contracts and Compatibility",
+        "Two Clerks, One Ledger: Optimistic Concurrency Control",
+        "Leave No Trace: pytest Fixtures and Resource Lifecycle"
+      ],
+      "simulationId": "sim-rebuilding-the-bridge",
+      "quizId": "quiz-rebuilding-the-bridge",
+      "codingChallengeId": "challenge-cross-the-bridge",
+      "tags": [
+        "migrations",
+        "expand-contract",
+        "rolling-deploys",
+        "compatibility",
+        "distributed-systems"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-rebuilding-the-bridge",
+      "title": "Rolling Deploy During a Column Rename",
+      "steps": [
+        {
+          "id": "expand"
+        },
+        {
+          "id": "stale"
+        },
+        {
+          "id": "gate"
+        },
+        {
+          "id": "write-cutover"
+        },
+        {
+          "id": "contract"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-rebuilding-the-bridge",
+      "title": "Safe Migrations Knowledge Check",
+      "passingScore": 80,
+      "questions": [
         {
           "id": "migration",
           "prompt": "During a column rename with expand-contract, when is it safe to drop the old column?"
         },
         {
-          "id": "swallow",
-          "prompt": "If a TaskGroup child catches CancelledError and keeps working, the group still finishes immediately after the first failure."
+          "id": "legacy-update",
+          "prompt": "A backfill copied every row, then an old pod updated one row's old column. What does a NULL-only backfill do on its next run?"
         },
+        {
+          "id": "authoritative",
+          "prompt": "v1 writes only signal_db and is still running. Which column is authoritative?"
+        },
+        {
+          "id": "rollback",
+          "prompt": "v4 writes only the new column. What must happen before rolling back to a version that reads signal_db?"
+        },
+        {
+          "id": "sqlite",
+          "prompt": "Compatibility tests on an in-memory SQLite database show how the migration behaves under production locking and replication."
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-cross-the-bridge",
+      "title": "Cross the Bridge: A Gated Column Rename",
+      "difficulty": "advanced",
+      "optional": false,
+      "tests": [
+        {
+          "id": "versions",
+          "testId": "cb_versions",
+          "name": "Application versions",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "backfill",
+          "testId": "cb_backfill",
+          "name": "Backfill and mismatches",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "legacy",
+          "testId": "cb_legacy_update_defect",
+          "name": "The legacy-update defect",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "matrix",
+          "testId": "cb_matrix",
+          "name": "Compatibility matrix",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "full",
+          "testId": "cb_full_migration",
+          "name": "The full migration",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "gates",
+          "testId": "cb_gates",
+          "name": "Gates",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "rollback",
+          "testId": "cb_rollback",
+          "name": "Rollback",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "validation",
+          "testId": "cb_validation",
+          "name": "Validation",
+          "points": 10,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-terms-of-entry",
+      "slug": "terms-of-entry",
+      "title": "Terms of Entry: Annotated, Runtime Validation, and API Boundaries",
+      "summary": "Annotated attaches metadata to a type without changing it. See who reads that metadata, build a small validator from it with the standard library, then let FastAPI enforce and document the same boundary, and test both sides of every limit.",
+      "category": "python",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 30,
+      "learningObjectives": [
+        "Explain what Annotated adds: to Python and type checkers the type is unchanged, and the metadata is for whoever asks for it.",
+        "Read metadata with get_type_hints(include_extras=True) and build a small runtime validator from it.",
+        "Distinguish static typing, runtime validation and API documentation as separate consumers of the same declaration.",
+        "Test accepted and rejected boundaries, defaults, malformed input and the response content.",
+        "Use FastAPI's Query metadata to validate and document a parameter, and know when a framework is available."
+      ],
+      "prerequisites": [
+        "Terms of the Treaty: Service Contracts and Compatibility",
+        "The Gatekeeper: Reusable Attribute Validation with Python Descriptors",
+        "The Dispatch Manifest: TypedDict at the Boundary"
+      ],
+      "simulationId": "sim-terms-of-entry",
+      "quizId": "quiz-terms-of-entry",
+      "codingChallengeId": "challenge-check-the-papers",
+      "tags": [
+        "typing",
+        "annotated",
+        "validation",
+        "api-boundaries",
+        "python"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-terms-of-entry",
+      "title": "At the Boundary",
+      "steps": [
+        {
+          "id": "plain-call"
+        },
+        {
+          "id": "upper"
+        },
+        {
+          "id": "malformed"
+        },
+        {
+          "id": "default"
+        },
+        {
+          "id": "docs"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-terms-of-entry",
+      "title": "Annotated and Validation Knowledge Check",
+      "passingScore": 80,
+      "questions": [
         {
           "id": "annotated",
           "prompt": "limit: Annotated[int, Query(ge=1, le=100)] = 20. What does GET /observations?limit=101 return?"
         },
         {
+          "id": "runtime",
+          "prompt": "Plain Python calls f(limit=500) where limit is Annotated[int, Range(le=100)]. What happens?"
+        },
+        {
+          "id": "extras",
+          "prompt": "How does a validator get the metadata back from a function's annotations?"
+        },
+        {
+          "id": "boundary-tests",
+          "prompt": "Which inputs belong in the tests for a limit of 1 to 100 with default 20?"
+        },
+        {
+          "id": "status-only",
+          "prompt": "Asserting the 422 status code is enough to test a rejected parameter."
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-check-the-papers",
+      "title": "Check the Papers: Validation from Annotated",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "conversion",
+          "testId": "te_conversion",
+          "name": "Strict conversion",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "boundaries",
+          "testId": "te_boundaries",
+          "name": "Both sides of each bound",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "defaults",
+          "testId": "te_defaults",
+          "name": "Defaults and missing values",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "response",
+          "testId": "te_response",
+          "name": "Responses",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "collected",
+          "testId": "te_errors_collected",
+          "name": "Every error, in order",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "metadata",
+          "testId": "te_metadata_consumers",
+          "name": "Metadata consumers",
+          "points": 15,
+          "visibility": "hidden"
+        },
+        {
+          "id": "describe",
+          "testId": "te_describe",
+          "name": "Description",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "validation",
+          "testId": "te_validation",
+          "name": "Metadata validation",
+          "points": 10,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-mutant-in-the-machine",
+      "slug": "mutant-in-the-machine",
+      "title": "The Mutant in the Machine: Mutation Testing and Assertion Effectiveness",
+      "summary": "Coverage says which lines ran, not whether any assertion would notice them being wrong. Write mutants by hand, then generate them with the ast module, triage survivors into missing assertions and equivalent changes, and read a mutation score for what it is.",
+      "category": "python",
+      "difficulty": "intermediate",
+      "estimatedMinutes": 30,
+      "learningObjectives": [
+        "Define a mutant, a mutation operator, a killed mutant, a surviving mutant, an equivalent mutant and a mutation score.",
+        "Write mutants by hand, then generate them with the ast module.",
+        "Triage surviving mutants into missing assertions and equivalent changes, and design an assertion that kills the first kind.",
+        "Explain the limits of coverage and of mutation scores.",
+        "Use external mutation tools as an option, not a requirement."
+      ],
+      "prerequisites": [
+        "Find the Counterexample: Property-Based Testing",
+        "One Contract, Many Implementations: Parametrized Fixtures"
+      ],
+      "simulationId": "sim-mutant-in-the-machine",
+      "quizId": "quiz-mutant-in-the-machine",
+      "codingChallengeId": "challenge-kill-the-mutants",
+      "tags": [
+        "mutation-testing",
+        "assertions",
+        "ast",
+        "test-design",
+        "python"
+      ],
+      "published": true,
+      "version": 1
+    },
+    "simulation": {
+      "id": "sim-mutant-in-the-machine",
+      "title": "A Mutant Survives",
+      "steps": [
+        {
+          "id": "coverage"
+        },
+        {
+          "id": "boundary"
+        },
+        {
+          "id": "error-kill"
+        },
+        {
+          "id": "equivalent"
+        },
+        {
+          "id": "score"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-mutant-in-the-machine",
+      "title": "Mutation Testing Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
           "id": "mutation",
           "prompt": "A mutation tool changes > to >= and every test still passes. What does that most likely mean?"
+        },
+        {
+          "id": "killed",
+          "prompt": "A mutant makes the suite raise TypeError instead of failing an assertion. Is it killed?"
+        },
+        {
+          "id": "equivalent",
+          "prompt": "In clamp, if x > 10: return 10 becomes if x >= 10: return 10. What kind of mutant is it?"
+        },
+        {
+          "id": "score",
+          "prompt": "3 mutants are killed and 1 survives, and the survivor is equivalent. What is the mutation score?"
+        },
+        {
+          "id": "coverage",
+          "prompt": "A suite with 100% line coverage kills every mutant."
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-kill-the-mutants",
+      "title": "Kill the Mutants: A Mutation Tester",
+      "difficulty": "intermediate",
+      "optional": false,
+      "tests": [
+        {
+          "id": "comparison",
+          "testId": "km_comparison",
+          "name": "Comparison mutants",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "operators",
+          "testId": "km_operators",
+          "name": "All four operators",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "apply",
+          "testId": "km_apply",
+          "name": "One site at a time",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "kill",
+          "testId": "km_kill_and_survive",
+          "name": "Killed and survived",
+          "points": 15,
+          "visibility": "public"
+        },
+        {
+          "id": "errors",
+          "testId": "km_errors_kill",
+          "name": "Errors kill",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "score",
+          "testId": "km_score",
+          "name": "Score",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "equivalent",
+          "testId": "km_equivalent_example",
+          "name": "An equivalent mutant",
+          "points": 10,
+          "visibility": "hidden"
+        },
+        {
+          "id": "validation",
+          "testId": "km_validation",
+          "name": "Validation",
+          "points": 10,
+          "visibility": "hidden"
+        }
+      ]
+    }
+  },
+  {
+    "lesson": {
+      "id": "lesson-testing-assumptions-01",
+      "slug": "testing-assumptions",
+      "title": "Test the Assumptions: The Token-Bucket Boundary Testing Lab",
+      "summary": "A token-bucket rate limiter, an injected fake clock and a written contract. Write the checks that pin down capacity, refill, fractional accrual, the cap, a clock that goes backwards and independent buckets, then prove them against ten defective buckets.",
+      "category": "distributed-systems",
+      "difficulty": "advanced",
+      "estimatedMinutes": 35,
+      "learningObjectives": [
+        "Write a behavioural contract for a rate limiter before writing tests for it.",
+        "Test exact acceptance boundaries, refill rate, fractional accumulation, capacity caps, zero elapsed time and clock regression with an injected clock.",
+        "Show that a suite catches meaningful mutations, and that an unfinished suite can't pass.",
+        "Keep checks to public behaviour so they hold for any correct implementation."
+      ],
+      "prerequisites": [
+        "The Mutant in the Machine: Mutation Testing and Assertion Effectiveness",
+        "Find the Counterexample: Property-Based Testing",
+        "When Clocks Disagree: Wall, Monotonic, and Logical Time"
+      ],
+      "simulationId": "sim-testing-assumptions-01",
+      "quizId": "quiz-testing-assumptions-01",
+      "codingChallengeId": "challenge-test-the-bucket",
+      "tags": [
+        "rate-limiting",
+        "boundary-testing",
+        "mutation-testing",
+        "fake-clock",
+        "testing"
+      ],
+      "published": true,
+      "version": 2
+    },
+    "simulation": {
+      "id": "sim-testing-assumptions-01",
+      "title": "Everything Passed, Nothing Was Tested",
+      "steps": [
+        {
+          "id": "placeholders"
+        },
+        {
+          "id": "boundary"
+        },
+        {
+          "id": "fraction"
+        },
+        {
+          "id": "regression"
+        },
+        {
+          "id": "verdict"
+        }
+      ]
+    },
+    "quiz": {
+      "id": "quiz-testing-assumptions-01",
+      "title": "Testing Assumptions Knowledge Check",
+      "passingScore": 80,
+      "questions": [
+        {
+          "id": "empty-test",
+          "prompt": "A test's body is ... and it passes. What has it shown?"
+        },
+        {
+          "id": "exact-boundary",
+          "prompt": "allow() uses tokens > 1 instead of tokens >= 1. Which check notices first?"
+        },
+        {
+          "id": "fake-clock",
+          "prompt": "Why inject a fake clock instead of calling time.sleep in the tests?"
+        },
+        {
+          "id": "peeking",
+          "prompt": "A check that asserts bucket.tokens == 10 is as good as one that makes ten allow() calls."
+        },
+        {
+          "id": "proof",
+          "prompt": "How do you know your suite would catch a broken bucket?"
+        }
+      ]
+    },
+    "challenge": {
+      "id": "challenge-test-the-bucket",
+      "title": "Test the Bucket: Boundary Checks That Catch Mutants",
+      "difficulty": "advanced",
+      "optional": false,
+      "tests": [
+        {
+          "id": "correct",
+          "testId": "tb_correct_passes",
+          "name": "Correct buckets pass",
+          "points": 10,
+          "visibility": "public"
+        },
+        {
+          "id": "capacity",
+          "testId": "tb_capacity",
+          "name": "Capacity",
+          "points": 9,
+          "visibility": "public"
+        },
+        {
+          "id": "boundary",
+          "testId": "tb_exact_boundary",
+          "name": "Exact boundary",
+          "points": 9,
+          "visibility": "public"
+        },
+        {
+          "id": "rate",
+          "testId": "tb_refill_rate",
+          "name": "Refill rate",
+          "points": 9,
+          "visibility": "public"
+        },
+        {
+          "id": "fraction",
+          "testId": "tb_fractional_refill",
+          "name": "Fractional refill",
+          "points": 9,
+          "visibility": "hidden"
+        },
+        {
+          "id": "cap",
+          "testId": "tb_capacity_cap",
+          "name": "Capacity cap",
+          "points": 9,
+          "visibility": "hidden"
+        },
+        {
+          "id": "zero",
+          "testId": "tb_zero_elapsed",
+          "name": "Zero elapsed time",
+          "points": 9,
+          "visibility": "hidden"
+        },
+        {
+          "id": "backward",
+          "testId": "tb_backward_clock",
+          "name": "Backward clock",
+          "points": 9,
+          "visibility": "hidden"
+        },
+        {
+          "id": "recovery",
+          "testId": "tb_clock_recovery",
+          "name": "Recovery after a regression",
+          "points": 9,
+          "visibility": "hidden"
+        },
+        {
+          "id": "rejection",
+          "testId": "tb_repeated_rejection",
+          "name": "Repeated rejection",
+          "points": 9,
+          "visibility": "hidden"
+        },
+        {
+          "id": "independent",
+          "testId": "tb_independent_instances",
+          "name": "Independent buckets",
+          "points": 9,
+          "visibility": "hidden"
         }
       ]
     }
@@ -10309,7 +10983,7 @@
         "Express a producer and consumer compatibility matrix with parametrize and strict xfail"
       ],
       "prerequisites": [
-        "Test the Assumptions: Hot Partitions, Safe Migrations, and Mutation Testing",
+        "Rebuilding the Bridge: Expand-Contract Migrations and Rolling Deployment Compatibility",
         "Terms of the Treaty: Service Contracts and Compatibility",
         "Different Signals, Different Routes: Runtime Type Dispatch with singledispatch"
       ],

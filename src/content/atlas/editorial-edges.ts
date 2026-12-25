@@ -141,7 +141,7 @@ export const editorialEdges: readonly EditorialEdge[] = [
     to: "concept:C-XT-06",
     relationship: "extends",
     explanation: "Passing tests are the start. Mutation testing checks that the tests would catch the faults that matter.",
-    evidence: ["testing-assumptions"],
+    evidence: ["mutant-in-the-machine", "testing-assumptions"],
   },
   {
     from: "concept:C-PF-01",

@@ -22,8 +22,7 @@
       "lesson-outbox-and-replay-safety-01",
       "lesson-missing-dispatch",
       "lesson-yesterdays-orders",
-      "lesson-phantom-commit-01",
-      "lesson-testing-assumptions-01"
+      "lesson-phantom-commit-01"
     ],
     "supplementaryLabCandidate": "phantom-post",
     "status": "review-required"
@@ -64,6 +63,8 @@
     "requiredLessonIds": [
       "lesson-testing-assumptions-01",
       "lesson-duplicate-writes",
+      "lesson-crowded-claim",
+      "lesson-mutant-in-the-machine",
       "lesson-recovery-stampede-01",
       "lesson-controlling-downstream-work-01",
       "lesson-green-dashboard-01"

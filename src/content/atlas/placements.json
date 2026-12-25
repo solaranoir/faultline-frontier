@@ -86,5 +86,9 @@
   {"nodeId": "mission:missing-dispatches", "mapId": "phantom-flats", "x": 0.46, "y": 0.66, "labelAnchor": "right", "minDetailLevel": "territory"},
   {"nodeId": "mission:incomplete-signal", "mapId": "breaker-ridge", "x": 0.58, "y": 0.34, "labelAnchor": "right", "minDetailLevel": "territory"},
   {"nodeId": "mission:close-every-gate", "mapId": "the-forge", "x": 0.12, "y": 0.48, "labelAnchor": "right", "minDetailLevel": "territory"},
-  {"nodeId": "mission:yesterdays-coordinates", "mapId": "the-forge", "x": 0.42, "y": 0.7, "labelAnchor": "right", "minDetailLevel": "territory"}
+  {"nodeId": "mission:yesterdays-coordinates", "mapId": "the-forge", "x": 0.42, "y": 0.7, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:crowded-claim", "mapId": "signal-basin", "x": 0.54, "y": 0.48, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:rebuilding-the-bridge", "mapId": "phantom-flats", "x": 0.7, "y": 0.72, "labelAnchor": "left", "minDetailLevel": "territory"},
+  {"nodeId": "mission:terms-of-entry", "mapId": "the-forge", "x": 0.6, "y": 0.4, "labelAnchor": "right", "minDetailLevel": "territory"},
+  {"nodeId": "mission:mutant-in-the-machine", "mapId": "the-forge", "x": 0.28, "y": 0.86, "labelAnchor": "right", "minDetailLevel": "territory"}
 ]

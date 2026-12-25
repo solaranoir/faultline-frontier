@@ -1,70 +1,71 @@
 import { SimulationSchema } from "../../schemas/simulation";
 
+/** Daily Engineering Brief, Edition 10 (October 25, 2026). Issue #19; refactored in issue 343. */
 export const testingAssumptionsSimulation = SimulationSchema.parse({
   id: "sim-testing-assumptions-01",
-  title: "Everything Passed, Nothing Scaled",
+  title: "Everything Passed, Nothing Was Tested",
   description:
-    "Watch three hidden assumptions fail: even load across partitions, compatible schemas during a rollout, and a test suite that catches boundary bugs.",
+    "A token-bucket suite has six tests and all of them pass. Run it against defective buckets and watch which assumptions it never checked.",
   category: "reliability",
   initialState:
-    "Radio Atlas ingests 100,000 observations through 8 partitions keyed by callsign. Every unit test passes.",
+    "TokenBucket(capacity=10, refill_per_second=2) on a fake clock, and a six-test suite whose bodies are ....",
   learningObjective:
-    "Learn to test the assumptions an architecture depends on, not only the functions it contains.",
+    "See why empty tests are worse than failing ones, and how boundary checks and deliberate mutants make a suite trustworthy.",
   steps: [
     {
-      id: "hot",
-      title: "One transmitter, 48% of traffic",
+      id: "placeholders",
+      title: "Six green tests",
       description:
-        "KK7QEA starts a contest and sends 40% of all observations. Its partition ends up with about 48,000 events.",
+        "The suite's test bodies are ..., and it runs against the correct bucket and a bucket with no cap.",
       systemState:
-        "BOTTLENECK: one partition lags while the others are idle; drain time is about 48 s.",
-      metrics: { partitions: 8, hot_partition_events: 47985, drain_seconds: 48 },
+        "Every test passes on both. The suite can't tell a correct bucket from a broken one.",
+      metrics: { tests: 6, passed_correct: 6, passed_broken: 6 },
       explanation:
-        "Hashing spreads keys, not traffic. Every KK7QEA event shares one key and therefore one partition.",
+        "An empty test passes everything. Unfinished checks should fail until they are written.",
     },
     {
-      id: "more-workers",
-      title: "Doubling the workers",
+      id: "boundary",
+      title: "The last token",
       description:
-        "The team scales consumers from 8 to 16.",
+        "A check asserts that ten immediate requests are accepted. A mutant uses > 1 instead of >= 1.",
       systemState:
-        "NO CHANGE: drain time stays at about 48 s; 8 of the 16 workers own no partition.",
-      metrics: { workers: 16, drain_seconds: 48 },
+        "The mutant refuses the tenth request, which needed exactly the last token. The check kills it.",
+      metrics: { accepted_correct: 10, accepted_mutant: 9 },
       explanation:
-        "A partition is consumed by one worker, so the hot partition sets the floor.",
+        "Exact boundaries live where a value lands exactly on the limit.",
     },
     {
-      id: "salt",
-      title: "Salting the hot key",
+      id: "fraction",
+      title: "Half a token, twice",
       description:
-        "KK7QEA events are keyed as KK7QEA#0 through KK7QEA#7 and spread across partitions.",
+        "The clock advances 0.25 s twice on an empty bucket. A mutant counts whole seconds only.",
       systemState:
-        "IMPROVED: drain time falls to about 28 s; per-callsign ordering is no longer guaranteed.",
-      metrics: { workers: 8, drain_seconds: 28 },
+        "The correct bucket accepts after the second step; the mutant never does.",
+      metrics: { tokens_after_two_steps: 1, mutant_tokens: 0 },
       explanation:
-        "Changing the key fixes the bottleneck at the cost of ordering, a trade-off to make explicitly.",
+        "Fractions must accumulate; a fake clock makes that testable without sleeping.",
     },
     {
-      id: "migration",
-      title: "Rolling deploy during a column rename",
+      id: "regression",
+      title: "The clock goes back, then forward",
       description:
-        "signal_strength_db has been added. Old pods still write only signal_db; new pods write both and read COALESCE(signal_strength_db, signal_db).",
+        "The clock reads 10, then 5, then 10 again. A mutant records the latest reading as last.",
       systemState:
-        "COMPATIBLE: rows written by either version read back correctly in both; the backfill updates 2 rows, then 0 on a rerun.",
-      metrics: { app_versions_live: 2, cross_version_reads_ok: 6, backfilled: 2, backfill_rerun: 0 },
+        "The correct bucket adds nothing at the second 10. The mutant adds 10 tokens it never earned.",
+      metrics: { correct_tokens_added: 0, mutant_tokens_added: 10 },
       explanation:
-        "Expand-contract keeps every intermediate schema valid for every version that can be running.",
+        "Only time beyond the latest reading counts. A test that never moves the clock backwards never checks it.",
     },
     {
-      id: "mutant",
-      title: "A mutant survives",
+      id: "verdict",
+      title: "Against ten mutants",
       description:
-        "A mutation tool changes frequency > 0 to frequency >= 0. The suite tests 14.074 and -1.0, both still correct.",
+        "The finished eleven-check suite runs on two correct buckets and ten defective ones.",
       systemState:
-        "SURVIVED, then KILLED: adding a test for 0 makes the mutant fail.",
-      metrics: { line_coverage_pct: 100, mutants: 1, survived_before: 1, survived_after: 0 },
+        "Both correct buckets pass every check; every defective bucket fails at least one.",
+      metrics: { checks: 11, correct_failures: 0, mutants: 10, mutants_killed: 10 },
       explanation:
-        "Coverage said the line ran. Mutation testing showed that no assertion depended on the boundary.",
+        "A suite is trustworthy when it passes what is right and fails what is wrong, and you have shown both.",
     },
   ],
 });
