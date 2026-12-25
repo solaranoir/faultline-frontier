@@ -236,7 +236,7 @@ def test_a_new_member_starts_empty_and_is_filled_by_repair():
     assert repair_step(replicas, budget=100) == 0
     assert replicas["d"] == replicas["a"]`,
       explanation:
-        "Stopped after 4 of 10 copies, replica b holds only whole records, and two more passes finish the job. A joining replica d needs exactly ten copies, one per record. Membership changes that also move ownership (The Fifth Outpost) need the migration steps from Test the Assumptions on top of this.",
+        "Stopped after 4 of 10 copies, replica b holds only whole records, and two more passes finish the job. A joining replica d needs exactly ten copies, one per record. Membership changes that also move ownership (The Fifth Outpost) need the migration steps from Rebuilding the Bridge on top of this.",
     },
     {
       type: "text",

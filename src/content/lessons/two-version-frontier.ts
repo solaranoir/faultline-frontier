@@ -19,7 +19,7 @@ export const twoVersionLesson = LessonSchema.parse({
     "Express a producer and consumer compatibility matrix with parametrize and strict xfail",
   ],
   prerequisites: [
-    "Test the Assumptions: Hot Partitions, Safe Migrations, and Mutation Testing",
+    "Rebuilding the Bridge: Expand-Contract Migrations and Rolling Deployment Compatibility",
     "Terms of the Treaty: Service Contracts and Compatibility",
     "Different Signals, Different Routes: Runtime Type Dispatch with singledispatch",
   ],
@@ -100,7 +100,7 @@ def test_contracting_too_early_breaks_the_old_version():
     with pytest.raises(sqlite3.OperationalError, match="no such column: name"):
         app_v1_read(db, "A-1")`,
       explanation:
-        "v1 and v2 work side by side after the expand. The backfill fills display_name for rows v1 wrote. v3 reads only the new column, and the drop happens after v1 and v2 are gone: in the first test, v2 itself breaks after the drop because it still mentions name. The second test drops the column while v1 is still deployed, which is the outage from the mission. Test the Assumptions introduced this pattern; here the focus is which versions overlap at each step.",
+        "v1 and v2 work side by side after the expand. The backfill fills display_name for rows v1 wrote. v3 reads only the new column, and the drop happens after v1 and v2 are gone: in the first test, v2 itself breaks after the drop because it still mentions name. The second test drops the column while v1 is still deployed, which is the outage from the mission. Rebuilding the Bridge introduced this pattern; here the focus is which versions overlap at each step.",
     },
 
     // 2. Event schema evolution

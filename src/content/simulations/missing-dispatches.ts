@@ -1,6 +1,6 @@
 import { SimulationSchema } from "../../schemas/simulation";
 
-/** The Missing Dispatches: Anti-Entropy, Replica Divergence, and Repair (issue 324). */
+/** The Missing Dispatches: Anti-Entropy, Replica Divergence, and Repair (issue 324; read repair added in issue 343). */
 export const missingDispatchesSimulation = SimulationSchema.parse({
   id: "sim-missing-dispatches",
   title: "The Replica That Missed an Hour",

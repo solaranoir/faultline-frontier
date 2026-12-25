@@ -71,6 +71,11 @@ describe("ready lessons (temporary)", () => {
       "close-every-gate",
       "yesterdays-coordinates",
       "data-distribution-and-repair",
+      "crowded-claim",
+      "rebuilding-the-bridge",
+      "terms-of-entry",
+      "mutant-in-the-machine",
+      "testing-assumptions",
     ]);
   });
 });

@@ -62,6 +62,10 @@ import incompleteSignalModule from "./modules/incomplete-signal";
 import closeEveryGateModule from "./modules/close-every-gate";
 import yesterdaysCoordinatesModule from "./modules/yesterdays-coordinates";
 import dataDistributionAndRepairModule from "./modules/data-distribution-and-repair";
+import crowdedClaimModule from "./modules/crowded-claim";
+import rebuildingTheBridgeModule from "./modules/rebuilding-the-bridge";
+import termsOfEntryModule from "./modules/terms-of-entry";
+import mutantInTheMachineModule from "./modules/mutant-in-the-machine";
 import testingAssumptionsModule from "./modules/testing-assumptions";
 import poisonMessagesAndSheddingModule from "./modules/poison-messages-and-shedding";
 import retriesAndShutdownModule from "./modules/retries-and-shutdown";
@@ -158,6 +162,10 @@ export const learningPath: readonly LearningModule[] = [
   closeEveryGateModule,
   yesterdaysCoordinatesModule,
   dataDistributionAndRepairModule,
+  crowdedClaimModule,
+  rebuildingTheBridgeModule,
+  termsOfEntryModule,
+  mutantInTheMachineModule,
   testingAssumptionsModule,
   poisonMessagesAndSheddingModule,
   retriesAndShutdownModule,
