@@ -862,5 +862,45 @@
     "status": "pending-original-art",
     "concept": "one gauge, every scale",
     "composition": "Outpost assay office where a single brass test gauge sits on the counter beside two very different scales, an old balance and a newer spring scale, each weighing an identical set of plain sample weights, and a third cheap scale pushed aside with a blank cloth tag on it"
+  },
+  "fifth-outpost": {
+    "family": "phantom-flats",
+    "fallback": "families/phantom-flats.svg",
+    "missionTarget": "lessons/fifth-outpost.webp",
+    "status": "pending-original-art",
+    "concept": "a new post on the ring",
+    "composition": "A ring of four weathered survey posts with lanterns around a dry lake bed on the salt flats at dawn, and a freshly raised fifth post between two of them, a surveyor's chain running only from the new post to its nearest neighbour while the rest of the ring stays untouched"
+  },
+  "missing-dispatches": {
+    "family": "phantom-flats",
+    "fallback": "families/phantom-flats.svg",
+    "missionTarget": "lessons/missing-dispatches.webp",
+    "status": "pending-original-art",
+    "concept": "comparing the ledgers",
+    "composition": "Two ledgers open side by side on a plank table outside the ledger office at dusk, a row of sixteen small wax-sealed tally cards between them, two of the cards turned face up and set apart, and a black ribbon across one ledger page where an entry has been struck through"
+  },
+  "incomplete-signal": {
+    "family": "breaker-ridge",
+    "fallback": "families/breaker-ridge.svg",
+    "missionTarget": "lessons/incomplete-signal.webp",
+    "status": "pending-original-art",
+    "concept": "the empty receiver",
+    "composition": "Three receiver sets on a shelf inside a ridge-top relay station at night: one lit with a fresh paper strip curling out, one dark with its needle at rest, and one empty bracket where a set was never installed, a plain brass tag hanging from each"
+  },
+  "close-every-gate": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/close-every-gate.webp",
+    "status": "pending-original-art",
+    "concept": "every latch thrown back",
+    "composition": "A row of three iron gates in the forge yard at closing time, the first two swung shut and latched, the third with a broken hinge and never opened, and a lantern hung on the last post as the final chore"
+  },
+  "yesterdays-coordinates": {
+    "family": "forge",
+    "fallback": "families/forge.svg",
+    "missionTarget": "lessons/yesterdays-coordinates.webp",
+    "status": "pending-original-art",
+    "concept": "a route drawn in yesterday's ink",
+    "composition": "A forge workbench by the window at night where a brass route plate etched with a two-stop line lies beside a fresh map pinned with three stops, the third pin missing from the plate's line, a cooling stamp and a file resting between them"
   }
 }

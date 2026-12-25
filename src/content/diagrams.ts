@@ -550,13 +550,13 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
   "hash-ring-join": {
     kind: "ring",
     reviewedAgainst: [
-      "data-distribution-and-repair: section 1 (each key belongs to the first node clockwise; a joining node takes only the keys between it and its neighbour; modulo reassigns almost every key; virtual nodes smooth balance)",
-      "its simulation: modulo 4 to 5 moves 8,061 of 10,000 keys; the ring moves 1,673, all to n5, none between old nodes",
+      "fifth-outpost (issue 324): sections 1 to 3, placed at section 2 (each key belongs to the first point at or after it, clockwise; a joining node takes only the keys between its points and their predecessors; modulo reassigns almost every key; virtual nodes smooth balance) and test_ex3_invariants.py",
+      "sim-fifth-outpost: steps modulo and ring (modulo 4 to 5 moves 8,061 of 10,000 keys; the ring moves 1,673, all to n5, none between old nodes)",
     ],
     spec: {
       title: "A node joins the hash ring",
       description:
-        "Four nodes, n1 to n4, sit at points on a circle of hash values, and each key belongs to the first node clockwise from its own hash. A fifth node, n5, joins between n1 and n2. It takes over only the keys between n1 and itself, which until now belonged to n2. Every other key keeps its owner, and no key moves between the old nodes. In the lesson's simulation, 1,673 of 10,000 keys move, all of them to n5, close to the ideal fifth. With modulo partitioning, hash(key) % nodes, changing from 4 nodes to 5 moves 8,061 of 10,000 keys. The diagram shows one point per node; with virtual nodes, n5 takes many small arcs in the same way, which also evens out how many keys each node owns.",
+        "Four nodes, n1 to n4, sit at points on a circle of hash values, and each key belongs to the first node point at or after its own position, clockwise. A fifth node, n5, joins between n1 and n2. It takes over only the keys between n1 and itself, which until now belonged to n2. Every other key keeps its owner, and no key moves between the old nodes. In the lesson's simulation, 1,673 of 10,000 keys move, all of them to n5, close to the ideal fifth. With modulo partitioning, hash(key) % nodes, changing from 4 nodes to 5 moves 8,061 of 10,000 keys. The diagram shows one point per node; with virtual nodes, n5 takes many small arcs in the same way, which also evens out how many keys each node owns.",
       nodes: [
         { id: "n1", label: "n1", angle: 20 },
         { id: "n5", label: "n5 joins", angle: 65, joining: true },
@@ -1089,6 +1089,131 @@ export const lessonDiagrams: Readonly<Record<string, LessonDiagram>> = {
         { from: "suite", to: "tidy", label: "20 runs: 2 fail", kind: "failure" },
         { from: "tidy", to: "suite", label: "'' became None", kind: "failure" },
         { from: "tidy", to: "suite", label: "padded value trimmed", kind: "failure" },
+      ],
+    },
+  },
+  "digest-exchange": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "missing-dispatches (issue 324): sections 1 and 2 (bucket digests over a canonical encoding; only mismatched buckets are compared; newest version wins and each copy counts), repair.py and test_ex1_digests.py",
+      "sim-missing-dispatches: steps outage and anti-entropy",
+    ],
+    spec: {
+      title: "Sixteen digests, then only the buckets that differ",
+      description:
+        "Replicas A and B each hold 1,000 observations; B missed two updates while offline. In order: 1. A sends B its 16 bucket digests. 2. B compares them with its own: buckets 11 and 12 differ, the other 14 match. 3. B sends the keys and versions in those two buckets. 4. A finds observation_42 newer on A (version 5 against 3) and observation_1001 missing on B. 5. A sends both records, and B stores them: 2 copies. 6. A second pass finds all 16 digests equal and copies nothing.",
+      participants: [
+        { id: "a", label: "Replica A", kind: "database" },
+        { id: "b", label: "Replica B (was offline)", kind: "database" },
+      ],
+      messages: [
+        { from: "a", to: "b", label: "16 bucket digests", kind: "normal" },
+        { from: "b", to: "b", label: "buckets 11, 12 differ", kind: "failure" },
+        { from: "b", to: "a", label: "keys and versions in 11, 12", kind: "normal" },
+        { from: "a", to: "a", label: "obs_42 newer; obs_1001 missing", kind: "normal" },
+        { from: "a", to: "b", label: "2 records: 2 copies", kind: "retry" },
+        { from: "a", to: "b", label: "second pass: digests equal", kind: "inactive" },
+      ],
+    },
+  },
+  "completeness-report": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "incomplete-signal (issue 324): sections 1 and 3 (expected sources from the contract; every missing source has a reason; freshness judged on arrival), forecast.py and test_ex2_contract.py",
+      "sim-incomplete-signal: steps partial, unconfigured and stale",
+    ],
+    spec: {
+      title: "Every expected source is present or missing with a reason",
+      description:
+        "The forecast's contract expects solar, geomagnetic and propagation. In order: 1. The forecast calls the solar provider, which answers with a fresh reading. 2. It calls the geomagnetic provider, which doesn't answer within 50 ms: missing, timeout. 3. The propagation provider isn't configured, so it isn't called: missing, not-configured. 4. The forecast returns data for solar, missing entries for the other two, and complete set to false.",
+      participants: [
+        { id: "forecast", label: "Forecast", kind: "service" },
+        { id: "solar", label: "Solar", kind: "service" },
+        { id: "geo", label: "Geomagnetic", kind: "service" },
+      ],
+      messages: [
+        { from: "forecast", to: "solar", label: "fetch", kind: "normal" },
+        { from: "solar", to: "forecast", label: "reading, 5 s old: data", kind: "normal" },
+        { from: "forecast", to: "geo", label: "fetch, 50 ms timeout", kind: "normal" },
+        { from: "geo", to: "forecast", label: "no answer: timeout", kind: "failure" },
+        { from: "forecast", to: "forecast", label: "propagation: not-configured", kind: "inactive" },
+        { from: "forecast", to: "forecast", label: "complete = false", kind: "normal" },
+      ],
+    },
+  },
+  "exit-stack-unwind": {
+    kind: "sequence",
+    reviewedAgainst: [
+      "close-every-gate (issue 324): section 1 (only successfully entered resources are pushed; exits run newest first; a callback registered first runs last), gates.py and test_ex1_cleanup.py",
+      "sim-close-every-gate: step refused",
+    ],
+    spec: {
+      title: "db3 refuses: the stack closes db2, then db1",
+      description:
+        "A repair job enters three shard connections on one AsyncExitStack, with a metrics flush registered first. In order: 1. db1 opens. 2. db2 opens. 3. db3 raises ConnectionError while opening, so it is never pushed onto the stack. 4. The stack unwinds newest first: db2 closes. 5. db1 closes. 6. The metrics flush runs last, and the ConnectionError reaches the caller. db3 is never closed, because it never opened.",
+      participants: [
+        { id: "job", label: "Repair job", kind: "worker" },
+        { id: "db1", label: "db1", kind: "database" },
+        { id: "db2", label: "db2", kind: "database" },
+        { id: "db3", label: "db3", kind: "database" },
+      ],
+      messages: [
+        { from: "job", to: "db1", label: "open", kind: "normal" },
+        { from: "job", to: "db2", label: "open", kind: "normal" },
+        { from: "db3", to: "job", label: "refused: not pushed", kind: "failure" },
+        { from: "job", to: "db2", label: "close (newest first)", kind: "retry" },
+        { from: "job", to: "db1", label: "close", kind: "retry" },
+        { from: "job", to: "job", label: "flush metrics, then raise", kind: "normal" },
+      ],
+    },
+  },
+  "stale-cached-value": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "yesterdays-coordinates (issue 324): sections 1 and 2 (the value is stored in __dict__; nothing checks inputs; invalidate by popping the name), path.py and test_ex2_invalidation.py",
+      "sim-yesterdays-coordinates: steps cached and stale",
+    ],
+    spec: {
+      title: "A cached distance outlives its waypoints",
+      description:
+        "A route's inputs and its cached distance, in four moments. 1. The desk reads distance_km: the method runs and stores the two-stop distance in the instance __dict__. 2. Gallup is added to the waypoints without invalidating: the inputs now have three stops. 3. The desk reads distance_km again and gets the two-stop value: stale. 4. The change goes through a method that pops distance_km from __dict__, and the next read recomputes the three-stop distance.",
+      lanes: [
+        { id: "inputs", label: "Waypoints" },
+        { id: "cache", label: "Cached distance" },
+      ],
+      moments: ["First read", "Add a stop", "Read again", "Invalidate"],
+      marks: [
+        { lane: "inputs", at: 0, label: "2 stops", kind: "event" },
+        { lane: "cache", at: 0, label: "Computed, stored\nin __dict__", kind: "event" },
+        { lane: "inputs", at: 1, label: "3 stops, no\ninvalidation", kind: "event" },
+        { lane: "cache", at: 2, label: "Still the 2-stop\nvalue: stale", kind: "observation" },
+        { lane: "cache", at: 3, label: "Popped, then\nrecomputed: 3 stops", kind: "event" },
+      ],
+    },
+  },
+  "recovery-cycle": {
+    kind: "timeline",
+    reviewedAgainst: [
+      "data-distribution-and-repair v2 (issue 324): section 2 (the recovery contract: refused writes apply nothing, recovery repairs nothing alone, repair counts stale and missing copies, convergence needs every replica up)",
+      "sim-data-distribution-and-repair-01 v2: steps outage, refused and recover",
+    ],
+    spec: {
+      title: "An outage, a refused write, and a counted repair",
+      description:
+        "Three replicas with W = 2, in four moments. 1. Replica c goes down; a and b accept a revision of obs-17, a new obs-19 and a tombstone for obs-7. 2. b also goes down; a write is refused because only one replica is up, and nothing is applied. 3. b and c come back; c still holds the old obs-17 and obs-7 and no obs-19, because recovery alone repairs nothing. 4. Anti-entropy writes 3 copies to c, 2 stale and 1 missing, and the cluster has converged.",
+      lanes: [
+        { id: "a", label: "Replica a" },
+        { id: "b", label: "Replica b" },
+        { id: "c", label: "Replica c" },
+      ],
+      moments: ["c down", "b down too", "Both recover", "Anti-entropy"],
+      marks: [
+        { lane: "a", at: 0, label: "Accepts 3 writes", kind: "event" },
+        { lane: "c", at: 0, label: "Down: applies\nnothing", kind: "event" },
+        { lane: "a", at: 1, label: "Write refused:\n1 of 2 up", kind: "observation" },
+        { lane: "c", at: 2, label: "Back, still\nstale", kind: "observation" },
+        { lane: "c", at: 3, label: "2 stale, 1 missing\nrepaired", kind: "event" },
+        { lane: "b", at: 3, label: "Converged", kind: "observation" },
       ],
     },
   },

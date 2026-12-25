@@ -56,6 +56,11 @@ import oneTruthManyCopiesModule from "./modules/one-truth-many-copies";
 import waitForTheSignalModule from "./modules/wait-for-the-signal";
 import ghostsInTheRegistryModule from "./modules/ghosts-in-the-registry";
 import oneContractModule from "./modules/one-contract";
+import fifthOutpostModule from "./modules/fifth-outpost";
+import missingDispatchesModule from "./modules/missing-dispatches";
+import incompleteSignalModule from "./modules/incomplete-signal";
+import closeEveryGateModule from "./modules/close-every-gate";
+import yesterdaysCoordinatesModule from "./modules/yesterdays-coordinates";
 import dataDistributionAndRepairModule from "./modules/data-distribution-and-repair";
 import testingAssumptionsModule from "./modules/testing-assumptions";
 import poisonMessagesAndSheddingModule from "./modules/poison-messages-and-shedding";
@@ -147,6 +152,11 @@ export const learningPath: readonly LearningModule[] = [
   waitForTheSignalModule,
   ghostsInTheRegistryModule,
   oneContractModule,
+  fifthOutpostModule,
+  missingDispatchesModule,
+  incompleteSignalModule,
+  closeEveryGateModule,
+  yesterdaysCoordinatesModule,
   dataDistributionAndRepairModule,
   testingAssumptionsModule,
   poisonMessagesAndSheddingModule,

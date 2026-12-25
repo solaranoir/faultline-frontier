@@ -19,7 +19,8 @@ export const testingAssumptionsLesson = LessonSchema.parse({
     "Use mutation testing to check whether a test suite actually detects bugs",
   ],
   prerequisites: [
-    "Redundancy Is Not Resilience: Hash Rings, Anti-Entropy, and Partial Failures",
+    "The Fifth Outpost: Consistent Hashing and Data Placement",
+    "The Missing Dispatches: Anti-Entropy, Replica Divergence, and Repair",
     "TaskGroup: The Posse Stays Together",
   ],
   content: [
@@ -89,7 +90,7 @@ def test_salting_the_hot_key_spreads_it():
     {
       type: "text",
       content:
-        "2. Read repair vs background anti-entropy. Both repair stale replicas; they differ in when. Read repair fixes a stale copy when a read happens to touch it. Background anti-entropy (Redundancy Is Not Resilience, section 2) sweeps all data whether or not anyone reads it. Replica C is at version 5 of obs-1 and version 1 of obs-2 while A and B are ahead.",
+        "2. Read repair vs background anti-entropy. Both repair stale replicas; they differ in when. Read repair fixes a stale copy when a read happens to touch it. Background anti-entropy (The Missing Dispatches) sweeps all data whether or not anyone reads it. Replica C is at version 5 of obs-1 and version 1 of obs-2 while A and B are ahead.",
     },
     {
       type: "code",

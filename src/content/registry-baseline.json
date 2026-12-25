@@ -2459,13 +2459,13 @@
     "labId": null
   },
   {
-    "slug": "data-distribution-and-repair",
-    "lessonId": "lesson-data-distribution-and-repair-01",
+    "slug": "fifth-outpost",
+    "lessonId": "lesson-fifth-outpost",
     "category": "distributed-systems",
     "difficulty": "advanced",
-    "simulationId": "sim-data-distribution-and-repair-01",
+    "simulationId": "sim-fifth-outpost",
     "simulationSteps": 5,
-    "quizId": "quiz-data-distribution-and-repair-01",
+    "quizId": "quiz-fifth-outpost",
     "questions": [
       {
         "id": "ring-moves",
@@ -2483,6 +2483,35 @@
         "answer": false
       },
       {
+        "id": "exact-match",
+        "type": "single-choice",
+        "answer": "a"
+      },
+      {
+        "id": "invariant",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "outage",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-place-the-keys",
+    "labId": null
+  },
+  {
+    "slug": "missing-dispatches",
+    "lessonId": "lesson-missing-dispatches",
+    "category": "distributed-systems",
+    "difficulty": "advanced",
+    "simulationId": "sim-missing-dispatches",
+    "simulationSteps": 5,
+    "quizId": "quiz-missing-dispatches",
+    "questions": [
+      {
         "id": "anti-entropy",
         "type": "multiple-choice",
         "answer": [
@@ -2492,12 +2521,56 @@
         ]
       },
       {
+        "id": "digests",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "serialization",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "tombstone",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "purge",
+        "type": "true-false",
+        "answer": false
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-repair-the-dispatches",
+    "labId": null
+  },
+  {
+    "slug": "incomplete-signal",
+    "lessonId": "lesson-incomplete-signal",
+    "category": "distributed-systems",
+    "difficulty": "intermediate",
+    "simulationId": "sim-incomplete-signal",
+    "simulationSteps": 5,
+    "quizId": "quiz-incomplete-signal",
+    "questions": [
+      {
         "id": "partial",
         "type": "single-choice",
         "answer": "b"
       },
       {
-        "id": "exit-stack",
+        "id": "expected-sources",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "gather",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "bug",
         "type": "single-choice",
         "answer": "b"
       },
@@ -2508,7 +2581,129 @@
       }
     ],
     "passingScore": 80,
-    "challengeId": null,
+    "challengeId": "challenge-report-whats-missing",
+    "labId": null
+  },
+  {
+    "slug": "close-every-gate",
+    "lessonId": "lesson-close-every-gate",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-close-every-gate",
+    "simulationSteps": 5,
+    "quizId": "quiz-close-every-gate",
+    "questions": [
+      {
+        "id": "exit-stack",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "callback-order",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "cleanup-failure",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "cancellation",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "pop-all",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-close-every-gate",
+    "labId": null
+  },
+  {
+    "slug": "yesterdays-coordinates",
+    "lessonId": "lesson-yesterdays-coordinates",
+    "category": "python",
+    "difficulty": "intermediate",
+    "simulationId": "sim-yesterdays-coordinates",
+    "simulationSteps": 5,
+    "quizId": "quiz-yesterdays-coordinates",
+    "questions": [
+      {
+        "id": "storage",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "invalidation",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "mutable-input",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "failed-calculation",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "threads",
+        "type": "single-choice",
+        "answer": "b"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-yesterdays-coordinates",
+    "labId": null
+  },
+  {
+    "slug": "data-distribution-and-repair",
+    "lessonId": "lesson-data-distribution-and-repair-01",
+    "category": "distributed-systems",
+    "difficulty": "advanced",
+    "simulationId": "sim-data-distribution-and-repair-01",
+    "simulationSteps": 5,
+    "quizId": "quiz-data-distribution-and-repair-01",
+    "questions": [
+      {
+        "id": "demo-vs-proof",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "acceptance",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "repair-count",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "tombstones",
+        "type": "single-choice",
+        "answer": "b"
+      },
+      {
+        "id": "convergence",
+        "type": "true-false",
+        "answer": false
+      },
+      {
+        "id": "idempotence",
+        "type": "single-choice",
+        "answer": "a"
+      }
+    ],
+    "passingScore": 80,
+    "challengeId": "challenge-recover-the-replicas",
     "labId": null
   },
   {
